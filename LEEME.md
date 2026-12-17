@@ -19,4 +19,6 @@ El APK va firmado con la clave de depuración, así que sirve para instalar dire
 
 La carpeta `DinoIslaUnity/` contiene la nueva versión 3D (Unity 6 + URP) del juego.
 Instrucciones de montaje en [`DinoIslaUnity/LEEME_UNITY.md`](DinoIslaUnity/LEEME_UNITY.md).
+Su APK se compila en la nube con el flujo **"Compilar APK Unity 3D"** (necesita los secretos
+`UNITY_USERNAME` y `UNITY_PASSWORD` de tu cuenta gratuita de Unity; ver sección 6 del LEEME_UNITY).
 No afecta a la compilación del APK WebView de arriba.

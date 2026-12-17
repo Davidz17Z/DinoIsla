@@ -35,6 +35,15 @@ jobs:
           build-targets: Android
           cache-installation: true
 
+      - name: Diagnóstico de herramientas Android
+        run: |
+          AP="$(dirname "$UNITY_EDITOR_PATH")/Data/PlaybackEngines/AndroidPlayer"
+          for d in OpenJDK SDK NDK Tools/gradle; do
+            if [ -d "$AP/$d" ]; then echo "OK  $d"; else echo "::warning::Falta $AP/$d"; fi
+          done
+          [ -x "$AP/OpenJDK/bin/java" ] && "$AP/OpenJDK/bin/java" -version 2>&1 | head -1 || true
+          df -h / | tail -1
+
       - name: Comprobar secretos de Unity
         env:
           U: ${{ secrets.UNITY_USERNAME }}

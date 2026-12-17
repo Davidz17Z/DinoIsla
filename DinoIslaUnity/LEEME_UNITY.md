@@ -185,6 +185,23 @@ Todas las referencias marcadas como "opcionales" en el Inspector se autodetectan
 
 ## 6. Generar el APK
 
+### Opción A: sin PC, en la nube (GitHub Actions)
+
+El workflow `.github/workflows/build-unity-apk.yml` instala Unity 6.3 LTS en los servidores de GitHub,
+configura Android/URP, genera la escena y compila `DinoIsla3D.apk`.
+
+1. Crea una cuenta gratuita en **id.unity.com**, sin verificación en dos pasos (2FA): con ella el login automático falla.
+2. En GitHub, ve a tu repositorio → **Settings → Secrets and variables → Actions → New repository secret** y crea:
+   - `UNITY_USERNAME` = el correo de tu cuenta de Unity
+   - `UNITY_PASSWORD` = la contraseña de tu cuenta de Unity
+3. Pestaña **Actions → "Compilar APK Unity 3D" → Run workflow** (también se lanza solo al cambiar `DinoIslaUnity/`).
+4. Al terminar (20–60 min la primera vez; menos después, por la caché), abre la ejecución y descarga **DinoIsla3D-apk**.
+5. Descomprime el .zip en el móvil e instala el .apk (permite "instalar apps de origen desconocido").
+
+Si falla, la ejecución incluye el artefacto `unity-build-log` con el registro completo de Unity.
+
+### Opción B: con PC
+
 1. **File → Build Profiles → Android** (en Unity 2022: *Build Settings*) → la escena `Prototipo` ya está en la lista.
 2. Conecta el móvil con *Depuración USB* activada → **Build And Run**, o **Build** para obtener el `.apk`.
 3. Para medir el rendimiento: activa *Development Build* + *Autoconnect Profiler* y marca `Show Fps Counter` en `_Rendimiento`.
