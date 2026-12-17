@@ -12,3 +12,11 @@ El juego completo está en `app/src/main/assets/index.html` (se ejecuta en un We
 Abrir la carpeta → Build → Build APK(s).
 
 El APK va firmado con la clave de depuración, así que sirve para instalar directamente, no para la Play Store.
+
+---
+
+## Versión 3D en Unity (en desarrollo)
+
+La carpeta `DinoIslaUnity/` contiene la nueva versión 3D (Unity 6 + URP) del juego.
+Instrucciones de montaje en [`DinoIslaUnity/LEEME_UNITY.md`](DinoIslaUnity/LEEME_UNITY.md).
+No afecta a la compilación del APK WebView de arriba.
