@@ -30,6 +30,7 @@ jobs:
       - name: Instalar Unity 6.3 LTS con soporte Android
         uses: buildalon/unity-setup@v3
         with:
+          version-file: 'None'   # El proyecto se completa en la nube: no hay ProjectVersion.txt
           unity-version: '6000.3'
           build-targets: Android
           cache-installation: true
