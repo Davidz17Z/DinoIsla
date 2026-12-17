@@ -1,0 +1,82 @@
+name: Compilar APK Unity 3D
+
+# Compila el proyecto de Unity (DinoIslaUnity) y publica el APK como artefacto descargable.
+# Requiere dos secretos del repositorio (Settings > Secrets and variables > Actions):
+#   UNITY_USERNAME = correo de tu cuenta de Unity (gratuita)
+#   UNITY_PASSWORD = contraseña de tu cuenta de Unity
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'DinoIslaUnity/**'
+      - '.github/workflows/build-unity-apk.yml'
+
+concurrency:
+  group: unity-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Liberar espacio en disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost || true
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Instalar Unity 6.3 LTS con soporte Android
+        uses: buildalon/unity-setup@v3
+        with:
+          unity-version: '6000.3'
+          build-targets: Android
+          cache-installation: true
+
+      - name: Comprobar secretos de Unity
+        env:
+          U: ${{ secrets.UNITY_USERNAME }}
+          P: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$U" ] || [ -z "$P" ]; then
+            echo "::error::Faltan los secretos UNITY_USERNAME y UNITY_PASSWORD (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Activar licencia Unity Personal
+        uses: buildalon/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Caché de la carpeta Library
+        uses: actions/cache@v4
+        with:
+          path: DinoIslaUnity/Library
+          key: library-android-${{ hashFiles('DinoIslaUnity/Packages/manifest.json', 'DinoIslaUnity/Assets/**') }}
+          restore-keys: library-android-
+
+      - name: Compilar APK
+        run: |
+          "$UNITY_EDITOR_PATH" -batchmode -nographics -buildTarget Android \
+            -projectPath "$GITHUB_WORKSPACE/DinoIslaUnity" \
+            -executeMethod DinoIsla.EditorTools.CloudBuild.BuildAndroid \
+            -logFile - 2>&1 | tee unity-build.log
+          test -f DinoIslaUnity/Builds/DinoIsla3D.apk
+
+      - name: Subir APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DinoIsla3D-apk
+          path: DinoIslaUnity/Builds/DinoIsla3D.apk
+          if-no-files-found: error
+
+      - name: Subir log de Unity (si falla)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-build-log
+          path: unity-build.log
+          if-no-files-found: ignore

@@ -40,6 +40,24 @@ namespace DinoIsla.EditorTools
         [MenuItem("DinoIsla/1. Configurar Player Settings (Android)", priority = 1)]
         public static void ConfigureAndroidPlayerSettings()
         {
+            ApplyAndroidPlayerSettings();
+
+            bool isAndroid = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android;
+            if (!isAndroid && EditorUtility.DisplayDialog("DinoIsla",
+                    "Player Settings configurados.\n\nLa plataforma activa NO es Android. ¿Cambiar ahora? (reimporta las texturas, puede tardar)",
+                    "Cambiar a Android", "Más tarde"))
+            {
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
+            }
+            else if (isAndroid)
+            {
+                EditorUtility.DisplayDialog("DinoIsla", "Player Settings de Android configurados correctamente.", "OK");
+            }
+        }
+
+        /// <summary>Aplica los Player Settings de Android sin mostrar ventanas (lo usa también la compilación en la nube).</summary>
+        public static void ApplyAndroidPlayerSettings()
+        {
             NamedBuildTarget android = NamedBuildTarget.Android;
 
             // Identidad de la app.
@@ -90,18 +108,6 @@ namespace DinoIsla.EditorTools
             PlayerSettings.SetStackTraceLogType(LogType.Warning, StackTraceLogType.None);
 
             AssetDatabase.SaveAssets();
-
-            bool isAndroid = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android;
-            if (!isAndroid && EditorUtility.DisplayDialog("DinoIsla",
-                    "Player Settings configurados.\n\nLa plataforma activa NO es Android. ¿Cambiar ahora? (reimporta las texturas, puede tardar)",
-                    "Cambiar a Android", "Más tarde"))
-            {
-                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
-            }
-            else if (isAndroid)
-            {
-                EditorUtility.DisplayDialog("DinoIsla", "Player Settings de Android configurados correctamente.", "OK");
-            }
             Debug.Log("[DinoIsla] Player Settings de Android aplicados: IL2CPP, ARM64, Vulkan+GLES3, ASTC, Linear, min API 26.");
         }
 
@@ -126,6 +132,13 @@ namespace DinoIsla.EditorTools
         [MenuItem("DinoIsla/2. Optimizar URP para movil", priority = 2)]
         public static void ConfigureUrpForMobile()
         {
+            string report = ApplyUrpMobileSettings();
+            EditorUtility.DisplayDialog("DinoIsla", report, "OK");
+        }
+
+        /// <summary>Optimiza todos los assets de URP en uso. Devuelve un informe de texto (sin ventanas).</summary>
+        public static string ApplyUrpMobileSettings()
+        {
             // Reunimos el asset por defecto y los de cada nivel de calidad.
             var assets = new HashSet<UniversalRenderPipelineAsset>();
             if (GraphicsSettings.defaultRenderPipeline is UniversalRenderPipelineAsset defaultAsset)
@@ -142,9 +155,9 @@ namespace DinoIsla.EditorTools
 
             if (assets.Count == 0)
             {
-                EditorUtility.DisplayDialog("DinoIsla",
-                    "No hay ningún UniversalRenderPipelineAsset asignado.\nCrea el proyecto con la plantilla 'Universal 3D' (URP).", "OK");
-                return;
+                const string error = "No hay ningún UniversalRenderPipelineAsset asignado.\nCrea el proyecto con la plantilla 'Universal 3D' (URP).";
+                Debug.LogError("[DinoIsla] " + error);
+                return error;
             }
 
             var missing = new List<string>();
@@ -160,8 +173,8 @@ namespace DinoIsla.EditorTools
             {
                 report += "\n\nAjusta a mano (tu versión de URP usa otros nombres):\n- " + string.Join("\n- ", missing);
             }
-            EditorUtility.DisplayDialog("DinoIsla", report, "OK");
             Debug.Log("[DinoIsla] " + report);
+            return report;
         }
 
         private static void ApplyMobileUrpSettings(UniversalRenderPipelineAsset asset, List<string> missing)
@@ -272,6 +285,19 @@ namespace DinoIsla.EditorTools
                 return;
             }
 
+            GameObject player = GeneratePrototypeScene();
+            Selection.activeGameObject = player;
+            EditorUtility.DisplayDialog("DinoIsla",
+                "Escena creada en " + ScenePath + ".\n\nPulsa Play: WASD/joystick para moverte, arrastra en la mitad derecha para girar la cámara.",
+                "¡Vamos!");
+        }
+
+        /// <summary>Ruta de la escena prototipo (la usa la compilación en la nube).</summary>
+        public static string PrototypeScenePath => ScenePath;
+
+        /// <summary>Genera y guarda la escena prototipo sin mostrar ventanas. Devuelve el jugador creado.</summary>
+        public static GameObject GeneratePrototypeScene()
+        {
             EnsureFolder(MaterialsFolder);
             EnsureFolder(UiArtFolder);
             EnsureFolder(ScenesFolder);
@@ -293,11 +319,7 @@ namespace DinoIsla.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);
-
-            Selection.activeGameObject = player;
-            EditorUtility.DisplayDialog("DinoIsla",
-                "Escena creada en " + ScenePath + ".\n\nPulsa Play: WASD/joystick para moverte, arrastra en la mitad derecha para girar la cámara.",
-                "¡Vamos!");
+            return player;
         }
 
         // ───────────── Iluminación y atmósfera ─────────────
@@ -876,7 +898,8 @@ namespace DinoIsla.EditorTools
             }
         }
 
-        private static void EnsureFolder(string path)
+        /// <summary>Crea una carpeta del proyecto (y sus padres) si no existe.</summary>
+        public static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path))
             {

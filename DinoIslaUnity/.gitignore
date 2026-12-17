@@ -15,3 +15,6 @@
 *.unitypackage
 .vs/
 .idea/
+# Generados al abrir el proyecto (se crean en la nube o en tu PC)
+/[Pp]roject[Ss]ettings/
+/Packages/packages-lock.json
