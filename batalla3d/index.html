@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dino Isla: batalla 3D</title>
+<meta name="claude:search" content="Juego de combate 3D en tercera persona: un dinosaurio de fuego contra un dinosaurio de agua en una isla tropical. El jugador se mueve, salta, se cubre y lanza ataques (bola de fuego, embestida y llamarada especial) hasta vaciar la vida del rival. Estilo de batalla de criaturas uno contra uno, con controles de teclado y táctiles.">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b5d78;font:16px/1.4 Nunito,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.bar{position:absolute;top:12px;width:min(42vw,340px);background:#00000055;border-radius:14px;padding:8px 12px 10px}
+.bar.p{left:12px}.bar.e{right:12px;text-align:right}
+.bar b{font:22px Lilita One,sans-serif;letter-spacing:.5px}
+.bar small{opacity:.85;font-weight:800;margin-inline:6px}
+.hp,.en{height:14px;background:#0006;border-radius:8px;overflow:hidden;margin-top:6px}
+.en{height:7px;margin-top:5px}
+.hp i,.en i{display:block;height:100%;width:100%;border-radius:8px;transition:width .15s}
+.p .hp i{background:linear-gradient(90deg,#ff7a1a,#ffd23f)}
+.e .hp i{background:linear-gradient(90deg,#1ec8ff,#7dfcff);margin-left:auto}
+.en i{background:#c9f}
+.e .en i{margin-left:auto}
+#msg{position:fixed;top:30%;left:0;right:0;text-align:center;font:clamp(36px,9vw,72px) Lilita One,sans-serif;text-shadow:0 4px 0 #0007;pointer-events:none;transition:opacity .3s}
+#log{position:fixed;top:96px;left:0;right:0;text-align:center;font-weight:800;font-size:17px;text-shadow:0 2px 4px #000;pointer-events:none}
+.dmg{position:fixed;font:26px Lilita One,sans-serif;pointer-events:none;text-shadow:0 2px 0 #000;transform:translate(-50%,-50%);transition:transform .8s ease-out,opacity .8s}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#1489a8ee,#063b4dee);z-index:5;padding:16px}
+#start>div{max-width:560px;text-align:center}
+#start h1{font:clamp(40px,9vw,64px)/1.05 Lilita One,sans-serif;margin:0 0 8px;color:#ffd23f;text-shadow:0 5px 0 #b34700}
+#start p{margin:6px 0}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;background:#0004;border-radius:14px;padding:12px 16px;margin:14px 0;font-size:15px}
+.keys kbd{font:800 14px Nunito;background:#fff;color:#063b4d;border-radius:6px;padding:1px 7px;justify-self:start}
+button{font:22px Lilita One,sans-serif;border:0;border-radius:16px;padding:12px 32px;background:#ffd23f;color:#7a2d00;box-shadow:0 5px 0 #b34700;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#touch{position:fixed;inset:0;pointer-events:none;display:none}
+.touch #touch{display:block}
+#joy{position:absolute;left:24px;bottom:28px;width:130px;height:130px;border-radius:50%;background:#ffffff22;border:2px solid #fff6;pointer-events:auto}
+#knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffc}
+#btns{position:absolute;right:16px;bottom:20px;display:grid;grid-template-columns:repeat(3,64px);gap:10px;pointer-events:auto}
+#btns button{width:64px;height:64px;padding:0;border-radius:50%;font-size:13px;line-height:1.05;box-shadow:0 4px 0 #0005}
+#btns .f{background:#ff8a2a;color:#fff}#btns .d{background:#ffd23f}#btns .s{background:#c38cff;color:#fff}
+#btns .j{background:#fff}#btns .b{background:#6fd0ff}
+@media(prefers-reduced-motion:reduce){.dmg{transition:none}}
+</style>
+</head>
+<body>
+<div id="start"><div>
+  <h1>Dino Isla<br>Batalla</h1>
+  <p><b style="color:#ffb15c">Chispa</b>, el raptor de fuego, contra <b style="color:#7dfcff">Marea</b>, el saurio de agua.</p>
+  <div class="keys">
+    <kbd>W A S D</kbd><span>Moverte (W acerca al rival, A/D giras a su alrededor)</span>
+    <kbd>J</kbd><span>Bola de fuego · 15 de energía</span>
+    <kbd>K</kbd><span>Embestida · golpe cuerpo a cuerpo</span>
+    <kbd>L</kbd><span>Llamarada especial · 60 de energía</span>
+    <kbd>Espacio</kbd><span>Saltar (esquiva proyectiles)</span>
+    <kbd>Shift</kbd><span>Escudo · gasta energía</span>
+  </div>
+  <p style="opacity:.85">En móvil: joystick a la izquierda, botones a la derecha.</p>
+  <p style="margin-top:16px"><button id="go">¡A luchar!</button></p>
+  <p id="score" style="opacity:.8;font-size:14px"></p>
+</div></div>
+
+<div id="hud">
+  <div class="bar p"><b>Chispa</b><small>Nv 12 · Fuego</small><div class="hp"><i id="php"></i></div><div class="en"><i id="pen"></i></div></div>
+  <div class="bar e"><small>Agua · Nv 12</small><b>Marea</b><div class="hp"><i id="ehp"></i></div><div class="en"><i id="een"></i></div></div>
+  <div id="log"></div>
+</div>
+<div id="msg"></div>
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+  <div id="btns">
+    <button class="j" data-k="jump">Saltar</button><button class="b" data-k="shield">Escudo</button><button class="s" data-k="special">Llama&shy;rada</button>
+    <span></span><button class="d" data-k="dash">Embes&shy;tida</button><button class="f" data-k="fire">Bola de fuego</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const R = THREE;
+const ARENA = 22;
+
+// ---------- escena ----------
+const renderer = new R.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = R.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new R.Scene();
+scene.background = new R.Color(0x7fd4f0);
+scene.fog = new R.Fog(0x7fd4f0, 40, 110);
+const cam = new R.PerspectiveCamera(60, innerWidth/innerHeight, .1, 300);
+
+scene.add(new R.HemisphereLight(0xdff6ff, 0x3a7d2a, .75));
+const sun = new R.DirectionalLight(0xfff1d0, 1.05);
+sun.position.set(20,35,12);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:90});
+scene.add(sun);
+
+const mat = (c,o={}) => new R.MeshStandardMaterial(Object.assign({color:c,roughness:.8,flatShading:true},o));
+const mesh = (g,m,cast=true) => { const x=new R.Mesh(g,m); x.castShadow=cast; x.receiveShadow=true; return x; };
+
+// mar
+const sea = mesh(new R.CircleGeometry(160,48), mat(0x1aa6c9,{roughness:.3,flatShading:false}), false);
+sea.rotation.x = -Math.PI/2; sea.position.y = -.6; scene.add(sea);
+// arena (playa) + césped
+const beach = mesh(new R.CylinderGeometry(ARENA+5,ARENA+8,1.2,40), mat(0xf3dc9a), false);
+beach.position.y = -.6; scene.add(beach);
+const grass = mesh(new R.CylinderGeometry(ARENA+.5,ARENA+1.5,.4,40), mat(0x5cbf3c), false);
+grass.position.y = -.05; scene.add(grass);
+// círculo de combate
+const ring = new R.Mesh(new R.RingGeometry(ARENA-.6,ARENA,64), new R.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55}));
+ring.rotation.x=-Math.PI/2; ring.position.y=.17; scene.add(ring);
+const mid = new R.Mesh(new R.RingGeometry(3,3.4,48), new R.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.4}));
+mid.rotation.x=-Math.PI/2; mid.position.y=.17; scene.add(mid);
+
+// palmeras y rocas
+function palm(x,z,s){
+  const g=new R.Group();
+  let y=0;
+  for(let i=0;i<6;i++){ const seg=mesh(new R.CylinderGeometry(.32-.03*i,.38-.03*i,1.1,7),mat(0x8b5a2b)); seg.position.set(i*.12,y+.55,0); g.add(seg); y+=1.05; }
+  for(let i=0;i<7;i++){
+    const leaf=mesh(new R.ConeGeometry(.55,4,4),mat(0x2f9e44));
+    leaf.scale.set(1,1,.25);
+    const a=i/7*Math.PI*2;
+    leaf.position.set(.7+Math.cos(a)*1.6,y-.3,Math.sin(a)*1.6);
+    leaf.rotation.set(Math.sin(a)*1.9,0,-Math.cos(a)*1.9);
+    g.add(leaf);
+  }
+  g.position.set(x,0,z); g.scale.setScalar(s); g.rotation.y=Math.random()*6; scene.add(g);
+}
+for(let i=0;i<14;i++){ const a=i/14*Math.PI*2+Math.random()*.3, r=ARENA+2.5+Math.random()*2.5; palm(Math.cos(a)*r,Math.sin(a)*r,.8+Math.random()*.5); }
+for(let i=0;i<10;i++){ const a=Math.random()*Math.PI*2, r=ARENA+1+Math.random()*5; const rk=mesh(new R.DodecahedronGeometry(.6+Math.random()*1.1,0),mat(0x9aa3a8)); rk.position.set(Math.cos(a)*r,.1,Math.sin(a)*r); scene.add(rk); }
+// volcán al fondo
+const volc = mesh(new R.ConeGeometry(26,30,9,1,true), mat(0x6b5b4e), false);
+volc.position.set(-30,8,-95); scene.add(volc);
+const lava = mesh(new R.CylinderGeometry(5.5,6,1,9), mat(0xff5a1f,{emissive:0xff3300,emissiveIntensity:.8}), false);
+lava.position.set(-30,22.6,-95); scene.add(lava);
+// nubes
+for(let i=0;i<9;i++){ const c=new R.Group(); for(let j=0;j<4;j++){ const s=mesh(new R.SphereGeometry(2+Math.random()*2,7,6),mat(0xffffff),false); s.position.set(j*2.6,Math.random(),Math.random()*1.5); c.add(s);} const a=Math.random()*Math.PI*2; c.position.set(Math.cos(a)*80,28+Math.random()*12,Math.sin(a)*80); scene.add(c); }
+
+// ---------- criaturas ----------
+function makeDino(o){
+  const g=new R.Group(), body=new R.Group(); g.add(body);
+  const skin=mat(o.c1), belly=mat(o.c2), dark=mat(o.c3);
+  const torso=mesh(new R.SphereGeometry(1,12,10),skin); torso.scale.set(.95,.9,1.35); torso.position.y=1.7; body.add(torso);
+  const tummy=mesh(new R.SphereGeometry(.8,10,8),belly); tummy.scale.set(.85,.8,1.1); tummy.position.set(0,1.45,.35); body.add(tummy);
+  const neck=mesh(new R.CylinderGeometry(.42,.55,1,8),skin); neck.position.set(0,2.45,.85); neck.rotation.x=.6; body.add(neck);
+  const head=new R.Group(); head.position.set(0,3,1.25); body.add(head);
+  const skull=mesh(new R.SphereGeometry(.62,10,8),skin); skull.scale.set(1,.9,1.15); head.add(skull);
+  const snout=mesh(new R.SphereGeometry(.45,10,8),skin); snout.scale.set(.95,.7,1.3); snout.position.set(0,-.12,.62); head.add(snout);
+  const jaw=mesh(new R.SphereGeometry(.38,8,6),belly); jaw.scale.set(.9,.45,1.3); jaw.position.set(0,-.36,.5); head.add(jaw);
+  for(const s of [-1,1]){
+    const eye=mesh(new R.SphereGeometry(.17,10,8),mat(0xffffff,{flatShading:false})); eye.position.set(s*.38,.15,.38); head.add(eye);
+    const pup=mesh(new R.SphereGeometry(.1,8,6),mat(0x111111,{flatShading:false})); pup.position.set(s*.44,.17,.48); head.add(pup);
+    const brow=mesh(new R.BoxGeometry(.3,.07,.12),dark); brow.position.set(s*.36,.36,.42); brow.rotation.z=s*-.35; head.add(brow);
+  }
+  const legs=[];
+  for(const s of [-1,1]){
+    const leg=new R.Group(); leg.position.set(s*.62,1.3,-.1); body.add(leg);
+    const th=mesh(new R.SphereGeometry(.45,8,6),skin); th.scale.set(.9,1.2,1); th.position.y=-.2; leg.add(th);
+    const sh=mesh(new R.CylinderGeometry(.18,.22,.9,7),skin); sh.position.set(0,-.8,.05); leg.add(sh);
+    const ft=mesh(new R.BoxGeometry(.4,.2,.7),dark); ft.position.set(0,-1.22,.22); leg.add(ft);
+    legs.push(leg);
+    const arm=mesh(new R.CylinderGeometry(.1,.12,.6,6),skin); arm.position.set(s*.62,1.95,1.05); arm.rotation.x=-1; body.add(arm);
+  }
+  const tail=new R.Group(); tail.position.set(0,1.75,-1.2); body.add(tail);
+  let tp=tail;
+  for(let i=0;i<4;i++){ const seg=new R.Group(); seg.position.z=i?-.7:0; tp.add(seg);
+    const t=mesh(new R.ConeGeometry(.5-i*.1,.95,8),skin); t.rotation.x=-Math.PI/2; t.position.z=-.4; seg.add(t); tp=seg; }
+  // adorno elemental
+  for(let i=0;i<5;i++){
+    const sp=mesh(new R.ConeGeometry(.22-i*.02,.55,5),mat(o.c4,o.glow?{emissive:o.c4,emissiveIntensity:.5}:{}));
+    sp.position.set(0,2.55-i*.12,.5-i*.48); sp.rotation.x=-.4; body.add(sp);
+  }
+  if(o.fins){ for(const s of [-1,1]){ const f=mesh(new R.ConeGeometry(.4,.9,4),mat(o.c4)); f.scale.z=.2; f.position.set(s*.7,3.25,-.1); f.rotation.z=s*.7; head.add(f); f.position.set(s*.5,.3,-.3);} }
+  const shield=new R.Mesh(new R.SphereGeometry(2.6,20,16),new R.MeshBasicMaterial({color:o.shield,transparent:true,opacity:.28,depthWrite:false}));
+  shield.position.y=1.8; shield.visible=false; g.add(shield);
+  const shadow=new R.Mesh(new R.CircleGeometry(1.3,20),new R.MeshBasicMaterial({color:0,transparent:true,opacity:.25}));
+  shadow.rotation.x=-Math.PI/2; shadow.position.y=.2; scene.add(shadow);
+  scene.add(g);
+  const mats=[]; g.traverse(m=>{ if(m.material&&m.material.emissive) mats.push(m.material); });
+  return {g,body,head,legs,tail,shield,shadow,mats};
+}
+
+function fighter(name,o,x,z){
+  const m=makeDino(o);
+  return Object.assign(m,{name,o,pos:new R.Vector3(x,0,z),vel:new R.Vector3(),vy:0,y:0,yaw:0,
+    hp:100,en:100,cdFire:0,cdDash:0,cdSpecial:0,dash:0,dashHit:false,shielding:false,flash:0,stun:0,walk:0,cast:0});
+}
+let P,E;
+function setupFighters(){
+  if(P){ scene.remove(P.g,P.shadow); scene.remove(E.g,E.shadow); }
+  P=fighter('Chispa',{c1:0xff7a2a,c2:0xffd9a0,c3:0x8a2a00,c4:0xffd23f,glow:1,shield:0xffb15c},0,10);
+  E=fighter('Marea',{c1:0x2a9df4,c2:0xbdf2ff,c3:0x0b3c6b,c4:0x7dfcff,fins:1,shield:0x7dfcff},0,-10);
+  E.g.scale.setScalar(1.08);
+}
+
+// ---------- proyectiles y partículas ----------
+const shots=[], parts=[];
+const sphereG=new R.SphereGeometry(1,12,10);
+function shoot(from,to,kind){
+  const big=kind==='special', water=from===E;
+  const col=water?(big?0x2ee6ff:0x6fd8ff):(big?0xff3d00:0xff8a2a);
+  const s=new R.Mesh(sphereG,new R.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1,roughness:.3}));
+  const r=big?1.1:.45; s.scale.setScalar(r);
+  const light=new R.PointLight(col,big?2.2:1.2,big?14:8); s.add(light);
+  const dir=new R.Vector3().subVectors(to.pos,from.pos).setY(0).normalize();
+  s.position.copy(from.pos).addScaledVector(dir,1.8); s.position.y=from.y+2.8;
+  const tgtY=to.y+1.8;
+  scene.add(s);
+  shots.push({m:s,dir,owner:from,r,speed:big?17:26,dmg:big?30:10,life:2.6,big,col,vy:(tgtY-s.position.y)/((from.pos.distanceTo(to.pos))/(big?17:26))});
+}
+function burst(p,col,n,spd=8,size=.25){
+  for(let i=0;i<n;i++){
+    const m=new R.Mesh(sphereG,new R.MeshBasicMaterial({color:col,transparent:true}));
+    m.scale.setScalar(size*(.5+Math.random())); m.position.copy(p); scene.add(m);
+    parts.push({m,v:new R.Vector3((Math.random()-.5)*spd,Math.random()*spd*.8,(Math.random()-.5)*spd),life:.5+Math.random()*.4,max:.9});
+  }
+}
+
+// ---------- daño ----------
+let shake=0;
+function hit(target,dmg,from,knock){
+  if(!running) return;
+  let d=dmg;
+  if(target.shielding){ d=Math.round(dmg*.2); target.en=Math.max(0,target.en-dmg*.6); }
+  else { target.stun=.25; target.flash=.2; }
+  target.hp=Math.max(0,target.hp-d);
+  const dir=new R.Vector3().subVectors(target.pos,from.pos).setY(0).normalize();
+  target.vel.addScaledVector(dir,(target.shielding?3:knock));
+  shake=Math.max(shake,d>15?.6:.3);
+  popNumber(target,d,target.shielding);
+  burst(target.pos.clone().setY(target.y+2),target.shielding?target.o.shield:0xffffff,d>15?22:10,10);
+  if(target.hp<=0) endRound(from);
+}
+function popNumber(t,d,blocked){
+  const v=t.pos.clone().setY(t.y+4.5).project(cam);
+  if(v.z>1) return;
+  const el=document.createElement('div'); el.className='dmg';
+  el.textContent=blocked?`-${d} (bloqueado)`:`-${d}`;
+  el.style.color=t===P?'#ffb15c':'#9ff6ff';
+  el.style.left=(v.x*.5+.5)*innerWidth+'px'; el.style.top=(-v.y*.5+.5)*innerHeight+'px';
+  document.body.appendChild(el);
+  requestAnimationFrame(()=>{el.style.transform='translate(-50%,-150%)';el.style.opacity='0';});
+  setTimeout(()=>el.remove(),850);
+}
+let logT=0;
+function say(t){ $('log').textContent=t; logT=1.6; }
+
+// ---------- acciones ----------
+function act(f,foe,a){
+  if(!running||f.stun>0) return false;
+  if(a==='fire'&&f.cdFire<=0&&f.en>=15){ f.en-=15; f.cdFire=.55; f.cast=.25; shoot(f,foe,'fire'); return true; }
+  if(a==='special'&&f.cdSpecial<=0&&f.en>=60){ f.en-=60; f.cdSpecial=4; f.cast=.6; shoot(f,foe,'special'); say(`¡${f.name} usó ${f===P?'Llamarada':'Hidrocañón'}!`); return true; }
+  if(a==='dash'&&f.cdDash<=0&&f.en>=10){ f.en-=10; f.cdDash=1.6; f.dash=.32; f.dashHit=false; return true; }
+  if(a==='jump'&&f.y<=0.01){ f.vy=11; return true; }
+  return false;
+}
+function endRound(winner){
+  running=false;
+  const won=winner===P;
+  stats[won?'w':'l']++;
+  save();
+  $('msg').textContent=won?'¡Victoria!':'Derrota…';
+  $('msg').style.color=won?'#ffd23f':'#9ff6ff';
+  $('msg').style.opacity=1;
+  const loser=won?E:P;
+  burst(loser.pos.clone().setY(2),loser.o.c1,40,14,.35);
+  setTimeout(()=>{ $('start').style.display='grid'; $('go').textContent='Revancha'; $('go').focus(); showScore(); },1800);
+}
+
+// ---------- entrada ----------
+const keys={}, held={fire:0,dash:0,special:0,jump:0,shield:0};
+const map={KeyJ:'fire',Digit1:'fire',KeyK:'dash',Digit2:'dash',KeyL:'special',Digit3:'special',Space:'jump'};
+addEventListener('keydown',e=>{ keys[e.code]=1; if(map[e.code]){ act(P,E,map[e.code]); e.preventDefault(); } });
+addEventListener('keyup',e=>{ keys[e.code]=0; });
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=0; });
+
+const joy={x:0,y:0,id:null};
+if(matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true,passive:true});
+const jEl=$('joy'), knob=$('knob');
+jEl.addEventListener('pointerdown',e=>{ joy.id=e.pointerId; jEl.setPointerCapture(e.pointerId); moveJoy(e); });
+jEl.addEventListener('pointermove',e=>{ if(e.pointerId===joy.id) moveJoy(e); });
+const endJoy=e=>{ if(e.pointerId===joy.id){ joy.id=null; joy.x=joy.y=0; knob.style.transform=''; } };
+jEl.addEventListener('pointerup',endJoy); jEl.addEventListener('pointercancel',endJoy);
+function moveJoy(e){
+  const r=jEl.getBoundingClientRect(); let x=(e.clientX-r.left-r.width/2)/(r.width/2), y=(e.clientY-r.top-r.height/2)/(r.height/2);
+  const l=Math.hypot(x,y); if(l>1){x/=l;y/=l;}
+  joy.x=x; joy.y=y; knob.style.transform=`translate(${x*40}px,${y*40}px)`;
+}
+document.querySelectorAll('#btns button').forEach(b=>{
+  const k=b.dataset.k;
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); if(k==='shield') held.shield=1; else act(P,E,k); });
+  const up=()=>{ if(k==='shield') held.shield=0; };
+  b.addEventListener('pointerup',up); b.addEventListener('pointerleave',up); b.addEventListener('pointercancel',up);
+});
+
+// ---------- IA ----------
+const ai={strafe:1,t:0,think:0};
+function runAI(dt){
+  const d=E.pos.distanceTo(P.pos);
+  ai.t-=dt; ai.think-=dt;
+  if(ai.t<=0){ ai.strafe=Math.random()<.5?-1:1; ai.t=1+Math.random()*2; }
+  const toP=new R.Vector3().subVectors(P.pos,E.pos).setY(0).normalize();
+  const side=new R.Vector3(-toP.z,0,toP.x);
+  const want=new R.Vector3().addScaledVector(side,ai.strafe);
+  const ideal=E.hp<35?13:9;
+  if(d>ideal+2) want.add(toP); else if(d<ideal-3) want.addScaledVector(toP,-1);
+  E.shielding=false;
+  // reacciona a proyectiles cercanos
+  for(const s of shots) if(s.owner===P){
+    const sd=s.m.position.distanceTo(E.pos);
+    if(sd<7){ if(ai.think<=0){ ai.think=.4; const r=Math.random(); if(r<.35) act(E,P,'jump'); else if(r<.6&&E.en>20) E.shielding=true; } if(E.shielding) break; }
+  }
+  if(P.dash>0&&d<5&&E.en>15&&Math.random()<.5) E.shielding=true;
+  if(!E.shielding){
+    if(d<4.5&&Math.random()<dt*2.5) act(E,P,'dash');
+    else if(E.en>=75&&Math.random()<dt*.9) act(E,P,'special');
+    else if(Math.random()<dt*1.6) act(E,P,'fire');
+  }
+  return want.lengthSq()?want.normalize():want;
+}
+
+// ---------- bucle ----------
+let running=false;
+const camYawV=new R.Vector3();
+function updateFighter(f,foe,move,dt){
+  for(const k of['cdFire','cdDash','cdSpecial','stun','flash','cast']) f[k]=Math.max(0,f[k]-dt);
+  if(f.shielding){ f.en=Math.max(0,f.en-dt*22); if(f.en<=0) f.shielding=false; }
+  else f.en=Math.min(100,f.en+dt*14);
+  const toFoe=new R.Vector3().subVectors(foe.pos,f.pos).setY(0); const dist=toFoe.length(); toFoe.normalize();
+  const speed=f.shielding?3:8;
+  if(f.dash>0){
+    f.dash-=dt;
+    f.pos.addScaledVector(toFoe,dt*30);
+    if(!f.dashHit&&dist<3.2){ f.dashHit=true; f.dash=0; hit(foe,18,f,14); burst(foe.pos.clone().setY(2),0xffffff,8); }
+  } else if(f.stun<=0) f.pos.addScaledVector(move,speed*dt);
+  f.pos.addScaledVector(f.vel,dt); f.vel.multiplyScalar(Math.pow(.02,dt));
+  // gravedad
+  f.vy-=30*dt; f.y=Math.max(0,f.y+f.vy*dt); if(f.y<=0) f.vy=0;
+  // límites y separación
+  const r=Math.hypot(f.pos.x,f.pos.z); if(r>ARENA-1.5) f.pos.multiplyScalar((ARENA-1.5)/r);
+  if(dist<2.6&&dist>0){ f.pos.addScaledVector(toFoe,-(2.6-dist)*.5); }
+  // orientación y animación
+  f.yaw=Math.atan2(toFoe.x,toFoe.z);
+  f.g.position.set(f.pos.x,f.y,f.pos.z); f.g.rotation.y=f.yaw;
+  const moving=move.lengthSq()>.01||f.dash>0;
+  f.walk+=dt*(moving?(f.dash>0?30:12):0);
+  f.legs[0].rotation.x=Math.sin(f.walk)*.7; f.legs[1].rotation.x=-Math.sin(f.walk)*.7;
+  f.body.position.y=Math.abs(Math.sin(f.walk))*.15;
+  f.body.rotation.x=f.dash>0?.35:(f.cast>0?-.25:0);
+  f.head.rotation.x=f.cast>0?-.35:Math.sin(performance.now()/400)*.05;
+  let t=f.tail; const tw=performance.now()/300; let i=0; while(t){ t.rotation.y=Math.sin(tw+i)*.18; t=t.children.find(c=>c.isGroup); i++; }
+  f.shield.visible=f.shielding;
+  f.shield.material.opacity=.2+Math.sin(performance.now()/80)*.06;
+  for(const m of f.mats) m.emissiveIntensity=f.flash>0?1.5:.5;
+  f.g.traverse(m=>{ if(m.isMesh&&m!==f.shield) m.visible=f.flash>0?Math.floor(f.flash*30)%2===0:true; });
+  f.shadow.position.set(f.pos.x,.2,f.pos.z); f.shadow.scale.setScalar(1-Math.min(f.y,6)*.08);
+}
+
+const clock=new R.Clock();
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05);
+  const now=performance.now()/1000;
+  sea.position.y=-.6+Math.sin(now)*.05;
+  lava.material.emissiveIntensity=.7+Math.sin(now*3)*.3;
+
+  // input jugador relativo a la cámara (siempre mirando al rival)
+  const toE=new R.Vector3().subVectors(E.pos,P.pos).setY(0).normalize();
+  const right=new R.Vector3(-toE.z,0,toE.x);
+  let fx=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
+  let sx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
+  const mv=new R.Vector3().addScaledVector(toE,fx).addScaledVector(right,sx);
+  if(mv.lengthSq()>1) mv.normalize();
+  if(running){
+    P.shielding=(keys.ShiftLeft||keys.ShiftRight||held.shield)&&P.en>2&&P.stun<=0;
+    const em=runAI(dt);
+    updateFighter(P,E,mv,dt); updateFighter(E,P,em,dt);
+  } else {
+    updateFighter(P,E,new R.Vector3(),dt); updateFighter(E,P,new R.Vector3(),dt);
+  }
+
+  // proyectiles
+  for(let i=shots.length-1;i>=0;i--){
+    const s=shots[i]; s.life-=dt;
+    s.m.position.addScaledVector(s.dir,s.speed*dt); s.m.position.y+=s.vy*dt;
+    s.m.rotation.y+=dt*8;
+    if(Math.random()<.6) burst(s.m.position,s.col,1,2,s.r*.4);
+    const tgt=s.owner===P?E:P;
+    const c=tgt.pos.clone().setY(tgt.y+1.8);
+    let gone=s.life<=0||s.m.position.y<0;
+    if(!gone&&s.m.position.distanceTo(c)<1.6+s.r){ hit(tgt,s.dmg,s.owner,s.big?12:5); gone=true; }
+    if(gone){ burst(s.m.position,s.col,s.big?26:10,s.big?14:8); scene.remove(s.m); s.m.material.dispose(); shots.splice(i,1); }
+  }
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i]; p.life-=dt; p.v.y-=14*dt; p.m.position.addScaledVector(p.v,dt);
+    p.m.material.opacity=Math.max(0,p.life/p.max);
+    if(p.life<=0){ scene.remove(p.m); p.m.material.dispose(); parts.splice(i,1); }
+  }
+
+  // cámara en tercera persona detrás del jugador
+  const back=new R.Vector3().subVectors(P.pos,E.pos).setY(0).normalize();
+  const want=P.pos.clone().addScaledVector(back,8.5).add(new R.Vector3(0,5.2+P.y*.4,0)).addScaledVector(right,1.6);
+  if(Math.hypot(want.x,want.z)>ARENA+9) want.multiplyScalar((ARENA+9)/Math.hypot(want.x,want.z));
+  cam.position.lerp(want,1-Math.pow(.0005,dt));
+  const look=P.pos.clone().lerp(E.pos,.45).setY(2.2);
+  camYawV.lerp(look,1-Math.pow(.0005,dt));
+  cam.lookAt(camYawV);
+  if(shake>0){ shake=Math.max(0,shake-dt*2); cam.position.x+=(Math.random()-.5)*shake; cam.position.y+=(Math.random()-.5)*shake; }
+
+  // HUD
+  $('php').style.width=P.hp+'%'; $('ehp').style.width=E.hp+'%';
+  $('pen').style.width=P.en+'%'; $('een').style.width=E.en+'%';
+  if(logT>0){ logT-=dt; if(logT<=0) $('log').textContent=''; }
+
+  renderer.render(scene,cam);
+  requestAnimationFrame(frame);
+}
+
+// ---------- partida ----------
+let stats={w:0,l:0};
+const save=()=>{ try{ localStorage.setItem('dinoBatalla',JSON.stringify(stats)); }catch(e){} };
+function showScore(){ $('score').textContent=stats.w+stats.l?`Victorias ${stats.w} · Derrotas ${stats.l}`:''; }
+function start(){
+  for(const s of shots){ scene.remove(s.m); } shots.length=0;
+  setupFighters();
+  $('start').style.display='none';
+  $('msg').textContent='¡Combate!'; $('msg').style.color='#fff'; $('msg').style.opacity=1;
+  setTimeout(()=>$('msg').style.opacity=0,1000);
+  say('¡Marea, el saurio de agua, te desafía!');
+  running=true;
+}
+$('go').addEventListener('click',start);
+addEventListener('resize',()=>{ renderer.setSize(innerWidth,innerHeight); cam.aspect=innerWidth/innerHeight; cam.updateProjectionMatrix(); });
+
+const boot=d=>{
+  try{ stats=JSON.parse(localStorage.getItem('dinoBatalla'))||stats; }catch(e){}
+  if(d&&d.w!=null) stats=d;
+  showScore();
+  setupFighters();
+  cam.position.set(0,6,20);
+  requestAnimationFrame(frame);
+};
+window.claude?.hot?.snapshot?.(()=>stats);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
