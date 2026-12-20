@@ -1,0 +1,1 @@
+const TAU=Math.PI*2,PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,v)=>a+(b-a)*v,smooth=x=>(x=clamp(x),x*x*(3-2*x)),ramp=(v,a,b)=>smooth((v-a)/(b-a)),pulse=(v,a,b,c,d)=>ramp(v,a,b)*(1-ramp(v,c,d)),vec=(...a)=>new T.Vector3(...a);

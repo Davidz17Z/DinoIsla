@@ -1,0 +1,79 @@
+const library=new Map();
+let master,noise;
+function initMix(){
+ if(!audio||master)return;
+ master=audio.createGain();master.gain.value=.74;
+ let limiter=audio.createDynamicsCompressor();limiter.threshold.value=-11;limiter.ratio.value=5;limiter.attack.value=.003;limiter.release.value=.145;
+ master.connect(limiter);limiter.connect(audio.destination);
+ try{const sr=audio.sampleRate,len=Math.floor(sr*1.5),ir=audio.createBuffer(2,len,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++){const t=i/sr;d[i]=(Math.random()*2-1)*Math.exp(-t*4.6)*(t<.006?t/.006:1)*.55}for(const [ms,g] of [[11,.7],[23,.5],[37,.42],[52,.3],[71,.22]]){const j=Math.floor(sr*(ms+(c?4:0))/1000);d[j]+=g*(c?-1:1)}}const verb=audio.createConvolver();verb.buffer=ir;const wet=audio.createGain();wet.gain.value=mobile?.2:.26;const tone_=audio.createBiquadFilter();tone_.type='highpass';tone_.frequency.value=160;master.connect(tone_);tone_.connect(verb);verb.connect(wet);wet.connect(limiter)}catch{}
+ noise=audio.createBuffer(1,33075,22050);let samples=noise.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+}
+function soundSample(kind){
+ if(library.has(kind))return library.get(kind);
+ const hz=22050,b=audio.createBuffer(1,Math.floor(hz*1.45),hz),arr=b.getChannelData(0);
+ function layer(offset,duration,freq,end,level,noiseAmount,decay,attack=.003){
+  let z=0,phase=0,filter=0;
+  for(let j=0;j<duration*hz;j++){
+   let t=j/hz,p=t/duration,f=end+(freq-end)*(1-p)**3;
+   phase+=Math.PI*2*f/hz;
+   filter+=(Math.random()*2-1-filter)*Math.min(.93,f*6.28/hz);
+   z+=(filter-z)*Math.min(.6,f*1.6/hz);
+   let body=Math.sin(phase)+.16*Math.sin(phase*2.017);
+   let env=Math.min(1,t/attack)*Math.exp(-decay*p)*Math.min(1,(1-p)*9);
+   arr[Math.floor(offset*hz)+j]+=env*level*(body*(1-noiseAmount)+(filter-z)*noiseAmount*2)
+  }
+ }
+ if(kind==='step'||kind==='land'){
+  const hard=kind==='land'?1.42:.84;
+  layer(0,.12,920,178,.37*hard,.97,6);layer(.01,.16,142,49,.32*hard,.45,6);
+  layer(.033,.09,2800,1070,.084,.95,5);layer(.049,.19,733,715,.043,.17,8);
+  if(kind==='land')layer(.025,.41,105,33,.41,.23,5)
+ }else if(['jab','cross','upper','kick','tail','wall'].includes(kind)){
+  let power={jab:.73,cross:.85,upper:1,kick:1.12,tail:.93,wall:1.2}[kind];
+  layer(0,.081,3700,570,.34,.97,6,.001);
+  layer(.003,.103,462,93,.43,.86,5);
+  layer(.006,.224,151/power,42,.54*power,.22,5);
+  layer(.017,.24,1290,182,.24,1,4);
+  if(kind==='tail')layer(.024,.19,2300,320,.25,.93,4);
+  if(kind==='wall'){layer(.03,.47,93,38,.52,.33,4);for(let f of [375,663,904,1613])layer(.014,.43,f,f*.984,.052,.13,6)}
+ }else if(kind==='ray'){
+  for(let i=0;i<4;i++)layer(i*.008,.63,890+i*37,116+i*4,.087,.18,1.8,.028);
+  layer(.008,.69,3600,490,.31,.99,1.5,.047);layer(.04,.69,99,58,.24,.22,1.9);
+  for(let i=0;i<9;i++)layer(.053*i,.073,3820,1500,.104,1,4)
+ }else if(kind==='launch'||kind==='wave'){
+  layer(0,.54,157,31,.55,.15,4);layer(0,.72,2430,125,.49,1,3,.014);
+  layer(.02,.48,490,58,.15,.43,3);
+  if(kind==='wave'){layer(.046,1.08,84,28,.53,.24,4);layer(.12,.93,1250,89,.51,1,4);layer(.076,.95,330,110,.094,.31,4)}
+ }else if(kind==='whoosh'){
+  layer(0,.26,520,140,.2,1,2.4,.05);layer(.02,.2,180,70,.16,.6,3,.02)
+ }else if(kind==='charge'){
+  for(let i=0;i<3;i++)layer(0,.47,83+i*2,320+i*7,.109,.08,1.37,.142);
+  layer(0,.39,250,2450,.142,1,.65,.24)
+ }else{
+  layer(0,.239,340,1720,.255,1,1.6,.103);layer(.048,.17,950,162,.034,.71,2,.048)
+ }
+ for(let i=1024;i<arr.length;i++)arr[i]=Math.tanh(arr[i]+.158*arr[i-1024]+(i>1893?.083*arr[i-1893]:0));
+ library.set(kind,b);return b
+}
+function play(kind,volume=1,rate=1,at=null){
+ if(!audio||muted)return;
+ initMix();let o=audio.createBufferSource(),g=audio.createGain();o.buffer=soundSample(kind);
+ o.playbackRate.value=rate*(.958+.084*Math.random());g.gain.value=volume;o.connect(g);
+ if(at&&audio.createStereoPanner){const v=at.clone().project(cam),p=audio.createStereoPanner();p.pan.value=clamp(v.x*.8,-.85,.85);g.gain.value=volume/(1+.035*at.distanceTo(cam.position));g.connect(p);p.connect(master)}else g.connect(master);o.start()
+}
+const loops={};
+function loopSample(kind){
+ const sr=22050,L=sr*2,N=2205,b=audio.createBuffer(1,L,sr),out=b.getChannelData(0),raw=new Float32Array(L+N);let f1=0,f2=0,f3=0;
+ for(let i=0;i<L+N;i++){const t=i/sr,n=Math.random()*2-1;f1+=(n-f1)*.09;f2+=(f1-f2)*.09;f3+=(n-f3)*.5;
+  if(kind==='beam')raw[i]=.3*Math.sin(TAU*110*t)*(1+.35*Math.sin(TAU*7*t))+.18*Math.sin(TAU*221*t+.6*Math.sin(TAU*3*t))+.09*Math.sin(TAU*663*t)*(1+Math.sin(TAU*13*t))+.22*(f3-f1)*(1+.6*Math.sin(TAU*11*t));
+  else if(kind==='hover')raw[i]=.55*(f1-f2)*(1+.4*Math.sin(TAU*1.5*t))+.12*Math.sin(TAU*146*t+.4*Math.sin(TAU*2*t))+.07*Math.sin(TAU*219*t);
+  else raw[i]=.5*f2+.05*Math.sin(TAU*50*t)+.025*Math.sin(TAU*100*t)+.015*Math.sin(TAU*1450*t)*(1+Math.sin(TAU*.5*t))}
+ for(let i=0;i<L;i++)out[i]=i<N?raw[i]*(i/N)+raw[L+i]*(1-i/N):raw[i];return b
+}
+function loopSound(kind,level,rate=1){
+ if(!audio||!master)return;let l=loops[kind];
+ if(!l){if(level<.002)return;const s=audio.createBufferSource(),g=audio.createGain();s.buffer=loopSample(kind);s.loop=true;g.gain.value=0;s.connect(g);g.connect(master);s.start();l=loops[kind]={s,g,v:0,r:1}}
+ if(Math.abs(l.v-level)>.004){l.g.gain.setTargetAtTime(level,audio.currentTime,level>l.v?.03:.09);l.v=level}
+ if(Math.abs(l.r-rate)>.01){l.s.playbackRate.setTargetAtTime(rate,audio.currentTime,.12);l.r=rate}
+}
+

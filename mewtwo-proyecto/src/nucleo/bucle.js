@@ -1,0 +1,45 @@
+let camTouchAt=0,camFov=41,camRoll=0,camRanged=0;let camTarget=null,tiltTarget=0;let nextHud=0,yawRate=0,landingTime=10;let last=performance.now();
+// Ritmo de fotogramas: primero se mide el refresco real de la pantalla; luego se dibuja cada k refrescos
+// (60 fps en pantallas de 120 Hz, 30 fps estables si el móvil no llega) con un paso de tiempo fijo.
+const calib=[],recent=[];let vsync=1/60,kBase=1,kStep=1,ready=false,acc=0,frames=0,misses=0,windowStart=0,lastChange=0,goodTime=0,need=6,upgradedAt=-1e9;
+const fpsCap=gfx.fps||1e3,minScale=gfx.dyn?(mobile?.72:.67):1,median=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
+function setVsync(v){const interval=kStep*vsync;vsync=clamp(v,1/165,1/24);kBase=Math.max(1,Math.floor((1/fpsCap)/vsync+.08));kStep=ready?Math.max(kBase,Math.round(interval/vsync)):kBase}
+function measure(raw){
+ if(raw<=0||raw>.1)return;
+ if(!ready){calib.push(raw);if(calib.length>=30){setVsync(median(calib.slice(6)));ready=true;windowStart=performance.now()}return}
+ recent.push(raw);if(recent.length>12)recent.shift();
+ if(recent.length===12&&recent.every(x=>x<vsync*.8)){setVsync(median(recent));recent.length=0}
+}
+function govern(missed,now){
+ frames++;if(missed)misses++;
+ if(now-windowStart<2000)return;
+ const rate=misses/Math.max(1,frames);frames=misses=0;windowStart=now;
+ if(now<transitionUntil||paused||now-lastChange<2500)return;
+ if(rate>.12){
+  if(now-upgradedAt<5000)need=Math.min(48,need*2);
+  if(renderScale>minScale+.01){renderScale=Math.max(minScale,renderScale*.88);resize()}
+  else if((kStep+1)*vsync<=.035)kStep++;
+  lastChange=now;goodTime=0
+ }else if(rate<.03){
+  goodTime+=2;
+  if(goodTime>=need){
+   if(kStep>kBase)kStep--;else if(renderScale<1){renderScale=Math.min(1,renderScale/.88);resize()}else return;
+   lastChange=upgradedAt=now;goodTime=0
+  }
+ }else goodTime=0
+}
+function loop(now){
+ requestAnimationFrame(loop);
+ const raw=(now-last)/1000;last=now;measure(raw);
+ if(!ready||lost||document.hidden){acc=0;return}
+ acc+=Math.min(raw,.1);
+ if(acc<(kStep-.5)*vsync)return;
+ const n=Math.max(1,Math.round(acc/vsync));let dt=Math.abs(acc-n*vsync)<vsync*.3?n*vsync:acc;acc=0;
+ govern(n>kStep,now);dt=Math.min(dt,.0833);
+ if(paused){if(viewportDirty){renderer.render(scene,cam);viewportDirty=false}return}
+ viewportDirty=false;
+ const count=Math.max(1,Math.ceil(dt*(mobile?30:67)-.05));for(let i=0;i<count;i++)advance(dt/count);
+ updateCamera(dt);followLighting();if(now-nextHud>(mobile?110:50)){hud();nextHud=now}renderer.render(scene,cam)
+}
+requestAnimationFrame(loop);
+

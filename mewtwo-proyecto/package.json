@@ -1,0 +1,11 @@
+{
+  "name": "mewtwo-sala",
+  "private": true,
+  "description": "Mewtwo · Sala de entrenamiento: módulos que se compilan en dos HTML autónomos (PC y móvil)",
+  "scripts": {
+    "compilar": "node herramientas/compilar.mjs",
+    "verificar": "node herramientas/verificar.mjs",
+    "probar": "node herramientas/probar.mjs",
+    "separar": "node herramientas/separar.mjs"
+  }
+}

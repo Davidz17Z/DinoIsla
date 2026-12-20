@@ -1,0 +1,52 @@
+function beam(from,d,v){
+ let {dist,n,point}=wallHit(from,d);
+ beamPulse(from,d,dist);beamGroup.visible=true;beamGroup.position.lerpVectors(from,point,.5);beamGroup.quaternion.setFromUnitVectors(UP,d);beamGroup.scale.set(v,dist,v);
+ if(simTime>nextBeam){burst(point,white,3,.64,n);nextBeam=simTime+.088;ring(point.clone().addScaledVector(n,.055),n,purple,.71,.32);flare(point,0xbc56ff,2,.19);burst(point,purple,4,.65);ring(from,d,white,.45,.19);shake=Math.max(shake,.019)}
+}
+function launch(p,d,c){
+ let o=held;o.visible=true;let hit=wallHit(p,d);ring(p,d,0xe5bcff,.42+c*.35,.23,.7);
+ balls.push({o,d:d.clone(),distance:Math.max(0,hit.dist-o.scale.x),wall:hit.point,n:hit.n,c,life:0,elapsed:0});held=orbModel();play('launch',.77+.22*c,1.15-c*.38)
+}
+function updateFX(dt){
+ for(let j=fx.length-1;j>=0;j--){let e=fx[j];e.t+=dt;if(e.t>=e.dur){remove(e.o);fx.splice(j,1)}else e.fn(e.t/e.dur,dt)}
+ for(let j=balls.length-1;j>=0;j--){
+  let b=balls[j],o=b.o,ds=Math.min(b.distance,(8+8*b.c)*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime);
+  if(b.life>.032){flare(o.position,purple,1.02+.75*b.c,.24);b.life=0}
+  if(b.distance<.001){impact(b.wall,b.n,purple,1+1.13*b.c);burst(b.wall,white,17,1.02+b.c,b.n);remove(o);balls.splice(j,1)}
+ }
+}
+function trail(a,b,col,size=.085){
+ let d=b.clone().sub(a);if(d.lengthSq()<.00001)return;
+ let o=mesh(rodG,shine(col,.69));o.position.lerpVectors(a,b,.5);o.quaternion.setFromUnitVectors(UP,d.clone().normalize());let h=d.length()+.037;
+ o.scale.set(size,h,size);fade(o,.182,t=>{o.scale.set(size*(1-t),h,size*(1-t));o.material.opacity=.73*(1-t)})
+}
+const tracePath=[],maxRibbon=48,strip=new T.BufferGeometry(),rv=new Float32Array(maxRibbon*3*3),rc=new Float32Array(maxRibbon*3*4),ri=[];
+for(let i=0;i<maxRibbon-1;i++)for(let j=0;j<2;j++){let k=i*3+j;ri.push(k,k+1,k+3,k+1,k+4,k+3)}
+strip.setIndex(ri);strip.setAttribute('position',new T.BufferAttribute(rv,3));strip.setAttribute('color',new T.BufferAttribute(rc,4));
+const ribbon=mesh(strip,shine(0xffffff,.89,{vertexColors:true,side:T.DoubleSide}));ribbon.frustumCulled=false;
+function updateRibbon(){
+ while(tracePath.length&&(simTime-tracePath[0].time>.203||tracePath.length>maxRibbon))tracePath.shift();
+ let n=tracePath.length;ribbon.visible=n>1;if(!ribbon.visible)return;
+ let last;
+ for(let i=0;i<n;i++){
+  let {point,time,width}=tracePath[i],f=1-(simTime-time)/.203;
+  let dir=tracePath[Math.min(i+1,n-1)].point.clone().sub(tracePath[Math.max(0,i-1)].point);
+  let normal=dir.cross(cam.position.clone().sub(point)).normalize();
+  if(last&&normal.dot(last)<0)normal.negate();last=normal;
+  for(let j=0;j<3;j++){
+    let k=i*3+j;point.clone().addScaledVector(normal,(j-1)*width*Math.sqrt(f)).toArray(rv,k*3);
+    rc.set(j===1?[.54,1,1,f]:[.03,.47,1,.045*f],k*4)
+  }
+ }
+ strip.setDrawRange(0,(n-1)*12);strip.attributes.color.needsUpdate=true;strip.attributes.position.needsUpdate=true
+}
+function expandingWave(p){
+ const level=p.clone();level.y=.06;
+ for(let i=0;i<3;i++)ring(level,UP,i%2?white:purple,5.45-i*.45,.77+i*.083);
+ let shell=mesh(orbG,new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,uniforms:{alpha:{value:1}},vertexShader:'varying vec3 N;void main(){N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 N;uniform float alpha;void main(){float f=pow(1.-abs(normalize(N).z),2.1);gl_FragColor=vec4(.58,.22,1.,alpha*(.08+f));}'}));
+ shell.position.copy(p);fade(shell,.67,t=>{shell.scale.setScalar(.22+5.35*(1-(1-t)**2));shell.material.uniforms.alpha.value=1-t});
+ burst(p,purple,59,1.72);flare(p,0xcd96ff,7,.51);shake=.135;
+ play('wave')
+ for(let k of ['x','z']){let d=vec();d[k]=Math.sign(p[k])||1;let h=wallHit(p,d);if(h.dist<5.35)impact(h.point,h.n,purple,1)}
+}
+
