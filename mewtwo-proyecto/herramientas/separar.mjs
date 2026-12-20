@@ -14,7 +14,7 @@ const destino = i >= 0 ? path.resolve(args.splice(i, 2)[1]) : raiz;
 const [pcFile, movilFile] = args;
 if (!pcFile || !movilFile) { console.error('Uso: node herramientas/separar.mjs <PC.html> <Movil.html> [--destino carpeta]'); process.exit(1); }
 
-// Cada módulo empieza en la línea que comienza con este texto y sigue hasta el siguiente.
+// Cada módulo empieza en la línea que comienza con este texto (o con cualquiera de una lista) y sigue hasta el siguiente.
 // El orden es el del juego original: el compilador los concatena en este mismo orden.
 export const MODULOS = [
   ['nucleo/base.js', 'const T=THREE,'],
@@ -25,7 +25,7 @@ export const MODULOS = [
   ['escena/render.js', "const canvas=$('game'),"],
   ['escena/sala.js', 'function batchRoom(){'],
   ['escena/entorno.js', '// Prefilter the room lights'],
-  ['personaje/material.js', 'function alloy(){'],
+  ['personaje/material.js', ['// Seamless, seeded grain', 'function alloy(){']],
   ['escena/superficies.js', 'function detailSurface(m){'],
   ['escena/luces.js', 'const keyLight='],
   ['sonido/sintesis.js', 'const library=new Map();'],
@@ -90,8 +90,9 @@ function trocear(file) {
   const inicios = [];
   let desde = 0;
   for (const [nombre, ancla] of MODULOS) {
-    const k = juego.findIndex((l, n) => n >= desde && l.startsWith(ancla));
-    if (k < 0) falla(`no encuentro el inicio de ${nombre} («${ancla}») en ${path.basename(file)}`);
+    const anclas = [].concat(ancla);
+    const k = juego.findIndex((l, n) => n >= desde && anclas.some(a => l.startsWith(a)));
+    if (k < 0) falla(`no encuentro el inicio de ${nombre} («${anclas.join('» o «')}») en ${path.basename(file)}`);
     inicios.push(k); desde = k + 1;
   }
   if (inicios[0] !== 0) falla('el juego no empieza por ' + MODULOS[0][1]);

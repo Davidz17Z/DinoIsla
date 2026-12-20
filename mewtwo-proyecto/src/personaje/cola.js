@@ -23,16 +23,20 @@ function tailSurface({rig,chain,obj}){
  geom.setIndex(idx);geom.setAttribute('position',xyz);geom.setAttribute('normal',norm);
  geom.setAttribute('color',new T.Float32BufferAttribute(color,3));geom.setAttribute('finish',new T.Float32BufferAttribute(finish,4));
  
+ const skinPoints=new T.BufferAttribute(new Float32Array(total*3),3);
+ for(let k=0;k<=count;k++)for(let j=0;j<sides;j++)skinPoints.setXYZ(k*sides+j,.084*cos[j],2.13*k/count,.084*sin[j]);
+ geom.setAttribute('skinPoint',skinPoints);
  const armorRadius=radii.slice();
- const classicRadius=[.158,.145,.122,.097,.076,.062,.055,.048,.045,.048,.065,.082,0];
+ const classicRadius=[.168,.154,.122,.097,.076,.062,.055,.048,.045,.048,.071,.094,0];
  function matchTail(){
   for(let k=0;k<=count;k++){
    const f=k/count*12,l=Math.min(11,Math.floor(f)),u=f-l;
    const a=classicRadius[Math.max(0,l-1)],b=classicRadius[l],c=classicRadius[l+1],d=classicRadius[Math.min(12,l+2)];
-   radii[k]=classic?(l===11?.082*Math.sqrt(1-u*u):b+.5*u*((c-a)+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)))):armorRadius[k];
-   for(let j=0;j<sides;j++)geom.attributes.color.setXYZ(k*sides+j,...(classic?[.346,.089,.291]:[.2932,.12753,.55423]));
+   radii[k]=classic?(l===11?.094*Math.sqrt(1-u*u):b+.5*u*((c-a)+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)))):armorRadius[k];
+   for(let j=0;j<sides;j++)geom.attributes.color.setXYZ(k*sides+j,...(classic?[.297,.094,.238]:[.2932,.12753,.55423]));
   }
-  geom.attributes.color.needsUpdate=true
+  for(let v=0;v<total;v++)geom.attributes.finish.setW(v,classic?-3:-1);
+  geom.attributes.finish.needsUpdate=geom.attributes.color.needsUpdate=true
  }
  rig.userData.matchTail=matchTail;matchTail();
  const mesh=new T.Mesh(geom,obj.material);mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;rig.add(mesh);

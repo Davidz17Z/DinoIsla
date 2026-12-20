@@ -34,10 +34,15 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
     
     if(classicRig){
      const eye=g===3&&!/Rostro|Oreja/.test(name);
-     rough=eye?.33:.505;metal=.014;kind=eye?0:-1;
+     rough=eye?.278:g===4?.405:.472;metal=.013;kind=eye?0:(m.material===1?-3:-2);
      if(name.startsWith('Reflejo'))kind=1;
      const ax=Math.abs(x);
-     ao=.968;
+     ao=.951;
+     if(eye){
+      let edge=1-ramp(y,1.441+.71*ax,1.45+.865*ax);
+      ao=.624+edge*.372;
+      if(name.includes('Iris'))ao*=1.29-.54*ramp(y,1.461,1.507);
+     }
      if(!eye){
       if(g===1)ao-=.24*Math.exp(-((y-1.305)**2)/.011)-.01;
       if(g===1&&y<.95)ao-=.23*ramp(ax,.05,.167);
@@ -48,7 +53,13 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
      }
     }
     finish.push(rough,metal,ao,kind);let albedo=m.material===8?.064:m.material===9?.19:m.material===3?1.17:m.material===0?.85:1;
-    if(classicRig)albedo=g===3?1.02:.965;colors.push(c[0]*albedo,c[1]*albedo,c[2]*albedo);
+    if(classicRig){
+      albedo=g===3?1.02:.965;
+      if(!/Mirada|Reflejo|Narina|Boca|Pupila|Iris/.test(name)){
+       albedo*=1+.013*Math.sin(31*x+13*y)*Math.cos(23*z-12*y)+.009*Math.cos(77*z+38*y+41*x);
+       if(exportMesh)albedo*=.52+.48*ao;
+      }
+    }colors.push(c[0]*albedo,c[1]*albedo,c[2]*albedo);
     let b=root;
     if(g===2){
      let pt=vec(x,y,z),dist=Infinity,which=0,u=0;
@@ -66,7 +77,7 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
     if(g===4)b=body;
     if(g===5&&/Faldon/.test(name))b=plate;
     if(classicRig&&g===6){if(y<.84)weight(hand,fore,ramp(y,.759,.825));else weight(arm,fore,1-ramp(y,.951,1.061));continue}
-    if(classicRig&&g===8&&!name.startsWith('Muslo')){weight(foot,calf,ramp(y,.206,.276));continue}
+    if(classicRig&&g===8){if(y<.337)weight(foot,calf,ramp(y,.19,.284));else weight(calf,thigh,ramp(y,.366,.516));continue}
     if(g===6){
      if(name.startsWith('Brazo')){weight(arm,fore,1-ramp(y,.96,1.07));continue}
      b=name.startsWith('Hombrera')?pad:arm
@@ -82,7 +93,7 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
  }
  const geo=new T.BufferGeometry();
  for(let [key,arr,dim] of [['position',positions,3],['normal',normals,3],['color',colors,3],['skinIndex',ji,4],['skinWeight',jw,4]])geo.setAttribute(key,key==='skinIndex'?new T.Uint16BufferAttribute(arr,dim):new T.Float32BufferAttribute(arr,dim));
- geo.setIndex(indices);geo.setAttribute('finish',new T.Float32BufferAttribute(finish,4));
+ geo.setAttribute('skinPoint',geo.attributes.position);geo.setIndex(indices);geo.setAttribute('finish',new T.Float32BufferAttribute(finish,4));
  const mat=typeof alloy==='function'?alloy():new T.MeshStandardMaterial({vertexColors:true}),obj=new T.SkinnedMesh(geo,mat);
  obj.castShadow=true;obj.receiveShadow=true;rig.add(obj);rig.updateMatrixWorld(true);obj.bind(new T.Skeleton(bones));obj.frustumCulled=false;
  // Angle and stance memory persists through transitions.

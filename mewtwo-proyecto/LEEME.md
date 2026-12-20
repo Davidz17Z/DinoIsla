@@ -24,9 +24,9 @@ Antes de escribir los HTML, el compilador comprueba que el JavaScript no tiene e
 
 ### Sobre verificar
 
-Ahora mismo `verificar` responde «idéntico al original» en las dos versiones. Eso demuestra que la separación no cambió nada del juego.
+`verificar` compara el resultado con los HTML de `originales/`. Justo después de la separación respondía «idéntico al original» en las dos versiones, lo que demostró que separar no cambió nada.
 
-Cuando edites el juego a propósito, lo normal es que diga «distinto». A partir de ahí solo sirve para comprobar reorganizaciones que no deberían cambiar el resultado.
+Desde que se integró el rostro corregido responde «distinto», y eso es lo esperado. La integración se comprobó de otra forma: el resultado es idéntico, byte a byte, a aplicar `Clasico-a-Rostro.diff` sobre los HTML originales con las mallas nuevas.
 
 ## Probar en el navegador (opcional)
 
@@ -57,7 +57,7 @@ src/ui/estilos.css     todos los estilos
 src/nucleo/            base (THREE, $), plataforma y gráficos, utilidades, estado, reinicio,
                        simulación por paso (advance) y bucle con el control de rendimiento
 src/escena/            render y viewport, sala, entorno (cubemaps), superficies, luces, colisión, cámara
-src/personaje/         rig.js (makeRig), material.js (alloy), cola.js, heroe.js (crea las dos formas),
+src/personaje/         rig.js (makeRig), material.js (textura de poros poreMap + material alloy), cola.js, heroe.js (crea las dos formas),
                        formas.js (cambio clásica ⇄ blindada)
 src/animacion/         tiempos de cada movimiento, animación de los ataques (createCombat)
 src/combate/           habilidades, ataques/combo/levitación, contacto con las paredes
@@ -116,6 +116,22 @@ El separador avisa en dos casos:
 
 - si PC y móvil difieren en algo más que la malla clásica;
 - si falta el inicio de algún módulo. Los módulos se reconocen por cómo empieza su primera línea: mira `MODULOS` en `herramientas/separar.mjs`.
+
+## Rostro corregido (integrado)
+
+Se integró el paquete «Rostro modular» siguiendo su `PARA-CLAUDE.md`. Se partió de los HTML Clásico, así que se aplicaron sus cambios de código además de las mallas:
+
+- **`recursos/mallas/clasica-pc.glb` y `clasica-movil.glb`:** el cuerpo clásico con la cara nueva. La armadura y su oclusión no se tocaron.
+- **`src/personaje/rig.js`:**
+  - acabado de ojos y piel;
+  - oclusión de los párpados;
+  - variación sutil del color de la piel;
+  - pesos de las piernas, con la rodilla repartida entre muslo y pantorrilla (`classicRig&&g===8`, `y<.337`);
+  - atributo `skinPoint`.
+- **`src/personaje/material.js`:** textura de poros `poreMap` y su uso en el shader `alloy`: microrrelieve, tono y brillo de la piel.
+- **`src/personaje/cola.js`:** grosor y color de la cola clásica, y la misma textura de piel.
+
+La textura nueva (`poreMap`) va al principio de `material.js`, justo antes de `alloy`. Así se conserva el orden de inicialización original. El separador reconoce ese módulo tanto por `// Seamless, seeded grain` como por `function alloy(){`.
 
 ## Rendimiento
 
