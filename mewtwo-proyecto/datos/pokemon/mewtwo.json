@@ -1,0 +1,149 @@
+{
+ "nombre": "Mewtwo",
+ "tipo": "Psíquico",
+ "nota": "Unidades: metros, segundos y puntos. «daño» es el del golpe cuando lo usa el jugador y «dañoIA» cuando lo usa el rival (sin contar la dificultad). «dps» = daño por segundo. «coste» = energía. «recarga» = segundos de espera. «boton» = texto del botón táctil. Lo que pongas dentro de una forma reemplaza al valor general.",
+ "altura": 2,
+ "velocidad": 4.7,
+ "velocidadAire": 6.1,
+ "vida": 100,
+ "energia": "ENERGÍA PSI",
+ "color": "#ba71ff",
+ "sonidoCarga": "sonidos/mewtwo-aura.mp3",
+ "cuerpo": {
+  "radio": 0.37,
+  "alto": 2,
+  "pecho": 1.12
+ },
+ "ia": {
+  "nombre": "Mewtwo clásico",
+  "vida": 100,
+  "velocidad": 4.7,
+  "distanciaCuerpo": 1.3,
+  "distanciaLejos": [
+   4.2,
+   7.2
+  ],
+  "color": "#c08cff"
+ },
+ "ataques": {
+  "jab": {
+   "nombre": "Golpe",
+   "boton": "Golpe",
+   "daño": 4,
+   "dañoIA": 5,
+   "alcance": 1.35,
+   "coste": 0,
+   "recarga": 0.03
+  },
+  "cross": {
+   "nombre": "Golpe",
+   "daño": 5,
+   "dañoIA": 6,
+   "alcance": 1.42
+  },
+  "upper": {
+   "nombre": "Gancho",
+   "daño": 8,
+   "dañoIA": 9,
+   "alcance": 1.3
+  },
+  "kick": {
+   "nombre": "Patada",
+   "boton": "Patada",
+   "daño": 9,
+   "dañoIA": 10,
+   "alcance": 1.55,
+   "coste": 0,
+   "recarga": 1.13
+  },
+  "tail": {
+   "nombre": "Coletazo",
+   "boton": "Cola",
+   "daño": 10,
+   "dañoIA": 11,
+   "alcance": 1.72,
+   "coste": 0,
+   "recarga": 1.73
+  },
+  "orb": {
+   "nombre": "Bola Sombra",
+   "boton": "Sombra",
+   "daño": 10,
+   "dañoCarga": 14,
+   "dañoIA": 9,
+   "dañoCargaIA": 11,
+   "coste": 18,
+   "recarga": 1.19
+  },
+  "ray": {
+   "nombre": "Psicorrayo",
+   "boton": "Rayo",
+   "dps": 20,
+   "dpsIA": 16,
+   "coste": 12,
+   "recarga": 0.15
+  },
+  "wave": {
+   "nombre": "Onda psi",
+   "boton": "Onda",
+   "daño": 18,
+   "radio": 4.8,
+   "dañoIA": 15,
+   "radioIA": 3.8,
+   "coste": 35,
+   "recarga": 3.56
+  },
+  "dash": {
+   "nombre": "Esquiva"
+  }
+ },
+ "formas": {
+  "clasico": {
+   "nombreForma": "Mewtwo clásico",
+   "etiqueta": "CLÁSICO",
+   "modelo": {
+    "pc": "modelos/clasica-pc.glb",
+    "movil": "modelos/clasica-movil.glb"
+   }
+  },
+  "blindado": {
+   "nombreForma": "Mewtwo con armadura",
+   "etiqueta": "BLINDADO",
+   "modelo": "modelos/blindada.bin",
+   "sombreado": "modelos/blindada-ao.bin",
+   "cuerpo": {
+    "radio": 0.4
+   },
+   "ia": {
+    "nombre": "Mewtwo blindado",
+    "vida": 118,
+    "velocidad": 4.4,
+    "distanciaLejos": [
+     4,
+     6.8
+    ],
+    "color": "#9d7bff"
+   },
+   "ataques": {
+    "jab": {
+     "dañoIA": 5.5
+    },
+    "cross": {
+     "dañoIA": 6.5
+    },
+    "upper": {
+     "dañoIA": 9.5
+    },
+    "kick": {
+     "dañoIA": 10.5
+    },
+    "tail": {
+     "dañoIA": 11.5
+    },
+    "wave": {
+     "radioIA": 3.9
+    }
+   }
+  }
+ }
+}

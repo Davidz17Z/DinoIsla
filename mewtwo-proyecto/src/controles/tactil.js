@@ -44,7 +44,7 @@ if(mobile){
   btn.onpointerup=btn.onpointercancel=btn.onlostpointercapture=e=>{if(press.get(btn)!==e.pointerId)return;press.delete(btn);btn.classList.remove('pressed');end?.()}
  }
  buttons.forEach((b,i)=>{
-  b.setAttribute('aria-label',skills[i][1]);b.querySelector('span').textContent=['Golpe','Patada','Cola','Sombra','Rayo','Onda'][i];
+  b.setAttribute('aria-label',skills[i][1]);b.querySelector('span').textContent=ATQ(skills[i][2]).boton||skills[i][1];
   bind(b,()=>{if(i===0)keys.KeyJ=true;if(i===3)holdQ=true;if(i===4)holdE=true;attack(i)},()=>{if(i===0)keys.KeyJ=false;if(i===3)holdQ=false;if(i===4)holdE=false},true)
  });
  bind($('evade'),()=>attack(-1));

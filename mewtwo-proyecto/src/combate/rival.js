@@ -13,28 +13,23 @@
 //    altura para tener ventaja; Charmander, si vuelas alto, te ataca con fuego y salta cuando estás a poca altura;
 //  · castiga tus ataques fallados, apunta a donde vas a estar, rodea en vez de ir recto y evita las esquinas.
 const rival=(()=>{
- const DIFF={
-  facil:{name:'Fácil',react:.42,think:.3,dodge:.25,block:.12,aggr:.45,aim:.5,combo:2,dmg:.65,hp:.85,tele:.15,punish:.25,speed:.9,track:1.2},
-  normal:{name:'Normal',react:.27,think:.2,dodge:.5,block:.28,aggr:.62,aim:.26,combo:3,dmg:.9,hp:1,tele:.45,punish:.55,speed:1,track:1.8},
-  dificil:{name:'Difícil',react:.17,think:.13,dodge:.72,block:.45,aggr:.74,aim:.12,combo:4,dmg:1.05,hp:1.2,tele:.7,punish:.8,speed:1.06,track:2.5},
-  maestro:{name:'Maestro',react:.1,think:.09,dodge:.88,block:.6,aggr:.84,aim:.05,combo:5,dmg:1.2,hp:1.45,tele:.92,punish:1,speed:1.12,track:3.3}
- };
- const CHARS={
-  charmander:{name:'CHARMANDER',label:'Charmander',kind:'charm',rad:.22,tall:.62,chest:.32,hp:.85,speed:2.5,engage:.8,band:[3,5.4],waveR:2.1,
-   reach:{jab:.82,cross:.82,upper:.78,kick:.95,tail:1.02},hurt:{jab:4,cross:4.5,upper:7.5,kick:8.5,tail:9},col:0xff9a3c},
-  clasico:{name:'MEWTWO CLÁSICO',label:'Mewtwo clásico',kind:'mew',classic:true,rad:.38,tall:2.02,chest:1.15,hp:1,speed:4.7,engage:1.3,band:[4.2,7.2],waveR:3.8,
-   reach:{jab:1.35,cross:1.42,upper:1.3,kick:1.55,tail:1.72},hurt:{jab:5,cross:6,upper:9,kick:10,tail:11},col:0xc08cff},
-  blindado:{name:'MEWTWO BLINDADO',label:'Mewtwo blindado',kind:'mew',classic:false,rad:.4,tall:2.02,chest:1.15,hp:1.18,speed:4.4,engage:1.3,band:[4,6.8],waveR:3.9,
-   reach:{jab:1.35,cross:1.42,upper:1.3,kick:1.55,tail:1.72},hurt:{jab:5.5,cross:6.5,upper:9.5,kick:10.5,tail:11.5},col:0x9d7bff}
- };
+ // Dificultades y perfiles salen de la base de datos (datos/combate.json y datos/pokemon/*.json).
+ const DIFF=Object.fromEntries(Object.entries(DATOS.combate.rival.dificultades).map(([k,d])=>[k,{name:d.nombre,react:d.reaccion,think:d.pensar,dodge:d.esquiva,block:d.bloqueo,aggr:d.agresividad,aim:d.error,combo:d.combo,dmg:d.daño,hp:d.vida,tele:d.teleporte,punish:d.castigo,speed:d.velocidad,track:d.seguimiento}]));
+ const MELEE=['jab','cross','upper','kick','tail'];
+ function perfil(id,forma){
+  const f=FICHA(id,forma),ia=f.ia||{},at=f.ataques,por=k=>Object.fromEntries(MELEE.map(m=>[m,at[m][k]]));
+  return {name:(ia.nombre||f.nombre).toUpperCase(),label:ia.nombre||f.nombre,kind:id==='charmander'?'charm':'mew',classic:forma==='clasico',
+   rad:f.cuerpo.radio,tall:f.cuerpo.alto,chest:f.cuerpo.pecho,hp:(ia.vida??100)/100,speed:ia.velocidad??f.velocidad,engage:ia.distanciaCuerpo,band:ia.distanciaLejos,
+   waveR:at.wave.radioIA??at.wave.radio,reach:por('alcance'),hurt:Object.fromEntries(MELEE.map(m=>[m,at[m].dañoIA??at[m].daño])),col:colorDatos(ia.color||f.color),
+   orb:[at.orb.dañoIA??at.orb.daño,at.orb.dañoCargaIA??at.orb.dañoCarga],ray:at.ray.dpsIA??at.ray.dps,wave:at.wave.dañoIA??at.wave.daño,height:f.altura}
+ }
+ const CHARS={charmander:perfil('charmander'),clasico:perfil('mewtwo','clasico'),blindado:perfil('mewtwo','blindado')};
  let level='normal',charKey='clasico';
  try{const c=JSON.parse(localStorage.getItem('mewtwoRival'));if(c&&DIFF[c.level])level=c.level;if(c&&CHARS[c.char])charKey=c.char}catch{}
  let D=DIFF[level],C=CHARS[charKey];
  const ROOM=7.72;
  const COMBO=['jab','cross','upper','kick','tail'],QUICK={jab:1.14,cross:1.14,upper:1.12,kick:1.24,tail:1.26,orb:1,ray:1,wave:1,dash:1};
  const IDX={jab:0,cross:0,upper:0,kick:1,tail:2,orb:3,ray:4,wave:5,dash:-1},COST={orb:18,ray:12,wave:35};
- // daño y alcance de los golpes del jugador [Mewtwo, Charmander]
- const PLAYER_HIT={jab:[4,3.5],cross:[5,4],upper:[8,7],kick:[9,8.5],tail:[10,9]},PLAYER_REACH={jab:[1.35,.82],cross:[1.42,.82],upper:[1.3,.78],kick:[1.55,.95],tail:[1.72,1.02]};
  let active=false,M=null,CH=null;
  const S={pos:vec(4.5,0,4.5),vel:vec(),knock:vec(),fwdV:vec(0,0,1),face:0,yawRate:0,turn:0,phase:0,run:0,flight:0,vy:0,land:0,landT:10,altGoal:0,altT:0,bankX:0,bankZ:0,
   hp:100,max:100,energy:100,a:null,cd:{orb:0,ray:0,wave:0,dash:0,tele:0,block:0,act:0,jump:0},flinch:0,ko:false,koT:0,hidden:0,tele:null,block:0,charging:false,chargeMix:0,pitch:0,
@@ -46,7 +41,7 @@ const rival=(()=>{
 
  // ---------- utilidades ----------
  const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
- const pR=()=>isCharm?.24:.36,pH=()=>isCharm?.62:2.0,pChest=()=>pos.y+(isCharm?.32:1.12);
+ const pR=()=>fichaJugador().cuerpo.radio,pH=()=>fichaJugador().cuerpo.alto,pChest=()=>pos.y+fichaJugador().cuerpo.pecho;
  const chest=(o=vec())=>o.set(S.pos.x,S.pos.y+C.chest,S.pos.z);
  const isMew=()=>C.kind==='mew';
  const rFloor=()=>isMew()?FLOTA:0;
@@ -78,7 +73,7 @@ const rival=(()=>{
   if(M.form===isClassic)return;M.form=isClassic;
   if(!isClassic&&!M.armorGeo){if(!formGeo[0]){const o=originalHero();formGeo[0]=o.geo;o.obj.material.dispose();o.obj.skeleton.dispose()}M.armorGeo=formGeo[0]}
   M.rig.obj.geometry=isClassic?M.classicGeo:M.armorGeo;
-  M.rig.rig.scale.setScalar(metersFor(M.rig.obj.geometry,2));M.rig.rig.updateMatrixWorld(true);
+  M.rig.rig.scale.setScalar(metersFor(M.rig.obj.geometry,CHARS.clasico.height));M.rig.rig.updateMatrixWorld(true);
   const was=classic;classic=isClassic;M.rig.rig.userData.matchTail?.();classic=was
  }
  function buildCharm(){
@@ -198,7 +193,7 @@ const rival=(()=>{
   if(v===active)return;
   if(v)ensure();
   active=v;
-  if(v){P.hp=P.max;P.ko=false;chips.hp=1;spawn();say('¡Aparece '+C.label+'! · '+D.name,1.6)}
+  if(v){P.max=fichaJugador().vida??100;P.hp=P.max;P.ko=false;chips.hp=1;spawn();say('¡Aparece '+C.label+'! · '+D.name,1.6)}
   else{showModel();if(blob)blob.visible=false;clearShots();P.hp=P.max;P.ko=false;player.rotation.x=0;say('Rival retirado',1)}
   refreshMenu();hud()
  }
@@ -267,14 +262,14 @@ const rival=(()=>{
  function melee(a,point){
   if(!active||S.ko||a.i<0||a.i>2||a.hitRival)return;
   const p=a.p,h=a.hit;if(p<h*.6||p>h+.16)return;
-  const r=PLAYER_REACH[a.id]?.[isCharm?1:0]||1,d=flat(pos,S.pos);
+  const r=ATQ(a.id).alcance||1,d=flat(pos,S.pos);
   if(d>r+C.rad)return;
   if(a.id!=='tail'&&Math.abs(angDiff(yawTo(pos,S.pos),face))>1.15)return;
   const lo=pos.y+pH()*.15,hi=pos.y+pH()*.9;if(Math.min(hi,S.pos.y+C.tall)-Math.max(lo,S.pos.y)<.05)return;
   a.hitRival=true;
   const at=chest(vec());at.y=clamp(point.y,S.pos.y+C.tall*.15,S.pos.y+C.tall*.85);at.lerp(point,.35);
   const dir=vec(S.pos.x-pos.x,0,S.pos.z-pos.z);if(dir.lengthSq()<1e-6)dir.set(Math.sin(face),0,Math.cos(face));dir.normalize();
-  const dmg=PLAYER_HIT[a.id][isCharm?1:0];
+  const dmg=ATQ(a.id).daño??0;
   if(damage(dmg,'melee',at,dir,1.3+dmg*.2)){
    burst(at,isCharm?0xffa334:mint,14+dmg,.85);flare(at,isCharm?0xff9a3c:0xc9a6ff,1+dmg*.08,.2);ring(at,dir.clone().negate(),white,.3+dmg*.03,.22);
    if(isCharm)play({jab:'zarpa',cross:'zarpa',upper:'chomp',kick:'golpeS',tail:'golpeS'}[a.id],.9,1,at);else play(a.id,.82,1.02,at);
@@ -350,7 +345,7 @@ const rival=(()=>{
    S.seen=action;const a=action;
    if(a&&a.i>=0&&!P.ko){
     let resp=null;const roll=Math.random();
-    if(a.i<=2&&dist<(PLAYER_REACH[a.id]?.[isCharm?1:0]||1.4)+1.4){
+    if(a.i<=2&&dist<(ATQ(a.id).alcance||1.4)+1.4){
      if(roll<D.dodge*.75)resp=isMew()&&Math.random()<.3?'vertical':'dodgeBack';else if(roll<D.dodge*.75+D.block)resp='block';else if(Math.random()<D.punish*.45&&dist<1.8)resp='counter'
     }else if(a.i===4&&dist<11)resp=roll<D.dodge?(isMew()&&Math.random()<.4?'vertical':'strafe'):roll<D.dodge+D.block*.6?'block':null;
     else if(a.i===5&&dist<(isCharm?3.4:5.6))resp=roll<D.dodge*.6?(isMew()?'vertical':'away'):roll<D.dodge*.6+D.tele*.5?'tele':roll<D.dodge*.6+D.tele*.5+D.block?'block':null;
@@ -488,7 +483,7 @@ const rival=(()=>{
    const b=shots[j],o=b.o,ds=Math.min(b.distance,(8+8*b.c)*1.2*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime);
    if(b.life>.035){flare(o.position,purple,.9+.6*b.c,.22);b.life=0}
    if(!P.ko&&inCapsule(o.position,o.scale.x*.85,pos,pR(),pH())){
-    if(hurtPlayer(9+11*b.c,b.d,2.5+3*b.c,o.position.clone(),'ranged','wall')){impact(o.position.clone(),b.d.clone().negate(),purple,.8+b.c*.7);remove(o);shots.splice(j,1);continue}
+    if(hurtPlayer(C.orb[0]+C.orb[1]*b.c,b.d,2.5+3*b.c,o.position.clone(),'ranged','wall')){impact(o.position.clone(),b.d.clone().negate(),purple,.8+b.c*.7);remove(o);shots.splice(j,1);continue}
    }
    if(b.distance<.001){impact(b.wall,b.n,purple,.9+b.c);remove(o);shots.splice(j,1)}
   }
@@ -627,7 +622,7 @@ const rival=(()=>{
    a.dir.lerp(w0,1-Math.exp(-dt*D.track*.9)).normalize();
    const w=wallHit(from,a.dir);let len=w.dist,end=w.point;
    const hitP=rayCyl(from,a.dir,pos,pR(),pH(),len);
-   if(hitP<len&&!P.ko){len=hitP;end=from.clone().addScaledVector(a.dir,len);playerTick(end,a.dir,16)}
+   if(hitP<len&&!P.ko){len=hitP;end=from.clone().addScaledVector(a.dir,len);playerTick(end,a.dir,C.ray)}
    const v=Math.min(1,(p-hit)*30,a.rayLeft>0?1:(.82-p)*25)*(.98+.12*Math.sin(simTime*76));
    beamG.visible=v>.02;beamG.position.lerpVectors(from,end,.5);beamG.quaternion.setFromUnitVectors(UP,a.dir);beamG.scale.set(v,len,v);
    if(Math.random()<dt*12){burst(end,white,3,.6);flare(end,C.col,1.1,.15)}
@@ -637,7 +632,7 @@ const rival=(()=>{
    for(let j=0;j<3;j++)ring(vec(c.x,Math.max(.06,S.pos.y),c.z),UP,j%2?white:C.col,C.waveR-j*.4,.7+j*.08);
    const shell=mesh(orbG,shine(C.col,.35));shell.position.copy(c);fade(shell,.55,t=>{shell.scale.setScalar(.2+C.waveR*(1-(1-t)**2));shell.material.opacity=.35*(1-t)});
    burst(c,C.col,40,1.5);flare(c,white,4,.4);play('wave',.8,.95,c);voice('grito',.55);shake=Math.max(shake,.08);camKick=Math.max(camKick,.5);
-   const pc=vec(pos.x,pChest(),pos.z),d=c.distanceTo(pc);if(d<C.waveR)hurtPlayer(15*(1-.5*d/C.waveR),dirP,5.5*(1-.4*d/C.waveR),pc,'ranged','wall')
+   const pc=vec(pos.x,pChest(),pos.z),d=c.distanceTo(pc);if(d<C.waveR)hurtPlayer(C.wave*(1-.5*d/C.waveR),dirP,5.5*(1-.4*d/C.waveR),pc,'ranged','wall')
   }
   if(i===5&&p<hit&&Math.random()<.5){const c=chest(vec()),s=sprite(C.col,.12),st=c.clone().add(vec(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(2.2));s.position.copy(st);fade(s,.25,t=>{s.position.lerpVectors(st,c,t);s.material.opacity=Math.sin(PI*t)})}
  }

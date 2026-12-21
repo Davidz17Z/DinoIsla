@@ -1,6 +1,6 @@
 function beam(from,d,v){
  let {dist,n,point}=wallHit(from,d);
- const rh=rival.ray(from,d,dist);if(rh<dist){dist=rh;point=from.clone().addScaledVector(d,rh);n=d.clone().negate();rival.beamTick(point,d,20,'beamT')}
+ const rh=rival.ray(from,d,dist);if(rh<dist){dist=rh;point=from.clone().addScaledVector(d,rh);n=d.clone().negate();rival.beamTick(point,d,FICHA('mewtwo').ataques.ray.dps,'beamT')}
  beamPulse(from,d,dist);beamGroup.visible=true;beamGroup.position.lerpVectors(from,point,.5);beamGroup.quaternion.setFromUnitVectors(UP,d);beamGroup.scale.set(v,dist,v);
  if(simTime>nextBeam){burst(point,white,3,.64,n);nextBeam=simTime+.088;ring(point.clone().addScaledVector(n,.055),n,purple,.71,.32);flare(point,0xbc56ff,2,.19);burst(point,purple,4,.65);ring(from,d,white,.45,.19);shake=Math.max(shake,.019)}
 }
@@ -18,7 +18,7 @@ function updateFX(dt){
  for(let j=balls.length-1;j>=0;j--){
   let b=balls[j],o=b.o,ds=Math.min(b.distance,(8+8*b.c)*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime);
   if(b.life>.032){flare(o.position,purple,1.02+.75*b.c,.24);smoke(o.position,o.scale.x*3.2,.34);b.life=0}
-  if(rival.hitSphere(o.position,o.scale.x*.9)){const at=o.position.clone();if(rival.damage(10+14*b.c,'ranged',at,b.d,2.5+3*b.c)){impact(at,b.d.clone().negate(),purple,.8+.8*b.c);burst(at,white,14,1+b.c);remove(o);balls.splice(j,1);continue}}
+  if(rival.hitSphere(o.position,o.scale.x*.9)){const at=o.position.clone();if(rival.damage(FICHA('mewtwo').ataques.orb.daño+FICHA('mewtwo').ataques.orb.dañoCarga*b.c,'ranged',at,b.d,2.5+3*b.c)){impact(at,b.d.clone().negate(),purple,.8+.8*b.c);burst(at,white,14,1+b.c);remove(o);balls.splice(j,1);continue}}
   if(b.distance<.001){impact(b.wall,b.n,purple,1+1.13*b.c);smoke(b.wall.clone().addScaledVector(b.n,.15),1.6+1.4*b.c,.7);flare(b.wall,0xe07cff,1.8+b.c,.3);burst(b.wall,white,17,1.02+b.c,b.n);remove(o);balls.splice(j,1)}
  }
 }

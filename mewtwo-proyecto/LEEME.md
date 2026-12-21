@@ -5,6 +5,8 @@ Este proyecto genera las dos versiones del juego como **HTML autónomos**, que f
 - `dist/Charmander-PC.html`
 - `dist/Charmander-Movil.html`
 
+Y un editor de la base de datos del juego: `dist/Editor-Datos.html` (ver «Base de datos y editor»).
+
 Hay tres personajes: Charmander (con el que empieza), Mewtwo clásico y Mewtwo con armadura. Se cambia con B o tocando el nombre.
 
 PC y móvil comparten todo el código. Solo cambian el ajuste `mobile` y las **mallas por plataforma**: la de Mewtwo clásico y la de Charmander.
@@ -16,7 +18,7 @@ Los archivos de partida están guardados sin cambios en `originales/`. Son solo 
 Solo hace falta **Node.js 18 o más nuevo**. No hay que instalar dependencias.
 
 ```
-node herramientas/compilar.mjs           # genera dist/Charmander-PC.html y dist/Charmander-Movil.html
+node herramientas/compilar.mjs           # genera dist/Charmander-PC.html, dist/Charmander-Movil.html y dist/Editor-Datos.html
 node herramientas/verificar.mjs [dir]    # compila y compara dist/ byte a byte con los HTML del mismo nombre en dir
 ```
 
@@ -74,9 +76,11 @@ src/sonido/            síntesis de sonidos y mezcla con eco, tonos y siseos
 src/controles/         teclado y ratón (PC), táctil: joystick y botones en arco (móvil)
 src/ui/                mira (MIRA), interfaz y pausa, HUD, arranque, panel de gráficos,
                        selector-personaje.js (cambio entre los tres personajes; va en su propio <script> al final)
-recursos/mallas/       mallas incrustadas al compilar (ver abajo)
+datos/                 BASE DE DATOS: fichas de los Pokémon (datos/pokemon/*.json), combate (datos/combate.json),
+                       modelos 3D (datos/modelos/) y sonidos (datos/sonidos/); se incrustan al compilar
+editor/                editor de la base de datos (plantilla, estilos y editor.js → dist/Editor-Datos.html)
 vendor/three/          three.js r160 y su licencia, incluidos tal cual para no depender de internet
-herramientas/          compilar, verificar, separar, probar
+herramientas/          compilar, verificar, separar, probar; datos.mjs (lectura de datos/ y rutas de los recursos)
 dist/                  resultado (no se sube al repositorio)
 ```
 
@@ -96,16 +100,16 @@ Por eso la carpeta `animacion/` solo contiene los tiempos y la animación de los
 
 | Archivo | Qué es | Se usa en |
 |---|---|---|
-| `recursos/mallas/clasica-pc.glb` | malla clásica completa | PC |
-| `recursos/mallas/clasica-movil.glb` | malla clásica ligera | móvil |
-| `recursos/mallas/charmander-pc.glb` | Charmander completo (64 260 triángulos) | PC |
-| `recursos/mallas/charmander-movil.glb` | Charmander ligero (25 586 triángulos) | móvil |
-| `recursos/sonidos/charmander-voz.mp3` | voz de Charmander: frases recortadas, mono, 64 kbps | PC y móvil |
-| `recursos/sonidos/mewtwo-aura.mp3` | sonido de recarga de Mewtwo: subida (0–6 s) y tramo que se repite (6–12,5 s) | PC y móvil |
-| `recursos/mallas/blindada.bin` | malla con armadura | PC y móvil |
-| `recursos/mallas/blindada-ao.bin` | oclusión ambiental precalculada de la malla blindada | PC y móvil |
+| `datos/modelos/clasica-pc.glb` | malla clásica completa | PC |
+| `datos/modelos/clasica-movil.glb` | malla clásica ligera | móvil |
+| `datos/modelos/charmander-pc.glb` | Charmander completo (64 260 triángulos) | PC |
+| `datos/modelos/charmander-movil.glb` | Charmander ligero (25 586 triángulos) | móvil |
+| `datos/sonidos/charmander-voz.mp3` | voz de Charmander: frases recortadas, mono, 64 kbps | PC y móvil |
+| `datos/sonidos/mewtwo-aura.mp3` | sonido de recarga de Mewtwo: subida (0–6 s) y tramo que se repite (6–12,5 s) | PC y móvil |
+| `datos/modelos/blindada.bin` | malla con armadura | PC y móvil |
+| `datos/modelos/blindada-ao.bin` | oclusión ambiental precalculada de la malla blindada | PC y móvil |
 
-Para cambiar una malla, sustituye el archivo por otro del mismo formato, con el mismo nombre, y vuelve a compilar. Si quieres otro nombre o una tercera versión, edita `SALIDAS` al principio de `herramientas/compilar.mjs`.
+Para cambiar una malla, usa el editor (pestaña «Modelos 3D») o sustituye el archivo por otro del mismo formato y vuelve a compilar. Qué archivo usa cada personaje lo dicen las fichas (`modelo`, `voz`, `sonidoCarga`, `sombreado`); `herramientas/datos.mjs` traduce esas rutas a las marcas del código.
 
 La malla clásica es un `.glb` (glTF binario) que lee `makeRig(bytes, true)`.
 
@@ -121,7 +125,7 @@ Si alguien modifica los HTML completos en vez de los módulos, puedes recuperar 
    node herramientas/separar.mjs Nuevo-PC.html Nuevo-Movil.html --destino ../importado
    ```
 
-2. Compara la carpeta `../importado` con `src/` y `recursos/`. Lo normal es que solo cambien `src/personaje/rig.js`, `src/personaje/material.js` o las mallas.
+2. Compara la carpeta `../importado` con `src/` y `datos/`. Lo normal es que solo cambien `src/personaje/rig.js`, `src/personaje/material.js` o las mallas.
 3. Copia esos archivos al proyecto.
 4. Compila.
 
@@ -134,7 +138,7 @@ El separador avisa en dos casos:
 
 Se integró el paquete «Rostro modular» siguiendo su `PARA-CLAUDE.md`. Se partió de los HTML Clásico, así que se aplicaron sus cambios de código además de las mallas:
 
-- **`recursos/mallas/clasica-pc.glb` y `clasica-movil.glb`:** el cuerpo clásico con la cara nueva. La armadura y su oclusión no se tocaron.
+- **`datos/modelos/clasica-pc.glb` y `clasica-movil.glb`:** el cuerpo clásico con la cara nueva. La armadura y su oclusión no se tocaron.
 - **`src/personaje/rig.js`:**
   - acabado de ojos y piel;
   - oclusión de los párpados;
@@ -150,7 +154,7 @@ La textura nueva (`poreMap`) va al principio de `material.js`, justo antes de `a
 
 Se integró el paquete «Mirada» siguiendo su `LEEME-MIRADA.md`:
 
-- **`recursos/mallas/clasica-pc.glb` y `clasica-movil.glb`:** mallas con párpados articulables. Tienen 50086 vértices en PC y 19742 en móvil. Mantienen las texturas del rostro y los pesos de las piernas.
+- **`datos/modelos/clasica-pc.glb` y `clasica-movil.glb`:** mallas con párpados articulables. Tienen 50086 vértices en PC y 19742 en móvil. Mantienen las texturas del rostro y los pesos de las piernas.
 - **`src/personaje/mirada.js`:** módulo nuevo con `crearParpadeo(geometria, movil)`. Guarda dentro los desplazamientos de los párpados de las dos mallas. Se concatena justo antes de `personaje/heroe.js`.
 - **`src/personaje/heroe.js`:** `const actualizarMirada=crearParpadeo(hero.geo,mobile);`, justo después de crear la geometría clásica.
 - **`src/nucleo/simulacion.js`:** `actualizarMirada(simTime,dt,a,classic);` después de `fight.animate`.
@@ -196,7 +200,7 @@ El compilador incrusta en cada versión la malla de Charmander que le toca. `sep
 
 ## Voz de Charmander
 
-`sonido/voz-charmander.js` reproduce frases recortadas de `recursos/sonidos/charmander-voz.mp3`. La grabación se limpió con un filtro de graves, una compresión suave y un limitador. Cada frase guarda su inicio, su duración y su envolvente cada 25 ms.
+`sonido/voz-charmander.js` reproduce frases recortadas de `datos/sonidos/charmander-voz.mp3`. La grabación se limpió con un filtro de graves, una compresión suave y un limitador. Cada frase guarda su inicio, su duración y su envolvente cada 25 ms.
 
 - **Cuándo habla:**
   - al saludar (F o Saludo) y al elegirlo en el selector;
@@ -315,3 +319,36 @@ El resultado es byte a byte el mismo que antes de la separación.
   - Usa la Onda si te acercas demasiado.
 - **Paredes:** se aleja de ellas; si le acorralan, se teletransporta o se impulsa hacia el centro.
 - **Modelo:** el del personaje elegido, con su propio esqueleto, animador de golpes, cola y parpadeo, así que se anima igual que cuando lo controlas tú.
+
+## Base de datos y editor
+
+Todo lo que define a cada Pokémon está fuera del código, en `datos/`:
+
+| Archivo | Qué tiene |
+|---|---|
+| `datos/pokemon/charmander.json`, `datos/pokemon/mewtwo.json` | nombre, tipo, altura, velocidad, vida, texto de la barra de energía, color, saludo, modelo 3D y sonidos; cuerpo (radio, alto y pecho para choques y golpes); cómo es como rival (`ia`: vida, velocidad, distancias, color); y cada ataque: nombre, texto del botón, daño del jugador y del rival (`dañoIA`), daño por carga, daño por segundo, alcance, radio, coste y recarga. Mewtwo tiene `formas` (clásico y blindado) que solo llevan lo que cambia. |
+| `datos/combate.json` | duración y momento de impacto de cada animación, recarga de la esquiva y las cuatro dificultades del rival |
+| `datos/modelos/`, `datos/sonidos/` | los modelos 3D y los sonidos |
+
+Al compilar, todo eso va dentro del juego en `src/nucleo/datos.js` (`const DATOS=/*DATOS*/…/*FIN-DATOS*/`). El código lo lee con `FICHA(id, forma)`, `fichaJugador()` y `ATQ(ataque)`.
+
+### Editor (`dist/Editor-Datos.html`)
+
+Funciona en PC y Android, sin internet, sin subir nada.
+
+1. **Abrir juego:** elige `Charmander-PC.html` y/o `Charmander-Movil.html` (puedes abrir los dos a la vez).
+2. Pestañas de **cada Pokémon** y de **Combate y rival:** formularios generados a partir de los datos (si añades un campo a una ficha, aparece solo).
+3. **Modelos 3D:** visor con rejilla de 0,5 m a la altura de la ficha; cambia el color de cada material (opcionalmente en todos los archivos abiertos); **descarga** el modelo como `.glb` para editarlo en Blender y **reemplázalo** con otro `.glb`.
+   - Al reemplazar, el editor lo convierte al formato del juego: aplica las transformaciones, pasa a float/uint32, una primitiva por malla, materiales en el mismo orden (por nombre), sin texturas.
+   - Avisa si faltan piezas o grupos, si el modelo parece tumbado, si un grupo de Mewtwo pasa del 8 (no se dibuja) y quita el sombreado precalculado de la armadura si cambia el número de vértices.
+   - No deja usar un Charmander cuya «Rostro continuo» no tenga 8632 o 3248 vértices: la cara animada depende de esa malla y el juego no arrancaría.
+4. **Todo (JSON):** edita la base de datos entera, exporta o importa un `.json`.
+5. **Guardar** (junto a cada archivo): descarga ese juego con los cambios.
+
+Para pasar al proyecto lo que cambiaste en el editor: guarda los dos HTML con los mismos datos y sepáralos con `node herramientas/separar.mjs PC.html Movil.html` (escribe `datos/` y los modelos).
+
+### Límites
+
+- Un Pokémon **nuevo** no aparece solo por añadir su ficha: necesita esqueleto, animaciones y efectos en el código.
+- Los sonidos no se editan desde el editor: la voz de Charmander se reproduce por tramos con tiempos fijos (`sonido/voz-charmander.js`).
+- Los huesos se asignan por posición: un modelo reemplazado debe tener la misma pose, orientación (Y arriba) y proporciones parecidas, y conservar los nombres de grupos, piezas y materiales.

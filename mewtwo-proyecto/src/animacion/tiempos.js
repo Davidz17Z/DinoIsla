@@ -1,3 +1,2 @@
-const moves={
- jab:[.416,.412],cross:[.477,.429],upper:[.646,.455],kick:[.882,.495],tail:[1.025,.566],orb:[.821,.547],ray:[1.25,.319],wave:[1.219,.469],dash:[.414,.19]
-};
+// [duración, momento del impacto] de cada ataque: datos/combate.json → movimientos.
+const moves=Object.fromEntries(Object.entries(DATOS.combate.movimientos).map(([k,v])=>[k,[v.duracion,v.golpe]]));

@@ -1,11 +1,13 @@
 // Separa los dos HTML autónomos (PC y móvil) en módulos de código y recursos.
 // Uso: node herramientas/separar.mjs <PC.html> <Movil.html> [--destino carpeta]
-// Por defecto escribe en la carpeta del proyecto (src/, recursos/, vendor/).
+// Por defecto escribe en la carpeta del proyecto (src/, datos/, vendor/).
+// También sirve para pasar al proyecto lo que cambiaste con el editor de datos (fichas y modelos).
 // Útil también para traer cambios hechos sobre un HTML completo (por ejemplo, la cara corregida):
 // sepáralo en una carpeta aparte y compara o copia solo los módulos que cambiaron.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {rutas, textoFicha} from './datos.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -20,7 +22,8 @@ export const MODULOS = [
   ['nucleo/base.js', 'const T=THREE,'],
   ['nucleo/plataforma.js', 'const mobile='],
   ['nucleo/utilidades.js', 'const TAU=Math.PI*2,'],
-  ['animacion/tiempos.js', 'const moves={'],
+  ['nucleo/datos.js', '// Base de datos del juego'],
+  ['animacion/tiempos.js', '// [duración, momento del impacto]'],
   ['personaje/rig.js', 'function makeRig('],
   ['escena/render.js', "const canvas=$('game'),"],
   ['escena/sala.js', 'function batchRoom(){'],
@@ -122,7 +125,13 @@ function trocear(file) {
   saca('efectos/aura.js', /(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\),c=>)/, 'AURA_MEWTWO');
   saca('sonido/voz-charmander.js', /(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\),c=>)/, 'VOZ_CHARMANDER');
   saca('personaje/heroe.js', /(const mallaCharmander=Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CHARMANDER');
-  return {plantilla, piezas, modulos, recursos, movil: movil[1] === 'true'};
+  // base de datos (JSON entre /*DATOS*/ y /*FIN-DATOS*/)
+  const md = modulos['nucleo/datos.js'].match(/(\/\*DATOS\*\/)([^\n]*?)(\/\*FIN-DATOS\*\/)/);
+  if (!md) falla('no encuentro la base de datos (/*DATOS*/ … /*FIN-DATOS*/) en nucleo/datos.js');
+  let datos;
+  try { datos = JSON.parse(md[2]); } catch (e) { falla('la base de datos no es JSON válido: ' + e.message); }
+  modulos['nucleo/datos.js'] = modulos['nucleo/datos.js'].replace(md[0], () => md[1] + '__DATOS__' + md[3]);
+  return {plantilla, piezas, modulos, recursos, datos, textoDatos: md[2], movil: movil[1] === 'true'};
 }
 
 const pc = trocear(pcFile), mv = trocear(movilFile);
@@ -134,6 +143,7 @@ for (const k of ['plantilla']) if (pc[k] !== mv[k]) distintos.push(k);
 for (const k in pc.piezas) if (pc.piezas[k] !== mv.piezas[k]) distintos.push(k);
 for (const k in pc.modulos) if (pc.modulos[k] !== mv.modulos[k]) distintos.push('src/' + k);
 for (const k of ['AO_BLINDADA', 'MALLA_BLINDADA', 'VOZ_CHARMANDER', 'AURA_MEWTWO']) if (pc.recursos[k] !== mv.recursos[k]) distintos.push(k);
+if (JSON.stringify(pc.datos) !== JSON.stringify(mv.datos)) distintos.push('la base de datos (guarda los dos HTML con los mismos datos en el editor)');
 if (distintos.length) falla('PC y móvil difieren en algo más que las mallas por plataforma: ' + distintos.join(', '));
 
 const escribe = (rel, datos) => { const f = path.join(destino, rel); fs.mkdirSync(path.dirname(f), {recursive: true}); fs.writeFileSync(f, datos); };
@@ -144,20 +154,19 @@ escribe('vendor/three/LICENSE', pc.piezas.licencia);
 escribe('vendor/three/three.min.js', pc.piezas.three);
 for (const [k, v] of Object.entries(pc.modulos)) escribe('src/' + k, v);
 const bin = b64 => Buffer.from(b64, 'base64');
-escribe('recursos/mallas/clasica-pc.glb', bin(pc.recursos.MALLA_CLASICA));
-escribe('recursos/mallas/clasica-movil.glb', bin(mv.recursos.MALLA_CLASICA));
-escribe('recursos/mallas/charmander-pc.glb', bin(pc.recursos.MALLA_CHARMANDER));
-escribe('recursos/mallas/charmander-movil.glb', bin(mv.recursos.MALLA_CHARMANDER));
-escribe('recursos/mallas/blindada.bin', bin(pc.recursos.MALLA_BLINDADA));
-escribe('recursos/mallas/blindada-ao.bin', bin(pc.recursos.AO_BLINDADA));
-escribe('recursos/sonidos/charmander-voz.mp3', bin(pc.recursos.VOZ_CHARMANDER));
-escribe('recursos/sonidos/mewtwo-aura.mp3', bin(pc.recursos.AURA_MEWTWO));
+// base de datos: una ficha por Pokémon y los datos de combate
+for (const [id, ficha] of Object.entries(pc.datos.pokemon)) escribe(`datos/pokemon/${id}.json`, textoFicha(ficha));
+escribe('datos/combate.json', textoFicha(pc.datos.combate));
+// modelos y sonidos, en las rutas que dicen las fichas
+const rPC = rutas(pc.datos, false), rMV = rutas(pc.datos, true);
+for (const [k, rel] of Object.entries(rPC)) escribe('datos/' + rel, bin(pc.recursos[k]));
+for (const [k, rel] of Object.entries(rMV)) if (rel !== rPC[k]) escribe('datos/' + rel, bin(mv.recursos[k]));
 // comprobación: el base64 se puede reconstruir exactamente
-for (const r of [pc.recursos.MALLA_CLASICA, mv.recursos.MALLA_CLASICA, pc.recursos.MALLA_CHARMANDER, mv.recursos.MALLA_CHARMANDER, pc.recursos.MALLA_BLINDADA, pc.recursos.AO_BLINDADA, pc.recursos.VOZ_CHARMANDER, pc.recursos.AURA_MEWTWO])
+for (const r of [...Object.values(pc.recursos), ...Object.values(mv.recursos)])
   if (bin(r).toString('base64') !== r) falla('un recurso no se puede reconstruir byte a byte');
 
 escribe('src/orden.json', JSON.stringify({
   nota: 'Orden en que se concatenan los módulos del juego. No lo cambies sin revisar dependencias: muchos módulos usan constantes de los anteriores.',
   juego: MODULOS.map(([n]) => n),
 }, null, 1) + '\n');
-console.log(`Separado en ${destino}: ${MODULOS.length} módulos del juego + plantilla, estilos, selector, three.js y 8 recursos.`);
+console.log(`Separado en ${destino}: ${MODULOS.length} módulos del juego + plantilla, estilos, selector, three.js y la base de datos (${Object.keys(pc.datos.pokemon).length} Pokémon, modelos y sonidos).`);

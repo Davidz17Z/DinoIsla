@@ -4,6 +4,7 @@
   "nucleo/base.js",
   "nucleo/plataforma.js",
   "nucleo/utilidades.js",
+  "nucleo/datos.js",
   "animacion/tiempos.js",
   "personaje/rig.js",
   "escena/render.js",

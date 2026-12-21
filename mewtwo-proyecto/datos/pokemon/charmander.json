@@ -1,0 +1,99 @@
+{
+ "nombre": "Charmander",
+ "tipo": "Fuego",
+ "nota": "Unidades: metros, segundos y puntos. «daño» es el del golpe cuando lo usa el jugador y «dañoIA» cuando lo usa el rival (sin contar la dificultad). «dps» = daño por segundo. «coste» = energía. «recarga» = segundos de espera. «boton» = texto del botón táctil. Lo que pongas dentro de una forma reemplaza al valor general.",
+ "altura": 0.6,
+ "velocidad": 2.5,
+ "vida": 100,
+ "energia": "FUEGO",
+ "color": "#ff8b39",
+ "saludo": "¡Charmander!",
+ "modelo": {
+  "pc": "modelos/charmander-pc.glb",
+  "movil": "modelos/charmander-movil.glb"
+ },
+ "voz": "sonidos/charmander-voz.mp3",
+ "cuerpo": {
+  "radio": 0.23,
+  "alto": 0.62,
+  "pecho": 0.32
+ },
+ "ia": {
+  "nombre": "Charmander",
+  "vida": 85,
+  "velocidad": 2.5,
+  "distanciaCuerpo": 0.8,
+  "distanciaLejos": [
+   3,
+   5.4
+  ],
+  "color": "#ff9a3c"
+ },
+ "ataques": {
+  "jab": {
+   "nombre": "Arañazo",
+   "boton": "Garra",
+   "daño": 3.5,
+   "dañoIA": 4,
+   "alcance": 0.82,
+   "coste": 0,
+   "recarga": 0.03
+  },
+  "cross": {
+   "nombre": "Garra",
+   "daño": 4,
+   "dañoIA": 4.5,
+   "alcance": 0.82
+  },
+  "upper": {
+   "nombre": "Mordisco",
+   "daño": 7,
+   "dañoIA": 7.5,
+   "alcance": 0.78
+  },
+  "kick": {
+   "nombre": "Placaje",
+   "boton": "Placaje",
+   "daño": 8.5,
+   "dañoIA": 8.5,
+   "alcance": 0.95,
+   "coste": 0,
+   "recarga": 1.13
+  },
+  "tail": {
+   "nombre": "Cola de fuego",
+   "boton": "Cola",
+   "daño": 9,
+   "dañoIA": 9,
+   "alcance": 1.02,
+   "coste": 0,
+   "recarga": 1.73
+  },
+  "orb": {
+   "nombre": "Ascuas",
+   "boton": "Ascuas",
+   "daño": 5,
+   "dañoCarga": 4,
+   "coste": 18,
+   "recarga": 1.19
+  },
+  "ray": {
+   "nombre": "Lanzallamas",
+   "boton": "Ráfaga",
+   "dps": 18,
+   "coste": 12,
+   "recarga": 0.15
+  },
+  "wave": {
+   "nombre": "Giro Fuego",
+   "boton": "Giro",
+   "daño": 16,
+   "radioIA": 2.1,
+   "coste": 35,
+   "recarga": 3.56
+  },
+  "dash": {
+   "nombre": "Esquiva"
+  }
+ }
+}

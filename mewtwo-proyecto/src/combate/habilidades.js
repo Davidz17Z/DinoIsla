@@ -6,3 +6,6 @@ const skills=[
  ['E','Psicorrayo','ray',12,.15,'M3 27 19 7 23 8 24 12ZM10 22l15-7M6 17l9-12M22 2l1 3M25 6l4-2M27 10h2M3 23l4-5'],
  ['R','Onda psi','wave',35,3.56,'M15 7l2 6 5 2-5 2-2 6-2-6-5-2 5-2ZM9 7Q0 15 9 23M21 7Q30 15 21 23M6 4Q-5 15 6 26M24 4Q35 15 24 26']
 ],keys={},cd=skills.map(()=>0),buttons=[];
+// Nombre, coste y recarga de cada habilidad salen de la ficha del personaje (datos/pokemon/*.json).
+function datosSkills(){for(const s of skills){const a=ATQ(s[2]);s[1]=a.nombre??s[1];s[3]=a.coste??s[3];s[4]=a.recarga??s[4]}}
+datosSkills();

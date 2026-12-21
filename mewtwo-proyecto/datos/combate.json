@@ -1,0 +1,112 @@
+{
+ "nota": "Tiempos de cada animación de ataque (duracion = segundos que dura; golpe = fracción de la animación en la que impacta), la recarga de la esquiva y las dificultades del rival (reaccion y pensar en segundos; el resto son probabilidades de 0 a 1 o multiplicadores).",
+ "movimientos": {
+  "jab": {
+   "duracion": 0.416,
+   "golpe": 0.412
+  },
+  "cross": {
+   "duracion": 0.477,
+   "golpe": 0.429
+  },
+  "upper": {
+   "duracion": 0.646,
+   "golpe": 0.455
+  },
+  "kick": {
+   "duracion": 0.882,
+   "golpe": 0.495
+  },
+  "tail": {
+   "duracion": 1.025,
+   "golpe": 0.566
+  },
+  "orb": {
+   "duracion": 0.821,
+   "golpe": 0.547
+  },
+  "ray": {
+   "duracion": 1.25,
+   "golpe": 0.319
+  },
+  "wave": {
+   "duracion": 1.219,
+   "golpe": 0.469
+  },
+  "dash": {
+   "duracion": 0.414,
+   "golpe": 0.19
+  }
+ },
+ "esquiva": {
+  "recarga": 0.55
+ },
+ "rival": {
+  "dificultades": {
+   "facil": {
+    "nombre": "Fácil",
+    "reaccion": 0.42,
+    "pensar": 0.3,
+    "esquiva": 0.25,
+    "bloqueo": 0.12,
+    "agresividad": 0.45,
+    "error": 0.5,
+    "combo": 2,
+    "daño": 0.65,
+    "vida": 0.85,
+    "teleporte": 0.15,
+    "castigo": 0.25,
+    "velocidad": 0.9,
+    "seguimiento": 1.2
+   },
+   "normal": {
+    "nombre": "Normal",
+    "reaccion": 0.27,
+    "pensar": 0.2,
+    "esquiva": 0.5,
+    "bloqueo": 0.28,
+    "agresividad": 0.62,
+    "error": 0.26,
+    "combo": 3,
+    "daño": 0.9,
+    "vida": 1,
+    "teleporte": 0.45,
+    "castigo": 0.55,
+    "velocidad": 1,
+    "seguimiento": 1.8
+   },
+   "dificil": {
+    "nombre": "Difícil",
+    "reaccion": 0.17,
+    "pensar": 0.13,
+    "esquiva": 0.72,
+    "bloqueo": 0.45,
+    "agresividad": 0.74,
+    "error": 0.12,
+    "combo": 4,
+    "daño": 1.05,
+    "vida": 1.2,
+    "teleporte": 0.7,
+    "castigo": 0.8,
+    "velocidad": 1.06,
+    "seguimiento": 2.5
+   },
+   "maestro": {
+    "nombre": "Maestro",
+    "reaccion": 0.1,
+    "pensar": 0.09,
+    "esquiva": 0.88,
+    "bloqueo": 0.6,
+    "agresividad": 0.84,
+    "error": 0.05,
+    "combo": 5,
+    "daño": 1.2,
+    "vida": 1.45,
+    "teleporte": 0.92,
+    "castigo": 1,
+    "velocidad": 1.12,
+    "seguimiento": 3.3
+   }
+  }
+ }
+}

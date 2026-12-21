@@ -9,9 +9,9 @@ function attack(i){
  let [key,title,id,cost,delay]=skills[i]||['','Esquiva','dash',0,0],mi=i,quick=1;
  if(cd[i]>.01){say('Recargando',.42);return}
  if(energy<cost){say('Energía insuficiente',.5);tone(120,68,.19);return}
- if(i===0){if(simTime>comboTime)combo=0;id=COMBO[combo];mi=[0,0,0,1,2][combo];quick=[1.14,1.14,1.12,1.24,1.26][combo];title=['Golpe · 1','Golpe · 2','Gancho · 3','Patada · 4','Coletazo · 5'][combo];combo=(combo+1)%5;comboTime=simTime+(combo?1.1:.2)}
- if(isCharm){joyTime=-100;title=({jab:'Arañazo',cross:'Garra',upper:'Mordisco',kick:'Placaje',tail:'Cola de fuego',orb:'Ascuas',ray:'Lanzallamas',wave:'Giro Fuego',dash:'Esquiva'})[id]}
- if(i===-1)dashCD=.55;
+ if(i===0){if(simTime>comboTime)combo=0;id=COMBO[combo];mi=[0,0,0,1,2][combo];quick=[1.14,1.14,1.12,1.24,1.26][combo];title=(ATQ(id).nombre||id)+' · '+(combo+1);combo=(combo+1)%5;comboTime=simTime+(combo?1.1:.2)}
+ if(isCharm){joyTime=-100;title=ATQ(id).nombre||title}
+ if(i===-1)dashCD=DATOS.combate.esquiva.recarga;
  energy-=cost;if(i>=0)cd[i]=delay;
  action={i:mi,btn:i,id,p:0,age:0,fired:false,c:0,dur:moves[id][0]/quick,hit:moves[id][1],yaw:face,elev:aim?-pitch+.125:0,prev:null};
  if(isCharm)voz.ataque(id,action);

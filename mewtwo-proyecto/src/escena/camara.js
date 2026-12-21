@@ -54,7 +54,7 @@ function updateCamera(dt){
  }else koAngle=0;
  if(!Number.isFinite(cam.position.x+cam.position.y+cam.position.z)){cam.position.set(pos.x,pos.y+2,pos.z+4);camR=0}
  // líneas de velocidad (sprint y esquiva)
- const sp=Math.max(dashing,clamp((vel.length()/(isCharm?2.5:4.7)-.95)*2.2)*sprintMix);
+ const sp=Math.max(dashing,clamp((vel.length()/fichaJugador().velocidad-.95)*2.2)*sprintMix);
  const sq=mobile?0:Math.round(sp*10)/10;if(sq!==speedFxShown){speedFxShown=sq;$('speedFx').style.opacity=String(sq*.6)}
  if(sq>0)$('speedFx').style.transform='rotate('+(Math.random()*6).toFixed(1)+'deg)';
  if((shake>.0003||camKick>.01)&&camCfg.shake)camFocus.add(camOff.set(Math.sin(simTime*64),Math.cos(simTime*54),Math.sin(simTime*43)).multiplyScalar((shake+camKick*.025)*.34*camCfg.shake));

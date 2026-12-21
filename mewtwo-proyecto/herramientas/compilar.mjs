@@ -1,24 +1,25 @@
-// Junta módulos y recursos en dos HTML autónomos (sin internet): dist/Charmander-PC.html y dist/Charmander-Movil.html
+// Junta módulos, base de datos (datos/) y recursos en dos HTML autónomos (sin internet): dist/Charmander-PC.html y
+// dist/Charmander-Movil.html, y arma el editor de datos: dist/Editor-Datos.html
 // Uso: node herramientas/compilar.mjs [--salida carpeta]
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
+import {leeDatos, rutas, textoIncrustado} from './datos.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const k = args.indexOf('--salida');
 const salida = k >= 0 ? path.resolve(args[k + 1]) : path.join(raiz, 'dist');
 
-// Lo único que cambia entre versiones: el modo móvil y las mallas de Mewtwo clásico y de Charmander (cada una es un archivo reemplazable).
+// Lo único que cambia entre versiones es el modo móvil; las mallas de cada plataforma salen de las fichas de datos/.
 export const SALIDAS = [
-  {archivo: 'Charmander-PC.html', movil: false, mallaClasica: 'recursos/mallas/clasica-pc.glb', mallaCharmander: 'recursos/mallas/charmander-pc.glb'},
-  {archivo: 'Charmander-Movil.html', movil: true, mallaClasica: 'recursos/mallas/clasica-movil.glb', mallaCharmander: 'recursos/mallas/charmander-movil.glb'},
+  {archivo: 'Charmander-PC.html', movil: false},
+  {archivo: 'Charmander-Movil.html', movil: true},
 ];
-const COMUNES = {MALLA_BLINDADA: 'recursos/mallas/blindada.bin', AO_BLINDADA: 'recursos/mallas/blindada-ao.bin', VOZ_CHARMANDER: 'recursos/sonidos/charmander-voz.mp3', AURA_MEWTWO: 'recursos/sonidos/mewtwo-aura.mp3'};
 
 const lee = rel => fs.readFileSync(path.join(raiz, rel), 'utf8');
-const b64 = rel => fs.readFileSync(path.join(raiz, rel)).toString('base64');
+const b64 = rel => fs.readFileSync(path.join(raiz, 'datos', rel)).toString('base64');
 const pon = (texto, marca, valor, veces = 1) => {
   const partes = texto.split(marca);
   if (partes.length - 1 !== veces) throw new Error(`«${marca}» aparece ${partes.length - 1} veces (se esperaban ${veces})`);
@@ -27,18 +28,14 @@ const pon = (texto, marca, valor, veces = 1) => {
 
 const orden = JSON.parse(lee('src/orden.json')).juego;
 const juegoBase = orden.map(m => lee('src/' + m)).join('');
-const comunes = Object.fromEntries(Object.entries(COMUNES).map(([k, f]) => [k, b64(f)]));
+const DATOS = leeDatos(raiz);
 const plantilla = lee('src/ui/plantilla.html');
 fs.mkdirSync(salida, {recursive: true});
 
 for (const s of SALIDAS) {
   let juego = pon(juegoBase, '__MOVIL__', String(s.movil));
-  juego = pon(juego, '__AO_BLINDADA__', comunes.AO_BLINDADA);
-  juego = pon(juego, '__MALLA_BLINDADA__', comunes.MALLA_BLINDADA);
-  juego = pon(juego, '__VOZ_CHARMANDER__', comunes.VOZ_CHARMANDER);
-  juego = pon(juego, '__AURA_MEWTWO__', comunes.AURA_MEWTWO);
-  juego = pon(juego, '__MALLA_CLASICA__', b64(s.mallaClasica));
-  juego = pon(juego, '__MALLA_CHARMANDER__', b64(s.mallaCharmander));
+  juego = pon(juego, '__DATOS__', textoIncrustado(DATOS));
+  for (const [clave, rel] of Object.entries(rutas(DATOS, s.movil))) juego = pon(juego, `__${clave}__`, b64(rel));
   const selector = lee('src/ui/selector-personaje.js');
   // Comprobación de sintaxis antes de escribir (no ejecuta nada).
   for (const [n, c] of [['juego', juego], ['selector', selector]]) {
@@ -52,4 +49,17 @@ for (const s of SALIDAS) {
   html = pon(html, '{{selector}}', selector);
   fs.writeFileSync(path.join(salida, s.archivo), html);
   console.log(`${s.archivo}: ${(Buffer.byteLength(html) / 1048576).toFixed(2)} MB`);
+}
+
+// Editor de la base de datos: un HTML autónomo con three.js para ver los modelos.
+{
+  let html = pon(lee('editor/plantilla.html'), '{{estilos}}', lee('editor/estilos.css'));
+  const codigo = lee('editor/editor.js');
+  try { new vm.Script(codigo, {filename: 'editor.js'}); }
+  catch (e) { console.error(`Error de sintaxis en el editor: ${e.message}`); process.exit(1); }
+  html = pon(html, '{{licencia-three}}', lee('vendor/three/LICENSE'));
+  html = pon(html, '{{three}}', lee('vendor/three/three.min.js'));
+  html = pon(html, '{{editor}}', codigo);
+  fs.writeFileSync(path.join(salida, 'Editor-Datos.html'), html);
+  console.log(`Editor-Datos.html: ${(Buffer.byteLength(html) / 1048576).toFixed(2)} MB`);
 }

@@ -30,7 +30,7 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
    const node=doc.nodes[k],name=node.name,m=doc.meshes[node.mesh].primitives[0],c=doc.materials[m.material].pbrMetallicRoughness.baseColorFactor,p=read(m.attributes.POSITION),n=read(m.attributes.NORMAL),idx=read(m.indices),off=positions.length/3;
    if(g!==2||exportMesh)for(let j of idx)indices.push(j+off);
    for(let j=0;j<p.length;j+=3){
-    let x=p[j],y=p[j+1],z=p[j+2];positions.push(x,y,z);normals.push(n[j],n[j+1],n[j+2]);let [rough,metal,kind]=surfaces[m.material],ao=shade?shade[positions.length/3-1]/255:1;
+    let x=p[j],y=p[j+1],z=p[j+2];positions.push(x,y,z);normals.push(n[j],n[j+1],n[j+2]);let [rough,metal,kind]=surfaces[m.material]||surfaces[0],ao=shade?(shade[positions.length/3-1]??255)/255:1;
     
     if(classicRig){
      const eye=g===3&&!/Rostro|Oreja/.test(name);

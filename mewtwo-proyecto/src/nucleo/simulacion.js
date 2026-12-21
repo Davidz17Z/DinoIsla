@@ -22,7 +22,7 @@ function advance(dt){
  let a=action;
  if(a){
   a.age+=dt;if(a.rebound){pos.addScaledVector(a.normal,1.53*a.rebound*dt);a.rebound*=Math.exp(-dt*13)}
-  if(a.id==='orb'&&holdQ&&a.p>=.265){const old=a.c;a.c=Math.min(1,a.c+.72*dt);say((isCharm?'Ascuas · ':'Bola Sombra · ')+Math.round(100*a.c)+' %',.27);if(Math.floor(old*9)!==Math.floor(a.c*9))tone(280+340*a.c,390+340*a.c,.152,.054)}
+  if(a.id==='orb'&&holdQ&&a.p>=.265){const old=a.c;a.c=Math.min(1,a.c+.72*dt);say(ATQ('orb').nombre+' · '+Math.round(100*a.c)+' %',.27);if(Math.floor(old*9)!==Math.floor(a.c*9))tone(280+340*a.c,390+340*a.c,.152,.054)}
   else if(a.id==='ray'&&holdE&&a.p>=.6&&energy>1.5){energy=Math.max(0,energy-dt*16);a.sustain=(a.sustain||0)+dt;if(Math.floor(a.sustain*2)!==Math.floor((a.sustain-dt)*2))say((isCharm?'Lanzallamas · ':'Psicorrayo · ')+Math.round(energy)+(isCharm?'':' PSI'),.6)}
   else a.p=Math.min(1,a.p+dt/a.dur*(1-.73*(a.rebound||0)));
   rival.lock(a);
@@ -49,11 +49,11 @@ function advance(dt){
  if(!isCharm){const fwdSpeed=vel.x*fwd.x+vel.z*fwd.z,side=vel.x*fwd.z-vel.z*fwd.x;bankX=lerp(bankX,clamp(fwdSpeed*.032,-.12,.2),1-Math.exp(-dt*6));bankZ=lerp(bankZ,clamp(-yawRate*Math.min(1,vel.length()/4)*.06+side*.02,-.3,.3),1-Math.exp(-dt*6))}else bankX=bankZ=0;
  player.rotation.set(bankX,face,bankZ,'YXZ');
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
- let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(isCharm?2.5:lerp(4.7,6.1,clamp((pos.y-fl)*1.2)))*(1+.32*sprintMix);
+ let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(isCharm?fichaJugador().velocidad:lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)))*(1+.32*sprintMix);
  vel.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(isCharm?(moving?11:12.5):(moving?9.5:6.5))));
  if(Math.abs(pos.x)>(isCharm?8.44:7.718)&&vel.x*pos.x>0)vel.x=0;
  if(Math.abs(pos.z)>(isCharm?8.44:7.718)&&vel.z*pos.z>0)vel.z=0;
- let pace=vel.length();run=lerp(run,clamp(pace/(isCharm?2.5:4.7)),1-Math.exp(-dt*12));
+ let pace=vel.length();run=lerp(run,clamp(pace/fichaJugador().velocidad),1-Math.exp(-dt*12));
  const cadence=isCharm?dragon.cadence(pace,yawRate):(6.15+1.68*pace)*ramp(pace,.01,.62);phase+=dt*cadence;
  pos.addScaledVector(vel,dt);
  if(a){

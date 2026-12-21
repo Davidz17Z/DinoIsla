@@ -6,15 +6,15 @@
  const art=['M4 24Q6 11 16 5Q8 16 4 24M10 26Q13 12 24 4Q14 17 10 26M17 26Q20 16 27 11L17 26','','','M13 27C1 23 5 14 9 10Q8 15 12 15Q11 9 17 2Q16 10 22 13L23 8Q31 26 17 27Q22 22 16 15Q10 22 13 27','M3 21Q10 8 20 6L16 11Q27 9 28 15Q22 13 19 19L22 20Q12 26 3 21ZM4 21L16 15','M5 11Q6 3 18 5Q26 6 26 14Q24 24 13 22Q5 19 11 13Q17 9 20 14Q17 12 15 16M3 16Q5 29 22 25L27 20'];
  const touch=[['Joystick','Desliza para caminar o correr.'],['Cámara','Arrastra para girar y pellizca para acercar.'],['Mira','El fuego sale hacia la mira, aunque te muevas.'],['Salto','Toca para saltar.'],['Esquiva','Impúlsate en cualquier dirección.'],['Saludo','Levanta los brazos y una pata.'],['Garra','Mantén para arañar, morder, patear y golpear con la cola.'],['Ascuas','Mantén para cargar y suelta.'],['Ráfaga','Mantén para usar Lanzallamas.'],['Giro','Crea una espiral de fuego.'],['Cargar','Mantén para avivar la llama y recargar el fuego.']];
  const desktop=[['WASD','Moverse'],['Ratón','Girar la cámara'],['Espacio','Saltar'],['Mayús','Sprint (mantener) · un toque: esquivar'],['Z','Esquivar'],['T','Rival: aparecer o quitar'],['J','Combo de cinco golpes'],['K / L','Placaje / Cola de fuego'],['Q','Ascuas · cargar y soltar'],['E','Lanzallamas · mantener'],['R','Giro Fuego'],['X','Cargar fuego · mantener'],['F','Saludar'],['V','Cambiar la vista'],['B','Cambiar de personaje'],['C','Centrar'],['G','Gráficos']];
- const captions=['Charmander','Mewtwo clásico','Mewtwo con armadura'];
+ const captions=[FICHA('charmander').nombre,FICHA('mewtwo','clasico').nombreForma,FICHA('mewtwo','blindado').nombreForma];
  let slot=0;
  function refresh(){
   document.documentElement.classList.toggle('fire-mode',isCharm);
-  const label=isCharm?'CHARMANDER':'MEWTWO';
+  datosSkills();const ficha=fichaJugador(),label=ficha.nombre.toUpperCase();
   heading.firstChild.textContent=label+' ';
-  $('formName').textContent=isCharm?'':classic?'CLÁSICO':'BLINDADO';
+  $('formName').textContent=ficha.etiqueta||'';
   badge.innerHTML=isCharm?logo:old.badge;
-  bar.nodeValue=isCharm?'FUEGO ':'ENERGÍA PSI ';
+  bar.nodeValue=ficha.energia+' ';
   mark.innerHTML=label+' &nbsp; / &nbsp; SALA 01';
   chip.setAttribute('aria-label','Cambiar a '+captions[(slot+1)%3]);
   $('swap').textContent='Cambiar a '+captions[(slot+1)%3]+(mobile?'':'  (B)');
@@ -27,13 +27,13 @@
    $('levitate').setAttribute('aria-label',isCharm?'Saludo':'Levitar')
   }
   buttons.forEach((b,i)=>{
-   let txt=isCharm?['Garra','Placaje','Cola','Ascuas','Ráfaga','Giro'][i]:old.button[i][0];
-   b.querySelector('span').textContent=txt;b.setAttribute('aria-label',isCharm&&i===4?'Lanzallamas':txt);
+   let txt=ATQ(skills[i][2]).boton||old.button[i][0];
+   b.querySelector('span').textContent=txt;b.setAttribute('aria-label',skills[i][1]);
    b.querySelector('path').setAttribute('d',isCharm&&art[i]?art[i]:old.button[i][1])
   });
-  flash.color.setHex(isCharm?0xff8b39:0xba71ff);
+  flash.color.setHex(colorDatos(ficha.color));
   player.children.forEach(o=>o.visible=o===dragon.rig?isCharm:!isCharm);
-  player.scale.setScalar(isCharm?1:metersFor(hero.geo,2));
+  player.scale.setScalar(isCharm?1:metersFor(hero.geo,ficha.altura));
   player.updateMatrixWorld(true);player.userData.matchTail();
   dragon.reset();fight.reset();
  }
