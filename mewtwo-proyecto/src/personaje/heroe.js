@@ -4,7 +4,7 @@ let isCharm=true,classic=false,joyTime=-100;
  
 const formGeo=[];
 function originalHero(){return makeRig(Uint8Array.from(atob('__MALLA_BLINDADA__'),x=>x.charCodeAt(0)))}
-const hero=makeRig(Uint8Array.from(atob('__MALLA_CLASICA__'),x=>x.charCodeAt(0)),true),player=hero.rig;
+const mallaClasica=Uint8Array.from(atob('__MALLA_CLASICA__'),x=>x.charCodeAt(0)),hero=makeRig(mallaClasica,true),player=hero.rig;
 // Proporciones de Mewtwo (las dos formas), después del bind para no tocar malla, esqueleto ni pesos:
 // cabeza más pequeña y cintura y cuello más largos. Lo que baja la cabeza (.525 × (1-CABEZA)) se reparte
 // entre CINTURA y CUELLO para que la altura siga siendo la misma (2 m).

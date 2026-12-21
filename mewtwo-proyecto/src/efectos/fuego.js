@@ -267,7 +267,8 @@ function makePyro(dragon){
     if(p<hit){ball(mouth,.045*ramp(p,0,hit),t);power=.13}
     else if(p<.849){
      if(!a.fired){a.fired=true;hiss(.61,2251,289,.32);shake=.023}
-     let wall=wallHit(mouth,shot),span=Math.min(wall.dist,(p-hit)*a.dur*25+(a.sustain||0)*25);
+     let wall=wallHit(mouth,shot);{const rh=rival.ray(mouth,shot,wall.dist);if(rh<wall.dist)wall={dist:rh,point:mouth.clone().addScaledVector(shot,rh),n:shot.clone().negate(),rival:true}}
+     let span=Math.min(wall.dist,(p-hit)*a.dur*25+(a.sustain||0)*25);
      power=ramp(p,hit,hit+.063)*(1-ramp(p,.749,.849));
      jet.visible=span>.013&&power>.01;
      const nozzle=jet.material.uniforms;
@@ -285,6 +286,7 @@ function makePyro(dragon){
       smoke(mouth.x+shot.x*d+.12*Math.sin(theta),mouth.y+shot.y*d+.1+.3*q,mouth.z+shot.z*d+.12*Math.cos(theta),(.09+.16*q)*power,.42*(1-q)*power,.25)
      }
      if(t>(a.sparkAt||0)){a.sparkAt=t+.04;const d=span*Math.random();burst(mouth.clone().addScaledVector(shot,d),hot,2,.6)}
+     if(wall.rival&&span>=wall.dist-.05)rival.beamTick(wall.point,shot,18,'jetT');
      if(span>=wall.dist-.01&&t>next){
       next=t+.076;burst(wall.point,hot,8,1.06,wall.n);flare(wall.point,heatColor,1.26,.18);if(!a.charred){a.charred=true;contact(wall.point,wall.n,.64)}
      }
@@ -311,6 +313,7 @@ function makePyro(dragon){
     puff(b.pt.x-d*b.d.x+w*b.d.z,b.pt.y-b.d.y*d+.008*k,b.pt.z-d*b.d.z-w*b.d.x,r,r*1.5,.6-.03*k,.8)
    }
    for(let k=1;k<4;k++){const d=.3+k*.07;smoke(b.pt.x-d*b.d.x,b.pt.y-b.d.y*d+.02*k,b.pt.z-d*b.d.z,b.r*(.7+.4*k),.35-.08*k,.15)}
+   if(rival.hitSphere(b.pt,b.r+.04)&&rival.damage(5+4*b.c,'ranged',b.pt.clone(),b.d,1.1+b.c)){contact(b.pt.clone(),b.d.clone().negate(),.4+.2*b.c);ballList.splice(j,1);continue}
    ball(b.pt,b.r,t);flash.position.copy(b.pt);flash.intensity=1.6+b.c;
    if(t>b.sparkAt){b.sparkAt=t+.045;burst(b.pt,hot,1,.35)}
    if(b.remain<.001){contact(b.end,b.n,.38+b.c*.32);ballList.splice(j,1)}
@@ -334,6 +337,7 @@ function makePyro(dragon){
     const az=j*TAU/18-u*9,d=r*1.02,y=b.center.y+.45+.8*grow+.25*((j*.37+u*2)%1);
     smoke(b.center.x+Math.cos(az)*d,y,b.center.z+Math.sin(az)*d,.16+.12*u,.4*w,.3)
    }
+   if(!b.rivalHit&&rival.ringHit(b.center,r*(1.05),1.3)){b.rivalHit=true;const tg=rival.target();if(tg){const d=tg.clone().sub(b.center).setY(0).normalize();rival.damage(16,'ranged',tg,d,3.5)}}
    power=Math.max(power,w*.8);
    if(u>=1)storms.splice(k,1)
   }
@@ -342,6 +346,6 @@ function makePyro(dragon){
   uniforms.shineLevel.value=Math.min(flash.intensity,4);
   loopSound('fire',power*.64,.912+.068*Math.sin(4*t))
  }
- return {reset:resetFire,update}
+ return {reset:resetFire,update,embers:()=>ballList,storms:()=>storms}
 }
 

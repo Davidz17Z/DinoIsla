@@ -250,3 +250,42 @@ El resultado es byte a byte el mismo que antes de la separación.
 - **Rueda:** se normaliza por `deltaMode`, así el zoom ya funciona igual en Firefox.
 - **Ajustes de cámara** en el menú de Gráficos (`camCfg`): sensibilidad, invertir el eje vertical, temblor (normal, suave o ninguno) y, en móvil, seguir la espalda al correr.
   - Se guardan en `localStorage` (`mewtwoCamara`) y se aplican sin recargar.
+
+## Combate contra un rival (Mewtwo variocolor)
+
+`src/combate/rival.js`. Se activa con **T**, con el botón de las espadas de la barra superior o desde la pausa ("Aparecer rival" / "Quitar rival").
+
+### Dificultad y daño
+- **Dificultad:** Fácil, Normal, Difícil o Maestro. Se guarda en `localStorage` (`mewtwoRival`).
+  - Cambia el tiempo de reacción, la frecuencia de decisión, las probabilidades de esquivar, bloquear, teletransportarse y castigar, la agresividad, la puntería, la longitud de los combos, el daño, la vida y la velocidad.
+- **Daño en los dos sentidos:**
+  - **Tus golpes:** gancho `rival.melee` en `kinetic`, con alcance y ángulo por golpe.
+  - **Tus ataques a distancia:** Bola Sombra (`updateFX`), Psicorrayo (`beam`) y Onda (`pressureWave`).
+  - **Ataques de Charmander:** brasas, lanzallamas y Giro Fuego (`src/efectos/fuego.js`).
+  - **Esquiva:** la tuya da invulnerabilidad, y la del rival también.
+- **Barras y marcador:**
+  - Barra de vida del rival arriba en el centro; tu vida aparece bajo la energía. Las dos tienen un rastro blanco del daño reciente.
+  - Marcador de victorias y derrotas, contador de combos y viñeta roja al recibir daño.
+  - Tras un K.O. hay una nueva ronda.
+- **Ayuda de apuntado:**
+  - Si el rival está delante, la Bola Sombra, el Psicorrayo y los equivalentes de Charmander lo siguen (`rival.assist` / `rival.lock`).
+  - Los golpes te giran hacia él.
+
+### IA
+- **Percepción:** ve con un retraso tus ataques nuevos y los proyectiles que se acercan, calculando el momento de máxima aproximación.
+  - Elige respuesta al verlo: esquivar hacia el lado con más espacio, Barrera (escudo verde que reduce el daño al 22 %), contraataque o teletransporte.
+  - Contra el Giro Fuego levita por encima.
+- **Planes por utilidad:** cuerpo a cuerpo, distancia, retirada y recarga. Los puntúa según su vida, la tuya, la energía, la distancia y la presión reciente, con algo de ruido y de inercia.
+- **Memoria:** recuerda el daño que hace y recibe de cerca y de lejos, con un decaimiento de 30 s, y se inclina por lo que le funciona contra ti.
+- **Cuerpo a cuerpo:**
+  - Rodea en curva y entra con impulso.
+  - Encadena combos de 1 a 5 golpes al mismo ritmo que el jugador, con amagos.
+  - Castiga tus ataques fallados.
+- **A distancia:**
+  - Mantiene 4–7 m mientras se mueve de lado.
+  - Carga la Bola Sombra un tiempo variable y la apunta a donde vas a estar.
+  - El Psicorrayo te sigue con un giro limitado.
+  - Usa la Onda si te acercas demasiado.
+- **Paredes:** se aleja de ellas; si le acorralan, se teletransporta o se impulsa hacia el centro.
+- **Modelo:** usa la malla clásica (`mallaClasica`, `src/personaje/heroe.js`) con los colores pasados a verde (variocolor).
+  - Tiene su propio esqueleto, animador de golpes, cola y parpadeo, así que se anima igual que Mewtwo.

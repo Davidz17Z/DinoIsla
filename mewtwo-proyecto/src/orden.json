@@ -33,6 +33,7 @@
   "ui/interfaz.js",
   "nucleo/reinicio.js",
   "combate/ataques.js",
+  "combate/rival.js",
   "controles/teclado-raton.js",
   "nucleo/simulacion.js",
   "escena/camara.js",

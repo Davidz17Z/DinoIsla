@@ -1,6 +1,6 @@
 const COMBO=['jab','cross','upper','kick','tail'];
 function attack(i){
- if(paused)return;
+ if(paused||rival.down())return;
  if(action){
   if(i!==action.btn||i===0)queue={i,until:simTime+Math.max(.32,action.dur*(peel(action)-action.p)+.185)};
   return
@@ -17,6 +17,7 @@ function attack(i){
  if(isCharm)voz.ataque(id,action);
  else{const v={jab:['hm',.3,.45],cross:['hm',.32,.5],upper:['ha',.4,.8],kick:['ha',.42,.8],tail:['hah',.45,.9],dash:['hm',.26,.35]}[id];if(v)mewVoz(...v)}
  if((i===3||i===4)&&!aim){const d=aimVector();action.goal=wallHit(cam.position,d).point;action.gyaw=Math.atan2(d.x,d.z)}
+ rival.assist(action);
  say(title,.5);if(isCharm&&i>=3){hiss(.312,622,1911,.13);tone(132,292,.22,.054)}else if(i>=3)play('charge',.78,1.04-i*.025);else if(i>=0){play('swish',.84,{jab:1.43,cross:1.3,upper:1,kick:.88,tail:.74}[id]);if(mi>0||id==='upper')play('whoosh',.5,{upper:1.15,kick:1,tail:.82}[id])}
  if(i<0)hiss(.34,890,180,.39);$('hint').style.opacity=0
 }

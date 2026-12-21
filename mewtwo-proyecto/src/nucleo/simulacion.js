@@ -25,13 +25,14 @@ function advance(dt){
   if(a.id==='orb'&&holdQ&&a.p>=.265){const old=a.c;a.c=Math.min(1,a.c+.72*dt);say((isCharm?'Ascuas · ':'Bola Sombra · ')+Math.round(100*a.c)+' %',.27);if(Math.floor(old*9)!==Math.floor(a.c*9))tone(280+340*a.c,390+340*a.c,.152,.054)}
   else if(a.id==='ray'&&holdE&&a.p>=.6&&energy>1.5){energy=Math.max(0,energy-dt*16);a.sustain=(a.sustain||0)+dt;if(!aim){const d=aimVector();a.goal=wallHit(cam.position,d).point;a.gyaw=Math.atan2(d.x,d.z)}if(Math.floor(a.sustain*2)!==Math.floor((a.sustain-dt)*2))say((isCharm?'Lanzallamas · ':'Psicorrayo · ')+Math.round(energy)+(isCharm?'':' PSI'),.6)}
   else a.p=Math.min(1,a.p+dt/a.dur*(1-.73*(a.rebound||0)));
+  rival.lock(a);
  }
  // Teclado: caminar es lo normal; con Mayús mantenida corre. El joystick táctil ya gradúa la velocidad con la inclinación.
  const gait=keys.ShiftLeft||keys.ShiftRight?1:.4;
  let kx=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),kz=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0);
  const kl=Math.hypot(kx,kz);if(kl>1){kx/=kl;kz/=kl}
  const dx=stick.x+kx*gait,dz=stick.z+kz*gait;
- let c=Math.cos(camYaw),s=Math.sin(camYaw);dir.set(dx*c-dz*s,0,-dz*c-dx*s).clampLength(0,1);if(charging)dir.set(0,0,0);
+ let c=Math.cos(camYaw),s=Math.sin(camYaw);dir.set(dx*c-dz*s,0,-dz*c-dx*s).clampLength(0,1);if(charging||rival.down())dir.set(0,0,0);
  const moving=dir.lengthSq()>.003;
  if(moving)$('hint').style.opacity=0;
  let target=aim?camYaw+PI:a&&a.gyaw!==undefined&&a.p<.92?a.gyaw:moving&&(!a||a.p<.23||a.p>peel(a))?Math.atan2(dir.x,dir.z):face;
@@ -111,6 +112,7 @@ function advance(dt){
    const foot=boots[Math.floor(simTime*7)%2],p=foot.clone().add(vec(0,-.2,0));flare(p,0xa17bff,.85,.26);
    let s=sprite(0xa983ff,.107);s.position.copy(p);fade(s,.38,(t,d)=>{s.position.y-=d*.91;s.material.opacity=1-t})
  }
+ rival.update(dt);
  updateFX(dt);sparks(dt);updateRibbon();
  if(balls.length){let shot=balls[balls.length-1];flash.position.copy(shot.o.position);flash.intensity=2+3.2*shot.c}
  else if(beamGroup.visible){flash.position.copy(beamGroup.position);flash.intensity=4.1}

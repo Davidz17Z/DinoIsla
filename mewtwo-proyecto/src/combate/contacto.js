@@ -17,6 +17,7 @@ function kinetic(a,point,dt){
  const end=hit+(i===2?.235:.147);
  const prev=a.tip;
  a.tip=point.clone();
+ rival.melee(a,point);
  if(p<hit*.43||p>end)return;
  const speed=prev?point.distanceTo(prev)/dt:0;
  if(!a.contact&&speed>.6){

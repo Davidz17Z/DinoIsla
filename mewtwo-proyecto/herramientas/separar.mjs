@@ -49,6 +49,7 @@ export const MODULOS = [
   ['ui/interfaz.js', 'function say(text'],
   ['nucleo/reinicio.js', 'function reset(){'],
   ['combate/ataques.js', 'const COMBO='],
+  ['combate/rival.js', '// Rival: Mewtwo variocolor controlado por una IA.'],
   ['controles/teclado-raton.js', 'let shiftAt=-1e9;'],
   ['nucleo/simulacion.js', 'function advance(dt){'],
   ['escena/camara.js', '// Cámara en tercera persona.'],
@@ -117,7 +118,7 @@ function trocear(file) {
   modulos['nucleo/plataforma.js'] = modulos['nucleo/plataforma.js'].replace(/^const mobile=(true|false),/, 'const mobile=__MOVIL__,');
   saca('nucleo/plataforma.js', /(baked=Uint8Array\.from\(atob\(")([A-Za-z0-9+/=]+)("\))/, 'AO_BLINDADA');
   saca('personaje/heroe.js', /(function originalHero\(\)\{return makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_BLINDADA');
-  saca('personaje/heroe.js', /(const hero=makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CLASICA');
+  saca('personaje/heroe.js', /(const mallaClasica=Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CLASICA');
   saca('efectos/aura.js', /(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\),c=>)/, 'AURA_MEWTWO');
   saca('sonido/voz-charmander.js', /(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\),c=>)/, 'VOZ_CHARMANDER');
   saca('personaje/heroe.js', /(const dragon=createCharmander\(T,Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CHARMANDER');

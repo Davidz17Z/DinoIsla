@@ -68,6 +68,6 @@ function pressureWave(center){
     play('wall',.53*(1-t),.88);shake=Math.max(shake,.055*(1-t))
   }
  });
- burst(center,purple,36,1.59);flare(center,0xcca1ff,4,.327);shake=.072;play('wave')
+ burst(center,purple,36,1.59);flare(center,0xcca1ff,4,.327);shake=.072;play('wave');rival.blast(center,4.8,18)
 }
 
