@@ -72,7 +72,7 @@ function salamanderSkin(){
 function makePyro(dragon){
 // Franja continua en el eje del chorro. La turbulencia viaja desde la boca.
  const jet=new T.Mesh(new T.PlaneGeometry(2,2,24,1),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.DoubleSide,
+  transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
   uniforms:{nozzle:{value:vec()},tip:{value:vec()},age:{value:0},flow:{value:0},noiseMap:{value:pores}},
   vertexShader:`uniform vec3 nozzle,tip;uniform float flow,age;varying vec2 flameUV;
   void main(){
@@ -97,6 +97,7 @@ function makePyro(dragon){
     col=mix(col,vec3(1.,.983,.657),smoothstep(.49,.931,core));
     gl_FragColor=vec4(col,flow*.94*(1.-smoothstep(.42,.97,p)));
     #include <colorspace_fragment>
+    gl_FragColor.rgb*=gl_FragColor.a;gl_FragColor.a*=.6;
   }`
  }));
  jet.visible=false;jet.frustumCulled=false;jet.renderOrder=2;scene.add(jet);
@@ -105,7 +106,7 @@ function makePyro(dragon){
  const heatColor=0xff6a19,hot=0xffc453;
  const cap=mobile?180:360;
  const batch=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{flameTex:{value:pores},heatTime:{value:0}},
+  transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{flameTex:{value:pores},heatTime:{value:0}},
   vertexShader:`varying vec2 xy;varying vec3 vHeat;varying float depthFade,seed;
   void main(){
     vec4 p=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
@@ -130,8 +131,51 @@ function makePyro(dragon){
    c=mix(c,vec3(1.,1.,.723),smoothstep(.74,1.12,heat));
    gl_FragColor=vec4(c,smoothstep(.005,.79,1.-r)*vHeat.g*depthFade);
    #include <colorspace_fragment>
+   gl_FragColor.rgb*=gl_FragColor.a*1.08;gl_FragColor.a*=.62;
   }`}),cap);
  batch.setColorAt(0,new T.Color(0xffffff));batch.frustumCulled=false;batch.renderOrder=3;batch.count=0;scene.add(batch);
+ // Humo: billboards grises con ruido, mezcla normal (oscurece); r del color = cuánto se oscurece
+ const smokeCap=mobile?70:140;
+ const smokeBatch=new T.InstancedMesh(batch.geometry,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{flameTex:{value:pores},heatTime:{value:0}},
+  vertexShader:batch.material.vertexShader,
+  fragmentShader:`varying vec2 xy;varying vec3 vHeat;varying float depthFade,seed;
+  uniform sampler2D flameTex;uniform float heatTime;
+  void main(){
+   vec4 n=texture2D(flameTex,xy*.3+vec2(.07*seed,.11*seed-.25*heatTime));
+   float r=dot(xy,xy)+(n.b-.5)*.8+(n.a-.5)*.2;if(r>=1.)discard;
+   vec3 c=mix(vec3(.2,.17,.16),vec3(.45,.41,.39),n.b)*(1.-.55*vHeat.r);
+   gl_FragColor=vec4(c,smoothstep(0.,.85,1.-r)*vHeat.g*depthFade*.6);
+   #include <colorspace_fragment>
+  }`}),smokeCap);
+ smokeBatch.setColorAt(0,new T.Color(0xffffff));smokeBatch.frustumCulled=false;smokeBatch.renderOrder=2;smokeBatch.count=0;scene.add(smokeBatch);
+ function smoke(x,y,z,r,o,dark=.3){
+  if(smokeBatch.count>=smokeCap||r<.0001||o<.002)return;
+  m.makeScale(r,r,1);m.setPosition(x,y,z);
+  smokeBatch.setMatrixAt(smokeBatch.count,m);smokeBatch.setColorAt(smokeBatch.count++,color.setRGB(dark,o,0))
+ }
+ // Zarpazo: tres estelas de garra en diagonal; Mordisco: dos filas de colmillos que se cierran
+ const slashG=new T.PlaneGeometry(1,1),fangG=new T.TorusGeometry(.085,.011,5,14,PI);
+ function slash(p,side){
+  const f=fwd.clone().normalize(),q=new T.Quaternion().setFromUnitVectors(Z,f);
+  q.premultiply(new T.Quaternion().setFromAxisAngle(f,side*.8));
+  const along=vec(1,0,0).applyQuaternion(q),across=vec(0,1,0).applyQuaternion(q);
+  for(let k=0;k<3;k++){
+   const o=mesh(slashG,basic(k===1?0xfff1cf:0xff9a3c,{map:glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));
+   o.quaternion.copy(q);const c=p.clone().addScaledVector(f,.07).addScaledVector(across,(k-1)*.048);
+   fade(o,.3,t=>{const g=Math.min(1,t/.28);o.position.copy(c).addScaledVector(along,-side*(.1*g-.05));o.scale.set(.05+.34*g,.05*(1-.55*t),1);o.material.opacity=t<.3?1:1-(t-.3)/.7})
+  }
+  burst(p.clone().addScaledVector(f,.05),hot,6,.4)
+ }
+ function bite(p){
+  const f=fwd.clone().normalize(),q=new T.Quaternion().setFromUnitVectors(Z,f),c=p.clone().addScaledVector(f,.06);
+  for(let k=0;k<2;k++){
+   const o=mesh(fangG,basic(0xfff6e6,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+   o.quaternion.copy(q);if(k)o.rotateZ(PI);
+   fade(o,.26,t=>{const g=Math.min(1,t/.35);o.position.copy(c).addScaledVector(UP,(k?-1:1)*.075*(1-g));o.material.opacity=t<.4?1:1-(t-.4)/.6})
+  }
+  flare(c,0xffe0b0,.45,.16)
+ }
  const m=new T.Matrix4(),color=new T.Color(),ballList=[],storms=[];
  let source=0,next=0,ash=0,chargeSpark=0;
  function puff(x,y,z,r,h,t,o,s=0){
@@ -150,11 +194,11 @@ function makePyro(dragon){
   }
  }
  function resetFire(){
-  jet.visible=false;batch.count=0;glow.visible=false;ballList.length=storms.length=0;source=0;loopSound('fire',0)
+  jet.visible=false;batch.count=smokeBatch.count=0;glow.visible=false;ballList.length=storms.length=0;source=0;loopSound('fire',0)
  }
  function update(dt,a,charge=0){
   jet.visible=false;let t=simTime,fl=dragon.fire(),mouth=dragon.mouth(),power=0;
-  batch.material.uniforms.heatTime.value=t;
+  batch.material.uniforms.heatTime.value=smokeBatch.material.uniforms.heatTime.value=t;smokeBatch.count=0;
   const uniforms=dragon.obj.material.uniforms;
   glow.visible=true;glow.position.copy(fl);glow.material.opacity=.48+.071*Math.sin(19*t);
   batch.count=0;
@@ -201,7 +245,8 @@ function makePyro(dragon){
     kinetic(a,pt,dt);
     if(p>=hit&&!a.fired){
      a.fired=true;
-     if(id==='upper'){play('wall',.45,1.6);tone(252,88,.112,.062)}
+     if(id==='upper'){play('chomp',.85,1);bite(pt)}
+     if(id==='jab'||id==='cross')slash(pt,id==='cross'?1:-1);
      if(i===2){ring(pt,fwd,heatColor,.221,.26);burst(pt,hot,9,.346);hiss(.36,1653,574,.26)}
     }
     if(i===2&&p>.26&&p<.78&&t>next){next=t+.025;flare(pt,heatColor,.285,.2)}
@@ -210,8 +255,12 @@ function makePyro(dragon){
     const loc=mouth.clone().addScaledVector(shot,r+.021);
     if(p<hit){ball(loc,r,t);flash.position.copy(loc);flash.intensity=1+3*a.c;power=.082+.079*a.c}
     else if(!a.fired){
-     let hit=wallHit(loc,shot);
-     ballList.push({pt:loc,d:shot,remain:Math.max(0,hit.dist-r),n:hit.n,end:hit.point,r,c:a.c});
+     const n=3+Math.round(2*a.c),side=vec(shot.z,0,-shot.x).normalize();
+     for(let e=0;e<n;e++){
+      const sp=(e-(n-1)/2)/Math.max(1,(n-1)/2),d=shot.clone().addScaledVector(side,.09*sp).addScaledVector(UP,.035*Math.sin(e*2.3)).normalize();
+      const hit=wallHit(loc,d),re=r*(.62+.1*Math.cos(e*1.7));
+      ballList.push({pt:loc.clone(),d,remain:Math.max(0,hit.dist-re),n:hit.n,end:hit.point,r:re,c:a.c,delay:e*.055,seed:e*1.93,sparkAt:0})
+     }
      a.fired=true;shake=.03;hiss(.5,2160,231,.32);voz.say(['corto1','corto2'],{chance:.65,vol:.6});tone(169,41,.42,.123);ring(loc,shot,hot,.187+.202*a.c,.21)
     }
    }else if(i===4){
@@ -227,10 +276,15 @@ function makePyro(dragon){
      const count=mobile?54:91;
      for(let j=0;j<count;j++){
       const q=(j/count+t*1.22)%1,d=q*span,theta=j*2.4+t*10;
-      const spread=q*(.103+.127*Math.sin(j*3.49));
-      const r=(.042+.056*Math.min(4,d))*(1+.19*Math.cos(theta))*(1-.41*q)*power;
-      puff(mouth.x+shot.x*d+spread*Math.sin(theta),mouth.y+shot.y*d+spread*Math.cos(theta)+.072*q,mouth.z+shot.z*d+spread*Math.sin(theta*1.42),r,r*(1.34+q*.73),1.04-q*.64,.46+.24*q,1-q)
+      const spread=q*(.15+.15*Math.sin(j*3.49+t*2.3)),lift=.06*q+.05*d*q;
+      const r=(.045+.065*Math.min(4,d))*(1+.22*Math.cos(theta+t*13))*(1-.35*q)*power;
+      puff(mouth.x+shot.x*d+spread*Math.sin(theta),mouth.y+shot.y*d+spread*Math.cos(theta)+lift,mouth.z+shot.z*d+spread*Math.sin(theta*1.42),r,r*(1.3+q*.8),1.08-q*.62,.5+.22*q,1-q)
      }
+     for(let j=0;j<16;j++){
+      const q=(j/16+t*.9)%1,d=span*(.55+.5*q),theta=j*2.1+t*3;
+      smoke(mouth.x+shot.x*d+.12*Math.sin(theta),mouth.y+shot.y*d+.1+.3*q,mouth.z+shot.z*d+.12*Math.cos(theta),(.09+.16*q)*power,.42*(1-q)*power,.25)
+     }
+     if(t>(a.sparkAt||0)){a.sparkAt=t+.04;const d=span*Math.random();burst(mouth.clone().addScaledVector(shot,d),hot,2,.6)}
      if(span>=wall.dist-.01&&t>next){
       next=t+.076;burst(wall.point,hot,8,1.06,wall.n);flare(wall.point,heatColor,1.26,.18);if(!a.charred){a.charred=true;contact(wall.point,wall.n,.64)}
      }
@@ -248,33 +302,43 @@ function makePyro(dragon){
    }else if(p<.77&&t>next){next=t+.03;flare(fl,heatColor,.263,.238);burst(fl,hot,4,.37)}
   }
   for(let j=ballList.length-1;j>=0;j--){
-   let b=ballList[j],ds=Math.min((9+9*b.c)*dt,b.remain);b.remain-=ds;b.pt.addScaledVector(b.d,ds);
-   for(let k=12;k>0;k--){
-    const d=k*.032,r=b.r*(1-k/14);
-    puff(b.pt.x-d*b.d.x+.018*Math.sin(t*31+k),b.pt.y-b.d.y*d+.009*k,b.pt.z-d*b.d.z,r,r*1.45,.48,.76)
+   let b=ballList[j];
+   if(b.delay>0){b.delay-=dt;if(b.delay<=0)b.pt.copy(dragon.mouth());else continue}
+   let ds=Math.min((9+9*b.c)*dt,b.remain);b.remain-=ds;b.pt.addScaledVector(b.d,ds);
+   const fl=.75+.25*Math.sin(t*41+b.seed*7);
+   for(let k=10;k>0;k--){
+    const d=k*.03,r=b.r*(1-k/12)*fl,w=.016*Math.sin(t*29+k*1.3+b.seed);
+    puff(b.pt.x-d*b.d.x+w*b.d.z,b.pt.y-b.d.y*d+.008*k,b.pt.z-d*b.d.z-w*b.d.x,r,r*1.5,.6-.03*k,.8)
    }
-   ball(b.pt,b.r,t);flash.position.copy(b.pt);flash.intensity=2+b.c;
-   if(b.remain<.001){contact(b.end,b.n,.653+b.c*.533);ballList.splice(j,1)}
+   for(let k=1;k<4;k++){const d=.3+k*.07;smoke(b.pt.x-d*b.d.x,b.pt.y-b.d.y*d+.02*k,b.pt.z-d*b.d.z,b.r*(.7+.4*k),.35-.08*k,.15)}
+   ball(b.pt,b.r,t);flash.position.copy(b.pt);flash.intensity=1.6+b.c;
+   if(t>b.sparkAt){b.sparkAt=t+.045;burst(b.pt,hot,1,.35)}
+   if(b.remain<.001){contact(b.end,b.n,.38+b.c*.32);ballList.splice(j,1)}
   }
   for(let k=storms.length-1;k>=0;k--){
-   const b=storms[k];b.life+=dt;let u=clamp(b.life/1.29),w=1-ramp(u,.64,1),r=.244+2.41*ramp(u,0,1);
-   const count=mobile?136:238;
+   const b=storms[k];b.life+=dt;let u=clamp(b.life/1.29),w=1-ramp(u,.64,1),r=.26+2.1*ramp(u,0,1),grow=ramp(u,0,.3);
+   const count=mobile?150:260,arms=3,per=count/arms;
    for(let j=0;j<count;j++){
-    const v=j/count,az=TAU*v*3.02+u*10+Math.floor(v*3)*1.89;
-    const d=r*(.87+.13*Math.cos(az+u*8))+.073*Math.sin(j*9),x=b.center.x+Math.cos(az)*d,z=b.center.z+Math.sin(az)*d;
-    const h=(v*3)%1,y=b.center.y+.063+h*(.256+u*.362)+.038*Math.sin(j+u*9);
+    const arm=j%arms,h=Math.floor(j/arms)/per,az=arm*TAU/arms+h*5.2-u*17+.2*Math.sin(j*7.1);
+    const d=r*(.55+.5*h)*(1+.07*Math.cos(az*3+u*9))+.05*Math.sin(j*9),x=b.center.x+Math.cos(az)*d,z=b.center.z+Math.sin(az)*d;
+    const y=b.center.y+.05+h*(.35+.8*grow)+.035*Math.sin(j+u*9);
     if(Math.abs(x)>8.69||Math.abs(z)>8.69){
      const axis=Math.abs(x)>8.69?'x':'z',key=axis+Math.sign(axis==='x'?x:z);
      if(!b.hit.has(key)){b.hit.add(key);const hit=wallHit(b.center,vec(x-b.center.x,y-b.center.y,z-b.center.z).normalize());contact(hit.point,hit.n,.69)}
      continue
     }
-    const size=(.049+.082*(1-h))*(.89+.18*Math.sin(j+27*u))*w;
-    puff(x,y,z,size,size*(1.8+.63*Math.sin(j+u*31)),1-.55*h,.635)
+    const size=(.05+.08*(1-h))*(.89+.18*Math.sin(j+27*u))*w;
+    puff(x,y,z,size,size*(1.8+.63*Math.sin(j+u*31)),1.05-.6*h,.68,1-h)
+   }
+   for(let j=0;j<18;j++){
+    const az=j*TAU/18-u*9,d=r*1.02,y=b.center.y+.45+.8*grow+.25*((j*.37+u*2)%1);
+    smoke(b.center.x+Math.cos(az)*d,y,b.center.z+Math.sin(az)*d,.16+.12*u,.4*w,.3)
    }
    power=Math.max(power,w*.8);
    if(u>=1)storms.splice(k,1)
   }
   batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
+  smokeBatch.instanceMatrix.needsUpdate=true;if(smokeBatch.instanceColor)smokeBatch.instanceColor.needsUpdate=true;
   uniforms.shineLevel.value=Math.min(flash.intensity,4);
   loopSound('fire',power*.64,.912+.068*Math.sin(4*t))
  }

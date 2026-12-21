@@ -32,6 +32,17 @@ function soundSample(kind){
   // Pasito de Charmander: toque corto y agudo con el roce de las garritas.
   layer(0,.055,1900,560,.17,.95,7,.001);layer(.003,.075,330,150,.12,.4,7);
   layer(.001,.022,4600,3200,.045,1,6,.001);layer(.024,.04,3900,2600,.022,1,6,.001)
+ }else if(kind==='zarpa'){
+  // Arañazo: tres raspados rápidos de ruido agudo, sin resonancias metálicas
+  for(let i=0;i<3;i++)layer(i*.034,.075,5200-i*600,1900,.2-.04*i,1,5,.002);
+  layer(0,.09,260,120,.1,.5,6)
+ }else if(kind==='chomp'){
+  // Mordisco: dos chasquidos secos de dientes y un golpe corto y blando
+  layer(0,.03,2600,1400,.2,.9,6,.001);layer(.05,.035,2300,1200,.26,.9,6,.001);
+  layer(.05,.12,190,85,.3,.4,6)
+ }else if(kind==='golpeS'){
+  // Golpe de Charmander: sordo, de cuerpo pequeño, sin campanas
+  layer(0,.07,1300,300,.22,.95,6,.001);layer(0,.16,170,60,.38,.35,6)
  }else if(kind==='stepH'){
   // Pisada de Mewtwo blindado: golpe grave y el choque metálico de la armadura.
   layer(0,.24,118,36,.56,.32,5);layer(0,.13,760,150,.33,.96,6);
@@ -87,3 +98,42 @@ function loopSound(kind,level,rate=1){
  if(Math.abs(l.r-rate)>.01){l.s.playbackRate.setTargetAtTime(rate,audio.currentTime,.12);l.r=rate}
 }
 
+// Voz de Mewtwo (sintetizada): pulsos glotales con temblor natural + aliento, filtrados por los formantes
+// de una voz grave. Esfuerzos cortos en los golpes, gritos en los especiales y un gruñido al cargar.
+// Si llega una grabación real de su voz se puede cambiar por clips, como la de Charmander.
+const MEW_VOZ={
+ hm:{dur:.22,f0:[108,92],vowel:[[520,90],[980,110],[2350,160]],breath:.55,level:.5},
+ ha:{dur:.3,f0:[128,96],vowel:[[680,90],[1100,110],[2450,170]],breath:.38,level:.6},
+ hah:{dur:.42,f0:[140,104],vowel:[[700,90],[1150,120],[2500,170]],breath:.3,level:.65},
+ grito:{dur:.78,f0:[118,152,104],vowel:[[720,95],[1180,120],[2550,180]],breath:.22,level:.62},
+ carga:{dur:1.05,f0:[78,104,96],vowel:[[480,90],[900,110],[2300,160]],breath:.4,level:.55,rough:1}
+};
+function mewVoiceSample(kind){
+ const key='mew:'+kind;if(library.has(key))return library.get(key);
+ const v=MEW_VOZ[kind],sr=22050,n=Math.floor(sr*(v.dur+.25)),b=audio.createBuffer(1,n,sr),out=b.getChannelData(0);
+ const res=v.vowel.map(([f,bw])=>{const r=Math.exp(-Math.PI*bw/sr);return {a1:-2*r*Math.cos(TAU*f/sr),a2:r*r,g:1-r,y1:0,y2:0}});
+ let ph=0,jit=0,br=0,peak=0;
+ for(let i=0;i<n;i++){
+  const t=i/sr,p=Math.min(1,t/v.dur),k=v.f0,seg=p*(k.length-1),j=Math.min(k.length-2,Math.floor(seg));
+  jit+=((Math.random()*2-1)*.02-jit)*.002;
+  const f0=(k[j]+(k[j+1]-k[j])*(seg-j))*(1+jit+.012*Math.sin(TAU*5.3*t));
+  ph=(ph+f0/sr)%1;
+  const glot=ph<.42?Math.sin(Math.PI*ph/.42)**2:0,noise=Math.random()*2-1;br+=(noise-br)*.35;
+  const env=Math.min(1,t/.025)*Math.pow(Math.max(0,1-p),.55)*(p<1?1:0)*(v.rough?1-.35*(.5+.5*Math.sin(TAU*31*t)):1);
+  const src=(glot-.3)*(1-v.breath)+br*v.breath*1.6;
+  let s=0;for(const q of res){const y=q.g*src-q.a1*q.y1-q.a2*q.y2;q.y2=q.y1;q.y1=y;s+=y}
+  out[i]=s*env;peak=Math.max(peak,Math.abs(out[i]))
+ }
+ const gain=v.level/Math.max(1e-4,peak);for(let i=0;i<n;i++)out[i]*=gain;
+ library.set(key,b);return b
+}
+let mewVoiceAt=-1;
+function mewVoz(kind,volume=.5,chance=1){
+ if(!audio||muted||isCharm||Math.random()>chance)return;
+ const now=audio.currentTime;if(now-mewVoiceAt<.4)return;mewVoiceAt=now;
+ initMix();const buf=mewVoiceSample(kind),rate=.96+.07*Math.random();
+ // voz principal y una capa una octava más grave, muy baja, que le da el tono telepático
+ for(const [r,g] of [[rate,volume],[rate*.5,volume*.2]]){
+  const o=audio.createBufferSource(),gn=audio.createGain();o.buffer=buf;o.playbackRate.value=r;gn.gain.value=g;o.connect(gn);gn.connect(master);o.start()
+ }
+}

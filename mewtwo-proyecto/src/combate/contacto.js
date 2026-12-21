@@ -30,7 +30,7 @@ function kinetic(a,point,dt){
   let strength=(isCharm?.55:1)*[.73,1.04,1.13][i]*(id==='upper'?1.16:1);
   impact(h.p,h.n,isCharm?0xffa334:mint,strength);burst(h.p.clone().addScaledVector(h.n,.045),0xffb763,10,.74,h.n);
   contactDust(h.p,h.n,strength);
-  play(id,.82,1.02,h.p);tone(95,42,.16,.16*strength,'sine')
+  if(isCharm)play({jab:'zarpa',cross:'zarpa',upper:'chomp',kick:'golpeS',tail:'golpeS'}[id]||'golpeS',.9,.96+.08*Math.random(),h.p);else play(id,.82,1.02,h.p);tone(95,42,.16,.16*strength*(isCharm?.6:1),'sine')
  }else if(!a.air&&p>=hit){
   a.air=true;play('swish',.32,[1.32,.82,.71][i])
  }

@@ -7,9 +7,9 @@ function advance(dt){
   if(charging&&!wasCharging){chargeVoiceAt=simTime+3.4;voz.say('carga',{prio:2,vol:.66,tag:'carga'})}
   else if(charging&&simTime>chargeVoiceAt&&!voz.busy()){chargeVoiceAt=simTime+4.6;voz.say(['curioso','suspiro','jugueton'],{prio:2,chance:.6,vol:.55})}
   if(!charging&&wasCharging&&voz.current()?.tag==='carga')voz.stop(.25)
- }
+ }else if(charging&&!wasCharging)mewVoz('carga',.34);
  wasCharging=charging;
- if(charging){const before=energy;energy=Math.min(100,energy+dt*40);if(energy>=100&&before<100)say(isCharm?'¡Fuego al máximo!':'¡Energía PSI al máximo!',1.1)}
+ if(charging){const before=energy;energy=Math.min(100,energy+dt*40);if(energy>=100&&before<100){say(isCharm?'¡Fuego al máximo!':'¡Energía PSI al máximo!',1.1);mewVoz('hah',.4)}}
  for(let i=0;i<6;i++)cd[i]=Math.max(0,cd[i]-dt);
  if(action&&action.p>=peel(action)){
   let next=queue&&queue.until>=simTime?queue.i:keys.KeyJ?0:null;
@@ -26,7 +26,11 @@ function advance(dt){
   else if(a.id==='ray'&&holdE&&a.p>=.6&&energy>1.5){energy=Math.max(0,energy-dt*16);a.sustain=(a.sustain||0)+dt;if(!aim){const d=aimVector();a.goal=wallHit(cam.position,d).point;a.gyaw=Math.atan2(d.x,d.z)}if(Math.floor(a.sustain*2)!==Math.floor((a.sustain-dt)*2))say((isCharm?'Lanzallamas · ':'Psicorrayo · ')+Math.round(energy)+(isCharm?'':' PSI'),.6)}
   else a.p=Math.min(1,a.p+dt/a.dur*(1-.73*(a.rebound||0)));
  }
- const dx=stick.x+ +(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),dz=stick.z+ +(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0);
+ // Teclado: caminar es lo normal; con Mayús mantenida corre. El joystick táctil ya gradúa la velocidad con la inclinación.
+ const gait=keys.ShiftLeft||keys.ShiftRight?1:.4;
+ let kx=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),kz=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0);
+ const kl=Math.hypot(kx,kz);if(kl>1){kx/=kl;kz/=kl}
+ const dx=stick.x+kx*gait,dz=stick.z+kz*gait;
  let c=Math.cos(camYaw),s=Math.sin(camYaw);dir.set(dx*c-dz*s,0,-dz*c-dx*s).clampLength(0,1);if(charging)dir.set(0,0,0);
  const moving=dir.lengthSq()>.003;
  if(moving)$('hint').style.opacity=0;
@@ -48,13 +52,14 @@ function advance(dt){
  if(a){
   let lunge=a.i<0?10.17*pulse(a.p,0,.184,.53,.95):a.i<3?[2.14,1.73,1.35][a.i]*pulse(a.p,.12,a.hit-.061,a.hit,a.hit+.144):0;
   if(a.contact)lunge=0;
-  pos.addScaledVector(fwd,lunge*dt*(isCharm?.51:1))
+  pos.addScaledVector(fwd,lunge*dt*(isCharm?(a.i===1?1.1:.51):1))
  }
  const roomEdge=isCharm?8.441:7.72;pos.x=clamp(pos.x,-roomEdge,roomEdge);pos.z=clamp(pos.z,-roomEdge,roomEdge);
  if(pos.y>0||vy>0)airTime+=dt;
+ if(jumpHold&&(vy<=0||!keys.Space)){if(vy>0&&!keys.Space)vy*=.45;jumpHold=false}
  if(levitate&&pos.y<.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}
  const hover=!isCharm&&(keys.Space||levitate)&&airTime>.261&&(pos.y>.05||vy>0);
- if(hover){vy+=(2.05-pos.y)*27*dt;vy*=Math.exp(-8.3*dt)}else vy-=14.8*dt;
+ if(hover){vy+=(2.05-pos.y)*27*dt;vy*=Math.exp(-8.3*dt)}else vy-=14.8*dt*(vy<0?1.3:1);
  pos.y+=vy*dt;
  if(pos.y<=0){if(vy<-2.1){landingTime=0;if(isCharm)play('stepS',.75,.82);else if(classic)play('land',.94);else{play('land',1,.82);play('stepH',.55,.9)}ring(pos.clone().add(vec(0,.019,0)),UP,isCharm?0xff9934:mint,.89,.33,.58)}pos.y=vy=airTime=0}
  flight=lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt));landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
@@ -66,7 +71,7 @@ function advance(dt){
   const q=simTime-joyTime;
   if(run>.1||pos.y>.05)joyTime=-100;
   const cyc=simTime%6.29;if(!a&&run<.13&&pos.y<.02&&!chargeMix&&cyc>=2.49&&cyc-dt<2.49)voz.say(['jugueton','suspiro','curioso'],{prio:0,chance:.3,vol:.4,rest:9});
-  dragon.animate(simTime,phase,run,flight,land,a,turn,dt,fightPitch,q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0,{charge:chargeMix,yawRate,step:charmStep,voice:voz.level()})
+  dragon.animate(simTime,phase,run,flight,land,a,turn,dt,fightPitch,q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0,{charge:chargeMix,yawRate,step:charmStep,voice:voz.level(),vy})
  }else{fight.animate(a,dt,simTime,run,flight,fightPitch);aura.pose(chargeMix,simTime);actualizarMirada(simTime,dt,a,classic)}
  const center=pos.clone().add(vec(0,1.087,0));
  const hands=isCharm?null:hero.paw.map(world),boots=isCharm?dragon.feet():hero.ankle.map(world);
@@ -92,9 +97,9 @@ function advance(dt){
   if(!a.fired&&p>=hit){
    a.fired=true;
    if(i===3||i===4){const r=$('reticle');r.classList.add('fire');setTimeout(()=>r.classList.remove('fire'),130)}
-   if(i===3){let p0=castOrigin(center,at,shoot,a.c);held.position.copy(p0);held.scale.setScalar(.151+.204*a.c);launch(p0,shoot,a.c);shake=.038+.034*a.c}
-   if(i===4){play('ray')}
-   if(i===5)pressureWave(center);
+   if(i===3){let p0=castOrigin(center,at,shoot,a.c);held.position.copy(p0);held.scale.setScalar(.151+.204*a.c);launch(p0,shoot,a.c);shake=.038+.034*a.c;mewVoz(a.c>.6?'grito':'hah',.42+.12*a.c)}
+   if(i===4){play('ray');mewVoz('grito',.36)}
+   if(i===5){pressureWave(center);mewVoz('grito',.52)}
 
   }
   if(p>=1)action=null

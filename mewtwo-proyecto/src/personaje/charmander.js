@@ -102,6 +102,8 @@ function createCharmander(T,bytes,makeMaterial){
   const gw=(1-air)*(1-all)*(1-joy);
   const {S,d}=stride(run*1.96),r=clamp(run),stepW=Math.max(move,clamp(Math.abs(yawRate)/2.5)*(1-air)*(1-all));
   const tremble=ch*(.011*Math.sin(t*47)+.007*Math.sin(t*73.3));
+  // Salto: estirado al subir, encogido en lo alto, se prepara al caer
+  const rise=clamp((m.vy||0)/4.5)*air,fall=clamp(-(m.vy||0)/5)*air,apex=air*(1-clamp((m.vy||0)/4.5))*(1-clamp(-(m.vy||0)/5));
   // Ciclo de cada pierna: u en [0,1); apoyo mientras u<d. Ángulo positivo = pie atrás.
   const amp=S*clamp(stepW/.12),legAngle=[0,0];
   for(let k=0;k<2;k++){
@@ -115,12 +117,12 @@ function createCharmander(T,bytes,makeMaterial){
   if(d<.5&&!gait[0].newStance&&!gait[1].newStance){const u=gait[0].u,w=u<.5?u-d:u-.5-d;bounce=r*.034*Math.sin(PI*clamp(w/(.5-d)))*gw}
   accL.copy(hipAccW).applyQuaternion(qB.copy(rig.getWorldQuaternion(qA)).invert());
   hip.position.copy(hip.home);
-  hip.position.y+=.005*idle-.066*land-.031*wind+.057*push*(bite||vortex?1:0)+.061*hop+.059*all*(spin?1:0);
+  hip.position.y+=.005*idle-.066*land-.031*wind+.057*push*(bite||vortex?1:0)+.061*hop+.059*all*(spin?1:0)+(kick?-.03*wind+.028*push:strike?-.022*reach:0);
   hip.position.z+=.046*push-.031*wind-.037*after;
   hip.position.x+=tremble*.6;
-  hip.rotation.set(.1*move+.05*r*move+.046*land+Math.max(-.08,Math.min(.08,.006*accL.z))*(1-air),spin?-2*PI*ramp(p,.173,.919):yawHip*gw,kick?-.15*push:-turn*.071+rollHip*gw+tremble,'YXZ');
-  body.rotation.set(.16*move+.08*r*move+.193*land+.026*idle+.2*wind-.247*load+.12*ch+tremble*1.6+(breath?.21*roar:cast?.345*push:bite?.302*push:kick?-.256*push:dash?.63*all:.11*push),strike?lead*(.38*wind-.643*reach):-1.25*yawHip*gw,joy*.115+.049*Math.sin(t*2.13)-.17*turn-.6*rollHip*gw+(strike?lead*.095*reach:0),'YXZ');
-  head.rotation.set(-.187*move-.117*land+.028*Math.sin(t*2.24)+.108*wind-.135*load-.086*joy-.34*ch-(cast||breath?.16*roar+aim*all:bite?-.194*push:0)-.045*Math.sin(2*phase)*move,-.49*body.rotation.y-.16*turn+.098*Math.sin(1.42*t)*(1-ch),-.181*joy-.051*Math.sin(1.87*t)+.5*rollHip*gw+tremble,'YXZ');
+  hip.rotation.set(.1*move+.05*r*move+.046*land+Math.max(-.08,Math.min(.08,.006*accL.z))*(1-air),spin?-2*PI*ramp(p,.173,.919):yawHip*gw,-turn*.071+rollHip*gw+tremble+(strike?-lead*.09*reach:0),'YXZ');
+  body.rotation.set(-.12*rise+.15*apex-.05*fall+.16*move+.08*r*move+.193*land+.026*idle+.2*wind-.247*load+.12*ch+tremble*1.6+(breath?.21*roar:cast?.345*push:bite?.302*push:kick?.62*push-.2*wind:strike?.12*wind+.2*reach:dash?.63*all:.11*push),strike?lead*(.38*wind-.643*reach):-1.25*yawHip*gw,joy*.115+.049*Math.sin(t*2.13)-.17*turn-.6*rollHip*gw+(strike?lead*.095*reach:0),'YXZ');
+  head.rotation.set(-.187*move-.117*land+.028*Math.sin(t*2.24)+.108*wind-.135*load-.086*joy-.34*ch-(cast||breath?.16*roar+aim*all:bite?-.194*push:kick?.34*push:0)-.045*Math.sin(2*phase)*move,-.49*body.rotation.y-.16*turn+.098*Math.sin(1.42*t)*(1-ch),-.181*joy-.051*Math.sin(1.87*t)+.5*rollHip*gw+tremble,'YXZ');
   const chirp=!a&&!joy&&!ch&&run<.13&&air<.01?wave(t%6.29,2.49,2.83,3.01,3.54)*.214:0;
   const mouthOpen=bite?.593*wave(p,0,.245,.335,.49):cast?.144*load+.506*wave(p,.31,h,.672,.904):breath?.606*wave(p,.023,h,.822,.986):vortex?.354*roar:0;
   const talk=m.voice||0,speak=talk>.04?.1+.4*Math.pow(talk,1.4):0;
@@ -129,19 +131,22 @@ function createCharmander(T,bytes,makeMaterial){
   for(let k=0;k<2;k++){
    let {arm,fore,hand,leg,foot,s}=limbs[k];
    let front=s===lead,sw=-legAngle[k]/.83*(1-all);
-   let lift=-.19+.095*idle+.326*joy+.273*sw*.6-.08*move+.371*air+.35*joy-.2*ch;
+   let lift=-.19+.3*rise-.15*apex+.2*fall+.095*idle+.326*joy+.273*sw*.6-.08*move+.371*air+.35*joy-.2*ch;
    let ext=-.003+.9*legAngle[k]-.24*joy-.38*ch;
-   if(strike){ext+=front?1.202*reach-.44*wind:.503*all;lift+=front?.285*push-.316*wind:-.16*all}
+   // Zarpazo: la garra sube por detrás y baja en diagonal cruzando por delante; el otro brazo se recoge
+   if(strike){if(front){lift+=1.35*wind-1.05*reach;ext+=-.4*wind+1.45*reach}else{ext-=.35*all;lift+=.1*all}}
+   // Placaje: brazos atrás mientras se lanza
+   if(kick){ext-=.25*wind+.7*push;lift+=.15*wind+.3*push}
    if(joy)lift+=.614*joy;
    if(bite||dash||cast||breath)ext+=.66*wind-.735*(dash?all:Math.max(push,roar));
-   if(spin||vortex||kick)lift+=.55*all;
+   if(spin||vortex)lift+=.55*all;
    if(vortex)ext+=.72*wind-.492*push;
    arm.rotation.set(.106*sw+tremble,-s*ext,s*lift,'YZX');
    fore.rotation.set(.192*air,-s*(.136+.22*move+.315*wind-.218*reach-.196*joy+.55*ch),s*(.116+.181*idle+.117*air));
-   hand.rotation.set(.106*idle,-s*.128*push,s*(.136*joy+.156*push+.24*ch));
+   hand.rotation.set(.106*idle,-s*.128*push,s*(.136*joy+.156*push+.24*ch+(strike&&front?.45*reach-.2*wind:0)));
    // pose de las piernas fuera de la marcha (ataques, saludo, salto)
-   const raised=s===1?joy:0,extend=s===1&&kick?wave(p,.22,.467,.529,.81):0;
-   leg.rotation.set(-.19*air*s+.044*land-1.276*extend-.923*raised,0,s*(.081*air+.124*extend+.174*raised));
+   const raised=s===1?joy:0,extend=0,shove=kick?(s===lead?.42:-.18)*push+.12*wind:0;
+   leg.rotation.set(shove-.62*apex+.18*rise-.25*fall-.19*air*s+.044*land-1.276*extend-.923*raised,0,s*(.081*air+.124*extend+.174*raised));
    foot.rotation.set(-leg.rotation.x*.76+.31*air-1.71*extend-1.012*raised,s*.071,0);
    poseLeg[k].copy(leg.quaternion);poseFoot[k].copy(foot.quaternion);
   }
@@ -256,7 +261,7 @@ function createCharmander(T,bytes,makeMaterial){
  function world(b,x=0,y=0,z=0){return V(x,y,z).applyMatrix4(b.matrixWorld)}
  function mouth(){return world(head,0,.092-.10*Math.sin(jaw.rotation.x),.355)}
  function fire(){return world(flame,0,.116,0)}
- function contact(a){if(a.i===2)return fire();if(a.i===1)return world(limbs[1].foot,.039,-.094,.244);if(a.id==='upper')return mouth();const j=a.id==='cross'?1:0;return world(limbs[j].hand,j?.067:-.067,-.018,.037)}
+ function contact(a){if(a.i===2)return fire();if(a.i===1)return world(head,0,.2,.27);if(a.id==='upper')return mouth();const j=a.id==='cross'?1:0;return world(limbs[j].hand,j?.067:-.067,-.018,.037)}
  return {rig,hip,bones,obj,geo,limbs,flame,tip,blink,animate,mouth,fire,contact,cadence,flameVel:()=>flameVelW,
   reset(){fresh=true;tracked=false;snap=0;hipAccW.set(0,0,0);hipVelW.set(0,0,0);flameVelW.set(0,0,0);lean.x=lean.z=lean.vx=lean.vz=0;tailSpring.forEach(q=>q.x=q.y=q.vx=q.vy=0);gait.forEach(g=>{g.locked=false;g.len=1})},
   feet:()=>limbs.map(l=>world(l.foot))}

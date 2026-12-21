@@ -39,7 +39,7 @@ function sparks(dt){
 function impact(p,n,col,power=1){
  p=p.clone().addScaledVector(n,.035);flash.position.copy(p).addScaledVector(n,.42);flash.intensity=5.6*power;ring(p,n,col,power*1.14);ring(p,n,white,power*.76,.27);burst(p,col,26,power,n);flare(p,col,2.8*power);shake=Math.max(shake,.068*power);
  let mark=mesh(new T.CircleGeometry(power*.79,24),basic(0x201045,{transparent:true,map:glowTex,opacity:.75,depthWrite:false}));mark.temp=true;mark.position.copy(p);mark.quaternion.setFromUnitVectors(Z,n);fade(mark,1.8,t=>mark.material.opacity=.7*(1-t));
- play('wall',.88,1/power**.38,p)
+ if(isCharm)play('golpeS',.8,1.1/power**.3,p);else play('wall',.88,1/power**.38,p)
 }
 // Bola Sombra: núcleo casi negro con remolino violeta, centro brillante, borde magenta,
 // halo rosado, rayos oscuros que chisporrotean alrededor y anillos oscuros en órbita.

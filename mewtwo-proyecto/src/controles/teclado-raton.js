@@ -1,3 +1,4 @@
+let shiftAt=-1e9;
 addEventListener('keydown',e=>{
  let k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return;
@@ -10,12 +11,14 @@ addEventListener('keydown',e=>{
  if(k==='KeyC'){camTarget=null;reset()}
  if(isCharm&&k==='Space'){if(pos.y<.023&&!waitSpace)jumpNow();return}if(k==='Space'){const t=performance.now();if(t-lastSpace<320){setLevitate(!levitate);lastSpace=-1e9}else{lastSpace=t;if(!levitate&&pos.y<.023&&!waitSpace)jumpNow()}}
  if(k==='KeyE')holdE=true;
- if(k.startsWith('Shift'))attack(-1);
+ // Mayús: mantener = correr; un toque corto = esquivar. Z esquiva al instante.
+ if(k.startsWith('Shift'))shiftAt=performance.now();
+ if(k==='KeyZ')attack(-1);
  if(k==='KeyQ')holdQ=true;
  if(k==='KeyX')chargeHeld=true;
  let i=skills.findIndex((q,j)=>(isCharm||j!==1&&j!==2)&&'Key'+q[0]===k);if(i>=0)attack(i)
 });
-addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyQ')holdQ=false;if(e.code==='KeyX')chargeHeld=false;if(e.code==='KeyE')holdE=false;if(e.code==='Space')waitSpace=false});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code.startsWith('Shift')&&!paused&&performance.now()-shiftAt<210)attack(-1);if(e.code==='KeyQ')holdQ=false;if(e.code==='KeyX')chargeHeld=false;if(e.code==='KeyE')holdE=false;if(e.code==='Space')waitSpace=false});
 addEventListener('blur',()=>{if(mobile&&performance.now()<transitionUntil)return;clearControls();if(clicked&&!paused)togglePause(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&performance.now()>transitionUntil&&clicked&&!paused)togglePause(true)});
 document.addEventListener('pointerdown',()=>clicked=true);document.addEventListener('keydown',()=>clicked=true);

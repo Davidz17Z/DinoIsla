@@ -49,7 +49,7 @@ export const MODULOS = [
   ['ui/interfaz.js', 'function say(text'],
   ['nucleo/reinicio.js', 'function reset(){'],
   ['combate/ataques.js', 'const COMBO='],
-  ['controles/teclado-raton.js', "addEventListener('keydown'"],
+  ['controles/teclado-raton.js', 'let shiftAt=-1e9;'],
   ['nucleo/simulacion.js', 'function advance(dt){'],
   ['escena/camara.js', 'let cinematic=0,sideShot=1;'],
   ['ui/hud.js', 'let energyLabel=-1;function hud(){'],
