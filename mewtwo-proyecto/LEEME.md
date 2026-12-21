@@ -57,7 +57,7 @@ src/ui/estilos.css     todos los estilos
 src/nucleo/            base (THREE, $), plataforma y gráficos, utilidades, estado, reinicio,
                        simulación por paso (advance) y bucle con el control de rendimiento
 src/escena/            render y viewport, sala, entorno (cubemaps), superficies, luces, colisión, cámara
-src/personaje/         rig.js (makeRig), material.js (textura de poros poreMap + material alloy), cola.js, heroe.js (crea las dos formas),
+src/personaje/         rig.js (makeRig), material.js (textura de poros poreMap + material alloy), cola.js, mirada.js (parpadeo y mirada), heroe.js (crea las dos formas),
                        formas.js (cambio clásica ⇄ blindada)
 src/animacion/         tiempos de cada movimiento, animación de los ataques (createCombat)
 src/combate/           habilidades, ataques/combo/levitación, contacto con las paredes
@@ -132,6 +132,19 @@ Se integró el paquete «Rostro modular» siguiendo su `PARA-CLAUDE.md`. Se part
 - **`src/personaje/cola.js`:** grosor y color de la cola clásica, y la misma textura de piel.
 
 La textura nueva (`poreMap`) va al principio de `material.js`, justo antes de `alloy`. Así se conserva el orden de inicialización original. El separador reconoce ese módulo tanto por `// Seamless, seeded grain` como por `function alloy(){`.
+
+## Mirada y parpadeo (integrado)
+
+Se integró el paquete «Mirada» siguiendo su `LEEME-MIRADA.md`:
+
+- **`recursos/mallas/clasica-pc.glb` y `clasica-movil.glb`:** mallas con párpados articulables. Tienen 50086 vértices en PC y 19742 en móvil. Mantienen las texturas del rostro y los pesos de las piernas.
+- **`src/personaje/mirada.js`:** módulo nuevo con `crearParpadeo(geometria, movil)`. Guarda dentro los desplazamientos de los párpados de las dos mallas. Se concatena justo antes de `personaje/heroe.js`.
+- **`src/personaje/heroe.js`:** `const actualizarMirada=crearParpadeo(hero.geo,mobile);`, justo después de crear la geometría clásica.
+- **`src/nucleo/simulacion.js`:** `actualizarMirada(simTime,dt,a,classic);` después de `fight.animate`.
+
+El módulo solo mueve los vértices de los párpados. Mewtwo parpadea en reposo cada 3 a 5 segundos y entrecierra los ojos al cargar un ataque psíquico. En forma blindada se detiene, y vuelve a funcionar al regresar a la forma clásica.
+
+Si se exportan de nuevo las mallas con otra topología u otro orden de vértices, hay que regenerar los datos de `mirada.js`. Si el número de vértices no coincide, el módulo no hace nada, así que la cara se queda fija pero el juego no falla.
 
 ## Rendimiento
 

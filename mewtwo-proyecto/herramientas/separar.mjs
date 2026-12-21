@@ -38,6 +38,7 @@ export const MODULOS = [
   ['escena/colision.js', 'function wallHit(p,d){'],
   ['efectos/proyectiles.js', 'function beam(from,d,v){'],
   ['efectos/energia.js', '// Wind travelling from each palm'],
+  ['personaje/mirada.js', '// Malla clásica. Los datos corresponden'],
   ['personaje/heroe.js', 'let classic=true;'],
   ['combate/habilidades.js', 'const skills=['],
   ['nucleo/estado.js', 'const stick={x:0,z:0};'],

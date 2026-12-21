@@ -52,6 +52,7 @@ function advance(dt){
  hero.pose(simTime,phase,run,flight,vy,land,a?.id,a?.p,a?.c,turn,{dt,vel,pace,cadence,face,yawRate,aim});
  fightPitch=lerp(fightPitch,aim?clamp(-camPitch,-.66,.51):0,1-Math.exp(-dt*11));
  fight.animate(a,dt,simTime,run,flight,fightPitch);
+ actualizarMirada(simTime,dt,a,classic);
  const center=pos.clone().add(vec(0,1.087,0));
  const hands=hero.paw.map(world),boots=hero.ankle.map(world);
  let prevFlash=flash.intensity;flash.intensity=prevFlash*Math.exp(-14*dt);held.visible=beamGroup.visible=false;

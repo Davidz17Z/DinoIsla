@@ -22,6 +22,7 @@
   "escena/colision.js",
   "efectos/proyectiles.js",
   "efectos/energia.js",
+  "personaje/mirada.js",
   "personaje/heroe.js",
   "combate/habilidades.js",
   "nucleo/estado.js",
