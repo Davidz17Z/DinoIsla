@@ -1,5 +1,9 @@
 function advance(dt){
  simTime+=dt;energy=Math.min(100,energy+dt*(action?3.1:13));dashCD-=dt;
+ // Recarga de energía (mantener X o Cargar): quieto, sin atacar; Charmander solo en el suelo
+ const charging=chargeHeld&&!action&&!(isCharm&&pos.y>.05);
+ chargeMix+=((charging?1:0)-chargeMix)*(1-Math.exp(-dt*(charging?6:4.5)));if(!charging&&chargeMix<.002)chargeMix=0;
+ if(charging){const before=energy;energy=Math.min(100,energy+dt*40);if(energy>=100&&before<100)say(isCharm?'¡Fuego al máximo!':'¡Energía PSI al máximo!',1.1)}
  for(let i=0;i<6;i++)cd[i]=Math.max(0,cd[i]-dt);
  if(action&&action.p>=peel(action)){
   let next=queue&&queue.until>=simTime?queue.i:keys.KeyJ?0:null;
@@ -17,7 +21,7 @@ function advance(dt){
   else a.p=Math.min(1,a.p+dt/a.dur*(1-.73*(a.rebound||0)));
  }
  const dx=stick.x+ +(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),dz=stick.z+ +(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0);
- let c=Math.cos(camYaw),s=Math.sin(camYaw);dir.set(dx*c-dz*s,0,-dz*c-dx*s).clampLength(0,1);
+ let c=Math.cos(camYaw),s=Math.sin(camYaw);dir.set(dx*c-dz*s,0,-dz*c-dx*s).clampLength(0,1);if(charging)dir.set(0,0,0);
  const moving=dir.lengthSq()>.003;
  if(moving)$('hint').style.opacity=0;
  let target=aim?camYaw+PI:a&&a.gyaw!==undefined&&a.p<.92?a.gyaw:moving&&(!a||a.p<.23||a.p>peel(a))?Math.atan2(dir.x,dir.z):face;
@@ -33,7 +37,7 @@ function advance(dt){
  if(Math.abs(pos.x)>(isCharm?8.44:7.718)&&vel.x*pos.x>0)vel.x=0;
  if(Math.abs(pos.z)>(isCharm?8.44:7.718)&&vel.z*pos.z>0)vel.z=0;
  let pace=vel.length();run=lerp(run,clamp(pace/(isCharm?1.96:3.67)),1-Math.exp(-dt*12));
- const cadence=(isCharm?9.45+2.92*pace:6.15+1.68*pace)*ramp(pace,.01,.62);phase+=dt*cadence;
+ const cadence=isCharm?dragon.cadence(pace,yawRate):(6.15+1.68*pace)*ramp(pace,.01,.62);phase+=dt*cadence;
  pos.addScaledVector(vel,dt);
  if(a){
   let lunge=a.i<0?10.17*pulse(a.p,0,.184,.53,.95):a.i<3?[2.14,1.73,1.35][a.i]*pulse(a.p,.12,a.hit-.061,a.hit,a.hit+.144):0;
@@ -48,19 +52,20 @@ function advance(dt){
  pos.y+=vy*dt;
  if(pos.y<=0){if(vy<-2.1){landingTime=0;play('land',.94);ring(pos.clone().add(vec(0,.019,0)),UP,isCharm?0xff9934:mint,.89,.33,.58)}pos.y=vy=airTime=0}
  flight=lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt));landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
- let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&pace>.58&&flight<.18){play('step',.26+.083*pace,k%2?.948:1.07)}stepNo=k;
+ let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&!isCharm&&pace>.58&&flight<.18){play('step',.26+.083*pace,k%2?.948:1.07)}stepNo=k;
  if(!isCharm)hero.pose(simTime,phase,run,flight,vy,land,a?.id,a?.p,a?.c,turn,{dt,vel,pace,cadence,face,yawRate,aim});
  fightPitch=lerp(fightPitch,aim?clamp(-camPitch,-.66,.51):0,1-Math.exp(-dt*11));
  
  if(isCharm){
   const q=simTime-joyTime;
   if(run>.1||pos.y>.05)joyTime=-100;
-  dragon.animate(simTime,phase,run,flight,land,a,turn,dt,fightPitch,q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0)
- }else{fight.animate(a,dt,simTime,run,flight,fightPitch);actualizarMirada(simTime,dt,a,classic)}
+  dragon.animate(simTime,phase,run,flight,land,a,turn,dt,fightPitch,q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0,{charge:chargeMix,yawRate,step:charmStep})
+ }else{fight.animate(a,dt,simTime,run,flight,fightPitch);aura.pose(chargeMix,simTime);actualizarMirada(simTime,dt,a,classic)}
  const center=pos.clone().add(vec(0,1.087,0));
  const hands=isCharm?null:hero.paw.map(world),boots=isCharm?dragon.feet():hero.ankle.map(world);
  let prevFlash=flash.intensity;flash.intensity=prevFlash*Math.exp(-14*dt);held.visible=beamGroup.visible=false;
- if(isCharm){pyro.update(dt,a);if(a&&a.p>=1)action=null}else if(a){
+ aura.update(dt,isCharm?0:chargeMix,simTime,pos);
+ if(isCharm){pyro.update(dt,a,chargeMix);if(a&&a.p>=1)action=null}else if(a){
   const {i,id,p,hit}=a,spec=i>=3;
   let at=i>=0&&i<3?fight.contact(a):hands[0].clone();
   if(i===4)at.lerp(hands[1],.5);

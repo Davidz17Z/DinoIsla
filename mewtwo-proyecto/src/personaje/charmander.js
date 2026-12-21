@@ -74,63 +74,175 @@ function createCharmander(T,bytes,makeMaterial){
  const obj=new T.SkinnedMesh(geo,mat);obj.name='Charmander';obj.castShadow=true;obj.frustumCulled=false;rig.add(obj);rig.updateMatrixWorld(true);obj.bind(new T.Skeleton(bones));
  const memory=bones.map(()=>Q()),prevHip=V();
  let fresh=true,lastBlink=0;
- function animate(t,phase,run,air,land,a,turn,dt,aim,joy=0){
+ // ---- Marcha sin deslizamiento ----
+ // Cada pierna alterna apoyo y vuelo. En el apoyo el pie se fija en el suelo y la pierna lo alcanza (IK);
+ // en el vuelo el pie se levanta y se adelanta hasta el siguiente apoyo. La cadencia sale del largo del paso.
+ const LEG=limbs[0].foot.home.length(),legBones=new Set(limbs.flatMap(l=>[l.leg,l.foot]));
+ const gait=limbs.map(()=>({u:0,v:0,lift:0,stance:true,newStance:true,locked:false,plant:V(),q:Q(),liftQ:Q(),liftLen:1,len:1}));
+ const poseLeg=limbs.map(()=>Q()),poseFoot=limbs.map(()=>Q());
+ const tailSpring=tail.map(()=>({x:0,vx:0,y:0,vy:0})),lean={x:0,vx:0,z:0,vz:0};
+ const lastHipW=V(),hipVelW=V(),hipAccW=V(),lastFlameW=V(),flameVelW=V(),accL=V(),velL=V();
+ const qT=Q(),qA=Q(),qB=Q(),vT=V(),vS=V(),vA=V(),eu=new T.Euler(),hipInv=new T.Matrix4();
+ let snap=0,tracked=false;
+ const ease=x=>{x=clamp(x);return x*x*(3-2*x)},lerp=(a,b,k)=>a+(b-a)*k,sole=(s,f=.12)=>V(.023*s,-.12,f);
+ function stride(pace){const r=clamp(pace/1.96);return {r,S:.1+.07*r,d:.6-.28*r}}
+ // Velocidad angular de la fase (rad/s) para que el pie apoyado recorra justo lo que avanza el cuerpo.
+ function cadence(pace,yawRate=0){
+  const {S,d}=stride(pace),walk=pace>.02?PI*pace*d/(S*rig.scale.x):0;
+  return Math.max(walk,Math.min(10,Math.abs(yawRate)*3.2)*(1-clamp(pace/.35)))
+ }
+ function animate(t,phase,run,air,land,a,turn,dt,aim,joy=0,m={}){
+  dt=Math.min(Math.max(dt,1e-4),.05);
+  const ch=m.charge||0,yawRate=m.yawRate||0;
   const id=a?.id||'',p=a?.p||0,h=a?.hit||.45;
   let strike=id==='jab'||id==='cross',bite=id==='upper',kick=id==='kick',spin=id==='tail',cast=id==='orb',breath=id==='ray',vortex=id==='wave',dash=id==='dash';
-  let lead=id==='cross'?1:-1,step=Math.sin(phase),wind=wave(p,0,h*.48,h*.56,h*.95),push=wave(p,h*.51,h,h+.047,h+.38),reach=wave(p,h*.42,h,h+.06,.83),after=wave(p,h,h+.117,h+.181,.98),all=wave(p,0,.205,.718,.995);
+  let lead=id==='cross'?1:-1,wind=wave(p,0,h*.48,h*.56,h*.95),push=wave(p,h*.51,h,h+.047,h+.38),reach=wave(p,h*.42,h,h+.06,.83),after=wave(p,h,h+.117,h+.181,.98),all=wave(p,0,.205,.718,.995);
   const load=cast?wave(p,0,.22,.308,h):0,roar=breath?wave(p,.125,h,.794,.982):cast?push:vortex?wave(p,.125,.46,.693,.983):0;
   const move=run*(1-.84*all)*(1-air),idle=Math.sin(t*3.25),hop=joy+.42*air;
+  const gw=(1-air)*(1-all)*(1-joy);
+  const {S,d}=stride(run*1.96),r=clamp(run),stepW=Math.max(move,clamp(Math.abs(yawRate)/2.5)*(1-air)*(1-all));
+  const tremble=ch*(.011*Math.sin(t*47)+.007*Math.sin(t*73.3));
+  // Ciclo de cada pierna: u en [0,1); apoyo mientras u<d. Ángulo positivo = pie atrás.
+  const amp=S*clamp(stepW/.12),legAngle=[0,0];
+  for(let k=0;k<2;k++){
+   const g=gait[k],u=((phase/(2*PI)+(k?.5:0))%1+1)%1,st=u<d;let z,lift=0,v=0;
+   if(st)z=amp*(1-2*u/d);else{v=(u-d)/(1-d);z=-amp+2*amp*ease(v);lift=Math.sin(PI*v)}
+   g.u=u;g.v=v;g.lift=lift;g.newStance=st;legAngle[k]=-Math.asin(Math.max(-.95,Math.min(.95,z/LEG)))
+  }
+  // Cadera: gira hacia la pierna adelantada, se balancea y en carrera rebota en la fase de vuelo
+  const yawHip=.42*(legAngle[1]-legAngle[0])*.5,rollHip=.5*(legAngle[1]-legAngle[0])*.5;
+  let bounce=0;
+  if(d<.5&&!gait[0].newStance&&!gait[1].newStance){const u=gait[0].u,w=u<.5?u-d:u-.5-d;bounce=r*.034*Math.sin(PI*clamp(w/(.5-d)))*gw}
+  accL.copy(hipAccW).applyQuaternion(qB.copy(rig.getWorldQuaternion(qA)).invert());
   hip.position.copy(hip.home);
-  hip.position.y+=.005*idle+.027*step*step*move-.066*land-.031*wind+.057*push*(bite||vortex?1:0)+.061*hop+.059*all*(spin?1:0);
+  hip.position.y+=.005*idle-.066*land-.031*wind+.057*push*(bite||vortex?1:0)+.061*hop+.059*all*(spin?1:0);
   hip.position.z+=.046*push-.031*wind-.037*after;
-  hip.rotation.set(.12*move+.046*land,spin?-2*PI*ramp(p,.173,.919):-.115*step*move,kick?-.15*push:-turn*.071+.068*move*step,'YXZ');
-  body.rotation.set(.186*move+.193*land+.026*idle+.2*wind-.247*load+(breath?.21*roar:cast?.345*push:bite?.302*push:kick?-.256*push:dash?.63*all:.11*push),strike?lead*(.38*wind-.643*reach):.158*step*move,joy*.115+.049*Math.sin(t*2.13)-.17*turn+(strike?lead*.095*reach:0),'YXZ');
-  head.rotation.set(-.187*move-.117*land+.028*Math.sin(t*2.24)+.108*wind-.135*load-.086*joy-(cast||breath?.16*roar+aim*all:bite?-.194*push:0),-.49*body.rotation.y-.16*turn+.098*Math.sin(1.42*t),-.181*joy-.051*Math.sin(1.87*t)-.096*step*move,'YXZ');
-  const chirp=!a&&!joy&&run<.13&&air<.01?wave(t%6.29,2.49,2.83,3.01,3.54)*.214:0;
+  hip.position.x+=tremble*.6;
+  hip.rotation.set(.1*move+.05*r*move+.046*land+Math.max(-.08,Math.min(.08,.006*accL.z))*(1-air),spin?-2*PI*ramp(p,.173,.919):yawHip*gw,kick?-.15*push:-turn*.071+rollHip*gw+tremble,'YXZ');
+  body.rotation.set(.16*move+.08*r*move+.193*land+.026*idle+.2*wind-.247*load+.12*ch+tremble*1.6+(breath?.21*roar:cast?.345*push:bite?.302*push:kick?-.256*push:dash?.63*all:.11*push),strike?lead*(.38*wind-.643*reach):-1.25*yawHip*gw,joy*.115+.049*Math.sin(t*2.13)-.17*turn-.6*rollHip*gw+(strike?lead*.095*reach:0),'YXZ');
+  head.rotation.set(-.187*move-.117*land+.028*Math.sin(t*2.24)+.108*wind-.135*load-.086*joy-.34*ch-(cast||breath?.16*roar+aim*all:bite?-.194*push:0)-.045*Math.sin(2*phase)*move,-.49*body.rotation.y-.16*turn+.098*Math.sin(1.42*t)*(1-ch),-.181*joy-.051*Math.sin(1.87*t)+.5*rollHip*gw+tremble,'YXZ');
+  const chirp=!a&&!joy&&!ch&&run<.13&&air<.01?wave(t%6.29,2.49,2.83,3.01,3.54)*.214:0;
   const mouthOpen=bite?.593*wave(p,0,.245,.335,.49):cast?.144*load+.506*wave(p,.31,h,.672,.904):breath?.606*wave(p,.023,h,.822,.986):vortex?.354*roar:0;
-  jaw.rotation.x=Math.max(chirp,.567*joy,mouthOpen);
-  for(let {arm,fore,hand,leg,foot,s} of limbs){
-   let front=s===lead,sw=s*step*move;
-   let lift=-.19+.095*idle+.326*joy+.273*sw-.08*move+.371*air+.35*joy;
-   let ext=-.003-.682*sw-.24*joy;
+  jaw.rotation.x=Math.max(chirp,.567*joy,mouthOpen,ch*(.2+.26*ramp(Math.sin(t*2.7),-.2,.8)));
+  for(let k=0;k<2;k++){
+   let {arm,fore,hand,leg,foot,s}=limbs[k];
+   let front=s===lead,sw=-legAngle[k]/.83*(1-all);
+   let lift=-.19+.095*idle+.326*joy+.273*sw*.6-.08*move+.371*air+.35*joy-.2*ch;
+   let ext=-.003+.9*legAngle[k]-.24*joy-.38*ch;
    if(strike){ext+=front?1.202*reach-.44*wind:.503*all;lift+=front?.285*push-.316*wind:-.16*all}
    if(joy)lift+=.614*joy;
    if(bite||dash||cast||breath)ext+=.66*wind-.735*(dash?all:Math.max(push,roar));
    if(spin||vortex||kick)lift+=.55*all;
    if(vortex)ext+=.72*wind-.492*push;
-   arm.rotation.set(.106*sw,-s*ext,s*lift,'YZX');
-   fore.rotation.set(.192*air,-s*(.136+.22*move+.315*wind-.218*reach-.196*joy),s*(.116+.181*idle+.117*air));
-   hand.rotation.set(.106*idle,-s*.128*push,s*(.136*joy+.156*push));
+   arm.rotation.set(.106*sw+tremble,-s*ext,s*lift,'YZX');
+   fore.rotation.set(.192*air,-s*(.136+.22*move+.315*wind-.218*reach-.196*joy+.55*ch),s*(.116+.181*idle+.117*air));
+   hand.rotation.set(.106*idle,-s*.128*push,s*(.136*joy+.156*push+.24*ch));
+   // pose de las piernas fuera de la marcha (ataques, saludo, salto)
    const raised=s===1?joy:0,extend=s===1&&kick?wave(p,.22,.467,.529,.81):0;
-   leg.rotation.set(-.827*sw-.19*air*s+.044*land-1.276*extend-.923*raised, .093*s*move,s*(.081*air+.124*extend+.174*raised));
-   foot.rotation.set(-leg.rotation.x*.76+.391*move*Math.max(0,-sw)+.31*air-1.71*extend-1.012*raised, s*.071,0)
+   leg.rotation.set(-.19*air*s+.044*land-1.276*extend-.923*raised,0,s*(.081*air+.124*extend+.174*raised));
+   foot.rotation.set(-leg.rotation.x*.76+.31*air-1.71*extend-1.012*raised,s*.071,0);
+   poseLeg[k].copy(leg.quaternion);poseFoot[k].copy(foot.quaternion);
+  }
+  // Cola: movimiento propio más un muelle que responde a aceleraciones y giros del cuerpo
+  const driveYaw=clamp(.5+.03*accL.x)-.5,drivePitch=clamp(.5-.022*accL.z-.004*accL.y)-.5;
+  for(let i=0;i<tail.length;i++){
+   const sp=tailSpring[i],k=150-70*i/(tail.length-1),c=2*.3*Math.sqrt(k);
+   const ty=i?tailSpring[i-1].y*.95:driveYaw,tx=i?tailSpring[i-1].x*.95:drivePitch;
+   sp.vy+=(k*(ty-sp.y)-c*sp.vy)*dt;sp.y+=sp.vy*dt;sp.vx+=(k*(tx-sp.x)-c*sp.vx)*dt;sp.x+=sp.vx*dt;
   }
   for(let i=0;i<tail.length;i++){
-   const u=i/(tail.length-1),w=t*3.07-u*2.76,lash=spin?wave(p,.124+u*.113,.442+u*.083,.608,.919):0;
-   tail[i].rotation.set(.063*Math.sin(w)+.064*move*Math.sin(phase-u*3.2)+.107*air-.066*wind,.066*Math.cos(w)+.068*move*Math.cos(phase-u*2.75)-(i===0?.31*turn-.145*joy:0)+lash*(i===0?.28:.03),.034*Math.sin(w+.9)-.132*lash-.034*roar)
+   const u=i/(tail.length-1),w=t*3.07-u*2.76,lash=spin?wave(p,.124+u*.113,.442+u*.083,.608,.919):0,sp=tailSpring[i];
+   const sway=-.9*yawHip*gw*Math.cos(u*2.2);
+   tail[i].rotation.set(.063*Math.sin(w)+.05*move*Math.sin(2*phase-u*3.2)+.107*air-.066*wind+.22*sp.x+(i===0?.42*ch:.1*ch)+tremble*(1+u),.066*Math.cos(w)*(1-.6*ch)+sway*.35+.22*sp.y-(i===0?.31*turn-.145*joy:0)+lash*(i===0?.28:.03),.034*Math.sin(w+.9)-.132*lash-.034*roar)
   }
+  // suavizado de todo menos piernas y pies (siguen la marcha exactamente)
   let follow=1-Math.exp(-dt*(a?43:22));
   for(let b of bones){
-   if(b===flame||b===tip)continue;
+   if(b===flame||b===tip||legBones.has(b))continue;
    if(!fresh)b.quaternion.slerp(memory[b.i],1-follow);
    memory[b.i].copy(b.quaternion)
   }
-  if(!fresh)hip.position.lerp(prevHip,1-follow);prevHip.copy(hip.position);fresh=false;
+  if(!fresh)hip.position.lerp(prevHip,1-follow);prevHip.copy(hip.position);
+  // Piernas en marcha: apoyo (ángulo del ciclo) o vuelo (del despegue al siguiente apoyo, con el pie levantado)
+  for(let k=0;k<2;k++){
+   const {leg,foot,s}=limbs[k],g=gait[k];
+   if(fresh){g.q.copy(poseLeg[k]);g.len=1;g.locked=false}
+   if(!g.newStance&&g.stance){g.locked=false;g.liftQ.copy(g.q);g.liftLen=g.len}
+   if(g.newStance&&!g.stance)g.fresh=true;
+   g.stance=g.newStance;
+   let lenNow=1;
+   if(g.stance)qT.setFromEuler(eu.set(legAngle[k],0,0));
+   else{const e=ease(g.v);qT.copy(g.liftQ).slerp(qB.setFromEuler(eu.set(-Math.asin(Math.min(.95,amp/LEG)),0,0)),e);lenNow=lerp(g.liftLen,1,e)}
+   leg.quaternion.copy(poseLeg[k]).slerp(qT,gw);
+   foot.position.copy(foot.home).multiplyScalar(lerp(1,lenNow,gw));
+   foot.position.y+=(.032+.03*r)*Math.max(stepW,.35*ch)*g.lift*gw;
+   const toe=g.stance?0:(.5*wave(g.v,0,.12,.28,.55)-.32*wave(g.v,.55,.8,.92,1))*stepW;
+   qT.copy(hip.quaternion).multiply(leg.quaternion).invert().multiply(qB.setFromEuler(eu.set(toe,s*.071,0)));
+   foot.quaternion.copy(poseFoot[k]).slerp(qT,gw);
+   g.len=lenNow;
+  }
+  rig.updateMatrixWorld(true);
+  // Apoyo en el suelo: el pie apoyado más bajo toca el piso; en el vuelo de la carrera se conserva la altura
+  if(!air){
+   const invScale=1/Math.hypot(...rig.matrixWorld.elements.slice(0,3));let min=9,any=false;
+   for(let k=0;k<2;k++){
+    if(gw>.5&&!gait[k].stance)continue;any=true;
+    const {foot,s}=limbs[k];for(const f of [.024,.219])min=Math.min(min,sole(s,f).applyMatrix4(foot.matrixWorld).y-rig.matrixWorld.elements[13])
+   }
+   if(any)snap=Math.min(.09,Math.max(-.035,.003-min*invScale));
+   hip.position.y+=snap*(1-.89*(spin?all:0))+bounce-.03*ch;rig.updateMatrixWorld(true)
+  }else snap=0;
+  // Pies fijos: la pierna apoyada alcanza su punto del suelo (dirección y largo) y el pie queda plano
+  hipInv.copy(hip.matrixWorld).invert();
+  const ground=rig.matrixWorld.elements[13];
+  for(let k=0;k<2;k++){
+   const {leg,foot,s}=limbs[k],g=gait[k];
+   if(!g.stance||gw<.35){g.locked=false;g.fresh=false;g.q.copy(leg.quaternion);continue}
+   if(!g.locked&&gw>.6&&(g.fresh||g.u<d*.5)){
+    g.plant.copy(sole(s)).applyMatrix4(foot.matrixWorld);g.plant.y=ground;g.locked=true;
+    if(g.fresh&&stepW>.2)m.step?.(.16+.11*r,k)
+   }
+   g.fresh=false;
+   if(g.locked){
+    vT.copy(g.plant).applyMatrix4(hipInv).sub(leg.position);
+    vT.sub(vS.copy(sole(s)).applyQuaternion(qB.copy(hip.quaternion).invert()));
+    const home=foot.home,ratio=vT.length()/home.length();
+    qT.setFromUnitVectors(vA.copy(home).normalize(),vS.copy(vT).normalize());
+    if(ratio<.68||ratio>1.18||Math.abs(qT.w)<.84)g.locked=false;
+    else{
+     leg.quaternion.copy(poseLeg[k]).slerp(qT,gw);
+     g.len=Math.min(1.14,Math.max(.72,ratio));foot.position.copy(home).multiplyScalar(lerp(1,g.len,gw));
+     qT.copy(hip.quaternion).multiply(leg.quaternion).invert().multiply(qB.setFromEuler(eu.set(0,s*.071,0)));
+     foot.quaternion.copy(poseFoot[k]).slerp(qT,gw)
+    }
+   }
+   g.q.copy(leg.quaternion)
+  }
+  fresh=false;
   const aperture=jaw.rotation.x;
   palate.position.copy(palate.home);
   palate.position.z-=.102*ramp(aperture,0,.21)+.024*aperture;
   palate.position.y-=.091*Math.sin(aperture);
+  // Llama: se inclina contra su propio movimiento (con un poco de rebote) y se estira con la velocidad
+  velL.copy(flameVelW).applyQuaternion(qB.copy(rig.getWorldQuaternion(qA)).invert());
+  const speedF=Math.min(1.6,velL.length());
+  lean.vx+=(90*(Math.max(-.85,Math.min(.85,-.62*velL.z))-lean.x)-4.8*lean.vx)*dt;lean.x+=lean.vx*dt;
+  lean.vz+=(90*(Math.max(-.85,Math.min(.85,.62*velL.x))-lean.z)-4.8*lean.vz)*dt;lean.z+=lean.vz*dt;
+  const flick=1+ch;
   const rot=hip.quaternion.clone();for(const b of tail)rot.multiply(b.quaternion);
-  flame.quaternion.copy(rot.invert()).multiply(Q().setFromEuler(new T.Euler(-.148*move+.083*Math.cos(13*t),.11*Math.sin(9*t),.092*Math.sin(10*t)-.24*run)));
-  tip.rotation.set(.124*Math.cos(t*13.1),.23*Math.sin(21*t),.227*Math.sin(t*12.9)+.118*Math.sin(t*23));
-  const heat=1+.055*Math.sin(t*15.2)+.31*(roar+load)+.154*all;
-  flame.scale.set(1+.09*roar,heat,1+.07*roar);
+  flame.quaternion.copy(rot.invert()).multiply(Q().setFromEuler(new T.Euler(lean.x+.083*Math.cos(13*t)*flick,.11*Math.sin(9*t)*flick,lean.z+.092*Math.sin(10*t)*flick)));
+  tip.rotation.set(.124*Math.cos(t*13.1)*flick,.23*Math.sin(21*t),(.227*Math.sin(t*12.9)+.118*Math.sin(t*23))*flick);
+  const heat=(1+.055*Math.sin(t*15.2)*flick+.31*(roar+load)+.154*all)*(1+.2*speedF)*(1+1.25*ch*(.92+.08*Math.sin(t*19)));
+  flame.scale.set((1+.09*roar)*(1-.07*speedF)*(1+.55*ch),heat,(1+.07*roar)*(1-.07*speedF)*(1+.55*ch));
   rig.updateMatrixWorld(true);
-  if(!air){
-   const invScale=1/Math.hypot(...rig.matrixWorld.elements.slice(0,3));let min=9;
-   for(const {foot,s} of limbs)for(const f of [.024,.219])min=Math.min(min,V(.023*s,-.12,f).applyMatrix4(foot.matrixWorld).y-rig.matrixWorld.elements[13]);
-   hip.position.y+=Math.min(.09,Math.max(-.035,.003-min*invScale))*(1-.89*(spin?all:0));rig.updateMatrixWorld(true)
+  // velocidades del mundo para la cola y la llama (se usan en el cuadro siguiente)
+  const hw=world(hip),fw=world(flame);
+  if(tracked){
+   vA.copy(hw).sub(lastHipW).divideScalar(dt);
+   vS.copy(vA).sub(hipVelW).divideScalar(dt);hipAccW.lerp(vS,1-Math.exp(-dt*18));hipVelW.copy(vA);
+   vT.copy(fw).sub(lastFlameW).divideScalar(dt);flameVelW.lerp(vT,1-Math.exp(-dt*25))
   }
+  lastHipW.copy(hw);lastFlameW.copy(fw);tracked=true;
   const u=t%4.37,ey=wave(u,2.027,2.095,2.123,2.226);
   if(makeMaterial&&ey!==lastBlink){
    const attr=geo.attributes.position;
@@ -143,6 +255,8 @@ function createCharmander(T,bytes,makeMaterial){
  function mouth(){return world(head,0,.092-.10*Math.sin(jaw.rotation.x),.355)}
  function fire(){return world(flame,0,.116,0)}
  function contact(a){if(a.i===2)return fire();if(a.i===1)return world(limbs[1].foot,.039,-.094,.244);if(a.id==='upper')return mouth();const j=a.id==='cross'?1:0;return world(limbs[j].hand,j?.067:-.067,-.018,.037)}
- return {rig,hip,bones,obj,geo,limbs,flame,tip,blink,animate,mouth,fire,contact,reset(){fresh=true},feet:()=>limbs.map(l=>world(l.foot))}
+ return {rig,hip,bones,obj,geo,limbs,flame,tip,blink,animate,mouth,fire,contact,cadence,flameVel:()=>flameVelW,
+  reset(){fresh=true;tracked=false;snap=0;hipAccW.set(0,0,0);hipVelW.set(0,0,0);flameVelW.set(0,0,0);lean.x=lean.z=lean.vx=lean.vz=0;tailSpring.forEach(q=>q.x=q.y=q.vx=q.vy=0);gait.forEach(g=>{g.locked=false;g.len=1})},
+  feet:()=>limbs.map(l=>world(l.foot))}
 }
 

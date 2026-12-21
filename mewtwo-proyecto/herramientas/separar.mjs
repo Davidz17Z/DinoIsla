@@ -41,6 +41,7 @@ export const MODULOS = [
   ['personaje/mirada.js', '// Malla clásica. Los datos corresponden'],
   ['personaje/charmander.js', '// The rest pose and the axes are shared by Blender'],
   ['efectos/fuego.js', 'function salamanderSkin(){'],
+  ['efectos/aura.js', '// Aura de energía de Mewtwo'],
   ['personaje/heroe.js', 'let isCharm=true,'],
   ['combate/habilidades.js', 'const skills=['],
   ['nucleo/estado.js', 'const stick={x:0,z:0};'],

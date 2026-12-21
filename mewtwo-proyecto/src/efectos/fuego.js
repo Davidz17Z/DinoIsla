@@ -133,7 +133,7 @@ function makePyro(dragon){
   }`}),cap);
  batch.setColorAt(0,new T.Color(0xffffff));batch.frustumCulled=false;batch.renderOrder=3;batch.count=0;scene.add(batch);
  const m=new T.Matrix4(),color=new T.Color(),ballList=[],storms=[];
- let source=0,next=0,ash=0;
+ let source=0,next=0,ash=0,chargeSpark=0;
  function puff(x,y,z,r,h,t,o,s=0){
   if(batch.count>=cap||r<.0001||o<.002)return;
   m.makeScale(r,h,1);m.setPosition(x,y,z);
@@ -152,7 +152,7 @@ function makePyro(dragon){
  function resetFire(){
   jet.visible=false;batch.count=0;glow.visible=false;ballList.length=storms.length=0;source=0;loopSound('fire',0)
  }
- function update(dt,a){
+ function update(dt,a,charge=0){
   jet.visible=false;let t=simTime,fl=dragon.fire(),mouth=dragon.mouth(),power=0;
   batch.material.uniforms.heatTime.value=t;
   const uniforms=dragon.obj.material.uniforms;
@@ -170,6 +170,23 @@ function makePyro(dragon){
   for(let i=0;i<5;i++){
    const h=(t*.982+i*.417)%1;
    puff(fl.x+.047*h*Math.sin(i*5+t*2),fl.y+.08+.148*h,fl.z+.043*h*Math.cos(i*2.8+t*3),.0034,.007,.79,.87*(1-h))
+  }
+  // La llama deja una estela al moverse; al recargar, la cola lanza una columna de fuego y chispas
+  const fv=dragon.flameVel(),fs=fv.length();
+  if(fs>.35)for(let i=0;i<6;i++){
+   const h=(t*2.3+i/6)%1,k=.024*(1-h)*Math.min(1,fs);
+   puff(fl.x-fv.x*.075*h,fl.y+.05*h-fv.y*.04*h,fl.z-fv.z*.075*h,k,k*1.7,.86-.5*h,.6*(1-h)*Math.min(1,fs-.3),1-h)
+  }
+  if(charge>.01){
+   for(let i=0;i<16;i++){
+    const h=(t*1.85+i/16)%1,sway=.03*h*Math.sin(t*7+i*2.1),k=(.03+.045*(1-h))*charge;
+    puff(fl.x+sway+.02*Math.sin(i*4.7),fl.y+.03+.42*charge*h,fl.z+.03*h*Math.cos(t*6+i),k,k*(2.1+.5*Math.sin(t*11+i)),1-.55*h,(.95-.7*h)*charge,1-h)
+   }
+   glow.scale.multiplyScalar(1+1.6*charge);glow.material.opacity=Math.min(.95,glow.material.opacity+.3*charge);
+   if(t>chargeSpark){chargeSpark=t+.05;burst(fl.clone().add(vec(0,.06,0)),hot,2,.42*charge,UP)}
+   if(Math.floor(t*2.2)!==Math.floor((t-dt)*2.2))ring(pos.clone().add(vec(0,.018,0)),UP,0xff8a2a,.62*charge,.55,.7*charge);
+   flash.position.copy(fl);flash.intensity=Math.max(flash.intensity,(2.1+.5*Math.sin(t*17))*charge);
+   power=Math.max(power,.85*charge)
   }
   if(a){
    const {id,i,p,hit}=a;

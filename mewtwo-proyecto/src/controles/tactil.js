@@ -4,7 +4,7 @@ if(mobile){
  const icon=(p)=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
  const H=$('hud');
  H.insertAdjacentHTML('beforeend','<div id="stick" role="application" aria-label="Joystick"><svg viewBox="0 0 120 120"><path d="M54 12l6-5 6 5 M54 108l6 5 6-5 M12 54l-5 6 5 6 M108 54l5 6-5 6"/></svg><div id="nub"></div></div><div id="extras"></div>');
- for(let [id,label,shape] of [['focus','Mira','M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M11 12h2'],['evade','Esquiva','M4 5l7 7-7 7M12 5l7 7-7 7M2 12h4'],['jump','Salto','M12 19V3M5 10l7-7 7 7M4 21h16'],['levitate','Levitar','M12 15V5M8 9l4-4 4 4M5 19q3.5-3 7 0t7 0M5 22q3.5-2 7 0t7 0']])
+ for(let [id,label,shape] of [['focus','Mira','M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M11 12h2'],['evade','Esquiva','M4 5l7 7-7 7M12 5l7 7-7 7M2 12h4'],['jump','Salto','M12 19V3M5 10l7-7 7 7M4 21h16'],['levitate','Levitar','M12 15V5M8 9l4-4 4 4M5 19q3.5-3 7 0t7 0M5 22q3.5-2 7 0t7 0'],['charge','Cargar','M13 2 4 14h7l-1 8 9-12h-7Z']])
   $('extras').insertAdjacentHTML('beforeend','<button id="'+id+'" class="minor">'+icon(shape)+'<span>'+label+'</span></button>');
  $('help').textContent='?';$('help').setAttribute('aria-label','Cómo jugar');
  $('help').insertAdjacentHTML('afterend','<button id="expand" aria-label="Pantalla completa">'+icon("M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5")+'</button>');
@@ -13,7 +13,7 @@ if(mobile){
  else $('expand').onclick=async()=>{try{transitionUntil=performance.now()+1400;if(isFull())await leaveFull();else await goFull({navigationUI:'hide'})}catch{say('Pantalla completa no disponible',2)}finally{settleViewport()}};
 
  const grid=$('grid');grid.replaceChildren();
- for(let [title,text] of [['Joystick','Desliza poco para caminar o hasta el borde para correr.'],['Cámara','Arrastra sobre la sala. Pellizca con dos dedos para ajustar la distancia.'],['Mira','La mira morada marca a dónde van Sombra y Rayo. El botón de mira afina la puntería.'],['Salto y Levitar','Salto: toca para saltar. Levitar: tócalo una vez para quedarte flotando y otra para bajar.'],['Esquiva','Impúlsate en la dirección del movimiento.'],['Golpe','Tócalo seguido o mantenlo: puño, puño, gancho, patada y coletazo.'],['Sombra','Mantén pulsado para cargar y suelta para lanzar.'],['Rayo','Mantenlo pulsado y el rayo no se corta; gira la cámara para moverlo.'],['Onda','Libera energía a tu alrededor.']])
+ for(let [title,text] of [['Joystick','Desliza poco para caminar o hasta el borde para correr.'],['Cámara','Arrastra sobre la sala. Pellizca con dos dedos para ajustar la distancia.'],['Mira','La mira morada marca a dónde van Sombra y Rayo. El botón de mira afina la puntería.'],['Salto y Levitar','Salto: toca para saltar. Levitar: tócalo una vez para quedarte flotando y otra para bajar.'],['Esquiva','Impúlsate en la dirección del movimiento.'],['Cargar','Mantén pulsado para recargar energía PSI con un aura.'],['Golpe','Tócalo seguido o mantenlo: puño, puño, gancho, patada y coletazo.'],['Sombra','Mantén pulsado para cargar y suelta para lanzar.'],['Rayo','Mantenlo pulsado y el rayo no se corta; gira la cámara para moverlo.'],['Onda','Libera energía a tu alrededor.']])
   grid.insertAdjacentHTML('beforeend','<div><strong>'+title+'</strong>'+text+'</div>');
  const par=document.querySelectorAll('article p');par[0].textContent='Los botones azules son físicos y los violetas usan energía PSI. La energía se recupera sola.';par[1].remove();
  $('resume').outerHTML='<div class="actions"><button id="restart">Centrar</button><button id="resume">Continuar</button></div>';
@@ -45,6 +45,7 @@ if(mobile){
  bind($('evade'),()=>attack(-1));
  bind($('jump'),()=>{keys.Space=true;if(pos.y<.023&&!waitSpace)jumpNow()},()=>{keys.Space=waitSpace=false});
  bind($('levitate'),()=>setLevitate(!levitate));
+ bind($('charge'),()=>{chargeHeld=true},()=>{chargeHeld=false});
  bind($('focus'),()=>{aim=!aim;$('focus').classList.toggle('on',aim);$('reticle').classList.toggle('on',aim)});
  const span=()=>{let [u,v]=contacts.values();return Math.hypot(u.x-v.x,u.y-v.y)};
  canvas.onpointerdown=e=>{e.preventDefault();if(paused)return;unlock();canvas.setPointerCapture(e.pointerId);contacts.set(e.pointerId,{x:e.clientX,y:e.clientY})};
@@ -61,7 +62,7 @@ if(mobile){
  // ---- botones en arco alrededor del golpe: ocupan menos pantalla y quedan al alcance del pulgar ----
  const padEl=document.createElement('div');padEl.id='pad';H.appendChild(padEl);
  const anchor=document.createElement('i');anchor.id='padAnchor';H.appendChild(anchor);
- const mainB=buttons[0],psiB=[buttons[3],buttons[4],buttons[5]],utilB=['evade','jump','levitate','focus'].map($);
+ const mainB=buttons[0],psiB=[buttons[3],buttons[4],buttons[5]],utilB=['evade','jump','levitate','charge','focus'].map($);
  mainB.classList.add('main');psiB.forEach(b=>b.classList.add('psi'));
  [mainB,...psiB,...utilB].forEach(b=>padEl.appendChild(b));$('extras').remove();
  function layoutPad(){
@@ -73,7 +74,7 @@ if(mobile){
   put(mainB,cx,cy,M);
   const R1=M/2+P/2+g,R2=R1+P/2+S/2+g*.8;
   [180,134,88].forEach((d,k)=>{const t=d*PI/180;put(psiB[k],cx+R1*Math.cos(t),cy-R1*Math.sin(t),P)});
-  [190,157,123,90].forEach((d,k)=>{const t=d*PI/180;put(utilB[k],cx+R2*Math.cos(t),cy-R2*Math.sin(t),S)});
+  [194,167,140,113,86].forEach((d,k)=>{const t=d*PI/180;put(utilB[k],cx+R2*Math.cos(t),cy-R2*Math.sin(t),S)});
  }
  layoutPad();addEventListener('resize',layoutPad);new ResizeObserver(layoutPad).observe(H);
 

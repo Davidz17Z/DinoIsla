@@ -66,6 +66,7 @@ function loopSample(kind){
  const sr=22050,L=sr*2,N=2205,b=audio.createBuffer(1,L,sr),out=b.getChannelData(0),raw=new Float32Array(L+N);let f1=0,f2=0,f3=0;
  for(let i=0;i<L+N;i++){const t=i/sr,n=Math.random()*2-1;f1+=(n-f1)*.09;f2+=(f1-f2)*.09;f3+=(n-f3)*.5;
   if(kind==='fire')raw[i]=((f1-f2)*2.7+f3*.158+f2*1.71)*(.82+.13*Math.sin(TAU*6*t)+.08*Math.sin(TAU*12.5*t))+(n>.996?.28:0);else if(kind==='beam')raw[i]=.3*Math.sin(TAU*110*t)*(1+.35*Math.sin(TAU*7*t))+.18*Math.sin(TAU*221*t+.6*Math.sin(TAU*3*t))+.09*Math.sin(TAU*663*t)*(1+Math.sin(TAU*13*t))+.22*(f3-f1)*(1+.6*Math.sin(TAU*11*t));
+  else if(kind==='aura')raw[i]=.62*(f1-f2)*(1+.45*Math.sin(TAU*2.4*t))+.16*Math.sin(TAU*55*t+.5*Math.sin(TAU*1.2*t))+.08*Math.sin(TAU*110*t)+.06*Math.sin(TAU*331*t)*(1+Math.sin(TAU*5*t))+(n>.994?.22*n:0);
   else if(kind==='hover')raw[i]=.55*(f1-f2)*(1+.4*Math.sin(TAU*1.5*t))+.12*Math.sin(TAU*146*t+.4*Math.sin(TAU*2*t))+.07*Math.sin(TAU*219*t);
   else raw[i]=.5*f2+.05*Math.sin(TAU*50*t)+.025*Math.sin(TAU*100*t)+.015*Math.sin(TAU*1450*t)*(1+Math.sin(TAU*.5*t))}
  for(let i=0;i<L;i++)out[i]=i<N?raw[i]*(i/N)+raw[L+i]*(1-i/N):raw[i];return b

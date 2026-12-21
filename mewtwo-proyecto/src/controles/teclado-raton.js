@@ -12,9 +12,10 @@ addEventListener('keydown',e=>{
  if(k==='KeyE')holdE=true;
  if(k.startsWith('Shift'))attack(-1);
  if(k==='KeyQ')holdQ=true;
+ if(k==='KeyX')chargeHeld=true;
  let i=skills.findIndex((q,j)=>(isCharm||j!==1&&j!==2)&&'Key'+q[0]===k);if(i>=0)attack(i)
 });
-addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyQ')holdQ=false;if(e.code==='KeyE')holdE=false;if(e.code==='Space')waitSpace=false});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyQ')holdQ=false;if(e.code==='KeyX')chargeHeld=false;if(e.code==='KeyE')holdE=false;if(e.code==='Space')waitSpace=false});
 addEventListener('blur',()=>{if(mobile&&performance.now()<transitionUntil)return;clearControls();if(clicked&&!paused)togglePause(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&performance.now()>transitionUntil&&clicked&&!paused)togglePause(true)});
 document.addEventListener('pointerdown',()=>clicked=true);document.addEventListener('keydown',()=>clicked=true);

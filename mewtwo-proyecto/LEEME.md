@@ -68,7 +68,8 @@ src/personaje/         rig.js (makeRig), material.js (textura de poros poreMap +
                        charmander.js (createCharmander: malla, huesos y animación), heroe.js (crea los personajes)
 src/animacion/         tiempos de cada movimiento, animación de los ataques (createCombat)
 src/combate/           habilidades, ataques/combo/levitación, contacto con las paredes
-src/efectos/           partículas e impactos, rayo/bola/estelas, energía (hilos del rayo, onda), fuego.js (piel y fuego de Charmander)
+src/efectos/           partículas e impactos, rayo/bola/estelas, energía (hilos del rayo, onda), fuego.js (piel y fuego de Charmander),
+                       aura.js (aura de recarga de Mewtwo)
 src/sonido/            síntesis de sonidos y mezcla con eco, tonos y siseos
 src/controles/         teclado y ratón (PC), táctil: joystick y botones en arco (móvil)
 src/ui/                mira (MIRA), interfaz y pausa, HUD, arranque, panel de gráficos,
@@ -172,6 +173,19 @@ Se integró el paquete «Charmander» siguiendo su `LEEME-Charmander.md`. Su `re
 - **`ui/plantilla.html` y `ui/estilos.css`:** título y estilos `.fire-mode`.
 
 El compilador incrusta en cada versión la malla de Charmander que le toca. `separar.mjs` reconoce los módulos nuevos y extrae también esas mallas. Los datos de `mirada.js` siguen siendo los de Mewtwo clásico: la mirada solo se activa cuando se ve esa forma.
+
+## Recarga de energía y marcha de Charmander
+
+- **Recargar:** mantén **X** en PC o el botón **Cargar** en móvil. El personaje se queda quieto y la energía sube rápido (40 por segundo). Atacar lo interrumpe.
+  - **Mewtwo:** pose tensa con brazos abajo y un aura morada de fuego psíquico (`efectos/aura.js`), con chispas que suben, anillos en el suelo, luz y sonido propio.
+  - **Charmander:** se agacha con los puños cerrados, ruge y levanta la cola, que lanza una columna de fuego con chispas (`efectos/fuego.js`).
+- **Marcha de Charmander** (`personaje/charmander.js`):
+  - Cada pie se queda fijo en el suelo mientras está apoyado y la pierna lo alcanza, así que no se desliza.
+  - La cadencia sale del largo del paso (`dragon.cadence`). Al correr hay un breve vuelo entre pasos.
+  - La cadera gira con la pierna adelantada, el torso compensa y los brazos se balancean al revés que las piernas.
+  - Al girar en el sitio da pasitos.
+  - La cola lleva un muelle que reacciona a aceleraciones, frenadas, giros y saltos.
+  - La llama se inclina contra su movimiento, se estira con la velocidad y deja una estela.
 
 ## Rendimiento
 

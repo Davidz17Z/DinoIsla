@@ -25,6 +25,7 @@
   "personaje/mirada.js",
   "personaje/charmander.js",
   "efectos/fuego.js",
+  "efectos/aura.js",
   "personaje/heroe.js",
   "combate/habilidades.js",
   "nucleo/estado.js",
