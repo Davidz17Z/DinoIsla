@@ -290,14 +290,22 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
     hip+=v*(-Math.atan2(z,y)-Math.atan2(.204*sn(knee),.405+.204*cs(knee))+.069-.075+.557*swingLeg+.406*up);
     shin+=v*(knee+.074-.855*up-.11)
    }
-   hip+=lev*(.17*sn(t*1.5+i*2.3)*(1-.6*run)+.46*glide);shin+=lev*(.14*sn(t*1.5+i*2.3+1.1)*(1-.5*run)-.24*glide);spread+=lev*.03*sn(t*1.2+i*1.7);
+   hip+=lev*(.24*sn(t*1.5+i*2.3)*(1-.6*run)+.5*glide+.1*glide*sn(t*2.4+i*PI));shin+=lev*(.2*sn(t*1.5+i*2.3+1.1)*(1-.5*run)-.24*glide);spread+=lev*.03*sn(t*1.2+i*1.7);
    if(kick&&i===1){hip-=.88*wind+1.61*push;shin+=1.19*wind+.126*push;spread-=.135*push}
    if(dash){hip+=d*.734*push;shin+=.42*push}
    if(tail){hip-=.218*d*push;shin+=.194*push}
    thigh.rotation.set(hip,-d*.113*run,d*spread,'ZXY');calf.rotation.set(shin,0,0);
    foot.rotation.set(-(hip+shin+.075*v)*(.995-.745*flight)+.215*up*moving+.38*flight+(kick&&i===1?-.91*push:0),0,-d*spread*.91);
    let ax=.053+.49*d*a*v+.293*flight+.26*run,az=.044+.037*breath+.069*run+.27*flight,ay=-d*.19,ex=-.135-.515*run-.044*breath,ey=-d*.13,wrist=0;
-   ax+=lev*calm*(.13*sn(t*1.35+i*2.2)*(1-run)+.34*glide);az+=lev*calm*(.03+.07*sn(t*1.15+i*1.9))*(1-.5*run);ex+=lev*calm*(.11*sn(t*1.55+i*1.3)-.1*glide);
+   // Brazos al levitar: se mecen amplio y desfasados, el codo se dobla y estira, la muñeca gira; cada pocos segundos
+   // una mano sube por delante con la palma abierta (gesto psíquico), alternando brazos. Al volar se van atrás y ondean.
+   const gest=Math.pow(Math.max(0,sn(t*.93+i*PI)),3)*lev*calm*(1-run),fl=lev*calm;
+   ax+=fl*(.3*sn(t*1.3+i*2.2)*(1-run)+.6*glide+.16*glide*sn(t*2.6+i*1.3)+.28*turn*d)-.85*gest;
+   az+=fl*((.14+.16*sn(t*1.1+i*1.9))*(1-.4*run)+.22*glide)+.14*gest;
+   ay+=fl*d*(.2*sn(t*.9+i*1.4)*(1-run)-.12*glide)+d*.25*gest;
+   ex+=fl*(.28*sn(t*1.45+i*1.3)-.1-.16*glide)-.55*gest;
+   const hx=fl*(.22*sn(t*1.7+i*.9))-.45*gest,hy=d*(fl*.35*sn(t*1.25+i*2)+.4*gest),hz=fl*.2*sn(t*1.05+i*2.6)*d;
+
    if(punch){
     if(d===s){ax+=.52*wind-(upper?1.88:1.69)*push;az+=.11*wind-.18*push;ex-=.75*wind+(upper?.64:.01)*push;ay+=d*(.35*wind-.113*push);wrist=.31*push}
     else{ax-=.29*(wind+push);ex-=.904*(wind+push);az+=.08*push}
@@ -309,7 +317,7 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
    if(ray){ax-=.64*wind+1.575*push;az-=.17*push;ex-=.943*wind+.15*push;ay-=d*(.36*push+.36*wind)}
    if(wave){ax-=.51*wind+.44*push;ex-=1.245*wind;az+=1.355*push;ay+=d*.186*push}
    if(dash){ax+=.913*push;az+=.36*push}
-   arm.rotation.set(ax,ay,d*az,'YXZ');fore.rotation.set(ex,ey,-d*.091);hand.rotation.set(.102+.15*sn(t*2.27+i)+wrist,0,-d*.12);
+   arm.rotation.set(ax,ay,d*az,'YXZ');fore.rotation.set(ex,ey,-d*.091);hand.rotation.set(.102+.15*sn(t*2.27+i)+wrist+hx,hy,-d*.12+hz);
    pad.rotation.set(ax*.31,ay*.32,d*(.06+az*.706),'YXZ');
   }
   for(let i=0;i<chain.length;i++){

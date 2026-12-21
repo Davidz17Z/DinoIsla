@@ -34,13 +34,18 @@ if(mobile){
  pad.onpointermove=dragStick;
  pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===stickId)drop()};
  const press=new Map();
- function bind(btn,begin,end){
-  btn.onpointerdown=e=>{e.preventDefault();if(paused||press.has(btn))return;unlock();press.set(btn,e.pointerId);btn.setPointerCapture(e.pointerId);btn.classList.add('pressed');begin()};
+ // Girar la cámara con un dedo (sobre la sala o arrastrando desde un botón de ataque)
+ const turnCam=(dx,dy)=>{camYaw-=dx*.0085*camCfg.sens;pitch=clamp(pitch+dy*.0053*camCfg.sens*(camCfg.invert?-1:1),-.46,1.04);camTouchAt=performance.now();camTarget=null};
+ // look: al arrastrar el dedo desde el botón (pasada una zona muerta pequeña) también se gira la cámara, sin soltar el ataque
+ function bind(btn,begin,end,look=false){
+  let lx=0,ly=0,moved=false;
+  btn.onpointerdown=e=>{e.preventDefault();if(paused||press.has(btn))return;unlock();press.set(btn,e.pointerId);btn.setPointerCapture(e.pointerId);btn.classList.add('pressed');lx=e.clientX;ly=e.clientY;moved=false;begin()};
+  if(look)btn.onpointermove=e=>{if(press.get(btn)!==e.pointerId||paused)return;const dx=e.clientX-lx,dy=e.clientY-ly;if(!moved&&Math.hypot(dx,dy)<7)return;moved=true;lx=e.clientX;ly=e.clientY;turnCam(dx,dy)};
   btn.onpointerup=btn.onpointercancel=btn.onlostpointercapture=e=>{if(press.get(btn)!==e.pointerId)return;press.delete(btn);btn.classList.remove('pressed');end?.()}
  }
  buttons.forEach((b,i)=>{
   b.setAttribute('aria-label',skills[i][1]);b.querySelector('span').textContent=['Golpe','Patada','Cola','Sombra','Rayo','Onda'][i];
-  bind(b,()=>{if(i===0)keys.KeyJ=true;if(i===3)holdQ=true;if(i===4)holdE=true;attack(i)},()=>{if(i===0)keys.KeyJ=false;if(i===3)holdQ=false;if(i===4)holdE=false})
+  bind(b,()=>{if(i===0)keys.KeyJ=true;if(i===3)holdQ=true;if(i===4)holdE=true;attack(i)},()=>{if(i===0)keys.KeyJ=false;if(i===3)holdQ=false;if(i===4)holdE=false},true)
  });
  bind($('evade'),()=>attack(-1));
  bind($('jump'),()=>{keys.Space=true;if(pos.y<floorY()+.023&&!waitSpace)jumpNow()},()=>{keys.Space=waitSpace=false});
@@ -52,7 +57,7 @@ if(mobile){
   let a=contacts.get(e.pointerId);if(!a||paused)return;
   let before=contacts.size>1?span():0,dx=e.clientX-a.x,dy=e.clientY-a.y;a.x=e.clientX;a.y=e.clientY;
   if(contacts.size>1)dist=clamp(dist+(before-span())*.013,2.6,7);
-  else{camYaw-=dx*.0085*camCfg.sens;pitch=clamp(pitch+dy*.0053*camCfg.sens*(camCfg.invert?-1:1),-.46,1.04);camTouchAt=performance.now();camTarget=null}
+  else turnCam(dx,dy)
  };
  canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>contacts.delete(e.pointerId);
  document.addEventListener('contextmenu',e=>e.preventDefault());
