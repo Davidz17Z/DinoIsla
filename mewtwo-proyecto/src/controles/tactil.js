@@ -53,7 +53,7 @@ if(mobile){
   let a=contacts.get(e.pointerId);if(!a||paused)return;
   let before=contacts.size>1?span():0,dx=e.clientX-a.x,dy=e.clientY-a.y;a.x=e.clientX;a.y=e.clientY;
   if(contacts.size>1)dist=clamp(dist+(before-span())*.013,2.6,7);
-  else{camYaw-=dx*.0085;pitch=clamp(pitch+dy*.0053,-.46,1.04);camTouchAt=performance.now();camTarget=null}
+  else{camYaw-=dx*.0085*camCfg.sens;pitch=clamp(pitch+dy*.0053*camCfg.sens*(camCfg.invert?-1:1),-.46,1.04);camTouchAt=performance.now();camTarget=null}
  };
  canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>contacts.delete(e.pointerId);
  document.addEventListener('contextmenu',e=>e.preventDefault());

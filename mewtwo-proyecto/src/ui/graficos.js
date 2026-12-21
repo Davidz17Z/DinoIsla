@@ -18,7 +18,7 @@ $('gfxOpen').onclick=()=>togglePause(true,'GRÁFICOS');
  $('grid').insertAdjacentHTML('afterend','<div id="gfxBox"><div class="presets">'+Object.keys(names).map(n=>'<button data-p="'+n+'">'+names[n]+'</button>').join('')+'</div><div class="rows">'+
   fields.map(([k,label,opts])=>'<label>'+label+'<select data-k="'+k+'">'+opts.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></label>').join('')+
   '</div><div class="info" id="gfxInfo"></div><button id="gfxApply">Aplicar y recargar la sala</button></div>');
- const box=$('gfxBox'),sel=[...box.querySelectorAll('select')],pre=[...box.querySelectorAll('.presets button')];
+ const box=$('gfxBox'),sel=[...box.querySelectorAll('select[data-k]')],pre=[...box.querySelectorAll('.presets button')];
  function show(){
   for(const s of sel){s.value=String(draft[s.dataset.k]);if(s.selectedIndex<0)s.selectedIndex=0}
   for(const b of pre)b.classList.toggle('on',b.dataset.p===draft.preset);
@@ -30,4 +30,8 @@ $('gfxOpen').onclick=()=>togglePause(true,'GRÁFICOS');
  $('gfxApply').onclick=()=>{try{localStorage.setItem('mewtwoGraficos',JSON.stringify(draft));localStorage.removeItem('mewtwoCalidad')}catch{}if(location.hash)history.replaceState(null,'',location.pathname+location.search);location.reload()};
  const observer=new MutationObserver(()=>{if(!$('overlay').hidden&&$('heading').textContent==='GRÁFICOS')show()});observer.observe($('heading'),{childList:true,characterData:true,subtree:true});
  $('gfxOpen').addEventListener('click',show);
+ // ---- cámara: se aplica y se guarda al momento, sin recargar ----
+ const camFields=[['sens','Sensibilidad',[[.6,'Baja'],[1,'Normal'],[1.5,'Alta'],[2.2,'Muy alta']]],['invert','Invertir eje vertical',[[0,'No'],[1,'Sí']]],['shake','Temblor de cámara',[[1,'Normal'],[.5,'Suave'],[0,'Sin temblor']]]].concat(mobile?[['follow','Seguir al correr',[[1,'Sí'],[0,'No']]]]:[]);
+ $('gfxInfo').insertAdjacentHTML('beforebegin','<div class="rows camRows"><div style="grid-column:1/-1;opacity:.75;font-size:.85em;margin-top:.4em">CÁMARA · se aplica al momento</div>'+camFields.map(([k,label,opts])=>'<label>'+label+'<select data-c="'+k+'">'+opts.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></label>').join('')+'</div>');
+ for(const s of box.querySelectorAll('select[data-c]')){s.value=String(camCfg[s.dataset.c]);if(s.selectedIndex<0)s.selectedIndex=1;s.onchange=()=>{camCfg[s.dataset.c]=+s.value;saveCamCfg()}}
 }

@@ -237,3 +237,16 @@ El resultado es byte a byte el mismo que antes de la separación.
 - **Ataques físicos de Charmander**: los golpes son zarpazos en diagonal (la garra sube por detrás y baja cruzando) con tres estelas de garra (`slash` en `src/efectos/fuego.js`); el Mordisco muestra colmillos que se cierran (`bite`); la Patada pasa a ser un Placaje de cabeza. Sus sonidos de impacto son propios y sin resonancia metálica (`zarpa`, `chomp`, `golpeS` en `src/sonido/sintesis.js`).
 - **Especiales de Charmander**: el fuego usa mezcla semiaditiva (brilla en vez de verse como manchas) y hay un lote de humo. Ascuas lanza 3–5 brasas en abanico con estela y chispas; el Lanzallamas es un cono más abierto y turbulento que sube con el calor, con chispas y humo; Giro Fuego es un remolino de tres brazos en espiral que sube y se abre.
 - **Voz de Mewtwo** (`mewVoz` en `src/sonido/sintesis.js`): sintetizada con pulsos glotales, aliento y formantes de voz grave, más una capa una octava abajo. Esfuerzos en los golpes, gritos en Bola Sombra cargada, Psicorrayo y Onda, y un gruñido al empezar a cargar. Si hay una grabación real se puede sustituir por clips como la voz de Charmander.
+
+## Cámara
+
+`src/escena/camara.js`:
+- **Choques:** la cámara se acerca al instante al chocar con paredes, suelo o techo y se aleja con suavidad. La distancia nunca baja de 0,3 m; antes, pegado a la pared, podía salir negativa y la cámara pasaba al otro lado.
+- **Transiciones suaves:** apuntar y soltar la mira (`aimMix`), el zoom con rueda o pellizco (`camZoom`) y el cambio de lado del plano lateral de la Onda.
+- **Optimización:**
+  - Sin vectores nuevos en cada fotograma.
+  - La visibilidad de la mira solo se escribe en el DOM cuando cambia.
+  - El HUD (`src/ui/hud.js`) solo toca estilos cuando cambia el valor.
+- **Rueda:** se normaliza por `deltaMode`, así el zoom ya funciona igual en Firefox.
+- **Ajustes de cámara** en el menú de Gráficos (`camCfg`): sensibilidad, invertir el eje vertical, temblor (normal, suave o ninguno) y, en móvil, seguir la espalda al correr.
+  - Se guardan en `localStorage` (`mewtwoCamara`) y se aplican sin recargar.
