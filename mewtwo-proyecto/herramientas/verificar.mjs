@@ -1,19 +1,23 @@
-// Compila y compara dist/ con los HTML de originales/ byte a byte.
-// Sirve para comprobar que la separación (o una reorganización) no cambió nada del juego.
+// Compila y compara dist/ byte a byte con HTML de referencia del mismo nombre.
+// Uso: node herramientas/verificar.mjs [carpeta]   (por defecto, originales/)
+// Sirve para comprobar que una reorganización no cambió nada del juego, o que una integración
+// coincide con la compilación de referencia de un paquete (por ejemplo, la de Charmander).
 // Si se modificó el juego a propósito, lo normal es que salga "distinto".
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {SALIDAS} from './compilar.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-execFileSync(process.execPath, [path.join(raiz, 'herramientas/compilar.mjs')], {stdio: 'inherit'});
+const ref = path.resolve(process.argv[2] || path.join(raiz, 'originales'));
 const hash = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 let iguales = true;
-for (const f of ['Mewtwo-PC-Clasico.html', 'Mewtwo-Movil-Clasico.html']) {
-  const a = hash(path.join(raiz, 'dist', f)), b = hash(path.join(raiz, 'originales', f));
-  console.log(`${f}: ${a === b ? 'idéntico al original' : 'distinto del original'}`);
+for (const {archivo} of SALIDAS) {
+  const r = path.join(ref, archivo);
+  if (!fs.existsSync(r)) { console.log(`${archivo}: no hay referencia en ${ref}`); iguales = false; continue; }
+  const a = hash(path.join(raiz, 'dist', archivo)), b = hash(r);
+  console.log(`${archivo}: ${a === b ? 'idéntico a la referencia' : 'distinto de la referencia'}`);
   iguales &&= a === b;
 }
 process.exit(iguales ? 0 : 1);

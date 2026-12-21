@@ -128,3 +128,20 @@ body.touch{--btn:clamp(54px,min(8.6vw,16.1dvh),83px);--gap:clamp(6px,1vw,12px);-
  .touch #overlay article:not(.gfx) p{margin:6px 0}
  }
  article{overflow-y:auto;max-height:91dvh}
+ .fire-mode .id{border-left-color:#ffad48;background:linear-gradient(110deg,#21192af7,#261f33d9)}
+.fire-mode .id .emblem{filter:drop-shadow(0 0 9px #ff7b3577)}
+.fire-mode #fill{background:linear-gradient(90deg,#ed5529,#ffb337 68%,#fff3a4)}
+.fire-mode #formName{color:#ffb566}
+.fire-mode .id h1{font-size:clamp(14px,1.48vw,22px)}
+.fire-mode .touch .id h1{font-size:13px}
+.fire-mode #pad .slot{--c:#ffc478!important}
+.fire-mode .touch #pad .slot.psi,.fire-mode .touch #pad .slot.main{background:radial-gradient(circle at 40% 12%,#903e29f7,#2a1529e6 84%);border-color:#ffb05f;box-shadow:0 4px 11px #06072070,inset 0 0 0 3px #32151a84,inset 0 0 13px #f671245c}
+.fire-mode #reticle{filter:sepia(1) saturate(3.1) drop-shadow(0 0 4px #fe7622)}
+.fire-mode #label{text-shadow:0 1px 6px #07050f,0 0 14px #ff8f36}
+.fire-mode #swap{background:#502921;border-color:#ffae5d;color:#fff2cc}
+.fire-mode #resume{background:#ffc475}
+.fire-mode .touch #grid strong{color:#ffce83}
+.fire-mode #hint b{color:#ffde9b}
+.fire-mode #hint{background:#0b1325bb;border-radius:7px;padding:8px 12px}
+@media(max-height:480px) and (orientation:landscape){.fire-mode .touch #overlay #grid{grid-template-columns:repeat(3,1fr);gap:6px 13px}.fire-mode .touch #overlay #grid div{font-size:11px}}
+

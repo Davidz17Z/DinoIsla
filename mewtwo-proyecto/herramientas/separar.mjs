@@ -39,7 +39,9 @@ export const MODULOS = [
   ['efectos/proyectiles.js', 'function beam(from,d,v){'],
   ['efectos/energia.js', '// Wind travelling from each palm'],
   ['personaje/mirada.js', '// Malla clásica. Los datos corresponden'],
-  ['personaje/heroe.js', 'let classic=true;'],
+  ['personaje/charmander.js', '// The rest pose and the axes are shared by Blender'],
+  ['efectos/fuego.js', 'function salamanderSkin(){'],
+  ['personaje/heroe.js', 'let isCharm=true,'],
   ['combate/habilidades.js', 'const skills=['],
   ['nucleo/estado.js', 'const stick={x:0,z:0};'],
   ['ui/interfaz.js', 'function say(text'],
@@ -71,19 +73,19 @@ function trocear(file) {
   const licFin = indice(L, lic, l => l.startsWith('*/</script><script>'), 'el final de la licencia');
   const threeFin = indice(L, licFin, l => l === '</script><script>', 'el final de three.js');
   const juegoFin = indice(L, threeFin + 1, l => l === '</script><script>', 'el final del juego');
-  const formasFin = indice(L, juegoFin + 1, l => l.startsWith('</script></body></html>'), 'el final del documento');
+  const selectorFin = indice(L, juegoFin + 1, l => l.startsWith('</script></body></html>'), 'el final del documento');
 
   const plantilla = [
     ...L.slice(0, st + 1), '{{estilos}}' + L[stFin], ...L.slice(stFin + 1, lic),
     '</main><script>/*{{licencia-three}}*/</script><script>{{three}}</script><script>',
-    '{{juego}}</script><script>', '{{formas}}' + L.slice(formasFin).join('\n'),
+    '{{juego}}</script><script>', '{{selector}}' + L.slice(selectorFin).join('\n'),
   ].join('\n');
   const bloque = (a, b) => L.slice(a, b).map(l => l + '\n').join('');
   const piezas = {
     estilos: bloque(st + 1, stFin),
     licencia: L[lic].slice('</main><script>/*'.length) + '\n' + bloque(lic + 1, licFin),
     three: L[licFin].slice('*/</script><script>'.length) + '\n' + bloque(licFin + 1, threeFin),
-    formas: bloque(juegoFin + 1, formasFin),
+    selector: bloque(juegoFin + 1, selectorFin),
   };
 
   // módulos del juego
@@ -114,38 +116,41 @@ function trocear(file) {
   saca('nucleo/plataforma.js', /(baked=Uint8Array\.from\(atob\(")([A-Za-z0-9+/=]+)("\))/, 'AO_BLINDADA');
   saca('personaje/heroe.js', /(function originalHero\(\)\{return makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_BLINDADA');
   saca('personaje/heroe.js', /(const hero=makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CLASICA');
+  saca('personaje/heroe.js', /(const dragon=createCharmander\(T,Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CHARMANDER');
   return {plantilla, piezas, modulos, recursos, movil: movil[1] === 'true'};
 }
 
 const pc = trocear(pcFile), mv = trocear(movilFile);
 if (pc.movil || !mv.movil) falla('el primer archivo debe ser el de PC (mobile=false) y el segundo el de móvil (mobile=true)');
 
-// Todo lo que no sea la malla clásica tiene que ser común: si no, se avisa en vez de elegir uno.
+// Todo lo que no sean las mallas de Mewtwo clásico y de Charmander tiene que ser común: si no, se avisa en vez de elegir uno.
 const distintos = [];
 for (const k of ['plantilla']) if (pc[k] !== mv[k]) distintos.push(k);
 for (const k in pc.piezas) if (pc.piezas[k] !== mv.piezas[k]) distintos.push(k);
 for (const k in pc.modulos) if (pc.modulos[k] !== mv.modulos[k]) distintos.push('src/' + k);
 for (const k of ['AO_BLINDADA', 'MALLA_BLINDADA']) if (pc.recursos[k] !== mv.recursos[k]) distintos.push(k);
-if (distintos.length) falla('PC y móvil difieren en algo más que la malla clásica: ' + distintos.join(', '));
+if (distintos.length) falla('PC y móvil difieren en algo más que las mallas por plataforma: ' + distintos.join(', '));
 
 const escribe = (rel, datos) => { const f = path.join(destino, rel); fs.mkdirSync(path.dirname(f), {recursive: true}); fs.writeFileSync(f, datos); };
 escribe('src/ui/plantilla.html', pc.plantilla);
 escribe('src/ui/estilos.css', pc.piezas.estilos);
-escribe('src/personaje/formas.js', pc.piezas.formas);
+escribe('src/ui/selector-personaje.js', pc.piezas.selector);
 escribe('vendor/three/LICENSE', pc.piezas.licencia);
 escribe('vendor/three/three.min.js', pc.piezas.three);
 for (const [k, v] of Object.entries(pc.modulos)) escribe('src/' + k, v);
 const bin = b64 => Buffer.from(b64, 'base64');
 escribe('recursos/mallas/clasica-pc.glb', bin(pc.recursos.MALLA_CLASICA));
 escribe('recursos/mallas/clasica-movil.glb', bin(mv.recursos.MALLA_CLASICA));
+escribe('recursos/mallas/charmander-pc.glb', bin(pc.recursos.MALLA_CHARMANDER));
+escribe('recursos/mallas/charmander-movil.glb', bin(mv.recursos.MALLA_CHARMANDER));
 escribe('recursos/mallas/blindada.bin', bin(pc.recursos.MALLA_BLINDADA));
 escribe('recursos/mallas/blindada-ao.bin', bin(pc.recursos.AO_BLINDADA));
 // comprobación: el base64 se puede reconstruir exactamente
-for (const r of [pc.recursos.MALLA_CLASICA, mv.recursos.MALLA_CLASICA, pc.recursos.MALLA_BLINDADA, pc.recursos.AO_BLINDADA])
+for (const r of [pc.recursos.MALLA_CLASICA, mv.recursos.MALLA_CLASICA, pc.recursos.MALLA_CHARMANDER, mv.recursos.MALLA_CHARMANDER, pc.recursos.MALLA_BLINDADA, pc.recursos.AO_BLINDADA])
   if (bin(r).toString('base64') !== r) falla('un recurso no se puede reconstruir byte a byte');
 
 escribe('src/orden.json', JSON.stringify({
   nota: 'Orden en que se concatenan los módulos del juego. No lo cambies sin revisar dependencias: muchos módulos usan constantes de los anteriores.',
   juego: MODULOS.map(([n]) => n),
 }, null, 1) + '\n');
-console.log(`Separado en ${destino}: ${MODULOS.length} módulos del juego + plantilla, estilos, formas, three.js y 4 recursos.`);
+console.log(`Separado en ${destino}: ${MODULOS.length} módulos del juego + plantilla, estilos, selector, three.js y 6 recursos.`);

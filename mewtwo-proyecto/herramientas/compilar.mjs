@@ -1,4 +1,4 @@
-// Junta módulos y recursos en dos HTML autónomos (sin internet): dist/Mewtwo-PC-Clasico.html y dist/Mewtwo-Movil-Clasico.html
+// Junta módulos y recursos en dos HTML autónomos (sin internet): dist/Charmander-PC.html y dist/Charmander-Movil.html
 // Uso: node herramientas/compilar.mjs [--salida carpeta]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,10 +10,10 @@ const args = process.argv.slice(2);
 const k = args.indexOf('--salida');
 const salida = k >= 0 ? path.resolve(args[k + 1]) : path.join(raiz, 'dist');
 
-// Lo único que cambia entre versiones: el modo móvil y la malla clásica (cada una es un archivo reemplazable).
+// Lo único que cambia entre versiones: el modo móvil y las mallas de Mewtwo clásico y de Charmander (cada una es un archivo reemplazable).
 export const SALIDAS = [
-  {archivo: 'Mewtwo-PC-Clasico.html', movil: false, mallaClasica: 'recursos/mallas/clasica-pc.glb'},
-  {archivo: 'Mewtwo-Movil-Clasico.html', movil: true, mallaClasica: 'recursos/mallas/clasica-movil.glb'},
+  {archivo: 'Charmander-PC.html', movil: false, mallaClasica: 'recursos/mallas/clasica-pc.glb', mallaCharmander: 'recursos/mallas/charmander-pc.glb'},
+  {archivo: 'Charmander-Movil.html', movil: true, mallaClasica: 'recursos/mallas/clasica-movil.glb', mallaCharmander: 'recursos/mallas/charmander-movil.glb'},
 ];
 const COMUNES = {MALLA_BLINDADA: 'recursos/mallas/blindada.bin', AO_BLINDADA: 'recursos/mallas/blindada-ao.bin'};
 
@@ -36,9 +36,10 @@ for (const s of SALIDAS) {
   juego = pon(juego, '__AO_BLINDADA__', comunes.AO_BLINDADA);
   juego = pon(juego, '__MALLA_BLINDADA__', comunes.MALLA_BLINDADA);
   juego = pon(juego, '__MALLA_CLASICA__', b64(s.mallaClasica));
-  const formas = lee('src/personaje/formas.js');
+  juego = pon(juego, '__MALLA_CHARMANDER__', b64(s.mallaCharmander));
+  const selector = lee('src/ui/selector-personaje.js');
   // Comprobación de sintaxis antes de escribir (no ejecuta nada).
-  for (const [n, c] of [['juego', juego], ['formas', formas]]) {
+  for (const [n, c] of [['juego', juego], ['selector', selector]]) {
     try { new vm.Script(c, {filename: `${s.archivo}:${n}`}); }
     catch (e) { console.error(`Error de sintaxis en ${s.archivo} (${n}): ${e.message}`); process.exit(1); }
   }
@@ -46,7 +47,7 @@ for (const s of SALIDAS) {
   html = pon(html, '{{licencia-three}}', lee('vendor/three/LICENSE'));
   html = pon(html, '{{three}}', lee('vendor/three/three.min.js'));
   html = pon(html, '{{juego}}', juego);
-  html = pon(html, '{{formas}}', formas);
+  html = pon(html, '{{selector}}', selector);
   fs.writeFileSync(path.join(salida, s.archivo), html);
   console.log(`${s.archivo}: ${(Buffer.byteLength(html) / 1048576).toFixed(2)} MB`);
 }

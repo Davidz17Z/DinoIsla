@@ -23,6 +23,8 @@
   "efectos/proyectiles.js",
   "efectos/energia.js",
   "personaje/mirada.js",
+  "personaje/charmander.js",
+  "efectos/fuego.js",
   "personaje/heroe.js",
   "combate/habilidades.js",
   "nucleo/estado.js",

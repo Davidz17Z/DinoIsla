@@ -5,6 +5,6 @@ let energyLabel=-1;function hud(){
  buttons.forEach((b,i)=>{
   let flag=action?.btn===i,f=cd[i]/skills[i][4];b.classList.toggle('active',flag);
   b.querySelector('i').style.transform='scaleY('+(flag?0:f)+')';
-  let text=flag?'':cd[i]>.13?cd[i].toFixed(1):skills[i][3]>energy?'PSI':'';if(b.lastChild.textContent!==text)b.lastChild.textContent=text;
+  let text=flag?'':cd[i]>.13?cd[i].toFixed(1):skills[i][3]>energy?(isCharm?'---':'PSI'):'';if(b.lastChild.textContent!==text)b.lastChild.textContent=text;
  })
 }

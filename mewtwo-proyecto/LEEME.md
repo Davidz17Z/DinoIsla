@@ -1,11 +1,13 @@
-# Mewtwo · Sala de entrenamiento: proyecto separado en módulos
+# Charmander y Mewtwo · Sala de entrenamiento: proyecto separado en módulos
 
 Este proyecto genera las dos versiones del juego como **HTML autónomos**, que funcionan sin internet:
 
-- `dist/Mewtwo-PC-Clasico.html`
-- `dist/Mewtwo-Movil-Clasico.html`
+- `dist/Charmander-PC.html`
+- `dist/Charmander-Movil.html`
 
-PC y móvil comparten todo el código. Solo cambian dos cosas: el ajuste `mobile` y la **malla clásica**.
+Hay tres personajes: Charmander (con el que empieza), Mewtwo clásico y Mewtwo con armadura. Se cambia con B o tocando el nombre.
+
+PC y móvil comparten todo el código. Solo cambian el ajuste `mobile` y las **mallas por plataforma**: la de Mewtwo clásico y la de Charmander.
 
 Los archivos de partida están guardados sin cambios en `originales/`. Son solo de lectura.
 
@@ -14,8 +16,8 @@ Los archivos de partida están guardados sin cambios en `originales/`. Son solo 
 Solo hace falta **Node.js 18 o más nuevo**. No hay que instalar dependencias.
 
 ```
-node herramientas/compilar.mjs           # genera dist/Mewtwo-PC-Clasico.html y dist/Mewtwo-Movil-Clasico.html
-node herramientas/verificar.mjs          # compila y compara con originales/ byte a byte
+node herramientas/compilar.mjs           # genera dist/Charmander-PC.html y dist/Charmander-Movil.html
+node herramientas/verificar.mjs [dir]    # compila y compara dist/ byte a byte con los HTML del mismo nombre en dir
 ```
 
 También funciona `npm run compilar` o `npm run verificar`.
@@ -24,9 +26,12 @@ Antes de escribir los HTML, el compilador comprueba que el JavaScript no tiene e
 
 ### Sobre verificar
 
-`verificar` compara el resultado con los HTML de `originales/`. Justo después de la separación respondía «idéntico al original» en las dos versiones, lo que demostró que separar no cambió nada.
+`verificar` compara el resultado con los HTML del mismo nombre de la carpeta que le indiques (por defecto `originales/`). Justo después de la separación respondía «idéntico al original» en las dos versiones, lo que demostró que separar no cambió nada.
 
-Desde que se integró el rostro corregido responde «distinto», y eso es lo esperado. La integración se comprobó de otra forma: el resultado es idéntico, byte a byte, a aplicar `Clasico-a-Rostro.diff` sobre los HTML originales con las mallas nuevas.
+Desde que se integró el rostro corregido el juego ya no es el de `originales/`, así que cada integración se compara con su propia referencia:
+
+- **Rostro:** el resultado es idéntico, byte a byte, a aplicar `Clasico-a-Rostro.diff` sobre los HTML originales con las mallas nuevas.
+- **Charmander:** el resultado es idéntico al de `referencia/compilar.cjs` del paquete aplicado sobre nuestra versión con la mirada. La única diferencia son los saltos de línea: los archivos del paquete venían con CRLF y aquí están en LF.
 
 ## Probar en el navegador (opcional)
 
@@ -35,15 +40,17 @@ npm i -D playwright && npx playwright install chromium
 node herramientas/probar.mjs             # PC y móvil;  o: node herramientas/probar.mjs pc | movil
 ```
 
-Prueba las dos versiones y las dos formas, la clásica y la blindada. En cada combinación comprueba lo siguiente:
+Prueba las dos versiones y los tres personajes. En cada combinación comprueba lo siguiente:
 
-- el combo de golpe completo: puño, puño, gancho, patada y coletazo;
-- la Bola Sombra cargada y lanzada;
-- el Psicorrayo sostenido;
-- la Onda psi;
+- el personaje activo y que solo se vea él;
+- el combo de golpe completo: Arañazo, Garra, Mordisco, Patada y Cola de fuego en Charmander; puño, puño, gancho, patada y coletazo en Mewtwo;
+- Ascuas o Bola Sombra, cargada y lanzada;
+- Lanzallamas o Psicorrayo, sostenido;
+- Giro Fuego u Onda psi;
 - la esquiva;
-- levitar y bajar;
-- que no haya errores en la consola.
+- en Charmander, el salto y el saludo; en Mewtwo, levitar y bajar.
+
+Después cambia de personaje seis veces mientras carga Ascuas, Bola Sombra, Lanzallamas o Psicorrayo. Cada vez comprueba que se anulan la acción y los proyectiles y que se repone la energía. Al final comprueba que no haya errores en la consola.
 
 En PC usa el teclado. En móvil usa los botones de la pantalla. Deja capturas en `dist/prueba-*.png`.
 
@@ -52,19 +59,20 @@ En PC usa el teclado. En móvil usa los botones de la pantalla. Deja capturas en
 ```
 originales/            HTML de partida (solo lectura)
 src/orden.json         orden en que se concatenan los módulos del juego
-src/ui/plantilla.html  esqueleto del documento (marcas {{estilos}}, {{three}}, {{juego}}, {{formas}})
-src/ui/estilos.css     todos los estilos
+src/ui/plantilla.html  esqueleto del documento (marcas {{estilos}}, {{three}}, {{juego}}, {{selector}})
+src/ui/estilos.css     todos los estilos (al final, los de Charmander: clase .fire-mode)
 src/nucleo/            base (THREE, $), plataforma y gráficos, utilidades, estado, reinicio,
                        simulación por paso (advance) y bucle con el control de rendimiento
 src/escena/            render y viewport, sala, entorno (cubemaps), superficies, luces, colisión, cámara
-src/personaje/         rig.js (makeRig), material.js (textura de poros poreMap + material alloy), cola.js, mirada.js (parpadeo y mirada), heroe.js (crea las dos formas),
-                       formas.js (cambio clásica ⇄ blindada)
+src/personaje/         rig.js (makeRig), material.js (textura de poros poreMap + material alloy), cola.js, mirada.js (parpadeo y mirada),
+                       charmander.js (createCharmander: malla, huesos y animación), heroe.js (crea los personajes)
 src/animacion/         tiempos de cada movimiento, animación de los ataques (createCombat)
 src/combate/           habilidades, ataques/combo/levitación, contacto con las paredes
-src/efectos/           partículas e impactos, rayo/bola/estelas, energía (hilos del rayo, onda)
+src/efectos/           partículas e impactos, rayo/bola/estelas, energía (hilos del rayo, onda), fuego.js (piel y fuego de Charmander)
 src/sonido/            síntesis de sonidos y mezcla con eco, tonos y siseos
 src/controles/         teclado y ratón (PC), táctil: joystick y botones en arco (móvil)
-src/ui/                mira (MIRA), interfaz y pausa, HUD, arranque, panel de gráficos
+src/ui/                mira (MIRA), interfaz y pausa, HUD, arranque, panel de gráficos,
+                       selector-personaje.js (cambio entre los tres personajes; va en su propio <script> al final)
 recursos/mallas/       mallas incrustadas al compilar (ver abajo)
 vendor/three/          three.js r160 y su licencia, incluidos tal cual para no depender de internet
 herramientas/          compilar, verificar, separar, probar
@@ -89,6 +97,8 @@ Por eso la carpeta `animacion/` solo contiene los tiempos y la animación de los
 |---|---|---|
 | `recursos/mallas/clasica-pc.glb` | malla clásica completa | PC |
 | `recursos/mallas/clasica-movil.glb` | malla clásica ligera | móvil |
+| `recursos/mallas/charmander-pc.glb` | Charmander completo (64 260 triángulos) | PC |
+| `recursos/mallas/charmander-movil.glb` | Charmander ligero (25 586 triángulos) | móvil |
 | `recursos/mallas/blindada.bin` | malla con armadura | PC y móvil |
 | `recursos/mallas/blindada-ao.bin` | oclusión ambiental precalculada de la malla blindada | PC y móvil |
 
@@ -145,6 +155,23 @@ Se integró el paquete «Mirada» siguiendo su `LEEME-MIRADA.md`:
 El módulo solo mueve los vértices de los párpados. Mewtwo parpadea en reposo cada 3 a 5 segundos y entrecierra los ojos al cargar un ataque psíquico. En forma blindada se detiene, y vuelve a funcionar al regresar a la forma clásica.
 
 Si se exportan de nuevo las mallas con otra topología u otro orden de vértices, hay que regenerar los datos de `mirada.js`. Si el número de vértices no coincide, el módulo no hace nada, así que la cara se queda fija pero el juego no falla.
+
+## Charmander (integrado)
+
+Se integró el paquete «Charmander» siguiendo su `LEEME-Charmander.md`. Su `referencia/compilar.cjs` parchea el HTML completo con coincidencias literales. Aquí se aplicó ese mismo script y se repartió cada cambio en el módulo donde cae:
+
+- **Nuevos:** `src/personaje/charmander.js`, `src/efectos/fuego.js` (se concatenan justo antes de `heroe.js`), `src/ui/selector-personaje.js` (sustituye a `formas.js`) y las dos mallas `charmander-*.glb`.
+- **`personaje/heroe.js`:** `isCharm`, el saludo `greet()`, la creación de `dragon` con `__MALLA_CHARMANDER__` y la escala en metros (`metersFor`): 0,60 m Charmander y 2 m Mewtwo.
+- **`nucleo/simulacion.js`:** animación y fuego de Charmander, sin levitación, con su paso, su velocidad y los límites de la sala.
+- **`escena/camara.js`:** cámara más baja y cercana para Charmander, y la mira solo cuando apunta o carga.
+- **`combate/ataques.js` y `controles/teclado-raton.js`:** nombres de los ataques, salto con espacio, saludo con F y teclas K y L.
+- **`combate/contacto.js` y `efectos/proyectiles.js`:** alcance, fuerza y color naranja de los golpes y estelas.
+- **`sonido/sintesis.js`:** sonido del fuego.
+- **`nucleo/estado.js` y `nucleo/reinicio.js`:** cámara inicial de Charmander y reinicio del fuego.
+- **`ui/hud.js`:** el aviso de energía insuficiente.
+- **`ui/plantilla.html` y `ui/estilos.css`:** título y estilos `.fire-mode`.
+
+El compilador incrusta en cada versión la malla de Charmander que le toca. `separar.mjs` reconoce los módulos nuevos y extrae también esas mallas. Los datos de `mirada.js` siguen siendo los de Mewtwo clásico: la mirada solo se activa cuando se ve esa forma.
 
 ## Rendimiento
 

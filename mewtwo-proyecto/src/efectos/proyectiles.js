@@ -35,7 +35,7 @@ function updateRibbon(){
   if(last&&normal.dot(last)<0)normal.negate();last=normal;
   for(let j=0;j<3;j++){
     let k=i*3+j;point.clone().addScaledVector(normal,(j-1)*width*Math.sqrt(f)).toArray(rv,k*3);
-    rc.set(j===1?[.54,1,1,f]:[.03,.47,1,.045*f],k*4)
+    rc.set(isCharm?(j===1?[1,.66,.19,f]:[1,.055,.004,.062*f]):(j===1?[.54,1,1,f]:[.03,.47,1,.045*f]),k*4)
   }
  }
  strip.setDrawRange(0,(n-1)*12);strip.attributes.color.needsUpdate=true;strip.attributes.position.needsUpdate=true

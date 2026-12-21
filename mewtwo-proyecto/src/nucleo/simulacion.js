@@ -12,8 +12,8 @@ function advance(dt){
  let a=action;
  if(a){
   a.age+=dt;if(a.rebound){pos.addScaledVector(a.normal,1.53*a.rebound*dt);a.rebound*=Math.exp(-dt*13)}
-  if(a.id==='orb'&&holdQ&&a.p>=.265){const old=a.c;a.c=Math.min(1,a.c+.72*dt);say('Bola Sombra · '+Math.round(100*a.c)+' %',.27);if(Math.floor(old*9)!==Math.floor(a.c*9))tone(280+340*a.c,390+340*a.c,.152,.054)}
-  else if(a.id==='ray'&&holdE&&a.p>=.6&&energy>1.5){energy=Math.max(0,energy-dt*16);a.sustain=(a.sustain||0)+dt;if(!aim){const d=aimVector();a.goal=wallHit(cam.position,d).point;a.gyaw=Math.atan2(d.x,d.z)}if(Math.floor(a.sustain*2)!==Math.floor((a.sustain-dt)*2))say('Psicorrayo · '+Math.round(energy)+' PSI',.6)}
+  if(a.id==='orb'&&holdQ&&a.p>=.265){const old=a.c;a.c=Math.min(1,a.c+.72*dt);say((isCharm?'Ascuas · ':'Bola Sombra · ')+Math.round(100*a.c)+' %',.27);if(Math.floor(old*9)!==Math.floor(a.c*9))tone(280+340*a.c,390+340*a.c,.152,.054)}
+  else if(a.id==='ray'&&holdE&&a.p>=.6&&energy>1.5){energy=Math.max(0,energy-dt*16);a.sustain=(a.sustain||0)+dt;if(!aim){const d=aimVector();a.goal=wallHit(cam.position,d).point;a.gyaw=Math.atan2(d.x,d.z)}if(Math.floor(a.sustain*2)!==Math.floor((a.sustain-dt)*2))say((isCharm?'Lanzallamas · ':'Psicorrayo · ')+Math.round(energy)+(isCharm?'':' PSI'),.6)}
   else a.p=Math.min(1,a.p+dt/a.dur*(1-.73*(a.rebound||0)));
  }
  const dx=stick.x+ +(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),dz=stick.z+ +(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0);
@@ -28,35 +28,39 @@ function advance(dt){
  face+=yawRate*dt;turn=lerp(turn,clamp(yawRate*.112,-1,1),1-Math.exp(-9*dt));
  player.rotation.y=face;fwd.copy(faceDir());
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
- let speed=lerp(1,a?.i===3?.37:a?.i===4?.224:a?.i===-1?0:.088,slow)*lerp(3.67,5.66,flight);
+ let speed=lerp(1,a?.i===3?.37:a?.i===4?.224:a?.i===-1?0:.088,slow)*(isCharm?1.96:lerp(3.67,5.66,flight));
  vel.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(moving?8.63:10.43)));
- if(Math.abs(pos.x)>7.718&&vel.x*pos.x>0)vel.x=0;
- if(Math.abs(pos.z)>7.718&&vel.z*pos.z>0)vel.z=0;
- let pace=vel.length();run=lerp(run,clamp(pace/3.67),1-Math.exp(-dt*12));
- const cadence=(6.15+1.68*pace)*ramp(pace,.01,.62);phase+=dt*cadence;
+ if(Math.abs(pos.x)>(isCharm?8.44:7.718)&&vel.x*pos.x>0)vel.x=0;
+ if(Math.abs(pos.z)>(isCharm?8.44:7.718)&&vel.z*pos.z>0)vel.z=0;
+ let pace=vel.length();run=lerp(run,clamp(pace/(isCharm?1.96:3.67)),1-Math.exp(-dt*12));
+ const cadence=(isCharm?9.45+2.92*pace:6.15+1.68*pace)*ramp(pace,.01,.62);phase+=dt*cadence;
  pos.addScaledVector(vel,dt);
  if(a){
   let lunge=a.i<0?10.17*pulse(a.p,0,.184,.53,.95):a.i<3?[2.14,1.73,1.35][a.i]*pulse(a.p,.12,a.hit-.061,a.hit,a.hit+.144):0;
   if(a.contact)lunge=0;
-  pos.addScaledVector(fwd,lunge*dt)
+  pos.addScaledVector(fwd,lunge*dt*(isCharm?.51:1))
  }
- pos.x=clamp(pos.x,-7.72,7.72);pos.z=clamp(pos.z,-7.72,7.72);
+ const roomEdge=isCharm?8.441:7.72;pos.x=clamp(pos.x,-roomEdge,roomEdge);pos.z=clamp(pos.z,-roomEdge,roomEdge);
  if(pos.y>0||vy>0)airTime+=dt;
  if(levitate&&pos.y<.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}
- const hover=(keys.Space||levitate)&&airTime>.261&&(pos.y>.05||vy>0);
+ const hover=!isCharm&&(keys.Space||levitate)&&airTime>.261&&(pos.y>.05||vy>0);
  if(hover){vy+=(2.05-pos.y)*27*dt;vy*=Math.exp(-8.3*dt)}else vy-=14.8*dt;
  pos.y+=vy*dt;
- if(pos.y<=0){if(vy<-2.1){landingTime=0;play('land',.94);ring(pos.clone().add(vec(0,.019,0)),UP,mint,.89,.33,.58)}pos.y=vy=airTime=0}
+ if(pos.y<=0){if(vy<-2.1){landingTime=0;play('land',.94);ring(pos.clone().add(vec(0,.019,0)),UP,isCharm?0xff9934:mint,.89,.33,.58)}pos.y=vy=airTime=0}
  flight=lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt));landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
  let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&pace>.58&&flight<.18){play('step',.26+.083*pace,k%2?.948:1.07)}stepNo=k;
- hero.pose(simTime,phase,run,flight,vy,land,a?.id,a?.p,a?.c,turn,{dt,vel,pace,cadence,face,yawRate,aim});
+ if(!isCharm)hero.pose(simTime,phase,run,flight,vy,land,a?.id,a?.p,a?.c,turn,{dt,vel,pace,cadence,face,yawRate,aim});
  fightPitch=lerp(fightPitch,aim?clamp(-camPitch,-.66,.51):0,1-Math.exp(-dt*11));
- fight.animate(a,dt,simTime,run,flight,fightPitch);
- actualizarMirada(simTime,dt,a,classic);
+ 
+ if(isCharm){
+  const q=simTime-joyTime;
+  if(run>.1||pos.y>.05)joyTime=-100;
+  dragon.animate(simTime,phase,run,flight,land,a,turn,dt,fightPitch,q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0)
+ }else{fight.animate(a,dt,simTime,run,flight,fightPitch);actualizarMirada(simTime,dt,a,classic)}
  const center=pos.clone().add(vec(0,1.087,0));
- const hands=hero.paw.map(world),boots=hero.ankle.map(world);
+ const hands=isCharm?null:hero.paw.map(world),boots=isCharm?dragon.feet():hero.ankle.map(world);
  let prevFlash=flash.intensity;flash.intensity=prevFlash*Math.exp(-14*dt);held.visible=beamGroup.visible=false;
- if(a){
+ if(isCharm){pyro.update(dt,a);if(a&&a.p>=1)action=null}else if(a){
   const {i,id,p,hit}=a,spec=i>=3;
   let at=i>=0&&i<3?fight.contact(a):hands[0].clone();
   if(i===4)at.lerp(hands[1],.5);
@@ -84,7 +88,7 @@ function advance(dt){
   if(p>=1)action=null
  }
  for(let i=0;i<3;i++){
-  let o=pools[i],pt=i?boots[i-1]:pos;o.position.x=pt.x;o.position.z=pt.z;let r=i?.76:2.43+pos.y*.59;o.scale.set(r,r*(i?.86:.72),1);o.material.opacity=(i?.84:.56)/(1+1.52*pos.y)*(i?1-ramp(pt.y,.255,.624):1)
+  let o=pools[i],pt=i?boots[i-1]:pos;o.position.x=pt.x;o.position.z=pt.z;let r=isCharm?(i?.31:.94+pos.y*.32):i?.76:2.43+pos.y*.59;o.scale.set(r,r*(i?.86:.72),1);o.material.opacity=(i?.84:.56)/(1+1.52*pos.y)*(i?1-ramp(pt.y,.255,.624):1)
  }
  if(hover&&pos.y>1.33&&Math.floor(simTime*7)!==Math.floor((simTime-dt)*7)){
    const foot=boots[Math.floor(simTime*7)%2],p=foot.clone().add(vec(0,-.2,0));flare(p,0xa17bff,.85,.26);

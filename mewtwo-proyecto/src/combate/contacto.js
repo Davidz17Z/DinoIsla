@@ -1,5 +1,5 @@
 function touchWall(a,point,previous){
- const r=a.i===0?.165:a.i===1?.138:.087;
+ const r=(isCharm?.55:1)*(a.i===0?.165:a.i===1?.138:.087);
  let contact=null;
  for(let axis of ['x','z']){
   const sign=Math.sign(point[axis]),gap=8.68-Math.abs(point[axis]);
@@ -20,15 +20,15 @@ function kinetic(a,point,dt){
  if(p<hit*.43||p>end)return;
  const speed=prev?point.distanceTo(prev)/dt:0;
  if(!a.contact&&speed>.6){
-  let width=clamp(.021+speed*.003,.019,i===2?.066:.079);
+  let width=(isCharm?.59:1)*clamp(.021+speed*.003,.019,i===2?.066:.079);
   tracePath.push({point:point.clone(),time:simTime,width});
  }
  if(a.contact||p<hit*.62)return;
  const h=a.touch||touchWall(a,point,prev);
  if(h){
   a.contact=true;a.rebound=1;a.normal=h.n;
-  let strength=[.73,1.04,1.13][i]*(id==='upper'?1.16:1);
-  impact(h.p,h.n,mint,strength);burst(h.p.clone().addScaledVector(h.n,.045),0xffb763,10,.74,h.n);
+  let strength=(isCharm?.55:1)*[.73,1.04,1.13][i]*(id==='upper'?1.16:1);
+  impact(h.p,h.n,isCharm?0xffa334:mint,strength);burst(h.p.clone().addScaledVector(h.n,.045),0xffb763,10,.74,h.n);
   contactDust(h.p,h.n,strength);
   play(id,.82,1.02,h.p);tone(95,42,.16,.16*strength,'sine')
  }else if(!a.air&&p>=hit){
