@@ -7,12 +7,17 @@ function launch(p,d,c){
  let o=held;o.visible=true;let hit=wallHit(p,d);ring(p,d,0xe5bcff,.42+c*.35,.23,.7);
  balls.push({o,d:d.clone(),distance:Math.max(0,hit.dist-o.scale.x),wall:hit.point,n:hit.n,c,life:0,elapsed:0});held=orbModel();play('launch',.77+.22*c,1.15-c*.38)
 }
+// Estela de humo oscuro de la Bola Sombra (mezcla normal: oscurece en vez de sumar luz).
+function smoke(p,size,dur){
+ let x=new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,color:0x12001f,opacity:.5}));x.scale.setScalar(size);x.position.copy(p);scene.add(x);
+ fade(x,dur,t=>{x.scale.setScalar(size*(1+.9*t));x.material.opacity=.5*(1-t)**1.5})
+}
 function updateFX(dt){
  for(let j=fx.length-1;j>=0;j--){let e=fx[j];e.t+=dt;if(e.t>=e.dur){remove(e.o);fx.splice(j,1)}else e.fn(e.t/e.dur,dt)}
  for(let j=balls.length-1;j>=0;j--){
   let b=balls[j],o=b.o,ds=Math.min(b.distance,(8+8*b.c)*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime);
-  if(b.life>.032){flare(o.position,purple,1.02+.75*b.c,.24);b.life=0}
-  if(b.distance<.001){impact(b.wall,b.n,purple,1+1.13*b.c);burst(b.wall,white,17,1.02+b.c,b.n);remove(o);balls.splice(j,1)}
+  if(b.life>.032){flare(o.position,purple,1.02+.75*b.c,.24);smoke(o.position,o.scale.x*3.2,.34);b.life=0}
+  if(b.distance<.001){impact(b.wall,b.n,purple,1+1.13*b.c);smoke(b.wall.clone().addScaledVector(b.n,.15),1.6+1.4*b.c,.7);flare(b.wall,0xe07cff,1.8+b.c,.3);burst(b.wall,white,17,1.02+b.c,b.n);remove(o);balls.splice(j,1)}
  }
 }
 function trail(a,b,col,size=.085){

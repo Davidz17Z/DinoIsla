@@ -28,6 +28,15 @@ function soundSample(kind){
   layer(0,.12,920,178,.37*hard,.97,6);layer(.01,.16,142,49,.32*hard,.45,6);
   layer(.033,.09,2800,1070,.084,.95,5);layer(.049,.19,733,715,.043,.17,8);
   if(kind==='land')layer(.025,.41,105,33,.41,.23,5)
+ }else if(kind==='stepS'){
+  // Pasito de Charmander: toque corto y agudo con el roce de las garritas.
+  layer(0,.055,1900,560,.17,.95,7,.001);layer(.003,.075,330,150,.12,.4,7);
+  layer(.001,.022,4600,3200,.045,1,6,.001);layer(.024,.04,3900,2600,.022,1,6,.001)
+ }else if(kind==='stepH'){
+  // Pisada de Mewtwo blindado: golpe grave y el choque metálico de la armadura.
+  layer(0,.24,118,36,.56,.32,5);layer(0,.13,760,150,.33,.96,6);
+  for(let f of [520,870,1340,2150])layer(.008,.34,f,f*.988,.032,.05,7);
+  layer(.03,.1,2700,950,.07,.95,5)
  }else if(['jab','cross','upper','kick','tail','wall'].includes(kind)){
   let power={jab:.73,cross:.85,upper:1,kick:1.12,tail:.93,wall:1.2}[kind];
   layer(0,.081,3700,570,.34,.97,6,.001);

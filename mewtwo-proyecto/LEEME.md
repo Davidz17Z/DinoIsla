@@ -223,3 +223,9 @@ Se mantienen todos los ajustes:
 - las texturas y sombras según la calidad elegida.
 
 El resultado es byte a byte el mismo que antes de la separación.
+
+## Bola Sombra, pasos por peso y cabeza de Mewtwo
+
+- **Bola Sombra** (`src/efectos/particulas.js`, `orbModel` y `spin`): núcleo casi negro con remolino y anillos violetas, centro brillante, franja oscura y borde magenta; un plano orientado a la cámara dibuja el halo rosado y los rayos oscuros que chisporrotean (cambian 15 veces por segundo); tres anillos oscuros y uno rosado en órbita. En vuelo deja una estela de humo oscuro (`smoke` en `src/efectos/proyectiles.js`) y al chocar suelta una nube oscura.
+- **Pasos según el peso** (`src/sonido/sintesis.js`): `stepS` es el pasito ligero de Charmander, `step` el de Mewtwo clásico y `stepH` la pisada grave con choque metálico de Mewtwo blindado. Los aterrizajes siguen la misma escala.
+- **Cabeza de Mewtwo**: `hero.neck.scale.setScalar(.84)` en `src/personaje/heroe.js`, aplicado después del bind para que encoja la cabeza (las dos formas) sin tocar el esqueleto ni los pesos. Cambia ese número para ajustarla.

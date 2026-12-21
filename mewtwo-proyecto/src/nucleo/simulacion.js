@@ -56,9 +56,9 @@ function advance(dt){
  const hover=!isCharm&&(keys.Space||levitate)&&airTime>.261&&(pos.y>.05||vy>0);
  if(hover){vy+=(2.05-pos.y)*27*dt;vy*=Math.exp(-8.3*dt)}else vy-=14.8*dt;
  pos.y+=vy*dt;
- if(pos.y<=0){if(vy<-2.1){landingTime=0;play('land',.94);ring(pos.clone().add(vec(0,.019,0)),UP,isCharm?0xff9934:mint,.89,.33,.58)}pos.y=vy=airTime=0}
+ if(pos.y<=0){if(vy<-2.1){landingTime=0;if(isCharm)play('stepS',.75,.82);else if(classic)play('land',.94);else{play('land',1,.82);play('stepH',.55,.9)}ring(pos.clone().add(vec(0,.019,0)),UP,isCharm?0xff9934:mint,.89,.33,.58)}pos.y=vy=airTime=0}
  flight=lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt));landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
- let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&!isCharm&&pace>.58&&flight<.18){play('step',.26+.083*pace,k%2?.948:1.07)}stepNo=k;
+ let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&!isCharm&&pace>.58&&flight<.18){classic?play('step',.26+.083*pace,k%2?.948:1.07):play('stepH',.34+.1*pace,(k%2?.93:1.02)*(.98+.04*Math.random()))}stepNo=k;
  if(!isCharm)hero.pose(simTime,phase,run,flight,vy,land,a?.id,a?.p,a?.c,turn,{dt,vel,pace,cadence,face,yawRate,aim});
  fightPitch=lerp(fightPitch,aim?clamp(-camPitch,-.66,.51):0,1-Math.exp(-dt*11));
  

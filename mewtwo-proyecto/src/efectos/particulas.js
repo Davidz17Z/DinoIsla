@@ -41,19 +41,51 @@ function impact(p,n,col,power=1){
  let mark=mesh(new T.CircleGeometry(power*.79,24),basic(0x201045,{transparent:true,map:glowTex,opacity:.75,depthWrite:false}));mark.temp=true;mark.position.copy(p);mark.quaternion.setFromUnitVectors(Z,n);fade(mark,1.8,t=>mark.material.opacity=.7*(1-t));
  play('wall',.88,1/power**.38,p)
 }
+// Bola Sombra: núcleo casi negro con remolino violeta, centro brillante, borde magenta,
+// halo rosado, rayos oscuros que chisporrotean alrededor y anillos oscuros en órbita.
+const crackG=new T.PlaneGeometry(2,2);
 function orbModel(){
  let g=new T.Group();scene.add(g);
  let core=mesh(orbG,new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:'varying vec3 N;varying vec3 P;void main(){N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
  varying vec3 N;varying vec3 P;uniform float time;
- void main(){vec3 n=normalize(N);float rim=pow(1.-abs(n.z),1.4);
- float y=sin(P.y*12.+P.x*6.+time+sin(9.*P.z-time*.7)*2.+sin(P.x*14.+P.z*4.+time*.4));
- float a=sin(27.*P.z+sin(P.y*18.+time)*.85+sin(P.x*13.-time)+time*1.4);
- float bands=pow(abs(y),15.)+.5*pow(abs(a),17.);vec3 c=mix(vec3(.018,.003,.049),vec3(.57,.13,1.),rim+bands*.34);
- gl_FragColor=vec4(c+vec3(.82,.64,1.)*rim+vec3(.67,.27,1.)*pow(abs(y),62.)*.65,1.);}`}),g);
- for(let j=0;j<4;j++){let o=mesh(torus,shine(j%2?0xb06aff:0xf8ceff,.86),g);o.scale.setScalar(1.08+j*.091);o.rotation.set(j*.83,j*1.32,j*.53)}
- sprite(0xa331ff,6.8,g,.87);g.visible=false;return g
+ void main(){vec3 n=normalize(N);float r=min(1.,length(n.xy)),a=atan(n.y,n.x);
+ float sw=sin(a*3.-r*9.+time*2.4+sin(P.y*7.+time*1.3)*1.2);
+ float rings=pow(abs(sin(r*22.-time*3.)),12.);
+ float veins=pow(abs(sin(P.y*12.+P.x*6.+time*2.+sin(9.*P.z-time*1.4)*2.)*sin(P.z*10.-P.x*7.+time*1.1)),7.);
+ vec3 c=vec3(.014,0.,.034);
+ c+=vec3(.24,.035,.44)*smoothstep(.15,1.,sw)*(1.-r*.8);
+ c+=vec3(.2,.03,.36)*rings*smoothstep(.25,.8,r)+vec3(.3,.07,.52)*veins*.55;
+ c+=vec3(.78,.42,1.)*exp(-r*r*7.)*(.5+.2*sin(time*4.6))+vec3(1.,.9,1.)*exp(-r*r*34.)*.55;
+ c*=1.-.8*smoothstep(.68,.9,r);
+ c+=vec3(.9,.32,1.)*pow(smoothstep(.84,1.,r),2.2)*1.25;
+ gl_FragColor=vec4(c,1.);}`}),g);
+ let rings=[];
+ for(let j=0;j<4;j++){let o=mesh(torus,j<3?basic(0x14002a,{transparent:true,opacity:.82,depthWrite:false}):shine(0xe08cff,.5),g);o.scale.setScalar(1.1+j*.075);o.rotation.set(j*.83,j*1.32,j*.53);rings.push(o)}
+ let crackle=mesh(crackG,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+  uniforms:{time:{value:0},seed:{value:Math.random()*50}},
+  vertexShader:'varying vec2 U;void main(){U=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
+ varying vec2 U;uniform float time,seed;
+ float h(float x){return fract(sin(x*12.9898+seed)*43758.545);}
+ float n1(float x){float i=floor(x),f=fract(x);return mix(h(i),h(i+1.),f*f*(3.-2.*f));}
+ void main(){vec2 q=U*1.9;float r=length(q),a=atan(q.y,q.x)+3.14159;
+ float halo=exp(-max(r-1.,0.)*3.)*smoothstep(.95,1.05,r)*(.5+.12*sin(time*9.+a*3.));
+ vec3 glow=vec3(.78,.24,1.)*halo+vec3(1.,.62,1.)*exp(-pow((r-1.02)*15.,2.))*.45;
+ float dark=0.,tk=mod(floor(time*15.),89.);
+ for(int k=0;k<3;k++){float fk=float(k);
+  float base=h(tk*3.1+fk*7.)*6.2832,len=.8+1.6*h(tk*1.7+fk*3.3),da=mod(a-base+6.2832,6.2832);
+  if(da<len){float rr=1.06+.3*h(fk*5.+tk*.7)+.22*(n1(da*6.+fk*13.+tk)-.5)+.08*(n1(da*25.+tk*2.)-.5);
+   float w=.03*(1.-da/len)+.008,d=abs(r-rr);
+   dark=max(dark,smoothstep(w,w*.25,d));glow+=vec3(.62,.16,1.)*exp(-d*d/(w*w*10.))*.4;}}
+ gl_FragColor=vec4(glow*(1.-dark)+vec3(.05,0.,.1)*dark,dark*.92);}`}),g);
+ crackle.scale.setScalar(1.9);crackle.renderOrder=2;
+ sprite(0xb03cff,5.8,g,.82);
+ g.userData={core,rings,crackle};g.visible=false;return g
 }
-function spin(g,t){g.children[0].material.uniforms.time.value=t*8;g.children.forEach((o,i)=>{if(i&&i<5){o.rotation.y=t*(2+i);o.rotation.z=t*3+i}})}
+function spin(g,t){
+ const u=g.userData;u.core.material.uniforms.time.value=t;u.crackle.material.uniforms.time.value=t;
+ u.rings.forEach((o,i)=>{o.rotation.y=t*(2+i);o.rotation.z=t*3+i});
+ u.crackle.position.copy(cam.position).sub(g.position).normalize();u.crackle.quaternion.copy(cam.quaternion)
+}
 let held=orbModel();
 const beamGroup=new T.Group();scene.add(beamGroup);beamGroup.visible=false;
 for(let i=0;i<3;i++){let q=mesh(rodG,shine([0xffeeff,0xad5bff,0x833bff][i],[1,.42,.113][i],{side:T.DoubleSide}),beamGroup);q.scale.set([.032,.077,.128][i],1,[.046,.105,.18][i])}

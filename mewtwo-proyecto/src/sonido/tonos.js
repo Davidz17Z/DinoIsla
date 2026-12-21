@@ -1,5 +1,5 @@
 let audio=null,muted=false;
-function unlock(){if(!audio)try{audio=new AudioContext()}catch{}initMix();if(audio?.state==='suspended')audio.resume().catch(()=>{});if(audio&&!library.has('step'))setTimeout(()=>['step','land','swish','wall'].forEach(soundSample),0);voz.prepare();aura.prepare()}
+function unlock(){if(!audio)try{audio=new AudioContext()}catch{}initMix();if(audio?.state==='suspended')audio.resume().catch(()=>{});if(audio&&!library.has('step'))setTimeout(()=>['step','stepS','stepH','land','swish','wall'].forEach(soundSample),0);voz.prepare();aura.prepare()}
 function tone(start,end,duration,amp=.12,type='sine',delay=0){
  if(!audio||muted)return;const t=audio.currentTime+delay,g=audio.createGain(),o=audio.createOscillator();
  o.type=type;o.frequency.setValueAtTime(start,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);
