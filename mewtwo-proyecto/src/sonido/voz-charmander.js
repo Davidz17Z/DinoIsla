@@ -65,5 +65,13 @@ const voz=(()=>{
   else if(id==='ray')say('ataque',{prio:2,vol:.66,delay:.05,tag:'rayo'});
   else if(id==='wave')say(['curioso','jugueton'],{chance:.8,delay:.08,vol:.64})
  }
- return {prepare,say,stop,level,busy,ataque,current:()=>current}
+ // Frase suelta para otro Charmander (el rival): no corta la voz del jugador; out = nodo de salida (panorama)
+ function free(names,{vol=.55,chance=1,out=null,rate=1}={}){
+  if(!audio||muted||!buffer||Math.random()>chance){if(!buffer)prepare();return false}
+  const list=[].concat(names),name=list[Math.floor(Math.random()*list.length)],[t0,d]=CLIPS[name];
+  const r=rate*(1+(Math.random()-.5)*.05),now=audio.currentTime,end=now+d/r,src=audio.createBufferSource(),g=audio.createGain();
+  src.buffer=buffer;src.playbackRate.value=r;g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(vol,now+.012);g.gain.setValueAtTime(vol,end-.07);g.gain.linearRampToValueAtTime(0,end);
+  src.connect(g);g.connect(out||master);src.start(now,t0,d+.02);return true
+ }
+ return {prepare,say,stop,level,busy,ataque,free,current:()=>current}
 })();

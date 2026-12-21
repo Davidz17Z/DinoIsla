@@ -1,7 +1,7 @@
 function advance(dt){
  simTime+=dt;energy=Math.min(100,energy+dt*(action?3.1:13));dashCD-=dt;
  // Recarga de energía (mantener X o Cargar): quieto, sin atacar; Charmander solo en el suelo
- const charging=chargeHeld&&!action&&!(isCharm&&pos.y>.05);
+ const charging=chargeHeld&&!action&&!(isCharm&&pos.y>.05)&&!rival.down();
  chargeMix+=((charging?1:0)-chargeMix)*(1-Math.exp(-dt*(charging?6:4.5)));if(!charging&&chargeMix<.002)chargeMix=0;
  if(isCharm){
   if(charging&&!wasCharging){chargeVoiceAt=simTime+3.4;voz.say('carga',{prio:2,vol:.66,tag:'carga'})}
@@ -27,8 +27,8 @@ function advance(dt){
   else a.p=Math.min(1,a.p+dt/a.dur*(1-.73*(a.rebound||0)));
   rival.lock(a);
  }
- // Teclado: caminar es lo normal; con Mayús mantenida corre. El joystick táctil ya gradúa la velocidad con la inclinación.
- const gait=keys.ShiftLeft||keys.ShiftRight?1:.4;
+ // Teclado: corre como siempre; con Mayús mantenida hace sprint. El joystick táctil gradúa la velocidad con la inclinación.
+ const sprint=keys.ShiftLeft||keys.ShiftRight?1:0,gait=1;sprintMix=lerp(sprintMix,sprint&&!a?1:0,1-Math.exp(-dt*8));
  let kx=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),kz=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0);
  const kl=Math.hypot(kx,kz);if(kl>1){kx/=kl;kz/=kl}
  const dx=stick.x+kx*gait,dz=stick.z+kz*gait;
@@ -41,28 +41,32 @@ function advance(dt){
  yawRate+=clamp(desired-yawRate,-96*dt,96*dt);
  if(yawRate*diff>=0&&Math.abs(yawRate*dt)>Math.abs(diff))yawRate=diff/dt;
  face+=yawRate*dt;turn=lerp(turn,clamp(yawRate*.112,-1,1),1-Math.exp(-9*dt));
- player.rotation.y=face;fwd.copy(faceDir());
+ fwd.copy(faceDir());
+ // Mewtwo levita: se inclina hacia donde acelera y se ladea al girar, como si planeara
+ const fl=floorY();
+ if(!isCharm){const fwdSpeed=vel.x*fwd.x+vel.z*fwd.z,side=vel.x*fwd.z-vel.z*fwd.x;bankX=lerp(bankX,clamp(fwdSpeed*.032,-.12,.2),1-Math.exp(-dt*6));bankZ=lerp(bankZ,clamp(-yawRate*Math.min(1,vel.length()/4)*.06+side*.02,-.3,.3),1-Math.exp(-dt*6))}else bankX=bankZ=0;
+ player.rotation.set(bankX,face,bankZ,'YXZ');
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
- let speed=lerp(1,a?.i===3?.37:a?.i===4?.224:a?.i===-1?0:.088,slow)*(isCharm?1.96:lerp(3.67,5.66,flight));
- vel.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(moving?8.63:10.43)));
+ let speed=lerp(1,a?.i===3?.37:a?.i===4?.224:a?.i===-1?0:.088,slow)*(isCharm?2.5:lerp(4.7,6.1,clamp((pos.y-fl)*1.2)))*(1+.32*sprintMix);
+ vel.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(isCharm?(moving?11:12.5):(moving?9.5:6.5))));
  if(Math.abs(pos.x)>(isCharm?8.44:7.718)&&vel.x*pos.x>0)vel.x=0;
  if(Math.abs(pos.z)>(isCharm?8.44:7.718)&&vel.z*pos.z>0)vel.z=0;
- let pace=vel.length();run=lerp(run,clamp(pace/(isCharm?1.96:3.67)),1-Math.exp(-dt*12));
+ let pace=vel.length();run=lerp(run,clamp(pace/(isCharm?1.96:4.7)),1-Math.exp(-dt*12));
  const cadence=isCharm?dragon.cadence(pace,yawRate):(6.15+1.68*pace)*ramp(pace,.01,.62);phase+=dt*cadence;
  pos.addScaledVector(vel,dt);
  if(a){
-  let lunge=a.i<0?10.17*pulse(a.p,0,.184,.53,.95):a.i<3?[2.14,1.73,1.35][a.i]*pulse(a.p,.12,a.hit-.061,a.hit,a.hit+.144):0;
+  let lunge=a.i<0?12.6*pulse(a.p,0,.184,.53,.95):a.i<3?[2.14,1.73,1.35][a.i]*pulse(a.p,.12,a.hit-.061,a.hit,a.hit+.144):0;
   if(a.contact)lunge=0;
   pos.addScaledVector(fwd,lunge*dt*(isCharm?(a.i===1?1.1:.51):1))
  }
  const roomEdge=isCharm?8.441:7.72;pos.x=clamp(pos.x,-roomEdge,roomEdge);pos.z=clamp(pos.z,-roomEdge,roomEdge);
- if(pos.y>0||vy>0)airTime+=dt;
+ if(pos.y>fl+.005||vy>0)airTime+=dt;
  if(jumpHold&&(vy<=0||!keys.Space)){if(vy>0&&!keys.Space)vy*=.45;jumpHold=false}
- if(levitate&&pos.y<.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}
- const hover=!isCharm&&(keys.Space||levitate)&&airTime>.261&&(pos.y>.05||vy>0);
+ if(levitate&&pos.y<fl+.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}
+ const hover=!isCharm&&(keys.Space||levitate)&&airTime>.261&&(pos.y>fl+.05||vy>0);
  if(hover){vy+=(2.05-pos.y)*27*dt;vy*=Math.exp(-8.3*dt)}else vy-=14.8*dt*(vy<0?1.3:1);
  pos.y+=vy*dt;
- if(pos.y<=0){if(vy<-2.1){landingTime=0;if(isCharm)play('stepS',.75,.82);else if(classic)play('land',.94);else{play('land',1,.82);play('stepH',.55,.9)}ring(pos.clone().add(vec(0,.019,0)),UP,isCharm?0xff9934:mint,.89,.33,.58)}pos.y=vy=airTime=0}
+ if(pos.y<=fl){if(vy<-2.1){landingTime=0;if(isCharm)play('stepS',.75,.82);else if(classic)play('land',.94);else{play('land',1,.82);play('stepH',.55,.9)}ring(vec(pos.x,.019,pos.z),UP,isCharm?0xff9934:mint,.89,.33,.58);camKick=Math.max(camKick,.5)}pos.y=fl;vy=airTime=0}
  flight=lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt));landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
  let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&!isCharm&&pace>.58&&flight<.18){classic?play('step',.26+.083*pace,k%2?.948:1.07):play('stepH',.34+.1*pace,(k%2?.93:1.02)*(.98+.04*Math.random()))}stepNo=k;
  if(!isCharm)hero.pose(simTime,phase,run,flight,vy,land,a?.id,a?.p,a?.c,turn,{dt,vel,pace,cadence,face,yawRate,aim});
@@ -108,6 +112,7 @@ function advance(dt){
  for(let i=0;i<3;i++){
   let o=pools[i],pt=i?boots[i-1]:pos;o.position.x=pt.x;o.position.z=pt.z;let r=isCharm?(i?.31:.94+pos.y*.32):i?.76:2.43+pos.y*.59;o.scale.set(r,r*(i?.86:.72),1);o.material.opacity=(i?.84:.56)/(1+1.52*pos.y)*(i?1-ramp(pt.y,.255,.624):1)
  }
+ if(!isCharm&&pos.y<fl+.05&&Math.floor(simTime*5)!==Math.floor((simTime-dt)*5)){const p=vec(pos.x,.03,pos.z);flare(p,0x9b7bff,.5+.3*run,.3)}
  if(hover&&pos.y>1.33&&Math.floor(simTime*7)!==Math.floor((simTime-dt)*7)){
    const foot=boots[Math.floor(simTime*7)%2],p=foot.clone().add(vec(0,-.2,0));flare(p,0xa17bff,.85,.26);
    let s=sprite(0xa983ff,.107);s.position.copy(p);fade(s,.38,(t,d)=>{s.position.y-=d*.91;s.material.opacity=1-t})

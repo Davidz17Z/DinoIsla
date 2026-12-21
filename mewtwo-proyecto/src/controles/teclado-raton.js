@@ -9,7 +9,7 @@ addEventListener('keydown',e=>{
  if(k==='KeyM')sound();
  if(k==='KeyV'){let back=face-PI;camTarget=Math.abs(Math.cos(camYaw-face)+1)<.36?face-.23:back;pitch=.169}
  if(k==='KeyC'){camTarget=null;reset()}
- if(isCharm&&k==='Space'){if(pos.y<.023&&!waitSpace)jumpNow();return}if(k==='Space'){const t=performance.now();if(t-lastSpace<320){setLevitate(!levitate);lastSpace=-1e9}else{lastSpace=t;if(!levitate&&pos.y<.023&&!waitSpace)jumpNow()}}
+ if(isCharm&&k==='Space'){if(pos.y<floorY()+.023&&!waitSpace)jumpNow();return}if(k==='Space'){const t=performance.now();if(t-lastSpace<320){setLevitate(!levitate);lastSpace=-1e9}else{lastSpace=t;if(!levitate&&pos.y<floorY()+.023&&!waitSpace)jumpNow()}}
  if(k==='KeyE')holdE=true;
  // Mayús: mantener = correr; un toque corto = esquivar. Z esquiva al instante.
  if(k.startsWith('Shift'))shiftAt=performance.now();

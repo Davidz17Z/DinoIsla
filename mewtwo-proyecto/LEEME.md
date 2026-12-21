@@ -232,7 +232,7 @@ El resultado es byte a byte el mismo que antes de la separación.
 
 ## Caminar y correr, salto variable, ataques de Charmander y voz de Mewtwo
 
-- **Caminar / correr** (`src/nucleo/simulacion.js`, `src/controles/teclado-raton.js`): con teclado se camina a un 40 % de la velocidad; con Mayús mantenida se corre. Un toque corto de Mayús (menos de 0,21 s) o Z es la esquiva. El joystick táctil sigue graduando la velocidad con la inclinación.
+- **Correr / sprint** (`src/nucleo/simulacion.js`, `src/controles/teclado-raton.js`): se corre a velocidad completa por defecto; con Mayús mantenida se esprinta (+32 %). Un toque corto de Mayús (menos de 0,21 s) o Z es la esquiva. El joystick táctil sigue graduando la velocidad con la inclinación.
 - **Salto variable**: `jumpNow` sale con el impulso máximo (`jumpHold`); si se suelta el salto mientras sube, la velocidad se corta (× 0,45). Cuanto más se mantiene, más alto. La caída es un 30 % más rápida para que se sienta ágil. Charmander se estira al subir, se encoge en lo alto y se prepara al caer.
 - **Ataques físicos de Charmander**: los golpes son zarpazos en diagonal (la garra sube por detrás y baja cruzando) con tres estelas de garra (`slash` en `src/efectos/fuego.js`); el Mordisco muestra colmillos que se cierran (`bite`); la Patada pasa a ser un Placaje de cabeza. Sus sonidos de impacto son propios y sin resonancia metálica (`zarpa`, `chomp`, `golpeS` en `src/sonido/sintesis.js`).
 - **Especiales de Charmander**: el fuego usa mezcla semiaditiva (brilla en vez de verse como manchas) y hay un lote de humo. Ascuas lanza 3–5 brasas en abanico con estela y chispas; el Lanzallamas es un cono más abierto y turbulento que sube con el calor, con chispas y humo; Giro Fuego es un remolino de tres brazos en espiral que sube y se abre.
@@ -251,9 +251,27 @@ El resultado es byte a byte el mismo que antes de la separación.
 - **Ajustes de cámara** en el menú de Gráficos (`camCfg`): sensibilidad, invertir el eje vertical, temblor (normal, suave o ninguno) y, en móvil, seguir la espalda al correr.
   - Se guardan en `localStorage` (`mewtwoCamara`) y se aplican sin recargar.
 
-## Combate contra un rival (Mewtwo variocolor)
+## Velocidad, levitación y efectos de cámara
+
+- **Mewtwo siempre levita** (`FLOTA` y `floorY()` en `src/nucleo/estado.js`): su suelo está a 0,34 m con un vaivén suave; no camina, se desliza. Bajo él hay un brillo y un zumbido constante. Se inclina hacia delante al acelerar y hacia los lados al girar (`bankX`, `bankZ`). Charmander sigue caminando con su marcha.
+- **Más rápido y ágil:** Mewtwo va a 4,7 m/s (6,1 en el aire) y Charmander a 2,5, con más aceleración, esquiva más larga (12,6) y menos espera entre esquivas (0,55 s).
+- **Efectos de cámara** (`src/nucleo/bucle.js`, `src/escena/camara.js`):
+  - **Hit-stop** (`hitStop`): el tiempo casi se detiene unas centésimas en los golpes fuertes.
+  - **Cámara lenta** (`slowMo`) en los K.O.
+  - **Golpe de cámara** (`camKick`): sacudida y FOV al recibir o dar golpes y al aterrizar.
+  - El FOV se abre al correr, esprintar y esquivar; hay líneas de velocidad (`#speedFx`) al esprintar.
+- **Cámara de K.O.** (`rival.koView()`): al caer tú o el rival, la cámara gira despacio alrededor del caído y luego vuelve. Hay protecciones contra valores NaN para que no se rompa al morir.
+
+## Combate contra un rival
 
 `src/combate/rival.js`. Se activa con **T**, con el botón de las espadas de la barra superior o desde la pausa ("Aparecer rival" / "Quitar rival").
+
+### Elegir rival
+- En la pausa: **Charmander**, **Mewtwo clásico** o **Mewtwo blindado**. Se guarda en `localStorage` (`mewtwoRival`, campo `char`).
+- Cada uno usa su propio modelo y animador:
+  - **Mewtwo:** `makeRig(mallaClasica)` + `createCombat`; el blindado cambia a la geometría blindada (`formGeo[0]`).
+  - **Charmander:** `createCharmander` + `makePyro(dragón, dueño)`. `makePyro` recibe un objeto *dueño* (posición, dirección, a quién daña, luz y sonido), así que el fuego del Charmander rival te daña a ti y usa su propio bucle de sonido (`fire2`).
+- Alcance, daño, tamaño, vida y velocidad salen del perfil del personaje (`CHARS`).
 
 ### Dificultad y daño
 - **Dificultad:** Fácil, Normal, Difícil o Maestro. Se guarda en `localStorage` (`mewtwoRival`).
@@ -273,8 +291,13 @@ El resultado es byte a byte el mismo que antes de la separación.
 
 ### IA
 - **Percepción:** ve con un retraso tus ataques nuevos y los proyectiles que se acercan, calculando el momento de máxima aproximación.
-  - Elige respuesta al verlo: esquivar hacia el lado con más espacio, Barrera (escudo verde que reduce el daño al 22 %), contraataque o teletransporte.
-  - Contra el Giro Fuego levita por encima.
+  - Elige respuesta al verlo: esquivar hacia el lado con más espacio, Barrera (escudo azul que reduce el daño al 22 %), contraataque o teletransporte.
+  - Contra el Giro Fuego, Mewtwo sube y Charmander salta.
+- **Vuelo y altura (Mewtwo):** siempre levita y tiene una altura objetivo (`S.altGoal`) con un muelle suave.
+  - Para golpear sube o baja a tu altura; nunca golpea desde abajo: solo lanza golpes si su cuerpo se solapa con el tuyo en vertical (`vertOk`).
+  - A distancia cambia de altura cada pocos segundos (suelo, 1,4 m o 2,5 m) y, si vuelas, se pone por encima.
+  - Esquiva también en vertical (subiendo o bajando de golpe).
+- **Charmander rival:** si vuelas alto prefiere Ascuas y Lanzallamas; si estás a poca altura y cerca, salta para alcanzarte.
 - **Planes por utilidad:** cuerpo a cuerpo, distancia, retirada y recarga. Los puntúa según su vida, la tuya, la energía, la distancia y la presión reciente, con algo de ruido y de inercia.
 - **Memoria:** recuerda el daño que hace y recibe de cerca y de lejos, con un decaimiento de 30 s, y se inclina por lo que le funciona contra ti.
 - **Cuerpo a cuerpo:**
@@ -287,5 +310,4 @@ El resultado es byte a byte el mismo que antes de la separación.
   - El Psicorrayo te sigue con un giro limitado.
   - Usa la Onda si te acercas demasiado.
 - **Paredes:** se aleja de ellas; si le acorralan, se teletransporta o se impulsa hacia el centro.
-- **Modelo:** usa la malla clásica (`mallaClasica`, `src/personaje/heroe.js`) con los colores pasados a verde (variocolor).
-  - Tiene su propio esqueleto, animador de golpes, cola y parpadeo, así que se anima igual que Mewtwo.
+- **Modelo:** el del personaje elegido, con su propio esqueleto, animador de golpes, cola y parpadeo, así que se anima igual que cuando lo controlas tú.

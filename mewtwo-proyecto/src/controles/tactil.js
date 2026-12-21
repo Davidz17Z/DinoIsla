@@ -43,7 +43,7 @@ if(mobile){
   bind(b,()=>{if(i===0)keys.KeyJ=true;if(i===3)holdQ=true;if(i===4)holdE=true;attack(i)},()=>{if(i===0)keys.KeyJ=false;if(i===3)holdQ=false;if(i===4)holdE=false})
  });
  bind($('evade'),()=>attack(-1));
- bind($('jump'),()=>{keys.Space=true;if(pos.y<.023&&!waitSpace)jumpNow()},()=>{keys.Space=waitSpace=false});
+ bind($('jump'),()=>{keys.Space=true;if(pos.y<floorY()+.023&&!waitSpace)jumpNow()},()=>{keys.Space=waitSpace=false});
  bind($('levitate'),()=>setLevitate(!levitate));
  bind($('charge'),()=>{chargeHeld=true},()=>{chargeHeld=false});
  bind($('focus'),()=>{aim=!aim;$('focus').classList.toggle('on',aim);$('reticle').classList.toggle('on',aim)});

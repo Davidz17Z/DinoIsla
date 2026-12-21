@@ -69,7 +69,12 @@ function salamanderSkin(){
     #include <colorspace_fragment>
   }`})
 }
-function makePyro(dragon){
+// own: de quién es el fuego (jugador por defecto o el rival): posición, dirección, a dónde apunta,
+// golpes cuerpo a cuerpo, voz, luz, sonido en bucle y a quién hace daño (foe).
+const PYRO_JUGADOR={pos:()=>pos,fwd:()=>fwd,aim:()=>aim?wallHit(cam.position,aimVector()).point:null,melee:(a,pt,dt)=>kinetic(a,pt,dt),voice:()=>voz.say(['corto1','corto2'],{chance:.65,vol:.6}),loop:'fire',shake:1,
+ foe:{hitSphere:(p,r)=>rival.hitSphere(p,r),damage:(...x)=>rival.damage(...x),ray:(o,d,m)=>rival.ray(o,d,m),beamTick:(p,d,dps)=>rival.beamTick(p,d,dps,'jetT'),ringHit:(c,r,top)=>rival.ringHit(c,r,top),target:()=>rival.target()}};
+function makePyro(dragon,own=PYRO_JUGADOR){
+ const L=own.light||flash;
 // Franja continua en el eje del chorro. La turbulencia viaja desde la boca.
  const jet=new T.Mesh(new T.PlaneGeometry(2,2,24,1),new T.ShaderMaterial({
   transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
@@ -157,7 +162,7 @@ function makePyro(dragon){
  // Zarpazo: tres estelas de garra en diagonal; Mordisco: dos filas de colmillos que se cierran
  const slashG=new T.PlaneGeometry(1,1),fangG=new T.TorusGeometry(.085,.011,5,14,PI);
  function slash(p,side){
-  const f=fwd.clone().normalize(),q=new T.Quaternion().setFromUnitVectors(Z,f);
+  const f=own.fwd().clone().normalize(),q=new T.Quaternion().setFromUnitVectors(Z,f);
   q.premultiply(new T.Quaternion().setFromAxisAngle(f,side*.8));
   const along=vec(1,0,0).applyQuaternion(q),across=vec(0,1,0).applyQuaternion(q);
   for(let k=0;k<3;k++){
@@ -168,7 +173,7 @@ function makePyro(dragon){
   burst(p.clone().addScaledVector(f,.05),hot,6,.4)
  }
  function bite(p){
-  const f=fwd.clone().normalize(),q=new T.Quaternion().setFromUnitVectors(Z,f),c=p.clone().addScaledVector(f,.06);
+  const f=own.fwd().clone().normalize(),q=new T.Quaternion().setFromUnitVectors(Z,f),c=p.clone().addScaledVector(f,.06);
   for(let k=0;k<2;k++){
    const o=mesh(fangG,basic(0xfff6e6,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
    o.quaternion.copy(q);if(k)o.rotateZ(PI);
@@ -194,7 +199,7 @@ function makePyro(dragon){
   }
  }
  function resetFire(){
-  jet.visible=false;batch.count=smokeBatch.count=0;glow.visible=false;ballList.length=storms.length=0;source=0;loopSound('fire',0)
+  jet.visible=false;batch.count=smokeBatch.count=0;glow.visible=false;ballList.length=storms.length=0;source=0;loopSound(own.loop,0)
  }
  function update(dt,a,charge=0){
   jet.visible=false;let t=simTime,fl=dragon.fire(),mouth=dragon.mouth(),power=0;
@@ -228,32 +233,32 @@ function makePyro(dragon){
    }
    glow.scale.multiplyScalar(1+1.6*charge);glow.material.opacity=Math.min(.95,glow.material.opacity+.3*charge);
    if(t>chargeSpark){chargeSpark=t+.05;burst(fl.clone().add(vec(0,.06,0)),hot,2,.42*charge,UP)}
-   if(Math.floor(t*2.2)!==Math.floor((t-dt)*2.2))ring(pos.clone().add(vec(0,.018,0)),UP,0xff8a2a,.62*charge,.55,.7*charge);
-   flash.position.copy(fl);flash.intensity=Math.max(flash.intensity,(2.1+.5*Math.sin(t*17))*charge);
+   if(Math.floor(t*2.2)!==Math.floor((t-dt)*2.2))ring(own.pos().clone().add(vec(0,.018,0)),UP,0xff8a2a,.62*charge,.55,.7*charge);
+   L.position.copy(fl);L.intensity=Math.max(L.intensity,(2.1+.5*Math.sin(t*17))*charge);
    power=Math.max(power,.85*charge)
   }
   if(a){
    const {id,i,p,hit}=a;
-   let target=aim?wallHit(cam.position,aimVector()).point:a.goal;
-   let shot=target&&target.clone().sub(mouth).dot(fwd)>.01?target.clone().sub(mouth).normalize():fwd.clone();
+   let target=own.aim()||a.goal;
+   let shot=target&&target.clone().sub(mouth).dot(own.fwd())>.01?target.clone().sub(mouth).normalize():own.fwd().clone();
    if(i>=0&&i<3){
     const pt=dragon.contact(a);
     if(!a.contact&&p>hit*.57&&p<hit+.14){
-     const hitWall=wallHit(pt,fwd);
+     const hitWall=wallHit(pt,own.fwd());
      if(hitWall.dist<(i===2?.092:.072)){a.touch={p:hitWall.point,n:hitWall.n}}
     }
-    kinetic(a,pt,dt);
+    own.melee(a,pt,dt);
     if(p>=hit&&!a.fired){
      a.fired=true;
      if(id==='upper'){play('chomp',.85,1);bite(pt)}
      if(id==='jab'||id==='cross')slash(pt,id==='cross'?1:-1);
-     if(i===2){ring(pt,fwd,heatColor,.221,.26);burst(pt,hot,9,.346);hiss(.36,1653,574,.26)}
+     if(i===2){ring(pt,own.fwd(),heatColor,.221,.26);burst(pt,hot,9,.346);hiss(.36,1653,574,.26)}
     }
     if(i===2&&p>.26&&p<.78&&t>next){next=t+.025;flare(pt,heatColor,.285,.2)}
    }else if(i===3){
     let r=(.046+.072*a.c)*ramp(p,0,.224);
     const loc=mouth.clone().addScaledVector(shot,r+.021);
-    if(p<hit){ball(loc,r,t);flash.position.copy(loc);flash.intensity=1+3*a.c;power=.082+.079*a.c}
+    if(p<hit){ball(loc,r,t);L.position.copy(loc);L.intensity=1+3*a.c;power=.082+.079*a.c}
     else if(!a.fired){
      const n=3+Math.round(2*a.c),side=vec(shot.z,0,-shot.x).normalize();
      for(let e=0;e<n;e++){
@@ -261,13 +266,13 @@ function makePyro(dragon){
       const hit=wallHit(loc,d),re=r*(.62+.1*Math.cos(e*1.7));
       ballList.push({pt:loc.clone(),d,remain:Math.max(0,hit.dist-re),n:hit.n,end:hit.point,r:re,c:a.c,delay:e*.055,seed:e*1.93,sparkAt:0})
      }
-     a.fired=true;shake=.03;hiss(.5,2160,231,.32);voz.say(['corto1','corto2'],{chance:.65,vol:.6});tone(169,41,.42,.123);ring(loc,shot,hot,.187+.202*a.c,.21)
+     a.fired=true;shake=Math.max(shake,.03*own.shake);hiss(.5,2160,231,.32);own.voice();tone(169,41,.42,.123);ring(loc,shot,hot,.187+.202*a.c,.21)
     }
    }else if(i===4){
     if(p<hit){ball(mouth,.045*ramp(p,0,hit),t);power=.13}
     else if(p<.849){
      if(!a.fired){a.fired=true;hiss(.61,2251,289,.32);shake=.023}
-     let wall=wallHit(mouth,shot);{const rh=rival.ray(mouth,shot,wall.dist);if(rh<wall.dist)wall={dist:rh,point:mouth.clone().addScaledVector(shot,rh),n:shot.clone().negate(),rival:true}}
+     let wall=wallHit(mouth,shot);{const rh=own.foe.ray(mouth,shot,wall.dist);if(rh<wall.dist)wall={dist:rh,point:mouth.clone().addScaledVector(shot,rh),n:shot.clone().negate(),rival:true}}
      let span=Math.min(wall.dist,(p-hit)*a.dur*25+(a.sustain||0)*25);
      power=ramp(p,hit,hit+.063)*(1-ramp(p,.749,.849));
      jet.visible=span>.013&&power>.01;
@@ -286,20 +291,20 @@ function makePyro(dragon){
       smoke(mouth.x+shot.x*d+.12*Math.sin(theta),mouth.y+shot.y*d+.1+.3*q,mouth.z+shot.z*d+.12*Math.cos(theta),(.09+.16*q)*power,.42*(1-q)*power,.25)
      }
      if(t>(a.sparkAt||0)){a.sparkAt=t+.04;const d=span*Math.random();burst(mouth.clone().addScaledVector(shot,d),hot,2,.6)}
-     if(wall.rival&&span>=wall.dist-.05)rival.beamTick(wall.point,shot,18,'jetT');
+     if(wall.rival&&span>=wall.dist-.05)own.foe.beamTick(wall.point,shot,18);
      if(span>=wall.dist-.01&&t>next){
       next=t+.076;burst(wall.point,hot,8,1.06,wall.n);flare(wall.point,heatColor,1.26,.18);if(!a.charred){a.charred=true;contact(wall.point,wall.n,.64)}
      }
-     flash.position.copy(mouth).addScaledVector(shot,.196);flash.intensity=4.1*power
+     L.position.copy(mouth).addScaledVector(shot,.196);L.intensity=4.1*power
     }
    }else if(i===5){
     if(!a.fired&&p>=hit){
-     a.fired=true;storms.push({center:pos.clone(),life:0,hit:new Set()});
-     shake=.041;burst(pos.clone().add(vec(0,.17,0)),hot,36,1.21);hiss(1.18,2056,176,.415);tone(147,33,.86,.17)
+     a.fired=true;storms.push({center:own.pos().clone(),life:0,hit:new Set()});
+     shake=Math.max(shake,.041*own.shake);burst(own.pos().clone().add(vec(0,.17,0)),hot,36,1.21);hiss(1.18,2056,176,.415);tone(147,33,.86,.17)
     }
     if(p<hit){let q=p/hit;for(let j=0;j<23;j++){
      let az=t*8+TAU*j/23;
-     puff(pos.x+.311*Math.sin(az),pos.y+.116+.075*Math.sin(3*az),pos.z+.311*Math.cos(az),.045*q,.084*q,.76,.71)
+     puff(own.pos().x+.311*Math.sin(az),own.pos().y+.116+.075*Math.sin(3*az),own.pos().z+.311*Math.cos(az),.045*q,.084*q,.76,.71)
     }power=.28*q}
    }else if(p<.77&&t>next){next=t+.03;flare(fl,heatColor,.263,.238);burst(fl,hot,4,.37)}
   }
@@ -313,8 +318,8 @@ function makePyro(dragon){
     puff(b.pt.x-d*b.d.x+w*b.d.z,b.pt.y-b.d.y*d+.008*k,b.pt.z-d*b.d.z-w*b.d.x,r,r*1.5,.6-.03*k,.8)
    }
    for(let k=1;k<4;k++){const d=.3+k*.07;smoke(b.pt.x-d*b.d.x,b.pt.y-b.d.y*d+.02*k,b.pt.z-d*b.d.z,b.r*(.7+.4*k),.35-.08*k,.15)}
-   if(rival.hitSphere(b.pt,b.r+.04)&&rival.damage(5+4*b.c,'ranged',b.pt.clone(),b.d,1.1+b.c)){contact(b.pt.clone(),b.d.clone().negate(),.4+.2*b.c);ballList.splice(j,1);continue}
-   ball(b.pt,b.r,t);flash.position.copy(b.pt);flash.intensity=1.6+b.c;
+   if(own.foe.hitSphere(b.pt,b.r+.04)&&own.foe.damage(5+4*b.c,'ranged',b.pt.clone(),b.d,1.1+b.c)){contact(b.pt.clone(),b.d.clone().negate(),.4+.2*b.c);ballList.splice(j,1);continue}
+   ball(b.pt,b.r,t);L.position.copy(b.pt);L.intensity=1.6+b.c;
    if(t>b.sparkAt){b.sparkAt=t+.045;burst(b.pt,hot,1,.35)}
    if(b.remain<.001){contact(b.end,b.n,.38+b.c*.32);ballList.splice(j,1)}
   }
@@ -337,14 +342,14 @@ function makePyro(dragon){
     const az=j*TAU/18-u*9,d=r*1.02,y=b.center.y+.45+.8*grow+.25*((j*.37+u*2)%1);
     smoke(b.center.x+Math.cos(az)*d,y,b.center.z+Math.sin(az)*d,.16+.12*u,.4*w,.3)
    }
-   if(!b.rivalHit&&rival.ringHit(b.center,r*(1.05),1.3)){b.rivalHit=true;const tg=rival.target();if(tg){const d=tg.clone().sub(b.center).setY(0).normalize();rival.damage(16,'ranged',tg,d,3.5)}}
+   if(!b.rivalHit&&own.foe.ringHit(b.center,r*(1.05),1.3)){b.rivalHit=true;const tg=own.foe.target();if(tg){const d=tg.clone().sub(b.center).setY(0).normalize();own.foe.damage(16,'ranged',tg,d,3.5)}}
    power=Math.max(power,w*.8);
    if(u>=1)storms.splice(k,1)
   }
   batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
   smokeBatch.instanceMatrix.needsUpdate=true;if(smokeBatch.instanceColor)smokeBatch.instanceColor.needsUpdate=true;
-  uniforms.shineLevel.value=Math.min(flash.intensity,4);
-  loopSound('fire',power*.64,.912+.068*Math.sin(4*t))
+  uniforms.shineLevel.value=Math.min(L.intensity,4);
+  loopSound(own.loop,power*.64,.912+.068*Math.sin(4*t))
  }
  return {reset:resetFire,update,embers:()=>ballList,storms:()=>storms}
 }
