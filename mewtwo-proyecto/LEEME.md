@@ -13,6 +13,13 @@ PC y móvil comparten todo el código. Solo cambian el ajuste `mobile` y las **m
 
 Los archivos de partida están guardados sin cambios en `originales/`. Son solo de lectura.
 
+## Trabajar con varias IA (Claude y Astra)
+
+El proyecto es el archivo común; los HTML de `dist/` solo son el resultado. Las reglas están en **`PARA-IA.md`** y el historial en **`CAMBIOS.md`**.
+
+- `node herramientas/paquete.mjs` crea `dist/Proyecto-para-IA.zip` (proyecto + HTML compilados) para dárselo a otra IA.
+- Lo que devuelva (archivos cambiados con sus rutas, o un HTML editado que se pasa por `separar.mjs`, con uno o dos HTML) se junta aquí.
+
 ## Compilar
 
 Solo hace falta **Node.js 18 o más nuevo**. No hay que instalar dependencias.

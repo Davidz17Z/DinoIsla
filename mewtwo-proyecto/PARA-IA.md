@@ -1,0 +1,70 @@
+# Instrucciones para cualquier IA que trabaje en este juego
+
+Este juego lo trabajan **varias IA por turnos**: Claude y Astra (GPT). Para que los cambios de una no borren los de la otra, todas
+trabajan sobre **este proyecto** (esta carpeta). Nadie trabaja sobre los HTML terminados.
+
+## La regla de oro
+
+**El original es el proyecto; los HTML (`dist/*.html`) son el resultado.** Se generan con:
+
+```
+node herramientas/compilar.mjs
+```
+
+Esto crea `dist/Charmander-PC.html`, `dist/Charmander-Movil.html` y `dist/Editor-Datos.html`. Solo hace falta Node.js 18 o más nuevo,
+sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
+
+## Dónde está cada cosa
+
+- `src/`: el código, partido en módulos (lee `LEEME.md` → «Estructura»). Se concatenan en el orden de `src/orden.json`, y muchos
+  módulos usan constantes de los anteriores.
+- `datos/`: la **base de datos**: fichas de cada Pokémon (`datos/pokemon/*.json`), combate (`datos/combate.json`), modelos 3D y
+  sonidos.
+  - Los números y nombres (daño, vida, velocidad, recargas, textos de botones…) van aquí, **no escritos a mano en el código**.
+  - El código los lee con `FICHA(id, forma)`, `fichaJugador()` y `ATQ('jab')` (en `src/nucleo/datos.js`).
+- `editor/`: el editor de la base de datos.
+- `herramientas/`: compilar, separar y verificar.
+- `otros/`: versiones sueltas que todavía no están en el proyecto, como `Regigigas-Movil.html`.
+
+## Cómo trabajar
+
+1. Cambia los **módulos de `src/`** y las **fichas de `datos/`**, no los HTML.
+2. Respeta el formato:
+   - saltos de línea Unix (LF);
+   - no reindentes ni reformatees archivos enteros;
+   - la **primera línea de cada módulo** no se cambia, porque `herramientas/separar.mjs` la usa para reconocerlo (lista `MODULOS`).
+3. Si añades un módulo:
+   - añádelo a `src/orden.json`;
+   - añádelo a `MODULOS` en `herramientas/separar.mjs`, con su primera línea.
+4. Si añades un **Pokémon**:
+   - su ficha va en `datos/pokemon/<id>.json` (copia la estructura de `charmander.json`);
+   - su código va en módulos nuevos de `src/personaje/`.
+   - Si lleva un modelo nuevo, añade la marca en `herramientas/datos.mjs` (`rutas`) y en la extracción de `separar.mjs`.
+5. Compila (`node herramientas/compilar.mjs`) y prueba los HTML de `dist/`.
+6. Apunta lo que hiciste **arriba del todo** en `CAMBIOS.md`: fecha, quién (Claude o Astra), archivos y qué cambió.
+7. Entrega un `.zip` con **solo los archivos cambiados o nuevos**, con sus mismas rutas (por ejemplo `src/combate/rival.js`,
+   `datos/pokemon/mewtwo.json`, `CAMBIOS.md`).
+
+## Si solo puedes editar el HTML terminado
+
+Se puede recuperar, pero hay que cumplir esto:
+
+- edita un HTML compilado de `dist/`, no uno viejo;
+- no lo reformatees: mantén las líneas como están y no cambies la primera línea de ningún módulo;
+- no toques las marcas `/*DATOS*/ … /*FIN-DATOS*/` ni los `atob('…')` de los modelos;
+- si es posible, haz el mismo cambio en PC y en móvil.
+
+Después se pasa al proyecto con:
+
+```
+node herramientas/separar.mjs Charmander-PC.html Charmander-Movil.html --destino ../importado
+```
+
+Con un solo HTML basta `node herramientas/separar.mjs Charmander-Movil.html --destino ../importado`. Luego se comparan los cambios
+con el proyecto.
+
+## No romper
+
+- **La cara de Charmander:** la malla `Rostro continuo` debe tener 8632 vértices (PC) o 3248 (móvil).
+- **Mewtwo:** los grupos se llaman `NN | Nombre` y el juego no dibuja los grupos con número mayor que 8.
+- **Antes de entregar:** `node herramientas/compilar.mjs` tiene que terminar sin errores.

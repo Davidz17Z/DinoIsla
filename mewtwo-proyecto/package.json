@@ -6,6 +6,7 @@
     "compilar": "node herramientas/compilar.mjs",
     "verificar": "node herramientas/verificar.mjs",
     "probar": "node herramientas/probar.mjs",
-    "separar": "node herramientas/separar.mjs"
+    "separar": "node herramientas/separar.mjs",
+    "paquete": "node herramientas/paquete.mjs"
   }
 }

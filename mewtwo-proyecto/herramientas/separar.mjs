@@ -1,5 +1,7 @@
 // Separa los dos HTML autónomos (PC y móvil) en módulos de código y recursos.
 // Uso: node herramientas/separar.mjs <PC.html> <Movil.html> [--destino carpeta]
+//      node herramientas/separar.mjs <uno.html> [--destino carpeta]   (un solo HTML, de PC o de móvil: solo escribe
+//      los modelos de su plataforma y deja los de la otra como estén)
 // Por defecto escribe en la carpeta del proyecto (src/, datos/, vendor/).
 // También sirve para pasar al proyecto lo que cambiaste con el editor de datos (fichas y modelos).
 // Útil también para traer cambios hechos sobre un HTML completo (por ejemplo, la cara corregida):
@@ -14,7 +16,7 @@ const args = process.argv.slice(2);
 const i = args.indexOf('--destino');
 const destino = i >= 0 ? path.resolve(args.splice(i, 2)[1]) : raiz;
 const [pcFile, movilFile] = args;
-if (!pcFile || !movilFile) { console.error('Uso: node herramientas/separar.mjs <PC.html> <Movil.html> [--destino carpeta]'); process.exit(1); }
+if (!pcFile) { console.error('Uso: node herramientas/separar.mjs <PC.html> <Movil.html> [--destino carpeta]  ·  o con un solo HTML'); process.exit(1); }
 
 // Cada módulo empieza en la línea que comienza con este texto (o con cualquiera de una lista) y sigue hasta el siguiente.
 // El orden es el del juego original: el compilador los concatena en este mismo orden.
@@ -71,7 +73,7 @@ function indice(lineas, desde, pred, que) {
 
 // Devuelve las piezas de un HTML: plantilla, estilos, licencia y código de three.js, módulos y recursos.
 function trocear(file) {
-  const html = fs.readFileSync(file, 'utf8');
+  const html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'); // tolera saltos de línea de Windows
   const L = html.split('\n');
   const st = indice(L, 0, l => l === '<style>', '<style>');
   const stFin = indice(L, st, l => l.trim() === '</style>', '</style>');
@@ -134,8 +136,9 @@ function trocear(file) {
   return {plantilla, piezas, modulos, recursos, datos, textoDatos: md[2], movil: movil[1] === 'true'};
 }
 
-const pc = trocear(pcFile), mv = trocear(movilFile);
-if (pc.movil || !mv.movil) falla('el primer archivo debe ser el de PC (mobile=false) y el segundo el de móvil (mobile=true)');
+const solo = !movilFile;
+const pc = trocear(pcFile), mv = solo ? pc : trocear(movilFile);
+if (!solo && (pc.movil || !mv.movil)) falla('el primer archivo debe ser el de PC (mobile=false) y el segundo el de móvil (mobile=true)');
 
 // Todo lo que no sean las mallas de Mewtwo clásico y de Charmander tiene que ser común: si no, se avisa en vez de elegir uno.
 const distintos = [];
@@ -158,9 +161,12 @@ const bin = b64 => Buffer.from(b64, 'base64');
 for (const [id, ficha] of Object.entries(pc.datos.pokemon)) escribe(`datos/pokemon/${id}.json`, textoFicha(ficha));
 escribe('datos/combate.json', textoFicha(pc.datos.combate));
 // modelos y sonidos, en las rutas que dicen las fichas
-const rPC = rutas(pc.datos, false), rMV = rutas(pc.datos, true);
-for (const [k, rel] of Object.entries(rPC)) escribe('datos/' + rel, bin(pc.recursos[k]));
-for (const [k, rel] of Object.entries(rMV)) if (rel !== rPC[k]) escribe('datos/' + rel, bin(mv.recursos[k]));
+if (solo) for (const [k, rel] of Object.entries(rutas(pc.datos, pc.movil))) escribe('datos/' + rel, bin(pc.recursos[k]));
+else {
+  const rPC = rutas(pc.datos, false), rMV = rutas(pc.datos, true);
+  for (const [k, rel] of Object.entries(rPC)) escribe('datos/' + rel, bin(pc.recursos[k]));
+  for (const [k, rel] of Object.entries(rMV)) if (rel !== rPC[k]) escribe('datos/' + rel, bin(mv.recursos[k]));
+}
 // comprobación: el base64 se puede reconstruir exactamente
 for (const r of [...Object.values(pc.recursos), ...Object.values(mv.recursos)])
   if (bin(r).toString('base64') !== r) falla('un recurso no se puede reconstruir byte a byte');
@@ -169,4 +175,5 @@ escribe('src/orden.json', JSON.stringify({
   nota: 'Orden en que se concatenan los módulos del juego. No lo cambies sin revisar dependencias: muchos módulos usan constantes de los anteriores.',
   juego: MODULOS.map(([n]) => n),
 }, null, 1) + '\n');
+if (solo) console.log(`Solo se separó la versión ${pc.movil ? 'móvil' : 'PC'}: los modelos de la otra plataforma no se tocaron.`);
 console.log(`Separado en ${destino}: ${MODULOS.length} módulos del juego + plantilla, estilos, selector, three.js y la base de datos (${Object.keys(pc.datos.pokemon).length} Pokémon, modelos y sonidos).`);
