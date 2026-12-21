@@ -83,9 +83,9 @@ function createCharmander(T,bytes,makeMaterial){
  const tailSpring=tail.map(()=>({x:0,vx:0,y:0,vy:0})),lean={x:0,vx:0,z:0,vz:0};
  const lastHipW=V(),hipVelW=V(),hipAccW=V(),lastFlameW=V(),flameVelW=V(),accL=V(),velL=V();
  const qT=Q(),qA=Q(),qB=Q(),vT=V(),vS=V(),vA=V(),eu=new T.Euler(),hipInv=new T.Matrix4();
- let snap=0,tracked=false;
+ let snap=0,snapS=0,tracked=false;
  const ease=x=>{x=clamp(x);return x*x*(3-2*x)},lerp=(a,b,k)=>a+(b-a)*k,sole=(s,f=.12)=>V(.023*s,-.12,f);
- function stride(pace){const r=clamp(pace/1.96);return {r,S:.1+.07*r,d:.6-.28*r}}
+ function stride(pace){const r=clamp(pace/2.5);return {r,S:.1+.1*r,d:.6-.34*r}}
  // Velocidad angular de la fase (rad/s) para que el pie apoyado recorra justo lo que avanza el cuerpo.
  function cadence(pace,yawRate=0){
   const {S,d}=stride(pace),walk=pace>.02?PI*pace*d/(S*rig.scale.x):0;
@@ -98,9 +98,10 @@ function createCharmander(T,bytes,makeMaterial){
   let strike=id==='jab'||id==='cross',bite=id==='upper',kick=id==='kick',spin=id==='tail',cast=id==='orb',breath=id==='ray',vortex=id==='wave',dash=id==='dash';
   let lead=id==='cross'?1:-1,wind=wave(p,0,h*.48,h*.56,h*.95),push=wave(p,h*.51,h,h+.047,h+.38),reach=wave(p,h*.42,h,h+.06,.83),after=wave(p,h,h+.117,h+.181,.98),all=wave(p,0,.205,.718,.995);
   const load=cast?wave(p,0,.22,.308,h):0,roar=breath?wave(p,.125,h,.794,.982):cast?push:vortex?wave(p,.125,.46,.693,.983):0;
-  const move=run*(1-.84*all)*(1-air),idle=Math.sin(t*3.25),hop=joy+.42*air;
-  const gw=(1-air)*(1-all)*(1-joy);
-  const {S,d}=stride(run*1.96),r=clamp(run),stepW=Math.max(move,clamp(Math.abs(yawRate)/2.5)*(1-air)*(1-all));
+  const legsBusy=(cast||breath)?all*(1-clamp(run*2.2)):all;
+  const move=run*(1-.84*legsBusy)*(1-air),idle=Math.sin(t*3.25),hop=joy+.42*air;
+  const gw=(1-air)*(1-legsBusy)*(1-joy);
+  const {S,d}=stride(run*2.5),r=clamp(run),stepW=Math.max(move,clamp(Math.abs(yawRate)/2.5)*(1-air)*(1-legsBusy));
   const tremble=ch*(.011*Math.sin(t*47)+.007*Math.sin(t*73.3));
   // Salto: estirado al subir, encogido en lo alto, se prepara al caer
   const rise=clamp((m.vy||0)/4.5)*air,fall=clamp(-(m.vy||0)/5)*air,apex=air*(1-clamp((m.vy||0)/4.5))*(1-clamp(-(m.vy||0)/5));
@@ -114,7 +115,7 @@ function createCharmander(T,bytes,makeMaterial){
   // Cadera: gira hacia la pierna adelantada, se balancea y en carrera rebota en la fase de vuelo
   const yawHip=.42*(legAngle[1]-legAngle[0])*.5,rollHip=.5*(legAngle[1]-legAngle[0])*.5;
   let bounce=0;
-  if(d<.5&&!gait[0].newStance&&!gait[1].newStance){const u=gait[0].u,w=u<.5?u-d:u-.5-d;bounce=r*.034*Math.sin(PI*clamp(w/(.5-d)))*gw}
+  bounce=-(.006+.03*r)*Math.cos(4*PI*(gait[0].u-d/2))*clamp(stepW/.3)*gw;
   accL.copy(hipAccW).applyQuaternion(qB.copy(rig.getWorldQuaternion(qA)).invert());
   hip.position.copy(hip.home);
   hip.position.y+=.005*idle-.066*land-.031*wind+.057*push*(bite||vortex?1:0)+.061*hop+.059*all*(spin?1:0)+(kick?-.03*wind+.028*push:strike?-.022*reach:0);
@@ -182,7 +183,7 @@ function createCharmander(T,bytes,makeMaterial){
    else{const e=ease(g.v);qT.copy(g.liftQ).slerp(qB.setFromEuler(eu.set(-Math.asin(Math.min(.95,amp/LEG)),0,0)),e);lenNow=lerp(g.liftLen,1,e)}
    leg.quaternion.copy(poseLeg[k]).slerp(qT,gw);
    foot.position.copy(foot.home).multiplyScalar(lerp(1,lenNow,gw));
-   foot.position.y+=(.032+.03*r)*Math.max(stepW,.35*ch)*g.lift*gw;
+   foot.position.y+=(.032+.045*r)*Math.max(stepW,.35*ch)*g.lift*gw;
    const toe=g.stance?0:(.5*wave(g.v,0,.12,.28,.55)-.32*wave(g.v,.55,.8,.92,1))*stepW;
    qT.copy(hip.quaternion).multiply(leg.quaternion).invert().multiply(qB.setFromEuler(eu.set(toe,s*.071,0)));
    foot.quaternion.copy(poseFoot[k]).slerp(qT,gw);
@@ -197,8 +198,10 @@ function createCharmander(T,bytes,makeMaterial){
     const {foot,s}=limbs[k];for(const f of [.024,.219])min=Math.min(min,sole(s,f).applyMatrix4(foot.matrixWorld).y-rig.matrixWorld.elements[13])
    }
    if(any)snap=Math.min(.09,Math.max(-.035,.003-min*invScale));
-   hip.position.y+=snap*(1-.89*(spin?all:0))+bounce-.03*ch;rig.updateMatrixWorld(true)
-  }else snap=0;
+   // suavizado del ajuste al suelo: al cambiar de pie de apoyo ya no da tirones
+   snapS=lerp(snapS,snap,1-Math.exp(-dt*(snap>snapS?40:22)));
+   hip.position.y+=snapS*(1-.89*(spin?all:0))+bounce-.03*ch;rig.updateMatrixWorld(true)
+  }else snap=snapS=0;
   // Pies fijos: la pierna apoyada alcanza su punto del suelo (dirección y largo) y el pie queda plano
   hipInv.copy(hip.matrixWorld).invert();
   const ground=rig.matrixWorld.elements[13];

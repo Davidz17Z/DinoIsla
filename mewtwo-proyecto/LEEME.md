@@ -241,8 +241,10 @@ El resultado es byte a byte el mismo que antes de la separación.
 ## Cámara
 
 `src/escena/camara.js`:
+- **Sin modo apuntar:** la cámara va siempre por encima del hombro con la mira en el centro (encuadre fijo, sin plano lateral en la Onda ni balanceo). La Bola Sombra / Ascuas y el Psicorrayo / Lanzallamas siguen a la mira en cada fotograma mientras te mueves; el cuerpo se gira hacia la mira y las piernas siguen corriendo. Se quitaron el clic derecho y el botón Mira del móvil (`aim` queda siempre en `false`).
+- **Moverse al atacar:** durante los ataques la velocidad apenas baja (Bola Sombra 95 %, rayo 82 %, Onda 55 %, golpes 50 %), como en el anime. El rival usa los mismos valores.
 - **Choques:** la cámara se acerca al instante al chocar con paredes, suelo o techo y se aleja con suavidad. La distancia nunca baja de 0,3 m; antes, pegado a la pared, podía salir negativa y la cámara pasaba al otro lado.
-- **Transiciones suaves:** apuntar y soltar la mira (`aimMix`), el zoom con rueda o pellizco (`camZoom`) y el cambio de lado del plano lateral de la Onda.
+- **Transiciones suaves:** el zoom con rueda o pellizco (`camZoom`) y el acercamiento al hombro al lanzar (`camRanged`).
 - **Optimización:**
   - Sin vectores nuevos en cada fotograma.
   - La visibilidad de la mira solo se escribe en el DOM cuando cambia.
@@ -253,7 +255,8 @@ El resultado es byte a byte el mismo que antes de la separación.
 
 ## Velocidad, levitación y efectos de cámara
 
-- **Mewtwo siempre levita** (`FLOTA` y `floorY()` en `src/nucleo/estado.js`): su suelo está a 0,34 m con un vaivén suave; no camina, se desliza. Bajo él hay un brillo y un zumbido constante. Se inclina hacia delante al acelerar y hacia los lados al girar (`bankX`, `bankZ`). Charmander sigue caminando con su marcha.
+- **Mewtwo siempre levita** (`FLOTA` y `floorY()` en `src/nucleo/estado.js`): su suelo está a 0,34 m; no camina, se desliza (`flight` vale siempre 1). El vaivén va en la pose (`pose` en `src/personaje/rig.js`), no en la posición, para que la cámara no se mezca: sube y baja con dos ritmos, se balancea, los brazos flotan, las piernas cuelgan y se mecen y la cola ondula. Al avanzar se inclina y brazos y piernas se van hacia atrás. Bajo él hay un brillo y un zumbido constante. Se inclina hacia delante al acelerar y hacia los lados al girar (`bankX`, `bankZ`). Charmander sigue caminando con su marcha.
+- **Carrera de Charmander** (`stride` y `animate` en `src/personaje/charmander.js`): la zancada crece hasta la velocidad máxima (antes se quedaba fija desde 1,96 m/s y solo subía el ritmo de pasos); más tiempo en el aire al correr, rebote continuo de la cadera (más bajo a mitad del apoyo) y ajuste al suelo suavizado para que no dé tirones al cambiar de pie. Al lanzar fuego corriendo, las piernas siguen la carrera.
 - **Más rápido y ágil:** Mewtwo va a 4,7 m/s (6,1 en el aire) y Charmander a 2,5, con más aceleración, esquiva más larga (12,6) y menos espera entre esquivas (0,55 s).
 - **Efectos de cámara** (`src/nucleo/bucle.js`, `src/escena/camara.js`):
   - **Hit-stop** (`hitStop`): el tiempo casi se detiene unas centésimas en los golpes fuertes.

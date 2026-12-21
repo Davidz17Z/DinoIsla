@@ -25,12 +25,12 @@ document.addEventListener('pointerdown',()=>clicked=true);document.addEventListe
 canvas.oncontextmenu=e=>e.preventDefault();
 function lockMouse(){if(mobile||document.pointerLockElement||!canvas.requestPointerLock)return;try{const r=canvas.requestPointerLock();r?.catch?.(()=>{})}catch{}}
 let wasLocked=false;document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===canvas;if(wasLocked&&!on&&!paused&&!document.hidden)togglePause(true);wasLocked=on;hoverX=hoverY=null});
-canvas.onpointerdown=e=>{if(paused)return;unlock();lockMouse();drag=true;aim=e.button===2;if(!document.pointerLockElement)try{canvas.setPointerCapture(e.pointerId)}catch{}$('reticle').classList.toggle('on',aim)};
-canvas.addEventListener('pointerup',()=>{if(document.pointerLockElement){aim=drag=false;$('reticle').classList.remove('on')}});
+canvas.onpointerdown=e=>{if(paused)return;unlock();lockMouse();drag=true;if(!document.pointerLockElement)try{canvas.setPointerCapture(e.pointerId)}catch{}};
+canvas.addEventListener('pointerup',()=>{if(document.pointerLockElement)drag=false});
 let hoverX=null,hoverY=null;
 canvas.onpointermove=e=>{if(paused)return;const mouse=e.pointerType==='mouse',fresh=hoverX===null;if(mouse){hoverX=e.clientX/innerWidth;hoverY=e.clientY/innerHeight}if(!drag&&(!mouse||fresh))return;const mx=clamp(e.movementX,-150,150),my=clamp(e.movementY,-150,150);if(!mx&&!my)return;camTarget=null;camYaw-=mx*(drag?.0051:.0046)*camCfg.sens;pitch=clamp(pitch+my*(drag?.004:.0028)*camCfg.sens*(camCfg.invert?-1:1),-.49,1.09)};
 canvas.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hoverX=hoverY=null});document.addEventListener('mouseleave',()=>hoverX=hoverY=null);
-canvas.onlostpointercapture=()=>{aim=drag=false;$('reticle').classList.remove('on')};
+canvas.onlostpointercapture=()=>{drag=false};
 // La rueda puede venir en líneas o páginas (Firefox): se pasa a píxeles para que el zoom sea igual en todos
 canvas.onwheel=e=>{e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);dist=clamp(dist+clamp(dy,-240,240)*.003,2.3,7)};
 function aimVector(){return vec(0,.16,.5).unproject(cam).sub(cam.position).normalize()}

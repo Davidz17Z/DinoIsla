@@ -71,7 +71,7 @@ function salamanderSkin(){
 }
 // own: de quién es el fuego (jugador por defecto o el rival): posición, dirección, a dónde apunta,
 // golpes cuerpo a cuerpo, voz, luz, sonido en bucle y a quién hace daño (foe).
-const PYRO_JUGADOR={pos:()=>pos,fwd:()=>fwd,aim:()=>aim?wallHit(cam.position,aimVector()).point:null,melee:(a,pt,dt)=>kinetic(a,pt,dt),voice:()=>voz.say(['corto1','corto2'],{chance:.65,vol:.6}),loop:'fire',shake:1,
+const PYRO_JUGADOR={pos:()=>pos,fwd:()=>fwd,aim:()=>null,melee:(a,pt,dt)=>kinetic(a,pt,dt),voice:()=>voz.say(['corto1','corto2'],{chance:.65,vol:.6}),loop:'fire',shake:1,
  foe:{hitSphere:(p,r)=>rival.hitSphere(p,r),damage:(...x)=>rival.damage(...x),ray:(o,d,m)=>rival.ray(o,d,m),beamTick:(p,d,dps)=>rival.beamTick(p,d,dps,'jetT'),ringHit:(c,r,top)=>rival.ringHit(c,r,top),target:()=>rival.target()}};
 function makePyro(dragon,own=PYRO_JUGADOR){
  const L=own.light||flash;

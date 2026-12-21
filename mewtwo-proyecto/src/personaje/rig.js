@@ -271,11 +271,14 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
   let swing=(punch||kick||tail||orb||ray)?push:0,angle=tail?-TAU*ramp(p,.214,.913):kick?-.55*wind+.62*push:0;
   let twist=punch?s*(.32*wind-.565*push):orb?.52*load-.42*push:ray?-.24*wind+.15*push:tail?.53*wind:kick?-.39*wind:0;
   let crouch=.075*land+.037*wind+.059*(wave?wind:0)+.075*(dash?push:0);
-  root.position.copy(root.home);root.position.y+=.004*breath-.026*v-.053*step*step*v-crouch+.029*flight*sn(t*3.4);
+  // Levitación: vaivén lento con dos ritmos, balanceo de cuerpo, brazos que flotan y piernas que cuelgan y se mecen.
+  // Al avanzar se inclina y brazos y piernas se van hacia atrás, como si volara. Se apaga durante los golpes.
+  const lev=flight,glide=run*flight,calm=1-clamp(wind+push),bob=sn(t*1.8),sway2=sn(t*1.05+.4);
+  root.position.copy(root.home);root.position.y+=.004*breath-.026*v-.053*step*step*v-crouch+lev*(.05*bob+.016*sn(t*3.1+1.2));
   root.position.x+=.029*a*v+(kick?-.086*push:0);
-  root.rotation.set(.075*run+.07*land,angle+.117*a*v+twist*.26,.017*breath-.056*step*v+.03*turn,'YXZ');
-  body.rotation.set(.148*run+.078*land+.013*breath+(upper?-.225*push:0)+(punch?.135*push:0)+(dash?.51*push:0)+(wave?.27*wind-.177*push:0)-(kick?.342*push:0),twist-.275*a*v+.085*sn(1.2*t)*(1-run)-.2*turn,(kick?.319*push:0)+(tail?.18*push:0)+.04*a*v,'YXZ');
-  neck.rotation.set(-.118*run+.04*sn(t*1.43)+.086*wind-.055*swing,-twist*.84+.156*a*v+.074*sn(t*1.56)+turn*.38,turn*.065-.033*a*v,'YXZ');
+  root.rotation.set(.075*run+.07*land+lev*(.035*sn(t*1.8+.9)+.13*glide),angle+.117*a*v+twist*.26+lev*.05*sn(t*.71)*(1-run)*calm,.017*breath-.056*step*v+.03*turn+lev*.045*sway2*(1-run),'YXZ');
+  body.rotation.set(.148*run+.078*land+.013*breath+(upper?-.225*push:0)+(punch?.135*push:0)+(dash?.51*push:0)+(wave?.27*wind-.177*push:0)-(kick?.342*push:0),twist-.275*a*v+.085*sn(1.2*t)*(1-run)-.2*turn+lev*.07*sn(t*.83+1.1)*(1-run)*calm,(kick?.319*push:0)+(tail?.18*push:0)+.04*a*v-lev*.03*sway2,'YXZ');
+  neck.rotation.set(-.118*run+.04*sn(t*1.43)+.086*wind-.055*swing-lev*(.03*sn(t*1.8+.9)+.08*glide),-twist*.84+.156*a*v+.074*sn(t*1.56)+turn*.38,turn*.065-.033*a*v,'YXZ');
   plate.rotation.set(-.28*v-.43*flight-.45*(kick?push:0),.12*v*a,.05*v*step);
   for(let i=0;i<2;i++){
    let {arm,pad,fore,hand,thigh,calf,foot,s:d}=parts[i],swingLeg=a*d,cycle=step*d,up=Math.max(0,cycle),moving=v;
@@ -287,12 +290,14 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
     hip+=v*(-Math.atan2(z,y)-Math.atan2(.204*sn(knee),.405+.204*cs(knee))+.069-.075+.557*swingLeg+.406*up);
     shin+=v*(knee+.074-.855*up-.11)
    }
+   hip+=lev*(.17*sn(t*1.5+i*2.3)*(1-.6*run)+.46*glide);shin+=lev*(.14*sn(t*1.5+i*2.3+1.1)*(1-.5*run)-.24*glide);spread+=lev*.03*sn(t*1.2+i*1.7);
    if(kick&&i===1){hip-=.88*wind+1.61*push;shin+=1.19*wind+.126*push;spread-=.135*push}
    if(dash){hip+=d*.734*push;shin+=.42*push}
    if(tail){hip-=.218*d*push;shin+=.194*push}
    thigh.rotation.set(hip,-d*.113*run,d*spread,'ZXY');calf.rotation.set(shin,0,0);
    foot.rotation.set(-(hip+shin+.075*v)*(.995-.745*flight)+.215*up*moving+.38*flight+(kick&&i===1?-.91*push:0),0,-d*spread*.91);
    let ax=.053+.49*d*a*v+.293*flight+.26*run,az=.044+.037*breath+.069*run+.27*flight,ay=-d*.19,ex=-.135-.515*run-.044*breath,ey=-d*.13,wrist=0;
+   ax+=lev*calm*(.13*sn(t*1.35+i*2.2)*(1-run)+.34*glide);az+=lev*calm*(.03+.07*sn(t*1.15+i*1.9))*(1-.5*run);ex+=lev*calm*(.11*sn(t*1.55+i*1.3)-.1*glide);
    if(punch){
     if(d===s){ax+=.52*wind-(upper?1.88:1.69)*push;az+=.11*wind-.18*push;ex-=.75*wind+(upper?.64:.01)*push;ay+=d*(.35*wind-.113*push);wrist=.31*push}
     else{ax-=.29*(wind+push);ex-=.904*(wind+push);az+=.08*push}
@@ -310,7 +315,8 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
   for(let i=0;i<chain.length;i++){
    let b=chain[i],f=i/(chain.length-1),w=t*2.88-3.7*f;
    let straighten=tail?pulse(p,.04,.33,.67,.965):0;
-   b.rotation.set((.046+.018*run)*sn(w)+.013*flight,.053*cs(w)+.023*run*sn(phase-3*f)+(i===0?-.302-.262*run-.22*turn+.602*straighten:0),(.039*sn(w+.9)+.014*run*cs(phase-4*f))+(i===0?.064*run:0)+straighten*[.04,.12,.24,.37,.406,.363,.178,.215,.326,.379,.17,.122,0][i],'YXZ')
+   const lw=lev*(.065*sn(t*1.5-3.4*f)*(1+.6*run)),lx=lev*(.03*sn(t*1.8-2.2*f)-.05*glide*f);
+   b.rotation.set((.046+.018*run)*sn(w)+.013*flight+lx,.053*cs(w)+.023*run*sn(phase-3*f)+(i===0?-.302-.262*run-.22*turn+.602*straighten:0)+lw,(.039*sn(w+.9)+.014*run*cs(phase-4*f))+(i===0?.064*run:0)+straighten*[.04,.12,.24,.37,.406,.363,.178,.215,.326,.379,.17,.122,0][i],'YXZ')
   }
   if(motion){settle(t,phase,run,flight,lift,land,name,p,wind,hit,push,turn,motion);return}
   rig.updateMatrixWorld(true);

@@ -49,7 +49,7 @@ const rival=(()=>{
  const pR=()=>isCharm?.24:.36,pH=()=>isCharm?.62:2.0,pChest=()=>pos.y+(isCharm?.32:1.12);
  const chest=(o=vec())=>o.set(S.pos.x,S.pos.y+C.chest,S.pos.z);
  const isMew=()=>C.kind==='mew';
- const rFloor=()=>isMew()?FLOTA+.035*Math.sin(simTime*2.1+1.3):0;
+ const rFloor=()=>isMew()?FLOTA:0;
  function inCapsule(p,r,base,rad,h){return Math.hypot(p.x-base.x,p.z-base.z)<rad+r&&p.y>base.y-.05-r&&p.y<base.y+h+r}
  function rayCyl(o,d,base,rad,h,max){
   const ox=o.x-base.x,oz=o.z-base.z,a=d.x*d.x+d.z*d.z;if(a<1e-6)return Infinity;
@@ -531,7 +531,7 @@ const rival=(()=>{
   // movimiento (mismas velocidades que el jugador)
   const slow=a?pulse(a.p,0,a.i===-1?.084:.235,a.i===-1?.75:.82,1):0;
   const fl=rFloor(),alt=clamp((S.pos.y-fl)*1.2);
-  let top=lerp(1,a?.i===3?.37:a?.i===4?.224:a?.i===-1?0:.1,slow)*(isMew()?lerp(C.speed,C.speed+1.4,alt):C.speed)*D.speed*(speed>.95&&dist>4?1.25:1);
+  let top=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(isMew()?lerp(C.speed,C.speed+1.4,alt):C.speed)*D.speed*(speed>.95&&dist>4?1.25:1);
   if(S.charging)top=0;
   S.vel.lerp(tmp.copy(want).multiplyScalar(top*speed),1-Math.exp(-dt*(isMew()?(want.lengthSq()>.01?9.5:6.5):(want.lengthSq()>.01?11:12.5))));
   S.pos.addScaledVector(S.vel,dt);
@@ -545,7 +545,7 @@ const rival=(()=>{
   // altura: Mewtwo flota siempre y sube o baja con un muelle suave; Charmander salta con gravedad
   if(isMew()){const goal=Math.max(fl,S.altGoal);S.vy+=(goal-S.pos.y)*26*dt;S.vy*=Math.exp(-7.5*dt);S.pos.y+=S.vy*dt;if(S.pos.y<fl){S.pos.y=fl;if(S.vy<0)S.vy=0}if(S.pos.y>5.6){S.pos.y=5.6;S.vy=Math.min(0,S.vy)}}
   else{S.vy-=14.8*dt*(S.vy<0?1.3:1);S.pos.y+=S.vy*dt;if(S.pos.y<=0){if(S.vy<-2.1){S.landT=0;play('stepS',.6,.85,S.pos)}S.pos.y=S.vy=0}}
-  S.flight=lerp(S.flight,clamp((S.pos.y-(isMew()?FLOTA:0))*2.8),1-Math.exp(-10*dt));S.landT+=dt;S.land=pulse(S.landT,0,.086,.093,.36);
+  S.flight=isMew()?1:lerp(S.flight,clamp(S.pos.y*2.8),1-Math.exp(-10*dt));S.landT+=dt;S.land=pulse(S.landT,0,.086,.093,.36);
   // orientación
   const fleeing=S.plan==='retreat'&&speed>.75&&dist>3&&!a;
   const goalYaw=fleeing?Math.atan2(want.x,want.z):a&&a.i===-1?S.face:yawTo(S.pos,pos);
@@ -553,7 +553,7 @@ const rival=(()=>{
   const des=clamp(diff*rate,-13.5,13.5);S.yawRate+=clamp(des-S.yawRate,-110*dt,110*dt);if(S.yawRate*diff>=0&&Math.abs(S.yawRate*dt)>Math.abs(diff))S.yawRate=diff/dt;
   S.face+=S.yawRate*dt;S.turn=lerp(S.turn,clamp(S.yawRate*.112,-1,1),1-Math.exp(-9*dt));
   S.pitch=lerp(S.pitch,clamp(Math.atan2(pChest()-(S.pos.y+C.chest+.1),dist),-.6,.5),1-Math.exp(-dt*8));
-  const pace=Math.hypot(S.vel.x,S.vel.z);S.run=lerp(S.run,clamp(pace/(isMew()?4.7:1.96)),1-Math.exp(-dt*12));
+  const pace=Math.hypot(S.vel.x,S.vel.z);S.run=lerp(S.run,clamp(pace/(isMew()?4.7:2.5)),1-Math.exp(-dt*12));
   S.chargeMix=lerp(S.chargeMix,S.charging?1:0,1-Math.exp(-dt*5));
   S.flinch=Math.max(0,S.flinch-dt*3.2);
   if(isMew())animateMew(dt,a,pace);else animateCharm(dt,a,pace);
