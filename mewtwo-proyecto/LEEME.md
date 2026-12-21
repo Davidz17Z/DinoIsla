@@ -101,6 +101,7 @@ Por eso la carpeta `animacion/` solo contiene los tiempos y la animación de los
 | `recursos/mallas/charmander-pc.glb` | Charmander completo (64 260 triángulos) | PC |
 | `recursos/mallas/charmander-movil.glb` | Charmander ligero (25 586 triángulos) | móvil |
 | `recursos/sonidos/charmander-voz.mp3` | voz de Charmander: frases recortadas, mono, 64 kbps | PC y móvil |
+| `recursos/sonidos/mewtwo-aura.mp3` | sonido de recarga de Mewtwo: subida (0–6 s) y tramo que se repite (6–12,5 s) | PC y móvil |
 | `recursos/mallas/blindada.bin` | malla con armadura | PC y móvil |
 | `recursos/mallas/blindada-ao.bin` | oclusión ambiental precalculada de la malla blindada | PC y móvil |
 
@@ -182,7 +183,8 @@ El compilador incrusta en cada versión la malla de Charmander que le toca. `sep
     - Pose tensa, con brazos abajo y puños cerrados.
     - La silueta se ilumina con un contorno claro y un halo morado que parpadea como fuego. Son dos copias de su malla que siguen el mismo esqueleto, cola incluida.
     - A sus pies arden llamas violetas con puntas celestes y el suelo se ilumina.
-    - Flotan orbes de luz, saltan chispas y hay luz y sonido propios.
+    - Flotan orbes de luz, saltan chispas y hay luz propia.
+    - Suena la grabación de energía psíquica: la subida al empezar, el tramo sostenido en bucle con fundidos mientras se mantiene y un desvanecido al soltar.
   - **Charmander:** se agacha con los puños cerrados, ruge y levanta la cola, que lanza una columna de fuego con chispas (`efectos/fuego.js`).
 - **Marcha de Charmander** (`personaje/charmander.js`):
   - Cada pie se queda fijo en el suelo mientras está apoyado y la pierna lo alcanza, así que no se desliza.

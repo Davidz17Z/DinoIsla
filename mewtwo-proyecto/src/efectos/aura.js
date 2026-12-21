@@ -85,6 +85,48 @@ const aura=(()=>{
     gl_FragColor=vec4(mix(vec3(.55,.32,1.),vec3(.78,.93,1.),pow(1.-r,3.)),a);
    }`}));
  pool.rotation.x=-PI/2;pool.scale.setScalar(1.05);pool.visible=false;pool.renderOrder=3;scene.add(pool);
+
+ // ---- Sonido de recarga: grabación (recursos/sonidos/mewtwo-aura.mp3) ----
+ // 0–6 s: subida de energía, se oye una vez al empezar. 6–12,5 s: tramo sostenido, se repite con fundidos
+ // superpuestos para que no se note el empalme. Al soltar se desvanece. Sin la grabación, usa el zumbido sintético.
+ const sound=(()=>{
+  const INTRO=6,LOOP_A=6,LOOP_B=12.5,XF=.45,VOL=.55;
+  let buffer=null,decoding=false,bus=null,voices=[],nextLoop=0,active=false;
+  function prepare(){
+   if(buffer||decoding||!audio)return;decoding=true;
+   try{
+    const bytes=Uint8Array.from(atob('__AURA_MEWTWO__'),c=>c.charCodeAt(0));
+    const p=audio.decodeAudioData(bytes.buffer,b=>{buffer=b},()=>{decoding=false});
+    if(p&&p.catch)p.catch(()=>{decoding=false})
+   }catch{decoding=false}
+  }
+  function voice(at,from,dur,fadeIn){
+   const src=audio.createBufferSource(),g=audio.createGain();src.buffer=buffer;
+   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(1,at+fadeIn);
+   g.gain.setValueAtTime(1,at+dur-XF);g.gain.linearRampToValueAtTime(0,at+dur);
+   src.connect(g);g.connect(bus);src.start(at,from,dur+.05);voices.push({src,g,end:at+dur});
+  }
+  function stopAll(fade){
+   if(!audio)return;const now=audio.currentTime;
+   for(const v of voices){v.g.gain.cancelScheduledValues(now);v.g.gain.setValueAtTime(v.g.gain.value,now);v.g.gain.linearRampToValueAtTime(0,now+fade);try{v.src.stop(now+fade+.03)}catch{}}
+   voices=[];active=false
+  }
+  function update(level){
+   if(!audio||!master)return false;
+   if(!buffer){prepare();return false}
+   if(!bus){bus=audio.createGain();bus.gain.value=0;bus.connect(master)}
+   const now=audio.currentTime;
+   bus.gain.setTargetAtTime(VOL*Math.min(1,level*1.25),now,.06);
+   if(level>.05&&!active){active=true;voices=[];voice(now,0,INTRO+XF,.05);nextLoop=now+INTRO}
+   else if(level<.02&&active)stopAll(.45);
+   if(active){
+    voices=voices.filter(v=>v.end>now);
+    while(nextLoop<now+.25){voice(nextLoop,LOOP_A,LOOP_B-LOOP_A+XF,XF);nextLoop+=LOOP_B-LOOP_A}
+   }
+   return true
+  }
+  return {update,prepare,stop:()=>stopAll(.2)}
+ })();
  let nextRing=0,nextOrb=0,nextSpark=0,was=0;
  function update(dt,level,t,origin){
   if(!shells&&typeof hero!=='undefined')buildShells();
@@ -98,9 +140,9 @@ const aura=(()=>{
   flames.visible=pool.visible=on;flames.position.copy(origin);pool.position.set(origin.x,.012,origin.z);
   flames.material.uniforms.time.value=pool.material.uniforms.time.value=t;
   flames.material.uniforms.level.value=level;pool.material.uniforms.level.value=level/(1+1.4*origin.y);
-  loopSound('aura',.42*level,.86+.22*level);
+  if(!sound.update(level))loopSound('aura',.42*level,.86+.22*level);else loopSound('aura',0);
   if(!on){was=0;return}
-  if(was<.02&&level>.02){ring(origin.clone().add(vec(0,.03,0)),UP,purple,1.7,.5,.9);flare(origin.clone().add(vec(0,1,0)),0xd2b6ff,2.1,.35);play('charge',.5)}
+  if(was<.02&&level>.02){ring(origin.clone().add(vec(0,.03,0)),UP,purple,1.7,.5,.9);flare(origin.clone().add(vec(0,1,0)),0xd2b6ff,2.1,.35)}
   was=level;
   if(t>nextRing){nextRing=t+.62;ring(origin.clone().add(vec(0,.025,0)),UP,0xa98cff,1.15*level,.6,.5*level)}
   // orbes de luz que flotan y suben despacio
@@ -133,5 +175,5 @@ const aura=(()=>{
   for(const {arm,pad,fore,hand,s:d} of hero.parts){add(arm,.2*w+tr,0,d*.3*w);add(pad,.06*w,0,d*.2*w);add(fore,-.85*w,0,0);add(hand,-.35*w,0,d*.1*w)}
   add(hero.body,-.1*w+tr,0,tr);add(hero.neck,-.14*w,0,0);hero.root.position.x+=tr*.25
  }
- return {update,pose,reset(){if(shells)for(const [,o] of shells)o.visible=false;flames.visible=pool.visible=false;was=0;loopSound('aura',0)}}
+ return {update,pose,prepare:()=>sound.prepare(),reset(){if(shells)for(const [,o] of shells)o.visible=false;flames.visible=pool.visible=false;was=0;loopSound('aura',0);sound.stop()}}
 })();
