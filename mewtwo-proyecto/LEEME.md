@@ -100,6 +100,7 @@ Por eso la carpeta `animacion/` solo contiene los tiempos y la animación de los
 | `recursos/mallas/clasica-movil.glb` | malla clásica ligera | móvil |
 | `recursos/mallas/charmander-pc.glb` | Charmander completo (64 260 triángulos) | PC |
 | `recursos/mallas/charmander-movil.glb` | Charmander ligero (25 586 triángulos) | móvil |
+| `recursos/sonidos/charmander-voz.mp3` | voz de Charmander: frases recortadas, mono, 64 kbps | PC y móvil |
 | `recursos/mallas/blindada.bin` | malla con armadura | PC y móvil |
 | `recursos/mallas/blindada-ao.bin` | oclusión ambiental precalculada de la malla blindada | PC y móvil |
 
@@ -177,7 +178,11 @@ El compilador incrusta en cada versión la malla de Charmander que le toca. `sep
 ## Recarga de energía y marcha de Charmander
 
 - **Recargar:** mantén **X** en PC o el botón **Cargar** en móvil. El personaje se queda quieto y la energía sube rápido (40 por segundo). Atacar lo interrumpe.
-  - **Mewtwo:** pose tensa con brazos abajo y un aura morada de fuego psíquico (`efectos/aura.js`), con chispas que suben, anillos en el suelo, luz y sonido propio.
+  - **Mewtwo** (`efectos/aura.js`):
+    - Pose tensa, con brazos abajo y puños cerrados.
+    - La silueta se ilumina con un contorno claro y un halo morado que parpadea como fuego. Son dos copias de su malla que siguen el mismo esqueleto, cola incluida.
+    - A sus pies arden llamas violetas con puntas celestes y el suelo se ilumina.
+    - Flotan orbes de luz, saltan chispas y hay luz y sonido propios.
   - **Charmander:** se agacha con los puños cerrados, ruge y levanta la cola, que lanza una columna de fuego con chispas (`efectos/fuego.js`).
 - **Marcha de Charmander** (`personaje/charmander.js`):
   - Cada pie se queda fijo en el suelo mientras está apoyado y la pierna lo alcanza, así que no se desliza.
@@ -186,6 +191,25 @@ El compilador incrusta en cada versión la malla de Charmander que le toca. `sep
   - Al girar en el sitio da pasitos.
   - La cola lleva un muelle que reacciona a aceleraciones, frenadas, giros y saltos.
   - La llama se inclina contra su movimiento, se estira con la velocidad y deja una estela.
+
+## Voz de Charmander
+
+`sonido/voz-charmander.js` reproduce frases recortadas de `recursos/sonidos/charmander-voz.mp3`. La grabación se limpió con un filtro de graves, una compresión suave y un limitador. Cada frase guarda su inicio, su duración y su envolvente cada 25 ms.
+
+- **Cuándo habla:**
+  - al saludar (F o Saludo) y al elegirlo en el selector;
+  - en algunos golpes, cerca del impacto y no en todos;
+  - al lanzar Ascuas, al empezar el Lanzallamas y en el Giro Fuego;
+  - al recargar: la frase larga que sube de tono y, si sigue cargando, alguna más;
+  - de vez en cuando en reposo, coincidiendo con su gesto de boca.
+- **Para que no suene metida:**
+  - una sola voz a la vez, con prioridades: saludo, recarga, ataques y ambiente;
+  - pausas mínimas entre frases y sin repetir la misma seguida;
+  - pequeñas variaciones de tono;
+  - entradas y salidas suaves;
+  - va por la misma mezcla del juego, con su eco;
+  - la boca se abre siguiendo la envolvente de la frase que suena.
+- **Cambiar la voz:** sustituye el mp3 y actualiza los tiempos y las envolventes de `CLIPS`.
 
 ## Rendimiento
 

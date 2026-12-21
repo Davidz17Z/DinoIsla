@@ -34,6 +34,7 @@ export const MODULOS = [
   ['combate/contacto.js', 'function touchWall('],
   ['ui/mira.js', '// ===== Mira de este Pokémon'],
   ['sonido/tonos.js', 'let audio=null,muted=false;'],
+  ['sonido/voz-charmander.js', '// Voz de Charmander: frases'],
   ['efectos/particulas.js', 'const fx=[],balls=[],'],
   ['escena/colision.js', 'function wallHit(p,d){'],
   ['efectos/proyectiles.js', 'function beam(from,d,v){'],
@@ -117,6 +118,7 @@ function trocear(file) {
   saca('nucleo/plataforma.js', /(baked=Uint8Array\.from\(atob\(")([A-Za-z0-9+/=]+)("\))/, 'AO_BLINDADA');
   saca('personaje/heroe.js', /(function originalHero\(\)\{return makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_BLINDADA');
   saca('personaje/heroe.js', /(const hero=makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CLASICA');
+  saca('sonido/voz-charmander.js', /(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\),c=>)/, 'VOZ_CHARMANDER');
   saca('personaje/heroe.js', /(const dragon=createCharmander\(T,Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CHARMANDER');
   return {plantilla, piezas, modulos, recursos, movil: movil[1] === 'true'};
 }
@@ -129,7 +131,7 @@ const distintos = [];
 for (const k of ['plantilla']) if (pc[k] !== mv[k]) distintos.push(k);
 for (const k in pc.piezas) if (pc.piezas[k] !== mv.piezas[k]) distintos.push(k);
 for (const k in pc.modulos) if (pc.modulos[k] !== mv.modulos[k]) distintos.push('src/' + k);
-for (const k of ['AO_BLINDADA', 'MALLA_BLINDADA']) if (pc.recursos[k] !== mv.recursos[k]) distintos.push(k);
+for (const k of ['AO_BLINDADA', 'MALLA_BLINDADA', 'VOZ_CHARMANDER']) if (pc.recursos[k] !== mv.recursos[k]) distintos.push(k);
 if (distintos.length) falla('PC y móvil difieren en algo más que las mallas por plataforma: ' + distintos.join(', '));
 
 const escribe = (rel, datos) => { const f = path.join(destino, rel); fs.mkdirSync(path.dirname(f), {recursive: true}); fs.writeFileSync(f, datos); };
@@ -146,12 +148,13 @@ escribe('recursos/mallas/charmander-pc.glb', bin(pc.recursos.MALLA_CHARMANDER));
 escribe('recursos/mallas/charmander-movil.glb', bin(mv.recursos.MALLA_CHARMANDER));
 escribe('recursos/mallas/blindada.bin', bin(pc.recursos.MALLA_BLINDADA));
 escribe('recursos/mallas/blindada-ao.bin', bin(pc.recursos.AO_BLINDADA));
+escribe('recursos/sonidos/charmander-voz.mp3', bin(pc.recursos.VOZ_CHARMANDER));
 // comprobación: el base64 se puede reconstruir exactamente
-for (const r of [pc.recursos.MALLA_CLASICA, mv.recursos.MALLA_CLASICA, pc.recursos.MALLA_CHARMANDER, mv.recursos.MALLA_CHARMANDER, pc.recursos.MALLA_BLINDADA, pc.recursos.AO_BLINDADA])
+for (const r of [pc.recursos.MALLA_CLASICA, mv.recursos.MALLA_CLASICA, pc.recursos.MALLA_CHARMANDER, mv.recursos.MALLA_CHARMANDER, pc.recursos.MALLA_BLINDADA, pc.recursos.AO_BLINDADA, pc.recursos.VOZ_CHARMANDER])
   if (bin(r).toString('base64') !== r) falla('un recurso no se puede reconstruir byte a byte');
 
 escribe('src/orden.json', JSON.stringify({
   nota: 'Orden en que se concatenan los módulos del juego. No lo cambies sin revisar dependencias: muchos módulos usan constantes de los anteriores.',
   juego: MODULOS.map(([n]) => n),
 }, null, 1) + '\n');
-console.log(`Separado en ${destino}: ${MODULOS.length} módulos del juego + plantilla, estilos, selector, three.js y 6 recursos.`);
+console.log(`Separado en ${destino}: ${MODULOS.length} módulos del juego + plantilla, estilos, selector, three.js y 7 recursos.`);

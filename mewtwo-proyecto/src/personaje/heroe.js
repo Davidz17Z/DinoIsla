@@ -1,6 +1,6 @@
 let isCharm=true,classic=false,joyTime=-100;
  const charmStep=(v,k)=>play('step',v,k?1.13:1.25);
- function greet(){if(paused||action||run>.1||pos.y>.04)return;joyTime=simTime;say('¡Charmander!',.95);tone(514,758,.116,.061);tone(752,984,.179,.051,'sine',.124)}
+ function greet(){if(paused||action||run>.1||pos.y>.04)return;joyTime=simTime;say('¡Charmander!',.95);voz.say(['saludo1','saludo2','saludo3'],{prio:3,vol:.7});tone(514,758,.116,.061);tone(752,984,.179,.051,'sine',.124)}
  
 const formGeo=[];
 function originalHero(){return makeRig(Uint8Array.from(atob('__MALLA_BLINDADA__'),x=>x.charCodeAt(0)))}

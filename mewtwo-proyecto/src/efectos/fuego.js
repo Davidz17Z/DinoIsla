@@ -212,7 +212,7 @@ function makePyro(dragon){
     else if(!a.fired){
      let hit=wallHit(loc,shot);
      ballList.push({pt:loc,d:shot,remain:Math.max(0,hit.dist-r),n:hit.n,end:hit.point,r,c:a.c});
-     a.fired=true;shake=.03;hiss(.5,2160,231,.32);tone(169,41,.42,.123);ring(loc,shot,hot,.187+.202*a.c,.21)
+     a.fired=true;shake=.03;hiss(.5,2160,231,.32);voz.say(['corto1','corto2'],{chance:.65,vol:.6});tone(169,41,.42,.123);ring(loc,shot,hot,.187+.202*a.c,.21)
     }
    }else if(i===4){
     if(p<hit){ball(mouth,.045*ramp(p,0,hit),t);power=.13}

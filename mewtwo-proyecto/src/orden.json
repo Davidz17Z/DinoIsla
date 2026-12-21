@@ -18,6 +18,7 @@
   "combate/contacto.js",
   "ui/mira.js",
   "sonido/tonos.js",
+  "sonido/voz-charmander.js",
   "efectos/particulas.js",
   "escena/colision.js",
   "efectos/proyectiles.js",

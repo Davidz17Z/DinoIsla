@@ -45,7 +45,8 @@
   }
   action=queue=null;combo=comboTime=0;chargeMix=0;aura.reset();levitate=false;lastSpace=-1e9;joyTime=-100;energy=100;cd.fill(0);clearControls();pyro.reset();tracePath.length=0;held.visible=beamGroup.visible=false;
   balls.splice(0).forEach(b=>remove(b.o));fx.splice(0).forEach(f=>remove(f.o));embers.forEach(e=>e.life=0);
-  $('levitate')?.classList.remove('on');refresh();say(captions[slot],.95)
+  $('levitate')?.classList.remove('on');refresh();say(captions[slot],.95);
+  if(isCharm)voz.say(['saludo1','saludo3'],{prio:3,vol:.55,delay:.12});else voz.stop(.1)
  }
  chip.title='Cambiar de personaje (B)';chip.setAttribute('role','button');chip.tabIndex=0;
  chip.onclick=$('swap').onclick=switchForm;

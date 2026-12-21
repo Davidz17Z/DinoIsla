@@ -15,7 +15,7 @@ export const SALIDAS = [
   {archivo: 'Charmander-PC.html', movil: false, mallaClasica: 'recursos/mallas/clasica-pc.glb', mallaCharmander: 'recursos/mallas/charmander-pc.glb'},
   {archivo: 'Charmander-Movil.html', movil: true, mallaClasica: 'recursos/mallas/clasica-movil.glb', mallaCharmander: 'recursos/mallas/charmander-movil.glb'},
 ];
-const COMUNES = {MALLA_BLINDADA: 'recursos/mallas/blindada.bin', AO_BLINDADA: 'recursos/mallas/blindada-ao.bin'};
+const COMUNES = {MALLA_BLINDADA: 'recursos/mallas/blindada.bin', AO_BLINDADA: 'recursos/mallas/blindada-ao.bin', VOZ_CHARMANDER: 'recursos/sonidos/charmander-voz.mp3'};
 
 const lee = rel => fs.readFileSync(path.join(raiz, rel), 'utf8');
 const b64 = rel => fs.readFileSync(path.join(raiz, rel)).toString('base64');
@@ -35,6 +35,7 @@ for (const s of SALIDAS) {
   let juego = pon(juegoBase, '__MOVIL__', String(s.movil));
   juego = pon(juego, '__AO_BLINDADA__', comunes.AO_BLINDADA);
   juego = pon(juego, '__MALLA_BLINDADA__', comunes.MALLA_BLINDADA);
+  juego = pon(juego, '__VOZ_CHARMANDER__', comunes.VOZ_CHARMANDER);
   juego = pon(juego, '__MALLA_CLASICA__', b64(s.mallaClasica));
   juego = pon(juego, '__MALLA_CHARMANDER__', b64(s.mallaCharmander));
   const selector = lee('src/ui/selector-personaje.js');

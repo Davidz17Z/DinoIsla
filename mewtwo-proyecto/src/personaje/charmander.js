@@ -123,7 +123,9 @@ function createCharmander(T,bytes,makeMaterial){
   head.rotation.set(-.187*move-.117*land+.028*Math.sin(t*2.24)+.108*wind-.135*load-.086*joy-.34*ch-(cast||breath?.16*roar+aim*all:bite?-.194*push:0)-.045*Math.sin(2*phase)*move,-.49*body.rotation.y-.16*turn+.098*Math.sin(1.42*t)*(1-ch),-.181*joy-.051*Math.sin(1.87*t)+.5*rollHip*gw+tremble,'YXZ');
   const chirp=!a&&!joy&&!ch&&run<.13&&air<.01?wave(t%6.29,2.49,2.83,3.01,3.54)*.214:0;
   const mouthOpen=bite?.593*wave(p,0,.245,.335,.49):cast?.144*load+.506*wave(p,.31,h,.672,.904):breath?.606*wave(p,.023,h,.822,.986):vortex?.354*roar:0;
-  jaw.rotation.x=Math.max(chirp,.567*joy,mouthOpen,ch*(.2+.26*ramp(Math.sin(t*2.7),-.2,.8)));
+  const talk=m.voice||0,speak=talk>.04?.1+.4*Math.pow(talk,1.4):0;
+  head.rotation.x-=.05*talk;
+  jaw.rotation.x=Math.max(chirp,.567*joy,mouthOpen,speak,ch*(.2+.26*ramp(Math.sin(t*2.7),-.2,.8)));
   for(let k=0;k<2;k++){
    let {arm,fore,hand,leg,foot,s}=limbs[k];
    let front=s===lead,sw=-legAngle[k]/.83*(1-all);

@@ -3,6 +3,12 @@ function advance(dt){
  // Recarga de energía (mantener X o Cargar): quieto, sin atacar; Charmander solo en el suelo
  const charging=chargeHeld&&!action&&!(isCharm&&pos.y>.05);
  chargeMix+=((charging?1:0)-chargeMix)*(1-Math.exp(-dt*(charging?6:4.5)));if(!charging&&chargeMix<.002)chargeMix=0;
+ if(isCharm){
+  if(charging&&!wasCharging){chargeVoiceAt=simTime+3.4;voz.say('carga',{prio:2,vol:.66,tag:'carga'})}
+  else if(charging&&simTime>chargeVoiceAt&&!voz.busy()){chargeVoiceAt=simTime+4.6;voz.say(['curioso','suspiro','jugueton'],{prio:2,chance:.6,vol:.55})}
+  if(!charging&&wasCharging&&voz.current()?.tag==='carga')voz.stop(.25)
+ }
+ wasCharging=charging;
  if(charging){const before=energy;energy=Math.min(100,energy+dt*40);if(energy>=100&&before<100)say(isCharm?'¡Fuego al máximo!':'¡Energía PSI al máximo!',1.1)}
  for(let i=0;i<6;i++)cd[i]=Math.max(0,cd[i]-dt);
  if(action&&action.p>=peel(action)){
@@ -59,7 +65,8 @@ function advance(dt){
  if(isCharm){
   const q=simTime-joyTime;
   if(run>.1||pos.y>.05)joyTime=-100;
-  dragon.animate(simTime,phase,run,flight,land,a,turn,dt,fightPitch,q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0,{charge:chargeMix,yawRate,step:charmStep})
+  const cyc=simTime%6.29;if(!a&&run<.13&&pos.y<.02&&!chargeMix&&cyc>=2.49&&cyc-dt<2.49)voz.say(['jugueton','suspiro','curioso'],{prio:0,chance:.3,vol:.4,rest:9});
+  dragon.animate(simTime,phase,run,flight,land,a,turn,dt,fightPitch,q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0,{charge:chargeMix,yawRate,step:charmStep,voice:voz.level()})
  }else{fight.animate(a,dt,simTime,run,flight,fightPitch);aura.pose(chargeMix,simTime);actualizarMirada(simTime,dt,a,classic)}
  const center=pos.clone().add(vec(0,1.087,0));
  const hands=isCharm?null:hero.paw.map(world),boots=isCharm?dragon.feet():hero.ankle.map(world);
