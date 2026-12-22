@@ -37,6 +37,11 @@ async function probar(cual, parte) {
   p.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
   // Reloj virtual: el juego avanza cuadro a cuadro cuando la prueba lo pide.
   await p.addInitScript(() => {
+    window.__real = performance.now.bind(performance);
+    // Cuenta los programas que se compilan en la GPU: compilar en mitad del combate es lo que provoca tirones.
+    window.__programas = 0;
+    const enlaza = WebGL2RenderingContext.prototype.linkProgram;
+    WebGL2RenderingContext.prototype.linkProgram = function (x) { window.__programas++; return enlaza.call(this, x); };
     let vt = performance.now(); const q = [];
     performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
     window.__step = ms => { vt += ms; const c = q.splice(0); c.forEach(f => f(vt)); };
@@ -54,7 +59,7 @@ async function probar(cual, parte) {
   await p.waitForTimeout(1500);
   // Avanza n cuadros y anota qué ataques se vieron. Dibuja 1 de cada DIBUJO_CADA (8 si no se indica) y el último; entonces espera a la GPU.
   const cada = Math.max(1, Number(process.env.DIBUJO_CADA) || 8);
-  const avanza = n => p.evaluate(async ([n, cada]) => {
+  const avanza = (n, cadaN = cada) => p.evaluate(async ([n, cada]) => {
     const gl = renderer.getContext(), px = new Uint8Array(4), r = {ids: [], rayo: 0, fuego: 0, luz: 0, bolas: 0, yMax: 0};
     for (let i = 0; i < n; i++) {
       __dibuja = i % cada === cada - 1 || i === n - 1; __step(1000 / 60);
@@ -64,7 +69,7 @@ async function probar(cual, parte) {
     }
     __dibuja = true;
     return r;
-  }, [n,cada]);
+  }, [n, cadaN]);
   const centro = async sel => { const b = await p.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   // En PC se usa el teclado; en móvil, los botones de la pantalla.
   const pulsa = async (tecla, boton, cuadros) => {
@@ -76,10 +81,14 @@ async function probar(cual, parte) {
   const quien = () => p.evaluate(() => isTitan ? 'REGIGIGAS' : isCharm ? 'CHARMANDER' : classic ? 'CLÁSICO' : 'BLINDADO');
   const cambia = async () => { if (movil) await p.click('.id'); else await p.keyboard.press('KeyB'); return avanza(10); };
   const estado = () => p.evaluate(() => ({accion: action?.id || null, bolas: balls.length, energia: energy, dragon: dragon.rig.visible, mewtwo: hero.obj.visible, titan: !!actoresJugador.regigigas?.raiz.visible, escala: player.scale.x}));
+  const programas = () => p.evaluate(() => __programas);
+  const antesDeEmpezar = await programas();
   await avanza(30);
   if (hacer('personajes')) {
+  console.log(`${cual} · medidas: el juego arranca en ${await p.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd))} ms; programas de la GPU: ${antesDeEmpezar} al cargar y ${await programas()} tras el primer dibujo`);
   for (const forma of ['CHARMANDER', 'CLÁSICO', 'BLINDADO', 'REGIGIGAS']) {
     if (forma !== 'CHARMANDER') await cambia();
+    const programasAntes = await programas();
     const nombre = await quien(), charm = forma === 'CHARMANDER', titan = forma === 'REGIGIGAS';
     console.log(`${cual} · ${nombre}`);
     const e = await estado();
@@ -128,6 +137,15 @@ async function probar(cual, parte) {
       else { await p.keyboard.press('Space'); await avanza(8); await p.keyboard.press('Space'); }
       await avanza(120);
     }
+    // Segunda vuelta de ataques: los efectos ya se vieron, así que no debería compilarse nada nuevo.
+    const enPrimera = await programas() - programasAntes, previos = await programas();
+    for (let k = 0; k < 3; k++) { await pulsa('KeyJ', '#pad .slot.main', 3); await avanza(27, 3); }
+    await avanza(60);
+    for (const [tecla, n, cuadros] of [['KeyQ', 0, 20], ['KeyE', 1, 45], ['KeyR', 2, 4]]) { await p.evaluate(() => { energy = 100; }); await pulsa(tecla, `#pad .slot.psi >> nth=${n}`, cuadros); await avanza(75, 3); }
+    const enSegunda = await programas() - previos;
+    const ms = await p.evaluate(() => { __dibuja = false; keys.KeyJ = true; const t = __real(); for (let i = 0; i < 300; i++) __step(1000 / 60); const r = (__real() - t) / 300; keys.KeyJ = false; __dibuja = true; return r; });
+    console.log(`  medidas: programas compilados al atacar: ${enPrimera} la primera vez, ${enSegunda} al repetir; simulación ${ms.toFixed(2)} ms por cuadro`);
+    await avanza(120);
     await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${{CHARMANDER: 'charmander', 'CLÁSICO': 'clasico', BLINDADO: 'blindado', REGIGIGAS:'regigigas'}[forma]}.png`)});
   }
   // Cambiar de personaje en mitad de una carga: se limpian la carga, los proyectiles y la acción
