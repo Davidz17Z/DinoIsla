@@ -147,13 +147,16 @@ async function probar(cual) {
     // Tus golpes: te pones a su lado mirándolo y golpeas (en Fácil, para que esquive poco).
     await elige('#rivalLevels [data-l="facil"]');
     for (let k = 0; k < 30 && (await rv()).jugador.ko; k++) await avanza(15);
-    const antes = (await rv()).hp;
-    for (let k = 0; k < 6; k++) {
+    const antes = (await rv()).hp, alturas = [];
+    // El juego no deja golpear desde abajo: antes de cada intento se espera a que el rival esté cerca del suelo.
+    for (let k = 0; k < 12 && (await rv()).hp >= antes; k++) {
+      for (let w = 0; w < 16 && (await rv()).pos[1] > await p.evaluate(() => floorY() + .4); w++) await avanza(10);
+      alturas.push((await rv()).pos[1].toFixed(1));
       await p.evaluate(() => { const [x, , z] = rival.estado().pos, dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz) || 1; pos.set(x + dx / d * .9, floorY(), z + dz / d * .9); vel.set(0, 0, 0); face = Math.atan2(x - pos.x, z - pos.z); });
       await pulsa('KeyJ', '#pad .slot.main', 3); await avanza(30);
     }
     e = await rv();
-    comprueba(e.hp < antes, `tus golpes le hacen daño (${Math.round(antes)} → ${Math.round(e.hp)})`);
+    comprueba(e.hp < antes, `tus golpes le hacen daño (${Math.round(antes)} → ${Math.round(e.hp)}; altura del rival: ${alturas.join(' ')})`);
     // K.O. del rival y nueva ronda
     for (let k = 0; k < 20 && !(await rv()).ko; k++) { await p.evaluate(() => { const [x, y, z] = rival.estado().pos; rival.damage(99999, 'ranged', vec(x, y + .5, z), vec(0, 0, 1), 1); }); await avanza(5); }
     comprueba((await rv()).ko, 'K.O. del rival');
