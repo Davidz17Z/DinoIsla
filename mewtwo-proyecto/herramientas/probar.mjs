@@ -31,6 +31,15 @@ async function probar(cual) {
     let vt = performance.now(); const q = [];
     performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
     window.__step = ms => { vt += ms; const c = q.splice(0); c.forEach(f => f(vt)); };
+    // Para ir más rápido, avanza() solo dibuja algunos cuadros; en los demás actualiza las matrices como lo haría el dibujo.
+    window.__dibuja = true;
+    addEventListener('DOMContentLoaded', () => {
+      const espera = setInterval(() => {
+        if (typeof renderer === 'undefined') return; clearInterval(espera);
+        const dibuja = renderer.render.bind(renderer);
+        renderer.render = (escena, camara) => { if (window.__dibuja) return dibuja(escena, camara); escena.updateMatrixWorld(); if (!camara.parent) camara.updateMatrixWorld(); };
+      }, 5);
+    });
   });
   await p.goto('file://' + path.join(raiz, 'dist', movil ? 'Charmander-Movil.html' : 'Charmander-PC.html'));
   await p.waitForTimeout(1500);
@@ -38,11 +47,12 @@ async function probar(cual) {
   const avanza = n => p.evaluate(async n => {
     const gl = renderer.getContext(), px = new Uint8Array(4), r = {ids: [], rayo: 0, fuego: 0, luz: 0, bolas: 0, yMax: 0};
     for (let i = 0; i < n; i++) {
-      __step(1000 / 60);
+      __dibuja = i % 4 === 3 || i === n - 1; __step(1000 / 60);
       const id = action?.id; if (id && r.ids.at(-1) !== id) r.ids.push(id);
       if (beamGroup.visible) r.rayo++; if (isCharm && id === 'ray' && flash.intensity > 1) r.fuego++; if (isCharm && (!action || action.p >= action.hit)) r.luz = Math.max(r.luz, flash.intensity); r.bolas = Math.max(r.bolas, balls.length); r.yMax = Math.max(r.yMax, pos.y);
-      if (i % 4 === 3) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await new Promise(f => setTimeout(f, 5)); }
+      if (__dibuja) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await new Promise(f => setTimeout(f, 5)); }
     }
+    __dibuja = true;
     return r;
   }, n);
   const centro = async sel => { const b = await p.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
@@ -84,8 +94,7 @@ async function probar(cual) {
     await avanza(30);
     if (charm) {
       // Charmander salta y saluda; no levita
-      if (movil) { const [x, y] = await centro('#jump'); await p.mouse.click(x, y); } else await p.keyboard.press('Space');
-      r = await avanza(60);
+      r = await pulsa('Space', '#jump', 25); r.yMax = Math.max(r.yMax, (await avanza(50)).yMax);
       comprueba(r.yMax > .15 && r.yMax < 1.2 && !(await p.evaluate(() => levitate)), `Salto (altura ${r.yMax.toFixed(2)})`);
       await avanza(40);
       if (movil) { const [x, y] = await centro('#levitate'); await p.mouse.click(x, y); } else await p.keyboard.press('KeyF');
@@ -104,6 +113,7 @@ async function probar(cual) {
     await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${{CHARMANDER: 'charmander', 'CLÁSICO': 'clasico', BLINDADO: 'blindado'}[forma]}.png`)});
   }
   // Cambiar de personaje en mitad de una carga: se limpian la carga, los proyectiles y la acción
+  const inicial = await quien();
   for (let vuelta = 0; vuelta < 6; vuelta++) {
     const tecla = vuelta % 2 ? 'KeyE' : 'KeyQ', boton = vuelta % 2 ? '#pad .slot.psi >> nth=1' : '#pad .slot.psi >> nth=0';
     if (movil) { const [x, y] = await centro(boton); await p.mouse.move(x, y); await p.mouse.down(); } else await p.keyboard.down(tecla);
@@ -116,7 +126,7 @@ async function probar(cual) {
     comprueba(enCarga && e.accion === null && e.bolas === 0 && e.energia > 95 && e.dragon === (nombre === 'CHARMANDER'), `cambio durante la carga → ${nombre}`);
     await avanza(30);
   }
-  comprueba(await quien() === 'CHARMANDER', 'tras dos vueltas completas vuelve a Charmander');
+  comprueba(await quien() === inicial, `tras dos vueltas completas vuelve al personaje del principio (${inicial})`);
 
   // ---- combate contra cada rival ----
   const rv = () => p.evaluate(() => rival.estado());
@@ -130,12 +140,13 @@ async function probar(cual) {
     comprueba(e.activo && e.personaje === personaje && e.hp === e.max && e.jugador.hp === e.jugador.max, `aparece el rival (${e.hp}/${e.max} de vida)`);
     // El rival (Maestro) tiene 10 s para atacarte mientras te quedas quieto.
     let vio = new Set();
-    for (let k = 0; k < 10; k++) { await avanza(60); const x = await rv(); if (x.accion) vio.add(x.accion); }
+    for (let k = 0; k < 40; k++) { await avanza(15); const x = await rv(); if (x.accion) vio.add(x.accion); if (x.jugador.hp < x.jugador.max) break; }
     e = await rv();
     comprueba(e.jugador.hp < e.jugador.max, `te ataca: ${[...vio].join(', ') || 'nada'} · tu vida ${Math.round(e.jugador.hp)}/${e.jugador.max}`);
     comprueba(await sano(), 'posiciones, cámara y vida sin valores rotos');
     // Tus golpes: te pones a su lado mirándolo y golpeas (en Fácil, para que esquive poco).
     await elige('#rivalLevels [data-l="facil"]');
+    for (let k = 0; k < 30 && (await rv()).jugador.ko; k++) await avanza(15);
     const antes = (await rv()).hp;
     for (let k = 0; k < 6; k++) {
       await p.evaluate(() => { const [x, , z] = rival.estado().pos, dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz) || 1; pos.set(x + dx / d * .9, floorY(), z + dz / d * .9); vel.set(0, 0, 0); face = Math.atan2(x - pos.x, z - pos.z); });
@@ -152,10 +163,9 @@ async function probar(cual) {
     // Tu K.O.: la cámara no se rompe y empieza otra ronda
     for (let k = 0; k < 20 && !(await rv()).jugador.ko; k++) { await p.evaluate(() => rival.golpeaJugador(99999)); await avanza(5); }
     comprueba((await rv()).jugador.ko && await p.evaluate(() => rival.down()), 'tu K.O.');
-    let camOk = true;
-    for (let k = 0; k < 12; k++) { await avanza(30); camOk = camOk && await sano(); }
-    e = await rv();
-    comprueba(camOk && !e.jugador.ko && e.jugador.hp === e.jugador.max, 'cámara sana durante tu K.O. y nueva ronda');
+    let camOk = true, ronda = false;
+    for (let k = 0; k < 40 && !ronda; k++) { await avanza(10); camOk = camOk && await sano(); const x = await rv(); ronda = !x.jugador.ko && x.jugador.hp > x.jugador.max * .8; }
+    comprueba(camOk && ronda, 'cámara sana durante tu K.O. y nueva ronda');
     await p.evaluate(() => rival.toggle());
     comprueba(!(await rv()).activo, 'quitar el rival');
     await avanza(30);

@@ -8,7 +8,12 @@ on:
 jobs:
   probar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    # PC, móvil y editor se prueban a la vez, cada uno en su máquina
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [pc, movil, editor]
     defaults:
       run:
         working-directory: mewtwo-proyecto
@@ -26,12 +31,12 @@ jobs:
       - name: Instalar el navegador de pruebas
         run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - name: Probar en el navegador
-        run: node herramientas/probar.mjs
+        run: node herramientas/probar.mjs ${{ matrix.parte }}
       - name: Guardar los HTML y las capturas
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: juego-pokemon
+          name: juego-pokemon-${{ matrix.parte }}
           path: |
             mewtwo-proyecto/dist/*.html
             mewtwo-proyecto/dist/*.png

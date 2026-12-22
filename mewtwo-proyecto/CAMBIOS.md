@@ -21,6 +21,14 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   - Están en el validador y en el editor.
 - `herramientas/probar.mjs`: comprueba que el jugador y el rival Mewtwo tienen esqueleto y material propios.
 - `herramientas/paquete.mjs`: el zip incluye `github/workflows/juego.yml`.
+- **Pruebas en GitHub.** La primera ejecución falló en 4 comprobaciones; las 4 eran errores de la prueba, no del juego:
+  - el salto de Charmander se probaba con un toque corto (con el salto dinámico sube 0,14 m); ahora se mantiene pulsado;
+  - «vuelve a Charmander» esperaba otro personaje: tras 6 cambios se vuelve al del principio (Blindado);
+  - el rival Maestro dejaba K.O. al jugador antes de comprobar sus golpes: ahora basta el primer daño y se espera a la nueva ronda;
+  - tras tu K.O. el rival puede pegarte enseguida: ahora basta con ver la nueva ronda.
+- **Velocidad de las pruebas:** superaban los 30 minutos.
+  - `probar.mjs` dibuja solo 1 de cada 4 cuadros; la lógica corre en todos.
+  - El flujo prueba PC, móvil y editor a la vez (matriz), con un artefacto por parte.
 - **Comportamiento:** el mismo que antes. Las funciones de animación reciben los mismos valores en el mismo orden.
 
 ## 2026-12-22 · Claude · Pruebas, validación y propuesta de interfaz
