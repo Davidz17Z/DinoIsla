@@ -12,12 +12,25 @@ const RE={
  MALLA_CLASICA:/(const mallaClasica=Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/,
  MALLA_BLINDADA:/(function originalHero\(\)\{return makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/,
  AO_BLINDADA:/(baked=Uint8Array\.from\(atob\(")([A-Za-z0-9+/=]+)("\))/,
+ TITAN_MODELO:/(const modeloTitan64=')([A-Za-z0-9+/=]+)(';)/,
 };
-const MODELOS=[
- {k:'MALLA_CHARMANDER',nombre:'Charmander',poke:'charmander',rostro:true},
- {k:'MALLA_CLASICA',nombre:'Mewtwo clásico',poke:'mewtwo'},
- {k:'MALLA_BLINDADA',nombre:'Mewtwo con armadura',poke:'mewtwo',ao:'AO_BLINDADA'},
-];
+// Dónde va incrustado el modelo de cada ficha dentro del HTML (Pokémon o Pokémon/forma → recurso).
+const INCRUSTADO={charmander:'MALLA_CHARMANDER','mewtwo/clasico':'MALLA_CLASICA','mewtwo/blindado':'MALLA_BLINDADA',regigigas:'TITAN_MODELO'};
+// La lista de modelos sale de las fichas: cada Pokémon (y cada forma) con «modelo». El formato lo dice la ficha
+// (modelo.formato) o la extensión del archivo (.titan); si no, es glTF binario.
+function modelos(){
+ const lista=[];
+ for(const [id,p] of Object.entries(D.pokemon)){
+  const casos=p.formas?Object.keys(p.formas).map(f=>[f,mezclaFicha(p,p.formas[f])]):[[null,p]];
+  for(const [forma,f] of casos){
+   if(!f.modelo)continue;
+   const ruta=typeof f.modelo==='string'?f.modelo:f.modelo.pc||'',formato=f.modelo.formato||(/\.titan$/.test(ruta)?'titan':'glb');
+   lista.push({k:INCRUSTADO[forma?id+'/'+forma:id],nombre:f.nombreForma||f.nombre||id,poke:id,forma,formato,altura:f.altura,rostro:id==='charmander',ao:f.sombreado?'AO_BLINDADA':null})
+  }
+ }
+ return lista
+}
+const mezclaFicha=(a,b)=>{const o={...a};for(const k in b)o[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object'?mezclaFicha(a[k],b[k]):b[k];delete o.formas;return o};
 
 // ---------- estado ----------
 let D=null;            // base de datos que se está editando
@@ -38,7 +51,7 @@ $('abrir').onchange=async e=>{
    const texto=await f.text(),m=texto.match(RE.DATOS);
    if(!m)throw Error('no tiene base de datos (¿es un HTML del juego compilado con la versión nueva?)');
    const datos=JSON.parse(m[2]),recursos={};
-   for(const k of ['MALLA_CHARMANDER','MALLA_CLASICA','MALLA_BLINDADA','AO_BLINDADA']){const r=texto.match(RE[k]);if(r)recursos[k]=deB64(r[2])}
+   for(const k of Object.keys(RE).filter(k=>k!=='DATOS')){const r=texto.match(RE[k]);if(r)recursos[k]=deB64(r[2])}
    const movil=/const mobile=true,/.test(texto);
    const i=archivos.findIndex(a=>a.nombre===f.name);
    const a={nombre:f.name,texto,movil,recursos,cambios:{}};
@@ -293,9 +306,65 @@ function revisa(nuevo,ref,mod){
  return {lista,bloquea}
 }
 
+// ---------- formato titan (Regigigas) ----------
+// uint32 LE con la longitud L de una cabecera JSON UTF-8 (rellena con espacios para alinear a 4) y el contenido desde 4+L.
+// Cabecera: version, altura, n, pal [nombre, color RGB lineal, clase, rugosidad], bones. Contenido: n vértices de 12 bytes
+// (XYZ int16 ×0,000125, normal int8 /127, índice de paleta, hueso, reservado) y después los índices uint16.
+function leeTitan(u){
+ const L=new DataView(u.buffer,u.byteOffset,u.byteLength).getUint32(0,true);
+ return {info:JSON.parse(new TextDecoder().decode(u.subarray(4,4+L))),contenido:u.subarray(4+L)}
+}
+function escribeTitan(info,contenido){
+ const t=new TextEncoder().encode(JSON.stringify(info)),L=t.length+((4-t.length%4)%4),u=new Uint8Array(4+L+contenido.length);
+ new DataView(u.buffer).setUint32(0,L,true);u.set(t,4);u.fill(32,4+t.length,4+L);u.set(contenido,4+L);return u
+}
+
+// ---------- formatos de modelo ----------
+// Un lector por formato: materiales (nombre y color RGB lineal), datos para el visor y cómo cambiar un color.
+const FORMATOS={
+ glb:{
+  materiales:u=>leeGLB(u).json.materials.map((m,i)=>{const c=(m.pbrMetallicRoughness||{}).baseColorFactor||[1,1,1,1];return {nombre:m.name||('Material '+i),color:c.slice(0,3)}}),
+  resumen:u=>{const g=leeGLB(u);let vertices=0,piezas=0;recorre(g,(r,i,n)=>{piezas++;vertices+=g.json.accessors[g.json.meshes[n.mesh].primitives[0].attributes.POSITION].count});return piezas+' piezas · '+vertices.toLocaleString('es')+' vértices'},
+  vista:u=>{
+   const g=leeGLB(u),mats=g.json.materials.map(m=>{const p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1];
+    const mt=new THREE.MeshStandardMaterial({roughness:p.roughnessFactor??.6,metalness:p.metallicFactor??0,side:m.doubleSided?THREE.DoubleSide:THREE.FrontSide,transparent:c[3]<1,opacity:c[3]});
+    mt.color.setRGB(c[0],c[1],c[2]);return mt});
+   const grupo=new THREE.Group();
+   recorre(g,(r,i,n,m)=>{for(const pr of g.json.meshes[n.mesh].primitives){
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(accesor(g,pr.attributes.POSITION),3));
+    if(pr.attributes.NORMAL!=null)geo.setAttribute('normal',new THREE.BufferAttribute(accesor(g,pr.attributes.NORMAL),3));
+    if(pr.indices!=null)geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(accesor(g,pr.indices)),1));
+    if(pr.attributes.NORMAL==null)geo.computeVertexNormals();
+    const me=new THREE.Mesh(geo,mats[pr.material??0]||mats[0]);me.applyMatrix4(m);grupo.add(me)}});
+   return {grupo,color:(i,c)=>mats[i]?.color.setRGB(c[0],c[1],c[2])}
+  },
+  // nombre: el material se busca por nombre (en otro archivo puede estar en otra posición); i: posición en este archivo
+  recolorea:(u,nombre,i,c,mismo)=>{const g=leeGLB(u),m=g.json.materials.find(q=>q.name===nombre)||(mismo?g.json.materials[i]:null);if(!m)return null;
+   m.pbrMetallicRoughness=m.pbrMetallicRoughness||{};const a=m.pbrMetallicRoughness.baseColorFactor?.[3]??1;m.pbrMetallicRoughness.baseColorFactor=[...c,a];return escribeGLB(g.json,g.bin,g.cabecera)},
+  exporta:true
+ },
+ titan:{
+  materiales:u=>leeTitan(u).info.pal.map(m=>({nombre:m[0],color:m[1]})),
+  resumen:u=>{const {info}=leeTitan(u);return info.pal.length+' materiales · '+info.bones.length+' huesos · '+info.n.toLocaleString('es')+' vértices'},
+  vista:u=>{
+   const {info,contenido}=leeTitan(u),n=info.n,dv=new DataView(contenido.buffer,contenido.byteOffset,contenido.byteLength);
+   const pos=new Float32Array(3*n),nor=new Float32Array(3*n),col=new Float32Array(3*n),pal=new Uint8Array(n);
+   for(let j=0;j<n;j++){const b=j*12;pal[j]=contenido[b+9];const c=info.pal[pal[j]][1];
+    for(let k=0;k<3;k++){pos[j*3+k]=dv.getInt16(b+k*2,true)*.000125;nor[j*3+k]=dv.getInt8(b+6+k)/127;col[j*3+k]=c[k]}}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+   geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+   geo.setIndex(new THREE.BufferAttribute(new Uint16Array(contenido.slice(n*12).buffer),1));
+   const grupo=new THREE.Group();grupo.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.15})));
+   return {grupo,color:(i,c)=>{for(let j=0;j<n;j++)if(pal[j]===i)col.set(c,j*3);geo.attributes.color.needsUpdate=true}}
+  },
+  recolorea:(u,nombre,i,c,mismo)=>{const {info,contenido}=leeTitan(u),m=info.pal.find(q=>q[0]===nombre)||(mismo?info.pal[i]:null);if(!m)return null;m[1]=c;return escribeTitan(info,contenido)},
+  exporta:false
+ }
+};
+
 // ---------- visor 3D ----------
 const visor=(()=>{
- let ren=null,escena,camara,modelo=null,rejilla=null,anim=0,yaw=.6,pit=.25,rad=3,centro=new THREE.Vector3(),mats=[];
+ let ren=null,colorea=()=>{},escena,camara,modelo=null,rejilla=null,anim=0,yaw=.6,pit=.25,rad=3,centro=new THREE.Vector3();
  function crea(box){
   ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
   escena=new THREE.Scene();camara=new THREE.PerspectiveCamera(40,1,.01,100);
@@ -314,19 +383,10 @@ const visor=(()=>{
   ren.domElement.addEventListener('pointerup',fin);ren.domElement.addEventListener('pointercancel',fin);
   ren.domElement.addEventListener('wheel',e=>{e.preventDefault();rad=Math.max(.3,Math.min(20,rad*Math.exp(e.deltaY*.001)))},{passive:false})
  }
- function muestra(box,g,altura){
+ function muestra(box,vista,altura){
   if(!ren)crea(box);else box.append(ren.domElement);
   if(modelo){escena.remove(modelo);modelo.traverse(o=>o.geometry?.dispose())}
-  mats=g.json.materials.map(m=>{const p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1];
-   const mt=new THREE.MeshStandardMaterial({roughness:p.roughnessFactor??.6,metalness:p.metallicFactor??0,side:m.doubleSided?THREE.DoubleSide:THREE.FrontSide,transparent:c[3]<1,opacity:c[3]});
-   mt.color.setRGB(c[0],c[1],c[2]);return mt});
-  modelo=new THREE.Group();
-  recorre(g,(r,i,n,m)=>{for(const pr of g.json.meshes[n.mesh].primitives){
-   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(accesor(g,pr.attributes.POSITION),3));
-   if(pr.attributes.NORMAL!=null)geo.setAttribute('normal',new THREE.BufferAttribute(accesor(g,pr.attributes.NORMAL),3));
-   if(pr.indices!=null)geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(accesor(g,pr.indices)),1));
-   if(pr.attributes.NORMAL==null)geo.computeVertexNormals();
-   const me=new THREE.Mesh(geo,mats[pr.material??0]||mats[0]);me.applyMatrix4(m);modelo.add(me)}});
+  modelo=vista.grupo;colorea=vista.color;
   const caja=new THREE.Box3().setFromObject(modelo),s=caja.getSize(new THREE.Vector3()),k=altura/Math.max(s.y,1e-6);
   modelo.scale.setScalar(k);modelo.position.y=-caja.min.y*k;escena.add(modelo);
   if(!rejilla){rejilla=new THREE.GridHelper(4,8,0x6b5a95,0x342c4a);escena.add(rejilla)}
@@ -337,41 +397,42 @@ const visor=(()=>{
   paso()
  }
  function parar(){cancelAnimationFrame(anim)}
- return {muestra,parar,color:(i,c)=>{mats[i]?.color.setRGB(c[0],c[1],c[2])}}
+ return {muestra,parar,color:(i,c)=>colorea(i,c)}
 })();
 
 // ---------- pestaña de modelos ----------
 function pintaModelos(p){
  if(!archivos.length){p.append(el('p',{className:'aviso',textContent:'Abre un HTML del juego para ver sus modelos.'}));return}
- const a=archivos[archivoSel]||archivos[0],mod=MODELOS[modeloSel];
+ const MODELOS=modelos();if(modeloSel>=MODELOS.length)modeloSel=0;
+ const a=archivos[archivoSel]||archivos[0],mod=MODELOS[modeloSel],F=FORMATOS[mod.formato];
  const selA=el('select',{onchange:()=>{archivoSel=+selA.value;pinta()}},...archivos.map((x,i)=>el('option',{value:i,textContent:x.nombre+(x.movil?' (móvil)':' (PC)'),selected:i===archivoSel})));
  const selM=el('select',{onchange:()=>{modeloSel=+selM.value;pinta()}},...MODELOS.map((m,i)=>el('option',{value:i,textContent:m.nombre,selected:i===modeloSel})));
  p.append(el('div',{className:'fila'},el('span',{textContent:'Archivo'}),selA,el('span',{textContent:'Modelo'}),selM));
- const bytes=a.cambios[mod.k]||a.recursos[mod.k];
- if(!bytes){p.append(el('p',{className:'aviso',textContent:'Este archivo no tiene ese modelo.'}));return}
- const g=leeGLB(bytes),altura=D.pokemon[mod.poke]?.altura||1;
- let vertices=0,piezas=0;recorre(g,(r,i,n)=>{piezas++;vertices+=g.json.accessors[g.json.meshes[n.mesh].primitives[0].attributes.POSITION].count});
- const box=el('div',{id:'visor'},el('div',{className:'info',textContent:piezas+' piezas · '+vertices.toLocaleString('es')+' vértices · '+altura+' m (cuadros de 0,5 m) · arrastra para girar, pellizca o rueda para acercar'+(a.cambios[mod.k]?' · MODIFICADO':'')}));
- p.append(box);visor.muestra(box,g,altura);
+ if(!F){p.append(el('p',{className:'aviso',textContent:'El editor todavía no sabe leer el formato «'+mod.formato+'».'}));return}
+ const bytes=mod.k&&(a.cambios[mod.k]||a.recursos[mod.k]);
+ if(!bytes){p.append(el('p',{className:'aviso',textContent:mod.k?'Este archivo no tiene ese modelo.':'Este modelo todavía no va incrustado en el juego.'}));return}
+ const altura=mod.altura||1;
+ const box=el('div',{id:'visor'},el('div',{className:'info',textContent:F.resumen(bytes)+' · '+altura+' m (cuadros de 0,5 m) · arrastra para girar, pellizca o rueda para acercar'+(a.cambios[mod.k]?' · MODIFICADO':'')}));
+ p.append(box);visor.muestra(box,F.vista(bytes),altura);
  // materiales
  const todos=el('input',{type:'checkbox',checked:archivos.length>1});
  p.append(el('h2',{textContent:'Colores'}),el('p',{className:'explica',textContent:'Cada color es un material del modelo. Cámbialo y míralo en el visor al momento.'}),
   archivos.length>1?el('label',{className:'fila'},todos,el('span',{textContent:'Aplicar los colores también a este modelo en los otros archivos abiertos'})):null);
  const lista=el('div',{className:'materiales'});
- g.json.materials.forEach((m,i)=>{
-  const c=(m.pbrMetallicRoughness||{}).baseColorFactor||[1,1,1,1],col=new THREE.Color().setRGB(c[0],c[1],c[2]);
+ F.materiales(bytes).forEach((m,i)=>{
+  const col=new THREE.Color().setRGB(m.color[0],m.color[1],m.color[2]);
   const inp=el('input',{type:'color',value:'#'+col.getHexString()});
-  inp.oninput=()=>{const n=new THREE.Color(inp.value),f=[n.r,n.g,n.b,c[3]??1];visor.color(i,f)};
+  inp.oninput=()=>{const n=new THREE.Color(inp.value);visor.color(i,[n.r,n.g,n.b])};
   inp.onchange=()=>{
-   const n=new THREE.Color(inp.value),f=[+n.r.toFixed(5),+n.g.toFixed(5),+n.b.toFixed(5),c[3]??1];
-   const destinos=todos.checked?archivos:[a];
-   for(const x of destinos){const b=x.cambios[mod.k]||x.recursos[mod.k];if(!b)continue;const gg=leeGLB(b),mm=gg.json.materials.find(q=>q.name===m.name)||(x===a?gg.json.materials[i]:null);if(!mm)continue;
-    mm.pbrMetallicRoughness=mm.pbrMetallicRoughness||{};mm.pbrMetallicRoughness.baseColorFactor=f;x.cambios[mod.k]=escribeGLB(gg.json,gg.bin,gg.cabecera)}
-   marca();nota('Color cambiado: '+m.name)
+   const n=new THREE.Color(inp.value),c=[+n.r.toFixed(5),+n.g.toFixed(5),+n.b.toFixed(5)];
+   for(const x of todos.checked?archivos:[a]){const b=x.cambios[mod.k]||x.recursos[mod.k];if(!b)continue;const nuevo=F.recolorea(b,m.nombre,i,c,x===a);if(nuevo)x.cambios[mod.k]=nuevo}
+   marca();nota('Color cambiado: '+m.nombre)
   };
-  lista.append(el('label',{className:'material'},inp,el('span',{textContent:m.name||('Material '+i),title:m.name})))
+  lista.append(el('label',{className:'material'},inp,el('span',{textContent:m.nombre,title:m.nombre})))
  });
  p.append(lista);
+ if(!F.exporta){p.append(el('h2',{textContent:'Archivo del modelo'}),el('p',{className:'explica',textContent:'Este modelo usa un formato propio del juego (titan), no glTF: aquí se pueden cambiar sus colores, pero todavía no descargarlo para Blender ni reemplazarlo.'}));return}
+ const g=leeGLB(bytes);
  // reemplazar / descargar
  const informe=el('div');
  p.append(el('h2',{textContent:'Archivo del modelo'}),

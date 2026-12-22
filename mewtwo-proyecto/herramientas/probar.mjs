@@ -240,6 +240,12 @@ async function probarEditor() {
   const mats = await p.locator('.material input[type=color]').count();
   comprueba(mats > 3, `visor 3D y ${mats} materiales de Charmander`);
   await p.locator('.material input[type=color]').first().evaluate(i => { i.value = '#123456'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
+  // Regigigas (formato titan): visor y recoloreado
+  await p.locator('.fila select').nth(1).selectOption({label: 'Regigigas'});
+  await p.waitForSelector('#visor canvas');
+  const matsT = await p.locator('.material input[type=color]').count();
+  comprueba(matsT === 17 && /36\.748 vértices|36,748 vértices|36748 vértices/.test(await p.locator('#visor .info').textContent()), `visor 3D de Regigigas: ${matsT} materiales`);
+  await p.locator('.material input[type=color]').first().evaluate(i => { i.value = '#654321'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
   // Sale del visor antes de guardar para liberar la GPU en el navegador de pruebas.
   await p.locator('#pestanas button',{hasText:'Regigigas'}).click({timeout:90000});
   const [descarga] = await Promise.all([p.waitForEvent('download',{timeout:90000}), p.locator('.archivo button', {hasText: 'Guardar'}).click({timeout:90000})]);
@@ -249,6 +255,11 @@ async function probarEditor() {
   comprueba(datos.pokemon.regigigas.capacidades.masa === 421, 'el juego guardado lleva la masa de Regigigas editada');
   comprueba(datos.pokemon.charmander.velocidad === 3.1, 'el juego guardado lleva el dato cambiado');
   comprueba(texto.match(/const mallaCharmander=Uint8Array\.from\(atob\('([^']+)/)[1] !== fs.readFileSync(juego, 'utf8').match(/const mallaCharmander=Uint8Array\.from\(atob\('([^']+)/)[1], 'y el modelo recoloreado');
+  const titan = b64 => { const u = Buffer.from(b64, 'base64'), L = u.readUInt32LE(0); return {info: JSON.parse(u.subarray(4, 4 + L).toString('utf8')), contenido: u.subarray(4 + L), alineado: (4 + L) % 4 === 0}; };
+  const tAntes = titan(fs.readFileSync(juego, 'utf8').match(/const modeloTitan64='([^']+)/)[1]), tDespues = titan(texto.match(/const modeloTitan64='([^']+)/)[1]);
+  const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, esperado = [0x65, 0x43, 0x21].map(v => lin(v / 255));
+  comprueba(tDespues.alineado && Buffer.compare(tAntes.contenido, tDespues.contenido) === 0 && tDespues.info.pal[0][1].every((v, k) => Math.abs(v - esperado[k]) < .002) && JSON.stringify(tDespues.info.pal.slice(1)) === JSON.stringify(tAntes.info.pal.slice(1)),
+    'Regigigas recoloreado: solo cambia ese color y la malla queda igual');
   comprueba(errores.length === 0, 'editor sin errores en la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
   // el juego guardado arranca con el cambio
   const g = await navegador.newPage({viewport: {width: 960, height: 540}});
@@ -260,6 +271,8 @@ async function probarEditor() {
   // y se puede pasar al proyecto
   execFileSync(process.execPath, [path.join(raiz, 'herramientas', 'separar.mjs'), guardado, '--destino', path.join(tmp, 'proyecto')], {stdio: 'pipe'});
   comprueba(JSON.parse(fs.readFileSync(path.join(tmp, 'proyecto', 'datos', 'pokemon', 'charmander.json'), 'utf8')).velocidad === 3.1, 'separar el juego guardado da la ficha con el cambio');
+  const sep = titan(fs.readFileSync(path.join(tmp, 'proyecto', 'datos', 'modelos', 'regigigas-pc.titan')).toString('base64'));
+  comprueba(JSON.stringify(sep.info.pal[0][1]) === JSON.stringify(tDespues.info.pal[0][1]), 'y el modelo de Regigigas recoloreado');
   await navegador.close();
 }
 
