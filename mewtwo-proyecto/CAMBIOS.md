@@ -14,6 +14,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 - **Efectos propios:** `efecto: "llamas"` lo dibuja Charmander y `efecto: "sismo"`, Regigigas (lista `sabe` de su módulo). Los demás
   usan los efectos comunes, y ellos también si llevan otro ataque.
 - **Editor:** pestaña «Ataques» (cambiar, crear, duplicar y borrar) y, en cada Pokémon, una lista para elegir Q, E y R.
+- **Aviso en el editor** si el juego abierto es anterior y no tiene catálogo.
 - **Pokémon nuevos:** salen con ataques de su tipo; si no hay, con los normales.
 - **Compatibilidad:** los juegos y fichas anteriores, con el ataque entero en la ficha, siguen funcionando.
 - **Pruebas:** partes `pc-ataques` y `movil-ataques`: se lanzan los 32 y todos tienen que hacer daño.

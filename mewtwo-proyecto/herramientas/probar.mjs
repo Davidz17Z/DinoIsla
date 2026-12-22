@@ -451,6 +451,7 @@ async function probarEditor() {
   await p.setInputFiles('#abrir', juego);
   await p.waitForSelector('#pestanas button', {timeout: 60000});
   comprueba(await p.locator('#pestanas button').count() === 9, 'abre el juego con las cuatro fichas, Ataques, Combate, Modelos, JSON y ＋ Pokémon');
+  comprueba(await p.evaluate(() => { const a = D.ataques, antes = !!$('juegoAntiguo'); delete D.ataques; pinta(); const sale = !!$('juegoAntiguo'); D.ataques = a; pinta(); return !antes && sale && !$('juegoAntiguo'); }), 'avisa solo si el juego es anterior al catálogo');
   // cambiar un dato
   await p.locator('label.campo:has(code:text-is("velocidad")) input').first().fill('3.1');
   await p.locator('#pestanas button',{hasText:'Regigigas'}).click();

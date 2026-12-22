@@ -100,6 +100,7 @@ function pintaPestanas(){
 function pinta(){
  visor.parar();
  const p=$('panel');p.textContent='';
+ if(!D.ataques)p.append(el('p',{className:'aviso',id:'juegoAntiguo',textContent:'Este juego es de una versión anterior: no tiene la lista de ataques. Para elegir ataques, abre el juego más reciente (arriba saldrá la pestaña «Ataques»).'}));
  if(D.pokemon[pestana])pintaPokemon(p,pestana);
  else if(pestana==='ataques'&&D.ataques)pintaAtaques(p);
  else if(pestana==='combate')pintaCombate(p);
