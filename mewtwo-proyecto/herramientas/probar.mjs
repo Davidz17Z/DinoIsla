@@ -6,6 +6,7 @@
 // Uso: node herramientas/probar.mjs [pc|movil|editor|pc-personajes|pc-rivales|movil-personajes|movil-rivales]   (sin argumento, todo)
 import fs from 'node:fs';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -348,6 +349,28 @@ async function probarEditor() {
   const matsT = await p.locator('.material input[type=color]').count();
   comprueba(matsT === 17 && /36\.748 vértices|36,748 vértices|36748 vértices/.test(await p.locator('#visor .info').textContent()), `visor 3D de Regigigas: ${matsT} materiales`);
   await p.locator('.material input[type=color]').first().evaluate(i => { i.value = '#654321'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
+  // Regigigas: descargar el .glb y volver a cargarlo da la misma malla (el juego guardado se comprueba después con este modelo)
+  const [glb] = await Promise.all([p.waitForEvent('download', {timeout: 90000}), p.locator('button', {hasText: 'Descargar .glb'}).click()]);
+  const rutaGLB = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'glb-')), 'regigigas-pc.glb');
+  await glb.saveAs(rutaGLB);
+  await p.setInputFiles('input[accept^=".glb"]', rutaGLB);
+  await p.waitForSelector('.informe', {timeout: 90000});
+  comprueba(await p.locator('.informe .mal, .informe .ojo').count() === 0, 'Regigigas: el .glb descargado se vuelve a leer sin avisos');
+  await p.locator('button', {hasText: 'Usar este modelo'}).click({timeout: 90000});
+  // Piezas renombradas por Blender, una pieza nueva sin hueso, un material nuevo y archivos que el juego no puede usar
+  const casos = await p.evaluate(() => {
+    const actual = archivos[0].recursos.TITAN_MODELO, base = titanAGLB(actual), g = leeGLB(base), pie = g.json.nodes.find(n => n.name === 'PieI'), hueso = leeTitan(actual).info.bones.findIndex(b => b[0] === 'PieI');
+    g.json.nodes.find(n => n.name === 'Torax').name = 'Torax.001';
+    pie.name = 'Adorno'; g.json.meshes[pie.mesh].name = 'Adorno'; g.json.materials.push({name: 'Oro nuevo', pbrMetallicRoughness: {baseColorFactor: [1, .5, 0, 1], metallicFactor: 1}}); g.json.meshes[pie.mesh].primitives[0].material = g.json.materials.length - 1;
+    const r = glbATitan(escribeGLB(g.json, g.bin), actual), t = leeTitan(r.bytes); let enPie = 0; for (let j = 0; j < t.info.n; j++) if (t.contenido[j * 12 + 10] === hueso) enPie++;
+    const cuenta = u => { const x = leeTitan(u); let c = 0; for (let j = 0; j < x.info.n; j++) if (x.contenido[j * 12 + 10] === hueso) c++; return c; };
+    const sinNombres = leeGLB(base); sinNombres.json.nodes.forEach((n, i) => { n.name = 'Objeto' + i; sinNombres.json.meshes[n.mesh].name = 'Malla' + i; });
+    const enorme = leeGLB(base); enorme.json.nodes.forEach(n => { n.scale = [100, 100, 100]; });
+    return {bien: !r.bloquea && enPie === cuenta(actual) && t.info.pal.at(-1)[0] === 'Oro nuevo' && t.info.pal.at(-1)[2] === 1, avisa: r.lista.some(([k, x]) => k === 'ojo' && x.includes('Adorno → PieI')) && !r.lista.some(([, x]) => x.includes('Torax')),
+      rechaza: glbATitan(escribeGLB(sinNombres.json, sinNombres.bin), actual).bloquea && glbATitan(escribeGLB(enorme.json, enorme.bin), actual).bloquea};
+  });
+  comprueba(casos.bien && casos.avisa, 'Regigigas: acepta nombres con .001, une la pieza nueva a su hueso y añade el material');
+  comprueba(casos.rechaza, 'Regigigas: rechaza un modelo sin nombres de hueso o con otra escala');
   // Sale del visor antes de guardar para liberar la GPU en el navegador de pruebas.
   await p.locator('#pestanas button',{hasText:'Regigigas'}).click({timeout:90000});
   const [descarga] = await Promise.all([p.waitForEvent('download',{timeout:90000}), p.locator('.archivo button', {hasText: 'Guardar'}).click({timeout:90000})]);
@@ -359,8 +382,10 @@ async function probarEditor() {
   comprueba(texto.match(/const mallaCharmander=recurso\('([^']+)/)[1] !== fs.readFileSync(juego, 'utf8').match(/const mallaCharmander=recurso\('([^']+)/)[1], 'y el modelo recoloreado');
   const titan = b64 => { let u = Buffer.from(b64, 'base64'); if (u[0] === 31 && u[1] === 139) u = zlib.gunzipSync(u); const L = u.readUInt32LE(0); return {info: JSON.parse(u.subarray(4, 4 + L).toString('utf8')), contenido: u.subarray(4 + L), alineado: (4 + L) % 4 === 0}; };
   const tAntes = titan(fs.readFileSync(juego, 'utf8').match(/const modeloTitan64='([^']+)/)[1]), tDespues = titan(texto.match(/const modeloTitan64='([^']+)/)[1]);
+  // Los mismos triángulos con los mismos vértices, aunque estén en otro orden
+  const malla = ({info, contenido: c}) => { const f = []; for (let o = info.n * 12; o < c.length; o += 6) f.push([0, 2, 4].map(k => { const v = c.readUInt16LE(o + k) * 12; return c.toString('latin1', v, v + 12); }).join('|')); return crypto.createHash('sha1').update(f.sort().join('/'), 'latin1').digest('hex') + ' ' + info.n; };
   const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, esperado = [0x65, 0x43, 0x21].map(v => lin(v / 255));
-  comprueba(tDespues.alineado && Buffer.compare(tAntes.contenido, tDespues.contenido) === 0 && tDespues.info.pal[0][1].every((v, k) => Math.abs(v - esperado[k]) < .002) && JSON.stringify(tDespues.info.pal.slice(1)) === JSON.stringify(tAntes.info.pal.slice(1)),
+  comprueba(tDespues.alineado && malla(tAntes) === malla(tDespues) && tDespues.info.pal[0][1].every((v, k) => Math.abs(v - esperado[k]) < .002) && JSON.stringify(tDespues.info.pal.slice(1)) === JSON.stringify(tAntes.info.pal.slice(1)),
     'Regigigas recoloreado: solo cambia ese color y la malla queda igual');
   comprueba(errores.length === 0, 'editor sin errores en la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
   // el juego guardado arranca con el cambio

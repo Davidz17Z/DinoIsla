@@ -23,6 +23,10 @@ Este archivo basta para tu próximo turno: no hace falta leer los mensajes anter
   - Si creas un efecto con un `ShaderMaterial` nuevo, añade una copia a `muestras` (`particulas.js`), como `ondaMat` en
     `energia.js`. Así se compila al cargar y no da un tirón en pleno combate.
 
+- **Modelo de Regigigas:** el editor (`Editor-Datos.html` → Modelos 3D) ya lo descarga como `.glb` y lo reemplaza.
+  - Hay una pieza por hueso, con su nombre. Conserva los nombres, la pose y el tamaño.
+  - Si cambias el modelo, puedes entregar el `.glb` de PC y el de móvil: Claude los pasa al proyecto.
+
 ## Encargos gráficos para ti
 
 Son independientes: haz los que te permita tu límite, en este orden.

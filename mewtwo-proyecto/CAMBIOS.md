@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Paso 8 (Regigigas: descargar y reemplazar el modelo en el editor)
+- **Editor:** Regigigas se descarga como `.glb` y se reemplaza con otro, igual que los demás.
+  - `titanAGLB`: una pieza por hueso, con el nombre del hueso, y un material por color de la paleta.
+  - `glbATitan`: cada pieza va al hueso que lleva su nombre (acepta `.001` de Blender). Una pieza nueva se une a la parte más cercana.
+    Un material nuevo se ve como metal o como piedra, según su valor metálico.
+  - Rechaza lo que el juego no puede usar: sin nombres de hueso, más de 65.535 vértices o fuera de los 4 m.
+  - Los huesos no cambian: el modelo nuevo tiene que mantener la pose y el tamaño.
+- **Formatos:** `glb` y `titan` tienen las mismas funciones, `exporta` e `importa`; los botones ya no distinguen el formato.
+- **Pruebas:** descargar y volver a cargar da los mismos triángulos, el juego guardado con ese modelo arranca, y casos de piezas
+  renombradas, nuevas y rechazadas.
+- **Sigue pendiente:** prueba en un Android real.
+
 ## 2026-12-22 · Claude · Paso 7 (optimización y diagnóstico)
 - **Tirones al atacar:** three.js borra de la GPU un programa cuando se destruye su último material, y los efectos creaban y
   destruían materiales todo el tiempo. En cada ataque se volvían a compilar.

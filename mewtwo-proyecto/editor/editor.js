@@ -333,9 +333,110 @@ function escribeTitan(info,contenido){
  const t=new TextEncoder().encode(JSON.stringify(info)),L=t.length+((4-t.length%4)%4),u=new Uint8Array(4+L+contenido.length);
  new DataView(u.buffer).setUint32(0,L,true);u.set(t,4);u.fill(32,4+t.length,4+L);u.set(contenido,4+L);return u
 }
+// Titan → glTF para Blender: una pieza por hueso, con el nombre del hueso, y un material por color de la paleta.
+const ACABADOS=[['piedra',.72,.02],['metal',.294,.64],['grabado',.56,.12],['musgo',.82,0],['cristal',.214,.17],['destello',.23,.08]];   // clase → nombre, rugosidad, metal
+function titanAGLB(u){
+ const {info,contenido}=leeTitan(u),n=info.n,dv=new DataView(contenido.buffer,contenido.byteOffset,contenido.byteLength),grupos=new Map();
+ for(let o=n*12;o<contenido.length;o+=6){
+  const t=[0,2,4].map(k=>dv.getUint16(o+k,true)),k=contenido[t[0]*12+10]*256+contenido[t[0]*12+9];
+  if(!grupos.has(k))grupos.set(k,{lugar:new Map(),idx:[]});
+  const g=grupos.get(k);for(const v of t){if(!g.lugar.has(v))g.lugar.set(v,g.lugar.size);g.idx.push(g.lugar.get(v))}
+ }
+ const json={asset:{version:'2.0',generator:'Editor de datos'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],accessors:[],bufferViews:[],buffers:[],
+  materials:info.pal.map(([name,c,clase])=>({name,pbrMetallicRoughness:{baseColorFactor:[...c,1],roughnessFactor:ACABADOS[clase]?.[1]??.7,metallicFactor:ACABADOS[clase]?.[2]??0}}))};
+ const trozos=[];let largo=0;
+ const pon=(arr,type,componentType,extra={})=>{
+  const b=new Uint8Array(arr.buffer);json.bufferViews.push({buffer:0,byteOffset:largo,byteLength:b.length});trozos.push(b);largo+=b.length;
+  json.accessors.push({bufferView:json.bufferViews.length-1,componentType,count:arr.length/TAM[type],type,...extra});return json.accessors.length-1
+ };
+ info.bones.forEach(([nombre],hueso)=>{
+  const primitives=[];
+  for(const [k,g] of grupos){
+   if(k>>8!==hueso)continue;
+   const P=new Float32Array(g.lugar.size*3),N=new Float32Array(g.lugar.size*3),min=[9,9,9],max=[-9,-9,-9];
+   for(const [v,j] of g.lugar)for(let e=0;e<3;e++){
+    P[j*3+e]=dv.getInt16(v*12+e*2,true)*.000125;N[j*3+e]=dv.getInt8(v*12+6+e)/127;
+    min[e]=Math.min(min[e],P[j*3+e]);max[e]=Math.max(max[e],P[j*3+e])
+   }
+   primitives.push({attributes:{POSITION:pon(P,'VEC3',5126,{min,max}),NORMAL:pon(N,'VEC3',5126)},indices:pon(Uint32Array.from(g.idx),'SCALAR',5125),material:k&255})
+  }
+  if(!primitives.length)return;
+  json.meshes.push({name:nombre,primitives});json.nodes.push({name:nombre,mesh:json.meshes.length-1});json.scenes[0].nodes.push(json.nodes.length-1)
+ });
+ const bin=new Uint8Array(largo);let o=0;for(const t of trozos){bin.set(t,o);o+=t.length}
+ json.buffers.push({byteLength:largo});return escribeGLB(json,bin)
+}
+// glTF → titan. Cada pieza va al hueso cuyo nombre lleva (Blender puede añadir .001); las piezas nuevas, al hueso de la parte más
+// cercana del modelo actual. Los huesos no cambian. Devuelve el informe y, si el juego puede usarlo, los bytes.
+function glbATitan(u,actual){
+ const g=leeGLB(u),{info,contenido}=leeTitan(actual),lista=[],limpio=t=>String(t||'').replace(/\.\d{3,}$/,'');
+ const huesos=new Map(info.bones.map((b,i)=>[b[0],i])),pal=info.pal.map(m=>[m[0],[...m[1]],...m.slice(2)]),dvA=new DataView(contenido.buffer,contenido.byteOffset,contenido.byteLength);
+ const materiales=new Map(),mats=g.json.materials||[];
+ const color=i=>{
+  if(materiales.has(i))return materiales.get(i);
+  const m=mats[i]||{name:'Sin material'},p=m.pbrMetallicRoughness||{},c=(p.baseColorFactor||[.8,.8,.8]).slice(0,3).map(x=>+x.toFixed(6)),nombre=m.name||'Material '+i;
+  let k=pal.findIndex(q=>q[0]===nombre);if(k<0)k=pal.findIndex(q=>q[0]===limpio(nombre));
+  if(k<0){
+   const clase=(p.metallicFactor??(m.pbrMetallicRoughness?1:0))>.4?1:0;
+   k=pal.length;pal.push([nombre,c,clase,p.roughnessFactor??.7]);lista.push(['bien','Material nuevo «'+nombre+'»: se verá como '+ACABADOS[clase][0]+'.'])
+  }else if(c.some((x,e)=>Math.abs(x-pal[k][1][e])>.0005))pal[k][1]=c;
+  if(p.baseColorTexture)lista.push(['ojo','El material «'+nombre+'» lleva una textura: el juego solo usa su color.']);
+  materiales.set(i,k);return k
+ };
+ const vertices=new Map(),filas=[],idx=[],usados=new Set(),nuevas=[],min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9],v=new THREE.Vector3(),nm=new THREE.Matrix3();let vacios=0;
+ const cercano=c=>{let mejor=0,d2=Infinity;for(let j=0;j<info.n;j++){let d=0;for(let e=0;e<3;e++)d+=(dvA.getInt16(j*12+e*2,true)*.000125-c[e])**2;if(d<d2){d2=d;mejor=contenido[j*12+10]}}return mejor};
+ recorre(g,(raiz,i,nodo,m)=>{
+  const malla=g.json.meshes[nodo.mesh];
+  const nombre=[nodo.name,malla.name,g.json.nodes[raiz].name].map(t=>huesos.has(t)?t:limpio(t)).find(t=>huesos.has(t));
+  let hueso=huesos.get(nombre);if(hueso!=null)usados.add(hueso);
+  nm.getNormalMatrix(m);const espejo=m.determinant()<0;
+  for(const pr of malla.primitives){
+   if(pr.mode!=null&&pr.mode!==4)continue;
+   const p=accesor(g,pr.attributes.POSITION),t=pr.indices!=null?accesor(g,pr.indices):Uint32Array.from({length:p.length/3},(_,k)=>k);
+   let nr=pr.attributes.NORMAL!=null?accesor(g,pr.attributes.NORMAL):null;
+   if(!nr){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setIndex(new THREE.BufferAttribute(t,1));geo.computeVertexNormals();nr=geo.attributes.normal.array}
+   const mat=color(pr.material),P=new Float64Array(p.length),centro=[0,0,0];
+   for(let k=0;k<p.length;k+=3){v.set(p[k],p[k+1],p[k+2]).applyMatrix4(m).toArray(P,k);for(let e=0;e<3;e++){min[e]=Math.min(min[e],P[k+e]);max[e]=Math.max(max[e],P[k+e]);centro[e]+=P[k+e]*3/p.length}}
+   if(hueso==null){hueso=cercano(centro);nuevas.push((nodo.name||'sin nombre')+' → '+info.bones[hueso][0])}
+   const sitio=new Uint32Array(p.length/3);
+   for(let k=0;k<sitio.length;k++){
+    v.set(nr[k*3],nr[k*3+1],nr[k*3+2]).applyMatrix3(nm);const l=v.length();if(Math.abs(l-1)>.01)v.multiplyScalar(1/(l||1));
+    const f=[P[k*3],P[k*3+1],P[k*3+2]].map(x=>Math.round(x/.000125)).concat([v.x,v.y,v.z].map(x=>Math.max(-127,Math.min(127,Math.round(x*127)))),mat,hueso),clave=f.join();
+    if(!vertices.has(clave)){vertices.set(clave,filas.length);filas.push(f)}
+    sitio[k]=vertices.get(clave)
+   }
+   for(let k=0;k+2<t.length;k+=3){
+    const a=sitio[t[k]],b=sitio[t[k+1]],c=sitio[t[k+2]];
+    if(a===b||b===c||a===c){vacios++;continue}   // triángulo sin superficie
+    idx.push(a,...(espejo?[c,b]:[b,c]))
+   }
+  }
+ });
+ const n=filas.length,mal=t=>lista.push(['mal',t]);
+ if(!usados.size)mal('Ninguna pieza lleva el nombre de un hueso. Parte del .glb que se descarga aquí y conserva los nombres de las piezas (Torax, BrazoD, PieI…).');
+ if(!idx.length)mal('El archivo no tiene triángulos que se puedan leer.');
+ if(n>65535)mal('Tiene '+n.toLocaleString('es')+' vértices y el juego admite 65.535 en este modelo. Simplifícalo.');
+ if(pal.length>255)mal('Tiene demasiados materiales (máximo 255).');
+ if(filas.length&&[...min,...max].some(x=>Math.abs(x)>4.09))mal('El modelo se sale de los 4 m desde el centro. Revisa la escala y la posición en Blender: debe medir unos '+info.altura+' m y tener los pies en el suelo.');
+ const bloquea=lista.some(([t])=>t==='mal');
+ if(!bloquea){
+  const faltan=info.bones.filter((b,i)=>!usados.has(i)).map(b=>b[0]),alto=max[1]-min[1];
+  if(faltan.length)lista.push(['ojo','Sin pieza propia: '+faltan.join(', ')+'. Esas partes del cuerpo no se verán.']);
+  if(nuevas.length)lista.push(['ojo','Piezas sin nombre de hueso, unidas a la parte más cercana: '+nuevas.slice(0,12).join(', ')+(nuevas.length>12?'…':'')]);
+  if(Math.abs(alto-info.altura)>.35||Math.abs(min[1])>.2)lista.push(['ojo','Mide '+alto.toFixed(2)+' m y empieza a '+min[1].toFixed(2)+' m del suelo; el original mide '+info.altura+' m desde el suelo. Los huesos no se ajustan solos.']);
+  if(vacios)lista.push(['ojo','Se quitaron '+vacios+' triángulos sin superficie.']);
+  lista.push(['bien',n.toLocaleString('es')+' vértices y '+(idx.length/3).toLocaleString('es')+' triángulos. Los huesos son los del modelo actual: mantén la misma pose.'])
+ }
+ if(bloquea)return {lista,bloquea};
+ const c=new Uint8Array(n*12+idx.length*2),dv=new DataView(c.buffer);
+ filas.forEach((f,j)=>{for(let e=0;e<3;e++){dv.setInt16(j*12+e*2,f[e],true);dv.setInt8(j*12+6+e,f[3+e])}c[j*12+9]=f[6];c[j*12+10]=f[7]});
+ idx.forEach((x,k)=>dv.setUint16(n*12+k*2,x,true));
+ return {lista,bloquea,bytes:escribeTitan({...info,n,pal},c)}
+}
 
 // ---------- formatos de modelo ----------
-// Un lector por formato: materiales (nombre y color RGB lineal), datos para el visor y cómo cambiar un color.
+// Un lector por formato: materiales (nombre y color RGB lineal), datos para el visor, cómo cambiar un color, exporta(bytes) → .glb e
+// importa(.glb, bytes actuales, modelo) → {lista (informe), bloquea, bytes, ao (sombreado nuevo, si hace falta)}.
 const FORMATOS={
  glb:{
   materiales:u=>leeGLB(u).json.materials.map((m,i)=>{const c=(m.pbrMetallicRoughness||{}).baseColorFactor||[1,1,1,1];return {nombre:m.name||('Material '+i),color:c.slice(0,3)}}),
@@ -356,7 +457,13 @@ const FORMATOS={
   // nombre: el material se busca por nombre (en otro archivo puede estar en otra posición); i: posición en este archivo
   recolorea:(u,nombre,i,c,mismo)=>{const g=leeGLB(u),m=g.json.materials.find(q=>q.name===nombre)||(mismo?g.json.materials[i]:null);if(!m)return null;
    m.pbrMetallicRoughness=m.pbrMetallicRoughness||{};const a=m.pbrMetallicRoughness.baseColorFactor?.[3]??1;m.pbrMetallicRoughness.baseColorFactor=[...c,a];return escribeGLB(g.json,g.bin,g.cabecera)},
-  exporta:true
+  explica:'Conserva los nombres de las piezas y de los materiales: el juego los usa para saber qué es cada parte (brazos, ojos, cola, cara…). El modelo se ajusta solo a la altura de la ficha.',
+  exporta:u=>{const g=leeGLB(u),n=normaliza(g,g).g;return escribeGLB(n.json,n.bin,true)},
+  importa:(u,actual,mod)=>{
+   const ref=leeGLB(actual),{g}=normaliza(leeGLB(u),ref),{lista,bloquea}=revisa(g,ref,mod);
+   const total=x=>{let t=0;recorre(x,(r,i,n)=>t+=x.json.accessors[x.json.meshes[n.mesh].primitives[0].attributes.POSITION].count);return t};
+   return {lista,bloquea,bytes:escribeGLB(g.json,g.bin,ref.cabecera),ao:mod.ao&&total(g)!==total(ref)?new Uint8Array(total(g)).fill(255):null}
+  }
  },
  titan:{
   materiales:u=>leeTitan(u).info.pal.map(m=>({nombre:m[0],color:m[1]})),
@@ -373,7 +480,8 @@ const FORMATOS={
    return {grupo,color:(i,c)=>{for(let j=0;j<n;j++)if(pal[j]===i)col.set(c,j*3);geo.attributes.color.needsUpdate=true}}
   },
   recolorea:(u,nombre,i,c,mismo)=>{const {info,contenido}=leeTitan(u),m=info.pal.find(q=>q[0]===nombre)||(mismo?info.pal[i]:null);if(!m)return null;m[1]=c;return escribeTitan(info,contenido)},
-  exporta:false
+  explica:'Cada pieza lleva el nombre del hueso que la mueve (Torax, BrazoD, PieI…; D es su derecha e I su izquierda): consérvalo, igual que los nombres de los materiales. No cambies la pose ni el tamaño general: los huesos se quedan donde están. Máximo 65.535 vértices.',
+  exporta:titanAGLB,importa:glbATitan
  }
 };
 
@@ -446,28 +554,22 @@ function pintaModelos(p){
   lista.append(el('label',{className:'material'},inp,el('span',{textContent:m.nombre,title:m.nombre})))
  });
  p.append(lista);
- if(!F.exporta){p.append(el('h2',{textContent:'Archivo del modelo'}),el('p',{className:'explica',textContent:'Este modelo usa un formato propio del juego (titan), no glTF: aquí se pueden cambiar sus colores, pero todavía no descargarlo para Blender ni reemplazarlo.'}));return}
- const g=leeGLB(bytes);
  // reemplazar / descargar
  const informe=el('div');
  p.append(el('h2',{textContent:'Archivo del modelo'}),
-  el('p',{className:'explica',textContent:'Descarga el modelo (.glb), ábrelo en Blender, edítalo y vuelve a cargarlo aquí. Conserva los nombres de las piezas y de los materiales: el juego los usa para saber qué es cada parte (brazos, ojos, cola, cara…). El modelo se ajusta solo a la altura de la ficha.'}),
+  el('p',{className:'explica',textContent:'Descarga el modelo (.glb), ábrelo en Blender, edítalo y vuelve a cargarlo aquí. '+F.explica}),
   el('div',{className:'fila'},
-   el('button',{textContent:'Descargar .glb',onclick:()=>{const g0=leeGLB(a.cambios[mod.k]||a.recursos[mod.k]),gg=normaliza(g0,g0).g;descarga(mod.k.toLowerCase().replace('malla_','')+(a.movil?'-movil':'-pc')+'.glb',escribeGLB(gg.json,gg.bin,true),'model/gltf-binary')}}),
+   el('button',{textContent:'Descargar .glb',onclick:()=>descarga((mod.forma||mod.poke)+(a.movil?'-movil':'-pc')+'.glb',F.exporta(a.cambios[mod.k]||a.recursos[mod.k]),'model/gltf-binary')}),
    el('label',{className:'boton principal'},'Reemplazar con un .glb…',el('input',{type:'file',accept:'.glb,model/gltf-binary',hidden:true,onchange:async e=>{
     const f=e.target.files[0];e.target.value='';if(!f)return;
     try{
      const u=new Uint8Array(await f.arrayBuffer());if(new DataView(u.buffer).getUint32(0,true)!==0x46546c67)throw Error('no es un .glb (glTF binario)');
-     const {g:nuevo}=normaliza(leeGLB(u),g),{lista,bloquea}=revisa(nuevo,g,mod);
+     const {lista,bloquea,bytes:nuevo,ao}=F.importa(u,a.cambios[mod.k]||a.recursos[mod.k],mod);
      informe.textContent='';
      informe.append(el('div',{className:'informe'},el('b',{textContent:f.name}),el('ul',{},...lista.map(([t,x])=>el('li',{className:t,textContent:x})))));
      if(bloquea){informe.append(el('p',{className:'explica',textContent:'No se aplicó: el juego no arrancaría con este modelo.'}));return}
      informe.append(el('button',{className:'principal',textContent:'Usar este modelo en '+a.nombre,onclick:()=>{
-      const sin=nuevo.json;const ref=g;
-      a.cambios[mod.k]=escribeGLB(sin,nuevo.bin,ref.cabecera);
-      if(mod.ao){const tot=(()=>{let t=0;recorre(nuevo,(r,i,n)=>t+=sin.accessors[sin.meshes[n.mesh].primitives[0].attributes.POSITION].count);return t})();
-       let t0=0;recorre(g,(r,i,n)=>t0+=g.json.accessors[g.json.meshes[n.mesh].primitives[0].attributes.POSITION].count);
-       if(tot!==t0)a.cambios[mod.ao]=new Uint8Array(tot).fill(255)}
+      a.cambios[mod.k]=nuevo;if(ao)a.cambios[mod.ao]=ao;
       marca();pinta();nota('Modelo reemplazado. Pulsa Guardar para descargar el juego.',4000)}}))
     }catch(err){informe.textContent='';informe.append(el('p',{className:'aviso',textContent:'No pude leer el modelo: '+err.message}))}
    }})),
