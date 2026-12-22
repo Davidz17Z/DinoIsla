@@ -53,7 +53,7 @@ Mientras siga así, cada mejora hay que hacerla dos veces, y Regigigas no tiene 
    - Una Release en GitHub por cada versión buena, con los HTML adjuntos.
    - Número de versión en lo que se guarda en `localStorage`.
 7. **Peso y robustez.**
-   - Comprimir modelos y sonidos: hoy van en base64 y el HTML de PC pesa 9 MB.
+   - Hecho: modelos y sonidos comprimidos (PC 6,2 MB, móvil 4,2 MB) y aviso de errores con «Reiniciar».
    - Un capturador global de errores que muestre un mensaje y permita reiniciar, en vez de dejar la pantalla negra.
 8. **Nota legal:** Pokémon es de Nintendo y Game Freak. Mientras sea privado y sin fines comerciales no hay problema, pero
    conviene tenerlo presente si algún día se publica.

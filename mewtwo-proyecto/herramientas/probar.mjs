@@ -150,6 +150,16 @@ async function probar(cual, parte) {
     await avanza(120);
     await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${{CHARMANDER: 'charmander', 'CLÁSICO': 'clasico', BLINDADO: 'blindado', REGIGIGAS:'regigigas'}[forma]}.png`)});
   }
+  // Aviso de errores y diagnóstico
+  const diag = await p.evaluate(() => {
+    dispatchEvent(new ErrorEvent('error', {message: 'error de prueba'}));
+    const aviso = $('fallo')?.textContent || '', texto = textoDiagnostico();
+    $('fallo')?.querySelectorAll('button')[1].click();
+    $('diagCopia').click();
+    const panel = $('diagTexto').value; diagnostico.errores.length = 0;
+    return {aviso, texto, panel, cerrado: !$('fallo')};
+  });
+  comprueba(diag.aviso.includes('error de prueba') && diag.cerrado && /FPS: \d+/.test(diag.texto) && diag.panel === diag.texto, 'un error muestra el aviso y el diagnóstico se puede copiar');
   // Cambiar de personaje en mitad de una carga: se limpian la carga, los proyectiles y la acción
   const inicial = await quien();
   for (let vuelta = 0; vuelta < 8; vuelta++) {

@@ -23,7 +23,7 @@ function settleViewport(){transitionUntil=performance.now()+1400;clearControls()
 document.addEventListener('fullscreenchange',settleViewport);document.addEventListener('webkitfullscreenchange',settleViewport);addEventListener('orientationchange',settleViewport);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){viewportDirty=true;scheduleResize()}});
 canvas.addEventListener('webglcontextlost',e=>{
- e.preventDefault();lost=true;clearControls();
+ e.preventDefault();lost=true;anotaCorteGPU();clearControls();
  $('recover').hidden=false
 });
 canvas.addEventListener('webglcontextrestored',()=>location.reload());

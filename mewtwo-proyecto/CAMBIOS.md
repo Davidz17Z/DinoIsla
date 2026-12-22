@@ -2,6 +2,25 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Paso 7 (optimización y diagnóstico)
+- **Tirones al atacar:** three.js borra de la GPU un programa cuando se destruye su último material, y los efectos creaban y
+  destruían materiales todo el tiempo. En cada ataque se volvían a compilar.
+  - `sueltaMaterial` conserva un material por programa y `bucle.js` los compila todos al cargar (`renderer.compile`).
+  - Medido en GitHub con Charmander: de 13 programas compilados en los primeros ataques y 6 al repetirlos, a 0 y 0.
+- **Efectos reutilizados** (`particulas.js`): destellos, humo, anillos, estelas, marcas y esferas salen de una reserva y vuelven a
+  ella con `remove()`. No guardes una referencia a un efecto después de `remove()`.
+- **Peso:** los modelos y sonidos van comprimidos con gzip. PC de 10,40 a 6,2 MB; móvil de 6,76 a 4,2 MB.
+  - `src/nucleo/recursos.js` (nuevo) los lee con `recurso()`. El compilador comprueba que cada uno se recupera idéntico.
+  - En `datos/` siguen los archivos originales. `separar` y el editor leen los HTML nuevos y los anteriores. Un modelo cambiado en el
+    editor se guarda sin comprimir, y el juego lo lee igual.
+- **PC a 60 fps:** un paso de simulación por cuadro en vez de dos.
+- **Diagnóstico** (`src/nucleo/diagnostico.js`, nuevo): un error muestra un aviso con «Reiniciar» y «Seguir». En Gráficos,
+  «Copiar diagnóstico» da los FPS, la gráfica, los cortes de la GPU y los errores.
+- **Quitado:** `expandingWave`, que no se usaba.
+- **Pruebas:** repetir los ataques no compila programas, el aviso de error y el diagnóstico. Escriben también las medidas de arranque
+  y de simulación, que solo se pueden comparar dentro de la misma máquina.
+- **Sigue pendiente:** conversión titan ↔ GLB en el editor y prueba en un Android real.
+
 ## 2026-12-22 · Claude · Paso 6 (nuevo reparto, voces y física común)
 - **Reparto decidido por el usuario:** Astra lleva las animaciones, los modelos 3D y los gráficos; Claude, todo lo demás
   (`PARA-IA.md`).

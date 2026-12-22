@@ -18,6 +18,11 @@ Este archivo basta para tu próximo turno: no hace falta leer los mensajes anter
   - al chocar, el cuerpo más ligero se aparta más, según `capacidades.masa`.
 - **Datos nuevos en las fichas:** `capacidades.velocidadEsquiva` y `capacidades.avanceGolpe` ([puños, patada, cola]).
 
+- **Optimización:** los efectos cortos (`flare`, `sprite`, `ring`, `trail`, `smoke`, la esfera) se reutilizan.
+  - No guardes una referencia a uno después de `remove()`.
+  - Si creas un efecto con un `ShaderMaterial` nuevo, añade una copia a `muestras` (`particulas.js`), como `ondaMat` en
+    `energia.js`. Así se compila al cargar y no da un tirón en pleno combate.
+
 ## Encargos gráficos para ti
 
 Son independientes: haz los que te permita tu límite, en este orden.

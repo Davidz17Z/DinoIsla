@@ -23,6 +23,7 @@ if (!pcFile) { console.error('Uso: node herramientas/separar.mjs <PC.html> <Movi
 // El orden es el del juego original: el compilador los concatena en este mismo orden.
 export const MODULOS = [
   ['nucleo/base.js', 'const T=THREE,'],
+  ['nucleo/diagnostico.js', '// Diagnóstico: si algo falla'],
   ['nucleo/recursos.js', '// Recursos incrustados'],
   ['nucleo/plataforma.js', 'const mobile='],
   ['nucleo/utilidades.js', 'const TAU=Math.PI*2,'],

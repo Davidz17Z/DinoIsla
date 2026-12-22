@@ -13,7 +13,9 @@ function measure(raw){
 function govern(missed,now){
  frames++;if(missed)misses++;
  if(now-windowStart<2000)return;
- const rate=misses/Math.max(1,frames);frames=misses=0;windowStart=now;
+ const rate=misses/Math.max(1,frames);
+ diagnostico.fps=frames*1000/(now-windowStart);if(!paused&&now>transitionUntil&&now-windowStart<4000)diagnostico.peor=Math.min(diagnostico.peor,diagnostico.fps);
+ frames=misses=0;windowStart=now;
  if(now<transitionUntil||paused||now-lastChange<2500)return;
  if(rate>.12){
   if(now-upgradedAt<5000)need=Math.min(48,need*2);
