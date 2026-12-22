@@ -308,7 +308,7 @@
   "coste": 12,
   "recarga": 0.15,
   "aspecto": {
-   "color": "#8fe6ff"
+   "color": "#35c8ff"
   }
  },
  "hidrobomba": {
@@ -323,7 +323,7 @@
   "coste": 12,
   "recarga": 0.15,
   "aspecto": {
-   "color": "#3f8dff"
+   "color": "#1f5cff"
   }
  },
  "rayo-solar": {
@@ -338,7 +338,7 @@
   "tamaño": 1.5,
   "recarga": 0.15,
   "aspecto": {
-   "color": "#b8f04a"
+   "color": "#9be020"
   }
  },
  "gigadrenado": {
@@ -366,7 +366,7 @@
   "coste": 12,
   "recarga": 0.15,
   "aspecto": {
-   "color": "#dfe6f2"
+   "color": "#9fb4d8"
   }
  },
  "giro-fuego": {
@@ -481,7 +481,7 @@
   "coste": 42,
   "recarga": 4.4,
   "aspecto": {
-   "color": "#bff2ff"
+   "color": "#6fd8ff"
   }
  },
  "surf": {
@@ -497,7 +497,7 @@
   "coste": 35,
   "recarga": 3.56,
   "aspecto": {
-   "color": "#3f9dff"
+   "color": "#1f7dff"
   }
  },
  "tormenta-floral": {
@@ -512,7 +512,7 @@
   "coste": 35,
   "recarga": 3.56,
   "aspecto": {
-   "color": "#ff9ad0"
+   "color": "#ff5fb4"
   }
  },
  "estruendo": {

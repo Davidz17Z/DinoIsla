@@ -34,8 +34,8 @@ const colorDatos=c=>parseInt(String(c).replace('#',''),16);
 const mezclaColor=(c,hacia,k)=>[16,8,0].reduce((r,s)=>r|Math.round((c>>s&255)+(hacia-(c>>s&255))*k)<<s,0);
 const PALETA={
  esfera:(c,claro,muyClaro)=>({solar:false,luminosa:true,interior:muyClaro,exterior:c,carga:claro,estela:c,impacto:c,halo:c,salida:muyClaro,destello:claro}),
- rayo:(c,claro,muyClaro)=>({nucleo:muyClaro,centro:claro,halo:c,anillo:claro,impacto:claro,particulas:claro,carga:muyClaro,hilo:c}),
- onda:(c,claro,muyClaro)=>({centro:claro,borde:c,impacto:claro,destello:muyClaro})
+ rayo:(c,claro,muyClaro)=>({nucleo:claro,centro:c,halo:c,anillo:c,impacto:c,particulas:c,carga:claro,hilo:c}),
+ onda:(c,claro,muyClaro)=>({centro:c,borde:c,impacto:c,destello:claro})
 };
 const cacheEfectos=new WeakMap();
 function efectosDe(f){
