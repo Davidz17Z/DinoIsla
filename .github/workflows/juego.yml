@@ -8,12 +8,12 @@ on:
 jobs:
   probar:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    # PC, móvil y editor se prueban a la vez, cada uno en su máquina
+    timeout-minutes: 25
+    # Las pruebas se reparten en 5 máquinas que trabajan a la vez
     strategy:
       fail-fast: false
       matrix:
-        parte: [pc, movil, editor]
+        parte: [pc-personajes, pc-rivales, movil-personajes, movil-rivales, editor]
     defaults:
       run:
         working-directory: mewtwo-proyecto
@@ -28,10 +28,12 @@ jobs:
           node herramientas/separar.mjs dist/Charmander-PC.html dist/Charmander-Movil.html --destino "$RUNNER_TEMP/rt"
           diff -r src "$RUNNER_TEMP/rt/src"
           diff -r datos "$RUNNER_TEMP/rt/datos"
-      - name: Instalar el navegador de pruebas
-        run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      # Se usa el Chrome que ya trae la máquina de GitHub: solo hace falta la librería Playwright
+      - name: Preparar Playwright
+        run: npm i --no-save playwright
       - name: Probar en el navegador
         run: node herramientas/probar.mjs ${{ matrix.parte }}
+        env: { PROBAR_CANAL: chrome }
       - name: Guardar los HTML y las capturas
         if: always()
         uses: actions/upload-artifact@v4

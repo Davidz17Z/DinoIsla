@@ -27,8 +27,10 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   - el rival Maestro dejaba K.O. al jugador antes de comprobar sus golpes: ahora basta el primer daño y se espera a la nueva ronda;
   - tras tu K.O. el rival puede pegarte enseguida: ahora basta con ver la nueva ronda.
 - **Velocidad de las pruebas:** superaban los 30 minutos.
-  - `probar.mjs` dibuja solo 1 de cada 4 cuadros; la lógica corre en todos.
-  - El flujo prueba PC, móvil y editor a la vez (matriz), con un artefacto por parte.
+  - El flujo reparte las pruebas en 5 máquinas a la vez: `pc-personajes`, `pc-rivales`, `movil-personajes`, `movil-rivales` y
+    `editor`, con un artefacto por parte. `probar.mjs` acepta esas partes como argumento.
+  - Usa el Chrome que ya trae la máquina de GitHub (`PROBAR_CANAL=chrome`). Instalar el navegador tardaba hasta 12 minutos.
+  - `probar.mjs` dibuja solo 1 de cada 8 cuadros.
 - **Comportamiento:** el mismo que antes. Las funciones de animación reciben los mismos valores en el mismo orden.
 
 ## 2026-12-22 · Claude · Pruebas, validación y propuesta de interfaz

@@ -3,7 +3,7 @@
 // · Juego (PC y móvil): los tres personajes, todos los ataques, cambio de personaje durante una carga, y combate contra
 //   cada rival: que ataque, que reciba daño, K.O. del rival y del jugador con nueva ronda, sin valores rotos (NaN).
 // · Editor: abre el juego, cambia un dato y un color, guarda, y el juego guardado arranca con el cambio y se puede separar.
-// Uso: node herramientas/probar.mjs [pc|movil|editor]   (sin argumento, todo)
+// Uso: node herramientas/probar.mjs [pc|movil|editor|pc-personajes|pc-rivales|movil-personajes|movil-rivales]   (sin argumento, todo)
 import fs from 'node:fs';
 import os from 'node:os';
 import {execFileSync} from 'node:child_process';
@@ -17,11 +17,19 @@ let playwright;
 try { playwright = require('playwright'); } catch { console.error('Falta Playwright: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
 const {chromium} = playwright;
 const cuales = process.argv[2] ? [process.argv[2]] : ['pc', 'movil', 'editor'];
+// En GitHub se usa el Chrome que ya trae la máquina (PROBAR_CANAL=chrome) y así no hay que instalar ningún navegador.
+const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
+const lanza = async () => {
+  if (process.env.PROBAR_CANAL) try { return await chromium.launch({channel: process.env.PROBAR_CANAL, args: ARGS}); } catch (e) { console.log('No se pudo abrir ' + process.env.PROBAR_CANAL + ': se usa el Chromium de Playwright'); }
+  return chromium.launch({args: ARGS});
+};
 let fallos = 0;
 
-async function probar(cual) {
+// parte: 'personajes' (ataques y cambios de personaje), 'rivales' (combate) o nada para las dos.
+async function probar(cual, parte) {
+  const hacer = s => !parte || parte === s;
   const movil = cual === 'movil';
-  const navegador = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']});
+  const navegador = await lanza();
   const p = await navegador.newPage(movil ? {viewport: {width: 915, height: 412}, isMobile: true, hasTouch: true} : {viewport: {width: 960, height: 540}});
   const errores = [];
   p.on('pageerror', e => errores.push(e.message));
@@ -43,11 +51,11 @@ async function probar(cual) {
   });
   await p.goto('file://' + path.join(raiz, 'dist', movil ? 'Charmander-Movil.html' : 'Charmander-PC.html'));
   await p.waitForTimeout(1500);
-  // Avanza n cuadros y anota qué ataques se vieron; cada pocos cuadros espera a la GPU para no acumular trabajo.
+  // Avanza n cuadros y anota qué ataques se vieron. Solo dibuja 1 de cada 8 (y el último), y entonces espera a la GPU.
   const avanza = n => p.evaluate(async n => {
     const gl = renderer.getContext(), px = new Uint8Array(4), r = {ids: [], rayo: 0, fuego: 0, luz: 0, bolas: 0, yMax: 0};
     for (let i = 0; i < n; i++) {
-      __dibuja = i % 4 === 3 || i === n - 1; __step(1000 / 60);
+      __dibuja = i % 8 === 7 || i === n - 1; __step(1000 / 60);
       const id = action?.id; if (id && r.ids.at(-1) !== id) r.ids.push(id);
       if (beamGroup.visible) r.rayo++; if (isCharm && id === 'ray' && flash.intensity > 1) r.fuego++; if (isCharm && (!action || action.p >= action.hit)) r.luz = Math.max(r.luz, flash.intensity); r.bolas = Math.max(r.bolas, balls.length); r.yMax = Math.max(r.yMax, pos.y);
       if (__dibuja) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await new Promise(f => setTimeout(f, 5)); }
@@ -67,6 +75,7 @@ async function probar(cual) {
   const cambia = async () => { if (movil) await p.click('.id'); else await p.keyboard.press('KeyB'); return avanza(10); };
   const estado = () => p.evaluate(() => ({accion: action?.id || null, bolas: balls.length, energia: energy, dragon: dragon.rig.visible, mewtwo: hero.obj.visible, escala: player.scale.x}));
   await avanza(30);
+  if (hacer('personajes')) {
   for (const forma of ['CHARMANDER', 'CLÁSICO', 'BLINDADO']) {
     if (forma !== 'CHARMANDER') await cambia();
     const nombre = await quien(), charm = forma === 'CHARMANDER';
@@ -127,11 +136,13 @@ async function probar(cual) {
     await avanza(30);
   }
   comprueba(await quien() === inicial, `tras dos vueltas completas vuelve al personaje del principio (${inicial})`);
+  }
 
   // ---- combate contra cada rival ----
   const rv = () => p.evaluate(() => rival.estado());
   const sano = () => p.evaluate(() => [...pos.toArray(), ...cam.position.toArray(), ...rival.estado().pos, rival.estado().hp, rival.estado().jugador.hp].every(Number.isFinite));
   const elige = (sel) => p.evaluate(s => document.querySelector(s).click(), sel);
+  if (hacer('rivales')) {
   for (const personaje of ['charmander', 'clasico', 'blindado']) {
     console.log(`${cual} · rival ${personaje}`);
     await elige(`#rivalChars [data-c="${personaje}"]`); await elige('#rivalLevels [data-l="maestro"]');
@@ -182,13 +193,14 @@ async function probar(cual) {
     'jugador y rival Mewtwo: instancias independientes (esqueleto y material propios)');
   await p.evaluate(() => rival.toggle());
   await avanza(10);
+  }
   comprueba(errores.length === 0, 'sin errores en la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await navegador.close();
 }
 // ---- editor de datos ----
 async function probarEditor() {
   console.log('editor');
-  const navegador = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']});
+  const navegador = await lanza();
   const p = await navegador.newPage({acceptDownloads: true, viewport: {width: 1000, height: 800}});
   const errores = [];
   p.on('pageerror', e => errores.push(e.message));
@@ -229,6 +241,6 @@ async function probarEditor() {
   await navegador.close();
 }
 
-for (const c of cuales) await (c === 'editor' ? probarEditor() : probar(c));
+for (const c of cuales) await (c === 'editor' ? probarEditor() : probar(...c.split('-')));
 console.log(fallos ? `${fallos} comprobaciones fallaron` : 'Todo correcto');
 process.exit(fallos ? 1 : 0);
