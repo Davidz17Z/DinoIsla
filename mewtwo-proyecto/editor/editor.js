@@ -604,6 +604,7 @@ const FORMATOS={
    recorre(g,(r,i,n,m)=>{for(const pr of g.json.meshes[n.mesh].primitives){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(accesor(g,pr.attributes.POSITION),3));
     if(pr.attributes.NORMAL!=null)geo.setAttribute('normal',new THREE.BufferAttribute(accesor(g,pr.attributes.NORMAL),3));
+    if(pr.attributes.COLOR_0!=null&&g.json.accessors[pr.attributes.COLOR_0].componentType===5126){geo.setAttribute('color',new THREE.BufferAttribute(accesor(g,pr.attributes.COLOR_0),TAM[g.json.accessors[pr.attributes.COLOR_0].type]));if(mats[pr.material??0])mats[pr.material??0].vertexColors=true}
     if(pr.indices!=null)geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(accesor(g,pr.indices)),1));
     if(pr.attributes.NORMAL==null)geo.computeVertexNormals();
     const me=new THREE.Mesh(geo,mats[pr.material??0]||mats[0]);me.applyMatrix4(m);grupo.add(me)}});
@@ -645,6 +646,91 @@ FORMATOS.piezas={...FORMATOS.glb,
  explica:'Un objeto por parte del cuerpo: Cuerpo, Cabeza, BrazoD, BrazoI, PiernaD, PiernaI, Cola, AntebrazoD, AntebrazoI, Falda, AlaD, AlaI y Boca (solo «Cuerpo» es obligatorio). Conserva esos nombres. El origen de cada objeto es el punto sobre el que gira.',
  exporta:u=>u,
  importa:u=>{const lista=revisaPiezas(u);return {lista,bloquea:lista.some(([t])=>t==='mal'),bytes:u,ao:null}}
+};
+
+// ---------- .glb con esqueleto (Gardevoir) ----------
+// El juego usa los huesos, su orden y sus posiciones, así que se conserva el esqueleto del modelo actual. Del archivo nuevo salen la malla
+// (en la pose de reposo), los colores y los pesos, que se pasan de hueso a hueso por su nombre.
+const conEsqueleto=u=>leeGLB(u).json.skins?.length>0;
+function importaEsqueleto(u,actual){
+ const lista=[],mal=x=>{lista.push(['mal',x]);return {lista,bloquea:true,bytes:null,ao:null}};
+ const g=leeGLB(u),ref=leeGLB(actual),J=g.json,R=ref.json,huesos=R.skins[0].joints.map(i=>R.nodes[i].name),limpio=n=>(n||'').replace(/\.\d{3}$/,'');
+ if(!J.skins?.length)return mal('El archivo no lleva esqueleto. En Blender exporta la malla junto con «Esqueleto» y con la opción «Skinning» activada.');
+ if(J.extensionsRequired?.length)return mal('El archivo usa una compresión que el editor no lee ('+J.extensionsRequired.join(', ')+'). Exporta sin comprimir.');
+ // transformación de cada nodo en el mundo
+ const mundo=[],visita=(i,m)=>{mundo[i]=m.clone().multiply(matrizNodo(J.nodes[i]));for(const h of J.nodes[i].children||[])visita(h,mundo[i])};
+ for(const i of J.scenes[J.scene||0].nodes)visita(i,new THREE.Matrix4());
+ const mats=R.materials.map(m=>({...m})),porNombre=new Map(mats.map((m,i)=>[m.name,i])),mapa=(J.materials||[]).map(m=>{
+  const n=porNombre.has(m.name)||!porNombre.has(limpio(m.name))?m.name:limpio(m.name),c=(m.pbrMetallicRoughness||{}).baseColorFactor||[1,1,1,1];let i=porNombre.get(n);
+  if(i==null){i=mats.length;mats.push({name:n||'Material '+i,doubleSided:true});porNombre.set(n,i)}
+  mats[i]={...mats[i],pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:.68,...mats[i].pbrMetallicRoughness,baseColorFactor:c}};return i
+ });
+ const factor=a=>a.normalized||a.componentType!==5126?{5121:1/255,5123:1/65535}[a.componentType]||1:1;
+ // sombreado del modelo actual, por si el archivo nuevo viene sin colores de vértice
+ const celda=x=>Math.round(x*2000),clave=(m,x,y,z)=>m+':'+x+','+y+','+z,sombras=new Map();
+ const sombra=(m,x,y,z)=>{x=celda(x);y=celda(y);z=celda(z);let s=sombras.get(clave(m,x,y,z));for(let i=0;!s&&i<27;i++)s=sombras.get(clave(m,x+i%3-1,y+(i/3|0)%3-1,z+(i/9|0)-1));return s};
+ for(const pr of R.meshes[0].primitives){const p=accesor(ref,pr.attributes.POSITION),c=accesor(ref,pr.attributes.COLOR_0);for(let i=0;i<p.length;i+=3)sombras.set(clave(pr.material,celda(p[i]),celda(p[i+1]),celda(p[i+2])),[c[i],c[i+1],c[i+2]])}
+ const grupos=new Map(),v=new THREE.Vector3(),q=new THREE.Vector3(),n=new THREE.Vector3(),w=new THREE.Vector3(),m4=new THREE.Matrix4(),m3=new THREE.Matrix3();
+ const faltan=new Set(),sobran=new Set();let sueltos=0,sinColor=0,perdidos=0,total=0;
+ for(let ni=0;ni<J.nodes.length;ni++){
+  const nodo=J.nodes[ni];if(nodo.mesh==null||!mundo[ni])continue;
+  const skin=nodo.skin!=null?J.skins[nodo.skin]:null,ib=skin?.inverseBindMatrices!=null?accesor(g,skin.inverseBindMatrices):null;
+  const nombres=skin?skin.joints.map(i=>limpio(J.nodes[i].name)):[],idx=nombres.map(x=>huesos.indexOf(x));
+  if(skin)for(const h of huesos)if(!nombres.includes(h))faltan.add(h);
+  const M=skin?skin.joints.map((i,k)=>mundo[i].clone().multiply(ib?m4.fromArray(ib,k*16):m4.identity())):[];
+  for(const pr of J.meshes[nodo.mesh].primitives){
+   if(pr.mode!=null&&pr.mode!==4)continue;
+   const a=pr.attributes,P=accesor(g,a.POSITION),nv=P.length/3,tri=pr.indices!=null?accesor(g,pr.indices):Uint32Array.from({length:nv},(_,k)=>k);
+   let N=a.NORMAL!=null?accesor(g,a.NORMAL):null;
+   if(!N){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(tri),1));geo.computeVertexNormals();N=geo.attributes.normal.array}
+   const Jn=a.JOINTS_0!=null&&skin?accesor(g,a.JOINTS_0):null,W=Jn&&a.WEIGHTS_0!=null?accesor(g,a.WEIGHTS_0):null,fw=W?factor(J.accessors[a.WEIGHTS_0]):1;
+   const ac=a.COLOR_0!=null?J.accessors[a.COLOR_0]:null,C=ac?accesor(g,a.COLOR_0):null,fc=ac?factor(ac):1,nc=ac?TAM[ac.type]:0;
+   const mat=pr.material!=null?mapa[pr.material]:0;
+   if(!grupos.has(mat))grupos.set(mat,{p:[],n:[],c:[],j:[],w:[],i:[]});
+   const s=grupos.get(mat),base=s.p.length/3;
+   for(let k=0;k<nv;k++){
+    v.set(0,0,0);n.set(0,0,0);let suma=0;const pesos=new Map();
+    if(W)for(let e=0;e<4;e++){
+     const peso=W[k*4+e]*fw,h=Jn[k*4+e];if(!(peso>0)||!M[h])continue;
+     v.addScaledVector(q.fromArray(P,k*3).applyMatrix4(M[h]),peso);n.addScaledVector(w.fromArray(N,k*3).applyMatrix3(m3.getNormalMatrix(M[h])).normalize(),peso);suma+=peso;
+     let i=idx[h];if(i<0){sobran.add(nombres[h]);i=0}
+     pesos.set(i,(pesos.get(i)||0)+peso)
+    }
+    if(suma>0)v.divideScalar(suma);
+    else{sueltos++;suma=1;pesos.set(0,1);v.fromArray(P,k*3).applyMatrix4(mundo[ni]);n.fromArray(N,k*3).applyMatrix3(m3.getNormalMatrix(mundo[ni]))}
+    n.normalize();s.p.push(v.x,v.y,v.z);s.n.push(n.x,n.y,n.z);
+    if(C)s.c.push(C[k*nc]*fc,C[k*nc+1]*fc,C[k*nc+2]*fc);
+    else{sinColor++;const x=sombra(mat,v.x,v.y,v.z);if(!x)perdidos++;s.c.push(...x||[1,1,1])}
+    const o=[...pesos];for(let e=0;e<4;e++){s.j.push(o[e]?.[0]||0);s.w.push(o[e]?o[e][1]/suma:0)}
+   }
+   for(const t of tri)s.i.push(base+t);total+=nv
+  }
+ }
+ if(!total)return mal('El archivo no tiene ninguna malla.');
+ if(faltan.size)return mal('Faltan huesos del esqueleto: '+[...faltan].slice(0,12).join(', ')+(faltan.size>12?'…':'')+'. No los borres ni les cambies el nombre.');
+ const trozos=[],vistas=[],acc=[];let largo=0;
+ const guarda=(arr,tipo,comp,caja)=>{
+  const b=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);vistas.push({buffer:0,byteOffset:largo,byteLength:b.length});trozos.push([largo,b]);largo+=b.length+(4-b.length%4)%4;
+  const x={bufferView:vistas.length-1,componentType:comp,count:arr.length/TAM[tipo],type:tipo};
+  if(caja){x.min=[1e9,1e9,1e9];x.max=[-1e9,-1e9,-1e9];for(let i=0;i<arr.length;i++){x.min[i%3]=Math.min(x.min[i%3],arr[i]);x.max[i%3]=Math.max(x.max[i%3],arr[i])}}
+  acc.push(x);return acc.length-1
+ },F=Float32Array;
+ const primitives=[...grupos].sort((a,b)=>a[0]-b[0]).map(([material,s])=>({attributes:{POSITION:guarda(new F(s.p),'VEC3',5126,true),NORMAL:guarda(new F(s.n),'VEC3',5126),COLOR_0:guarda(new F(s.c),'VEC3',5126),
+  JOINTS_0:guarda(new Uint16Array(s.j),'VEC4',5123),WEIGHTS_0:guarda(new F(s.w),'VEC4',5126)},indices:guarda(new Uint32Array(s.i),'SCALAR',5125),material}));
+ const json={...R,materials:mats,meshes:[{...R.meshes[0],primitives}],skins:[{...R.skins[0],inverseBindMatrices:guarda(accesor(ref,R.skins[0].inverseBindMatrices),'MAT4',5126)}],accessors:acc,bufferViews:vistas,buffers:[{byteLength:largo}]};
+ const bin=new Uint8Array(largo);for(const [o,b] of trozos)bin.set(b,o);
+ const alto=j=>{let a=1e9,b=-1e9;for(const p of j.meshes[0].primitives){const x=j.accessors[p.attributes.POSITION];a=Math.min(a,x.min[1]);b=Math.max(b,x.max[1])}return b-a},ha=alto(R),hb=alto(json);
+ if(Math.abs(hb-ha)>.12*ha)lista.push(['ojo','El modelo nuevo mide '+hb.toFixed(2)+' m y el actual '+ha.toFixed(2)+' m. Los huesos se quedan donde estaban: puede deformarse mal.']);
+ if(sobran.size)lista.push(['ojo','Huesos nuevos que el juego no mueve: '+[...sobran].slice(0,12).join(', ')+(sobran.size>12?'…':'')+'. Lo que dependía de ellos sigue a la cadera.']);
+ if(sueltos)lista.push(['ojo',sueltos.toLocaleString('es')+' vértices sin peso en ningún hueso: siguen a la cadera.']);
+ if(sinColor)lista.push(['ojo','El archivo viene sin colores de vértice: se recupera el sombreado del modelo actual'+(perdidos?', salvo en '+perdidos.toLocaleString('es')+' vértices que cambiaste.':'.')]);
+ lista.push(['bien','Malla de '+total.toLocaleString('es')+' vértices unida al esqueleto de '+huesos.length+' huesos. Los huesos se quedan donde estaban.']);
+ return {lista,bloquea:false,bytes:escribeGLB(json,bin,true),ao:null}
+}
+FORMATOS.esqueleto={...FORMATOS.glb,
+ resumen:u=>{const {json:j}=leeGLB(u);return j.materials.length+' materiales · '+j.skins[0].joints.length+' huesos · '+j.meshes[0].primitives.reduce((t,p)=>t+j.accessors[p.attributes.POSITION].count,0).toLocaleString('es')+' vértices'},
+ explica:'Este modelo lleva esqueleto. Puedes cambiar la malla, los colores y los pesos; no borres ni renombres los huesos ni los materiales. Las animaciones las hace el juego: las del archivo no se usan.',
+ exporta:u=>u,importa:importaEsqueleto
 };
 
 // ---------- visor 3D ----------
@@ -689,13 +775,14 @@ const visor=(()=>{
 function pintaModelos(p){
  if(!archivos.length){p.append(el('p',{className:'aviso',textContent:'Abre un HTML del juego para ver sus modelos.'}));return}
  const a=archivos[archivoSel]||archivos[0],MODELOS=modelos(a.movil);if(modeloSel>=MODELOS.length)modeloSel=0;
- const mod=MODELOS[modeloSel],F=FORMATOS[mod.formato];
+ const mod=MODELOS[modeloSel];let F=FORMATOS[mod.formato];
  const selA=el('select',{onchange:()=>{archivoSel=+selA.value;pinta()}},...archivos.map((x,i)=>el('option',{value:i,textContent:x.nombre+(x.movil?' (móvil)':' (PC)'),selected:i===archivoSel})));
  const selM=el('select',{onchange:()=>{modeloSel=+selM.value;pinta()}},...MODELOS.map((m,i)=>el('option',{value:i,textContent:m.nombre,selected:i===modeloSel})));
  p.append(el('div',{className:'fila'},el('span',{textContent:'Archivo'}),selA,el('span',{textContent:'Modelo'}),selM));
  if(!F){p.append(el('p',{className:'aviso',textContent:'El editor todavía no sabe leer el formato «'+mod.formato+'».'}));return}
  const bytes=mod.k&&(a.cambios[mod.k]||a.recursos[mod.k]);
  if(!bytes){p.append(el('p',{className:'aviso',textContent:mod.k?'Este archivo no tiene ese modelo.':'Este modelo todavía no va incrustado en el juego.'}));return}
+ if(mod.formato==='glb'&&conEsqueleto(bytes))F=FORMATOS.esqueleto;
  const altura=mod.altura||1;
  const box=el('div',{id:'visor'},el('div',{className:'info',textContent:F.resumen(bytes)+' · '+altura+' m (cuadros de 0,5 m) · arrastra para girar, pellizca o rueda para acercar'+(a.cambios[mod.k]?' · MODIFICADO':'')}));
  p.append(box);visor.muestra(box,F.vista(bytes),altura);

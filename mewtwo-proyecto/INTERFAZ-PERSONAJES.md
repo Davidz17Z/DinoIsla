@@ -203,7 +203,8 @@ El jugador y el rival usan las mismas funciones; los personajes no calculan fís
 - **Personaje genérico:** `personajeGenerico(ficha, opc)` (`generico.js`) mueve cualquier modelo por piezas. Sirve también como punto de
   partida: crea la instancia y cambia lo que quieras. `instancia.piezas` da cada pieza por su nombre.
 - **Poses propias:** `personajeGenerico(ficha, {...opc, pose(m, c, v, dt)})`. `m.Pieza` es `[x, y, z]` en radianes, `m.giro` una vuelta
-  de todo el cuerpo y `m.apertura` cuánto se abre la falda. Ejemplo: `gardevoir.js`.
+  de todo el cuerpo y `m.apertura` cuánto se abre la falda. Ejemplo: `pose:(m,c)=>{m.Cabeza[0]+=.2*c.correr}`.
+- **Esqueleto propio:** para un modelo con huesos y pesos, el ejemplo es `gardevoir.js` (lector del `.glb`, brazos, vestido y contactos).
 - **Presentación:** `registraPersonaje(id, fabrica, {clase, insignia, iconos})`. Sin ella, la interfaz usa el color de la ficha.
 - **Opcionales de la instancia:**
   - `saludo`: `{nombre, ayuda, icono, duracion, espera, curva, hace()}`;

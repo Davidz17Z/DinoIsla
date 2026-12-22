@@ -2,6 +2,23 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Gardevoir de Astra, integrada
+- **Ficha:** se conservan los ataques del catálogo y los tipos; de la entrega de Astra solo cambian `modelo.formato` (`glb`) y el origen del giro (`manoI`).
+- **Editor, modelos con esqueleto:** el `.glb` se descarga tal cual y, al reemplazarlo, la malla nueva se une al esqueleto del juego por el
+  nombre de cada hueso. Antes habría perdido el esqueleto. Recupera el sombreado si Blender no lo exporta y rechaza archivos a los que les
+  falte algún hueso. El visor enseña los colores de vértice.
+- **Pruebas:** la ida y vuelta por el editor, y miniaturas de frente y de la patada.
+
+## 2026-12-22 · Astra · Gardevoir, paso 7
+- `modelado/gardevoir.py` y `modelado/gardevoir.blend` generan y conservan la forma normal con 67 huesos. Los modelos `gardevoir-pc.glb` y
+  `gardevoir-movil.glb` tienen 50 980 y 19 684 triángulos.
+- `src/personaje/gardevoir.js` usa un esqueleto independiente por personaje, una geometría compartida, brazos con cinemática inversa,
+  parpadeo, postura baja, nueve acciones y resortes amortiguados en seis paños y puntas del pelo. La pose, el vuelo y los contactos se
+  calculan en el juego.
+- `datos/pokemon/gardevoir.json` cambia el formato a `glb` y el origen del giro a `manoI`, equivalente de `BrazoI` en el esquema con
+  esqueleto. No cambian el daño, los tiempos, las capacidades ni el tamaño.
+- Pruebas locales de Gardevoir en Chrome, 16 de PC y 16 de móvil emulado. Queda probar en Android físico.
+
 ## 2026-12-22 · Claude · Paso 12 (elegir ataques dentro del juego)
 - **Menú «Elegir ataques»:** en la pausa, o con N en PC. Se eligen Q, E y R para ti y, aparte, para el rival. También «Al azar» y «Volver a los suyos».
   Se aplica al momento y se guarda en el dispositivo por Pokémon (`localStorage`, `mewtwoAtaques`).

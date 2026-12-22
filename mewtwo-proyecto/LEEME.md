@@ -358,6 +358,7 @@ Funciona en PC y Android, sin internet, sin subir nada.
    - Al reemplazar, el editor lo convierte al formato del juego: aplica las transformaciones, pasa a float/uint32, una primitiva por malla, materiales en el mismo orden (por nombre), sin texturas.
    - Avisa si faltan piezas o grupos, si el modelo parece tumbado, si un grupo de Mewtwo pasa del 8 (no se dibuja) y quita el sombreado precalculado de la armadura si cambia el número de vértices.
    - No deja usar un Charmander cuya «Rostro continuo» no tenga 8632 o 3248 vértices: la cara animada depende de esa malla y el juego no arrancaría.
+   - **Gardevoir lleva esqueleto:** puedes cambiar la malla, los colores y los pesos, pero no borrar ni renombrar huesos. Exporta desde Blender la malla y el esqueleto juntos, sin comprimir.
 4. **Todo (JSON):** edita la base de datos entera, exporta o importa un `.json`.
 5. **Guardar** (junto a cada archivo): descarga ese juego con los cambios.
 

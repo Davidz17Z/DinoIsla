@@ -31,7 +31,7 @@ Este archivo basta para tu próximo turno: no hace falta leer los mensajes anter
   - nombres: `Cuerpo` (obligatorio), `Cabeza`, `BrazoD`, `BrazoI`, `PiernaD`, `PiernaI`, `Cola`, `AlaD`, `AlaI` y `Boca` (un punto
     vacío de donde salen los especiales). D es su derecha, I su izquierda;
   - opcionales: `AntebrazoD` y `AntebrazoI` (origen en el codo) y `Falda` (vestido o capa, origen en la cintura; se mueve sola como
-    tela). Ejemplo completo: `modelado/gardevoir.py` y `src/personaje/gardevoir.js`;
+    tela);
   - de pie, brazos caídos, pies en el suelo y mirando a +Z (en Blender, a -Y); en un cuadrúpedo, los brazos son las patas delanteras;
   - el origen de cada objeto es su eje de giro (hombro, cadera, cuello);
   - colores en los materiales: sin texturas, sin esqueleto y sin compresión. Menos de 25.000 triángulos en móvil.
@@ -51,7 +51,7 @@ Son independientes: haz los que te permita tu límite, en este orden.
    - Claude la conecta al combate.
 3. **Reacción al recibir golpes** de Charmander y Mewtwo. Regigigas ya tiene la suya, con `hit()`.
 
-4. **Gardevoir:** va primero. Instrucciones en `Claude-para-Astra-Paso-7.md`.
+4. **Gardevoir:** hecha en el paso 7.
 
 ## Qué no cambiar
 

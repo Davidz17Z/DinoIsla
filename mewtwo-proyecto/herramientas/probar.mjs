@@ -59,7 +59,10 @@ function juegoAtaques(archivo) {
   for (const a of Object.values(D.ataques)) if (a.estado) a.probabilidad = 1;
   for (const e of Object.values(D.combate.estados)) Object.assign(e, {duracion: 30, descanso: 0});
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ataques-')), archivo);
-  fs.writeFileSync(f, texto.replace(re, (m, a, b, c) => a + JSON.stringify(D).replace(/</g, '\\u003c') + c));
+  // las copias se mueven con el cuerpo de Gardevoir, que tiene su propio módulo
+  const fabrica = 'const fabricaDe=id=>PERSONAJES[id]';
+  if (!texto.includes(fabrica)) throw Error('juegoAtaques: no se encuentra fabricaDe');
+  fs.writeFileSync(f, texto.replace(re, (m, a, b, c) => a + JSON.stringify(D).replace(/</g, '\\u003c') + c).replace(fabrica, () => fabrica.replace('[id]', "[/^t\\d+$/.test(id)?'gardevoir':id]")));
   return {f, equipos, D};
 }
 
@@ -296,8 +299,9 @@ async function probar(cual, parte) {
     for (let k = 0; k < 20 && await quien() !== yo0; k++) await cambia();
     comprueba(await quien() === yo0 && await p.evaluate(alto => { const a = actorJugador(), b = new T.Box3().setFromObject(a.raiz); return a.raiz.visible && !hero.obj.visible && Math.abs(b.max.y - b.min.y - alto) < .07 * alto && b.min.y > -.05; }, alto), 'se elige con el botón de cambiar y mide lo que dice su ficha');
     await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${yo0}.png`)}); await mini('quieta');
+    if (!nuevo) { await p.evaluate(() => { camYaw = face; }); await avanza(40); await mini('frente'); await p.evaluate(() => { camYaw = face - PI; }); await avanza(20); }
     const vistos = []; let r;
-    for (let k = 0; k < 5; k++) { vistos.push(...(await pulsa('KeyJ', '#pad .slot.main', 3)).ids, ...(await avanza(24)).ids); }
+    for (let k = 0; k < 5; k++) { vistos.push(...(await pulsa('KeyJ', '#pad .slot.main', 3)).ids, ...(await avanza(12)).ids); if (k === 3) await mini('patada'); vistos.push(...(await avanza(12)).ids); }
     comprueba(['jab', 'cross', 'upper', 'kick', 'tail'].every(m => vistos.includes(m)), 'combo de cinco golpes');
     await avanza(70);
     r = await pulsa('KeyQ', '#pad .slot.psi >> nth=0', 40); await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${yo0}-carga.png`)}); await mini('carga');
@@ -569,6 +573,20 @@ async function probarEditor() {
   });
   comprueba(casos.bien && casos.avisa, 'Regigigas: acepta nombres con .001, une la pieza nueva a su hueso y añade el material' + (casos.bien && casos.avisa ? '' : ': ' + casos.detalle));
   comprueba(casos.rechaza, 'Regigigas: rechaza un modelo sin nombres de hueso o con otra escala');
+  // Gardevoir (.glb con esqueleto): lo que se descarga se vuelve a cargar igual, y el esqueleto se conserva
+  await p.locator('.fila select').nth(1).selectOption({label: 'Gardevoir'}); await p.waitForSelector('#visor canvas');
+  comprueba(/67 huesos/.test(await p.locator('#visor .info').textContent()) && await p.locator('.material input[type=color]').count() === 12, 'visor 3D de Gardevoir: 67 huesos y 12 materiales');
+  const esq = await p.evaluate(() => {
+    const ruta = 'modelos/gardevoir-pc.glb', actual = archivos[0].recursos[ruta], F = FORMATOS.esqueleto, r = F.importa(F.exporta(actual), actual), a = leeGLB(actual), b = leeGLB(r.bytes); let peor = 0, tri = 0;
+    const datos = (g, k) => Object.fromEntries(g.json.meshes[0].primitives.map(p => [p.material, accesor(g, k === 'indices' ? p.indices : p.attributes[k])]));
+    for (const k of ['POSITION', 'NORMAL', 'COLOR_0', 'WEIGHTS_0', 'indices']) { const x = datos(a, k), y = datos(b, k); for (const m in x) for (let i = 0; i < x[m].length; i++) peor = Math.max(peor, x[m].length === y[m].length ? Math.abs(x[m][i] - y[m][i]) : 9); }
+    const sin = leeGLB(actual); for (const q of sin.json.meshes[0].primitives) delete q.attributes.COLOR_0; const s = F.importa(escribeGLB(sin.json, sin.bin), actual);
+    const roto = leeGLB(actual); roto.json.nodes.find(n => n.name === 'CodoD').name = 'Otro'; const t = F.importa(escribeGLB(roto.json, roto.bin), actual);
+    archivos[0].cambios[ruta] = r.bytes;
+    return {peor, igual: !r.bloquea && r.lista.every(([t]) => t === 'bien') && peor < 1e-4, color: !s.bloquea && /recupera/.test(s.lista.join()) && !/salvo/.test(s.lista.join()), rechaza: t.bloquea && /CodoD/.test(t.lista.join())};
+  });
+  comprueba(esq.igual, `Gardevoir: el .glb descargado se vuelve a cargar igual (diferencia ${esq.peor.toExponential(1)})`);
+  comprueba(esq.color && esq.rechaza, 'Gardevoir: recupera el sombreado si falta y rechaza un esqueleto incompleto');
   // Pokémon nuevo desde el editor, con el muñeco provisional
   await p.locator('#pestanas button', {hasText: '＋ Pokémon'}).click({timeout: 90000});
   await p.fill('#nuevoNombre', 'Pokémon de Prueba'); await p.fill('#nuevoAltura', '1.4');
@@ -604,6 +622,7 @@ async function probarEditor() {
   comprueba(await g.evaluate(()=>idJugador()==='regigigas' && efectosJugador().sonidos.jab==='kick' && beamGroup.children[1].material.color.getHex()===0x2fc481) && !eg.length,'color de Hiperrayo y sonido del golpe editados en el juego guardado');
   await g.evaluate(() => { for (let k = 0; k < 9 && idJugador() !== 'pokemon-de-prueba'; k++) document.querySelector('.id').click(); });
   comprueba(await g.evaluate(() => idJugador() === 'pokemon-de-prueba' && actorJugador().raiz.visible && Object.keys(actorJugador().piezas).length === 7) && !eg.length, 'el Pokémon creado en el editor aparece en el juego guardado' + (eg.length ? ': ' + eg.join(' | ') : ''));
+  comprueba(await g.evaluate(() => { const a = creaPersonaje('gardevoir', undefined, {dueño: 'rival'}), b = new T.Box3(); a.raiz.visible = true; a.animate(cuerpoNuevo(), 1 / 60); b.setFromObject(a.raiz); a.dispose(); return Math.abs(b.max.y - b.min.y - 1.6) < .12; }) && !eg.length, 'Gardevoir con el modelo vuelto a cargar mide y se mueve bien' + (eg.length ? ': ' + eg.join(' | ') : ''));
   comprueba(await g.evaluate(() => { const f = FICHA('gardevoir'); return f.ataques.orb.nombre === 'Hoja Mágica' && f.ataques.wave.nombre === 'Surf' && efectosDe(f).esfera.exterior === colorDatos(DATOS.ataques['hoja-magica'].aspecto.color); }), 'el juego guardado lleva el ataque nuevo');
   // y se puede pasar al proyecto
   execFileSync(process.execPath, [path.join(raiz, 'herramientas', 'separar.mjs'), guardado, '--destino', path.join(tmp, 'proyecto')], {stdio: 'pipe'});

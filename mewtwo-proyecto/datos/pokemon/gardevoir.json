@@ -53,7 +53,7 @@
  },
  "saludo": "¡Gardevoir!",
  "modelo": {
-  "formato": "piezas",
+  "formato": "glb",
   "pc": "modelos/gardevoir-pc.glb",
   "movil": "modelos/gardevoir-movil.glb"
  },
@@ -152,7 +152,7 @@
    "daño": 9,
    "dañoIA": 9.5,
    "alcance": 1.46,
-   "origen": "BrazoI"
+   "origen": "manoI"
   },
   "orb": {
    "catalogo": "fuerza-lunar"
