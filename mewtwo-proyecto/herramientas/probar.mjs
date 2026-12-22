@@ -160,6 +160,15 @@ async function probar(cual) {
     comprueba(!(await rv()).activo, 'quitar el rival');
     await avanza(30);
   }
+  // Interfaz común: el jugador y el rival son instancias independientes (esqueleto y material propios)
+  await cambia();
+  await elige('#rivalChars [data-c="clasico"]');
+  if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
+  await avanza(30);
+  comprueba(await p.evaluate(() => { const j = actorJugador(), r = rival.actor(); return j.id === 'mewtwo' && r.id === 'mewtwo' && j.raiz !== r.raiz && j.interno.rig.obj.material !== r.interno.rig.obj.material && j.interno.rig.obj.skeleton !== r.interno.rig.obj.skeleton; }),
+    'jugador y rival Mewtwo: instancias independientes (esqueleto y material propios)');
+  await p.evaluate(() => rival.toggle());
+  await avanza(10);
   comprueba(errores.length === 0, 'sin errores en la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await navegador.close();
 }

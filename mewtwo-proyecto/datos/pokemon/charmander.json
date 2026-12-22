@@ -18,6 +18,22 @@
   "alto": 0.62,
   "pecho": 0.32
  },
+ "capacidades": {
+  "nota": "Lo que distingue a este Pokémon en el combate y el movimiento. Por ahora solo se documenta: el código lo leerá en el paso 3 de la migración (INTERFAZ-PERSONAJES.md). «ia.capacidades» puede cambiar valores solo para el rival.",
+  "levita": false,
+  "vuela": false,
+  "salto": 4.55,
+  "cola": true,
+  "golpesBajos": false,
+  "resisteInterrupciones": false,
+  "masa": 8.5,
+  "aceleracion": 11,
+  "frenado": 12.5,
+  "velocidadGiro": 12.7,
+  "retroceso": 1,
+  "dañoRecibido": 0.92,
+  "multiplicadorEspeciales": 1
+ },
  "ia": {
   "nombre": "Charmander",
   "vida": 85,

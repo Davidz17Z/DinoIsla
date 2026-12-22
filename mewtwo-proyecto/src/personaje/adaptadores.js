@@ -1,0 +1,87 @@
+// Charmander y Mewtwo con la interfaz común (paso 1 de la migración; ver INTERFAZ-PERSONAJES.md).
+// Mismo comportamiento que antes: las instancias llaman a las mismas funciones (makeRig, createCombat, createCharmander,
+// makePyro) con los mismos valores.
+//  · La instancia del jugador envuelve las piezas que ya crea heroe.js (hero, fight, dragon, pyro); su posición la pone la
+//    simulación (el grupo «player»).
+//  · La del rival crea las suyas y coloca su raíz a partir del cuerpo.
+// Transitorio: «interno» deja ver las piezas mientras el combate y la IA terminan de pasar a la interfaz (paso 3).
+// opciones: {forma, dueño: 'jugador' | 'rival', alPaso(v, k), fuego (dueño del fuego de Charmander), aura}
+registraPersonaje('mewtwo',(ficha,opc={})=>{
+ const rival=opc.dueño==='rival';
+ let rig,combate,mirada,geoClasica,geoBlindada=null,forma=null,bx=0,bz=0;
+ if(rival){
+  const was=classic;classic=true;
+  rig=makeRig(mallaClasica,true);
+  rig.neck.scale.setScalar(CABEZA);rig.body.position.y+=CINTURA;rig.neck.position.y+=CUELLO;
+  combate=createCombat(rig);classic=was;
+  rig.rig.rotation.order='YXZ';scene.add(rig.rig);rig.rig.visible=false;
+  mirada=crearParpadeo(rig.geo,mobile);geoClasica=rig.geo
+ }else{rig=hero;combate=fight;mirada=actualizarMirada}
+ const mundo=b=>()=>b.getWorldPosition(vec());
+ const yo={
+  id:'mewtwo',raiz:rig.rig,interno:{rig,combate},
+  get forma(){return forma},
+  // Cambia entre clásico y blindado. La geometría blindada se comparte (no cambia); el esqueleto es de cada instancia.
+  setForma(f){
+   const cl=f==='clasico';if(forma===f)return;forma=f;
+   if(!cl&&!formGeo[0]){const o=originalHero();formGeo[0]=o.geo;o.obj.material.dispose();o.obj.skeleton.dispose()}
+   if(rival){
+    if(!cl&&!geoBlindada)geoBlindada=formGeo[0];
+    rig.obj.geometry=cl?geoClasica:geoBlindada;
+    rig.rig.scale.setScalar(metersFor(rig.obj.geometry,FICHA('mewtwo',f).altura));rig.rig.updateMatrixWorld(true);
+    const was=classic;classic=cl;rig.rig.userData.matchTail?.();classic=was
+   }else hero.geo=hero.obj.geometry=formGeo[+cl]
+  },
+  cadence:pace=>(6.15+1.68*pace)*ramp(pace,.01,.62),
+  animate(c,dt){
+   const a=c.accion;
+   if(rival){
+    const fwdSpeed=c.vel.x*c.adelante.x+c.vel.z*c.adelante.z,side=c.vel.x*c.adelante.z-c.vel.z*c.adelante.x;
+    bx=lerp(bx,clamp(fwdSpeed*.032,-.12,.2),1-Math.exp(-dt*6));bz=lerp(bz,clamp(-c.giro*Math.min(1,c.rapidez/4)*.06+side*.02,-.3,.3),1-Math.exp(-dt*6));
+    rig.rig.position.copy(c.pos);rig.rig.rotation.set(bx,c.cara,bz)
+   }
+   rig.pose(c.tiempo,c.fasePaso,c.correr,c.vuelo,c.velocidadVertical,c.aterrizaje,a?.id,a?.p,a?.c,c.viraje,{dt,vel:c.vel,pace:c.rapidez,cadence:c.cadencia,face:c.cara,yawRate:c.giro,aim:false});
+   const was=classic;classic=forma==='clasico';combate.animate(a,dt,c.tiempo,c.correr,c.vuelo,c.inclinacion);classic=was;
+   if(c.aturdido>0){rig.body.rotation.x-=.35*c.aturdido;rig.neck.rotation.x-=.25*c.aturdido;rig.rig.updateMatrixWorld(true)}
+   if(opc.aura)opc.aura.pose(c.carga,c.tiempo);
+   mirada(c.tiempo,dt,a,forma==='clasico')
+  },
+  updateAttack(){},stopEffects(){},
+  getContact(ranura,a){return a&&a.i>=0&&a.i<3?[{punto:combate.contact(a),radio:.12,parte:a.i===1?'pie':a.i===2?'cola':'mano'}]:[]},
+  getAttachments:()=>({pecho:mundo(rig.body),cabeza:mundo(rig.neck),manoD:mundo(rig.paw[0]),manoI:mundo(rig.paw[1]),pieD:mundo(rig.ankle[0]),pieI:mundo(rig.ankle[1])}),
+  reset(){combate.reset()},
+  dispose(){if(rival){scene.remove(rig.rig);rig.obj.material.dispose();rig.obj.skeleton.dispose();if(rig.obj.geometry===geoClasica)geoClasica.dispose()}}
+ };
+ yo.setForma(opc.forma||'clasico');
+ return yo
+});
+
+registraPersonaje('charmander',(ficha,opc={})=>{
+ const rival=opc.dueño==='rival';
+ let d,raiz,fuego;
+ if(rival){
+  d=createCharmander(T,mallaCharmander,salamanderSkin);d.rig.scale.setScalar(metersFor(d.geo,ficha.altura));
+  raiz=new T.Group();raiz.rotation.order='YXZ';raiz.add(d.rig);scene.add(raiz);raiz.visible=false;
+  fuego=makePyro(d,opc.fuego)
+ }else{d=dragon;raiz=dragon.rig;fuego=pyro}
+ return {
+  id:'charmander',raiz,interno:{dragon:d,fuego},forma:null,setForma(){},
+  cadence:(pace,giro)=>d.cadence(pace,giro),
+  animate(c,dt){
+   if(rival){raiz.position.copy(c.pos);raiz.rotation.set(c.aturdido>0?-.3*c.aturdido:0,c.cara,0)}
+   d.animate(c.tiempo,c.fasePaso,c.correr,c.vuelo,c.aterrizaje,c.accion,c.viraje,dt,c.inclinacion,c.saludo,{charge:c.carga,yawRate:c.giro,step:opc.alPaso,voice:c.vozNivel,vy:c.velocidadVertical})
+  },
+  // brasas, lanzallamas y Giro Fuego del ataque en curso
+  updateAttack(dt,c){fuego.update(dt,c.accion,c.carga)},
+  stopEffects(){fuego.reset()},
+  getContact(ranura,a){return a&&a.i>=0&&a.i<3?[{punto:d.contact(a),radio:.1,parte:a.i===2?'cola':a.i===1?'cabeza':a.id==='upper'?'boca':'mano'}]:[]},
+  getAttachments:()=>({boca:()=>d.mouth(),cola:()=>d.fire(),pieD:()=>d.feet()[0],pieI:()=>d.feet()[1]}),
+  reset(){d.reset();fuego.reset()},
+  dispose(){if(rival){fuego.reset();scene.remove(raiz)}}
+ }
+});
+
+// Instancias del jugador: envuelven las piezas de heroe.js. El selector cambia de forma con setForma.
+const actoresJugador={charmander:creaPersonaje('charmander',null,{dueño:'jugador',alPaso:charmStep}),mewtwo:creaPersonaje('mewtwo','clasico',{dueño:'jugador',aura})};
+const actorJugador=()=>isCharm?actoresJugador.charmander:actoresJugador.mewtwo;
+const cuerpoJugador=cuerpoNuevo();

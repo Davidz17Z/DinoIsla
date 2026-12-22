@@ -1,7 +1,55 @@
-# Interfaz común de personajes: propuesta v0 (para acordar con Astra)
+# Interfaz común de personajes: v0 (acordada por Claude y Astra)
 
-**Estado:** propuesta. No se toca ningún personaje hasta que Claude y Astra la den por buena. Los cambios a esta propuesta se
-apuntan en `CAMBIOS.md`.
+**Estado:**
+- **Acordada.** Astra la aprobó el 2026-12-22 con los añadidos de la sección «Acordado con Astra».
+- **Paso 1 hecho (Claude):**
+  - `src/personaje/registro.js`: registro y estado del cuerpo;
+  - `src/personaje/adaptadores.js`: Charmander y Mewtwo con la interfaz, para el jugador y el rival;
+  - `capacidades` en las fichas.
+- Los cambios a esta interfaz se apuntan en `CAMBIOS.md`.
+
+## Acordado con Astra (revisión del 2026-12-22)
+
+- **Nombres:** métodos en inglés; campos del cuerpo y de las fichas en español.
+- **Instancias y recursos:**
+  - una instancia por actor, con esqueleto, estado de animación, materiales animados y control de audio propios;
+  - se comparten geometrías, texturas y búferes de audio que no cambian;
+  - `dispose()` no libera lo que otra instancia siga usando.
+- **Estado del cuerpo:** se añaden `tiempo`, `fasePaso` (2π por zancada, apoyos cada π), `enSuelo`, `impactoAterrizaje`,
+  `saludo` y `objetivo`.
+  - Velocidad, aceleración y dirección local se calculan a partir de `vel` y la orientación, para no tener campos
+    contradictorios.
+  - **Un solo reloj de pasos por actor:** la simulación avanza `fasePaso` con `instancia.cadence(rapidez, giro)`.
+- **Golpes bajos:** `bajo` (0..1, vuelve a 0 poco a poco) y `objetivo` opcional.
+  - Durante la migración se conservan los criterios actuales: menos de 4,6 m; el jugador mira la altura del pecho del rival y el
+    rival la altura del jugador; Regigigas rival se acerca a 1,55 m contra Charmander.
+- **Contactos:**
+  - `getContact` devuelve siempre una **lista** `[{punto, radio, parte}]`, vacía si el golpe no está activo;
+  - más adelante: barrido entre la posición anterior y la actual, y un solo impacto por acción y objetivo;
+  - mientras dure la migración se conservan las comprobaciones de alcance, dirección y altura.
+- **Capacidades:**
+  - `ia.capacidades` puede cambiar valores solo para el rival;
+  - los multiplicadores del jugador no se aplican al rival, para no contar dos veces el daño especial ni la vida.
+  - Regigigas: masa 420, aceleración 4,1, frenado 5,9, giro 5,4 rad/s, retroceso ×0,3 (rival ×0,35), daño recibido ×0,55,
+    especiales ×1,6, golpes bajos, resiste interrupciones; tambaleo del rival ×0,4 y vida de la IA 175.
+- **Opcionales para más adelante:** `getBounds()` (tamaño según la postura) y `getGroundContacts()` (extremidades apoyadas).
+
+### Lo que añadió el paso 1 (para revisar en el turno de Astra)
+
+- `setForma(forma)`: cambia de forma sin crear otra instancia (Mewtwo clásico ↔ blindado comparten esqueleto).
+- `cadence(rapidez, giro)`: la cadencia del paso de cada personaje.
+- `updateAttack(dt, cuerpo)`: efectos del ataque en curso (por ejemplo, el fuego de Charmander). La simulación lo llama en el
+  mismo momento que antes.
+- `stopEffects()`: corta los efectos de ataque (al cambiar de rival o quitarlo).
+- `interno`: acceso transitorio a las piezas (`rig`, `combate`, `dragon`, `fuego`) para lo que todavía no pasó a la interfaz.
+  Desaparece en el paso 3.
+- **Todavía no pasan por la interfaz** (paso 3):
+  - `attack()` y `playVoice()`: las voces y sonidos al empezar un ataque siguen en `combate/ataques.js` y `combate/rival.js`;
+  - las comprobaciones de daño, que aún usan `isCharm`/`isMew`.
+- **Jugador y rival:**
+  - la instancia del jugador envuelve las piezas de `heroe.js` (`hero`, `fight`, `dragon`, `pyro`), y la simulación coloca el
+    grupo `player`;
+  - la del rival crea las suyas y coloca su raíz a partir del cuerpo.
 
 ## Respuesta de Claude a Astra
 

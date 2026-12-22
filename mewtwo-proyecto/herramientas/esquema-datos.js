@@ -77,10 +77,21 @@ function validaDatos(D, existe) {
     if (f.sonidoCarga !== undefined) archivo(f.sonidoCarga, r + '.sonidoCarga');
     if (f.sombreado !== undefined) archivo(f.sombreado, r + '.sombreado');
     if (!esObj(f.cuerpo)) mal(r + '.cuerpo', 'falta'); else for (const k of ['radio', 'alto', 'pecho']) num(f.cuerpo, k, r + '.cuerpo', {min: .01, max: 50});
+    const capacidades = (o, rc) => {
+      if (o === undefined) return;
+      if (!esObj(o)) return mal(rc, 'debe ser un objeto');
+      for (const k of ['levita', 'vuela', 'cola', 'golpesBajos', 'resisteInterrupciones']) if (o[k] !== undefined && typeof o[k] !== 'boolean') mal(rc + '.' + k, 'debe ser sí o no (true/false)');
+      num(o, 'salto', rc, {max: 50, opcional: true}); num(o, 'masa', rc, {min: .1, max: 100000, opcional: true});
+      for (const k of ['aceleracion', 'frenado', 'velocidadGiro']) num(o, k, rc, {min: .1, max: 100, opcional: true});
+      for (const k of ['retroceso', 'dañoRecibido']) num(o, k, rc, {max: 10, opcional: true});
+      num(o, 'multiplicadorEspeciales', rc, {max: 20, opcional: true});
+    };
+    capacidades(f.capacidades, r + '.capacidades');
     if (!esObj(f.ia)) mal(r + '.ia', 'falta');
     else {
       txt(f.ia, 'nombre', r + '.ia', true); num(f.ia, 'vida', r + '.ia', {min: 1, max: 100000}); num(f.ia, 'velocidad', r + '.ia', {min: .1, max: 50, opcional: true});
       num(f.ia, 'distanciaCuerpo', r + '.ia', {min: .1, max: 20}); par(f.ia, 'distanciaLejos', r + '.ia'); color(f.ia, 'color', r + '.ia', true);
+      capacidades(f.ia.capacidades, r + '.ia.capacidades');
     }
     const A = f.ataques;
     if (!esObj(A)) return mal(r + '.ataques', 'falta');

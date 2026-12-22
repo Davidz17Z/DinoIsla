@@ -54,7 +54,7 @@ function advance(dt){
  if(Math.abs(pos.x)>(isCharm?8.44:7.718)&&vel.x*pos.x>0)vel.x=0;
  if(Math.abs(pos.z)>(isCharm?8.44:7.718)&&vel.z*pos.z>0)vel.z=0;
  let pace=vel.length();run=lerp(run,clamp(pace/fichaJugador().velocidad),1-Math.exp(-dt*12));
- const cadence=isCharm?dragon.cadence(pace,yawRate):(6.15+1.68*pace)*ramp(pace,.01,.62);phase+=dt*cadence;
+ const cadence=actorJugador().cadence(pace,yawRate);phase+=dt*cadence;
  pos.addScaledVector(vel,dt);
  if(a){
   let lunge=a.i<0?12.6*pulse(a.p,0,.184,.53,.95):a.i<3?[2.14,1.73,1.35][a.i]*pulse(a.p,.12,a.hit-.061,a.hit,a.hit+.144):0;
@@ -71,20 +71,26 @@ function advance(dt){
  if(pos.y<=fl){if(vy<-2.1){landingTime=0;if(isCharm)play('stepS',.75,.82);else if(classic)play('land',.94);else{play('land',1,.82);play('stepH',.55,.9)}ring(vec(pos.x,.019,pos.z),UP,isCharm?0xff9934:mint,.89,.33,.58);camKick=Math.max(camKick,.5)}pos.y=fl;vy=airTime=0}
  flight=isCharm?lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt)):1;landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
  let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&!isCharm&&pace>.58&&flight<.18){classic?play('step',.26+.083*pace,k%2?.948:1.07):play('stepH',.34+.1*pace,(k%2?.93:1.02)*(.98+.04*Math.random()))}stepNo=k;
- if(!isCharm)hero.pose(simTime,phase,run,flight,vy,land,a?.id,a?.p,a?.c,turn,{dt,vel,pace,cadence,face,yawRate,aim});
  fightPitch=lerp(fightPitch,a&&(a.i===3||a.i===4)?clamp(-camPitch+.12,-.66,.51):0,1-Math.exp(-dt*11));
  
+ let saludo=0;
  if(isCharm){
   const q=simTime-joyTime;
   if(run>.1||pos.y>.05)joyTime=-100;
   const cyc=simTime%6.29;if(!a&&run<.13&&pos.y<.02&&!chargeMix&&cyc>=2.49&&cyc-dt<2.49)voz.say(['jugueton','suspiro','curioso'],{prio:0,chance:.3,vol:.4,rest:9});
-  dragon.animate(simTime,phase,run,flight,land,a,turn,dt,fightPitch,q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0,{charge:chargeMix,yawRate,step:charmStep,voice:voz.level(),vy})
- }else{fight.animate(a,dt,simTime,run,flight,fightPitch);aura.pose(chargeMix,simTime);actualizarMirada(simTime,dt,a,classic)}
+  saludo=q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0
+ }
+ // Anima la instancia del personaje con el estado del cuerpo del jugador (interfaz común: src/personaje/registro.js).
+ const cj=cuerpoJugador;
+ cj.tiempo=simTime;cj.pos.copy(pos);cj.vel.copy(vel);cj.adelante.copy(fwd);cj.cara=face;cj.giro=yawRate;cj.viraje=turn;cj.rapidez=pace;
+ cj.correr=run;cj.vuelo=flight;cj.aterrizaje=land;cj.velocidadVertical=vy;cj.enSuelo=pos.y<=fl+.005;cj.fasePaso=phase;cj.cadencia=cadence;
+ cj.inclinacion=fightPitch;cj.accion=a;cj.carga=chargeMix;cj.saludo=saludo;cj.vozNivel=isCharm?voz.level():0;cj.aturdido=0;
+ actorJugador().animate(cj,dt);
  const center=pos.clone().add(vec(0,1.087,0));
  const hands=isCharm?null:hero.paw.map(world),boots=isCharm?dragon.feet():hero.ankle.map(world);
  let prevFlash=flash.intensity;flash.intensity=prevFlash*Math.exp(-14*dt);held.visible=beamGroup.visible=false;
  aura.update(dt,isCharm?0:chargeMix,simTime,pos);
- if(isCharm){pyro.update(dt,a,chargeMix);if(a&&a.p>=1)action=null}else if(a){
+ if(isCharm){actorJugador().updateAttack(dt,cuerpoJugador);if(a&&a.p>=1)action=null}else if(a){
   const {i,id,p,hit}=a,spec=i>=3;
   let at=i>=0&&i<3?fight.contact(a):hands[0].clone();
   if(i===4)at.lerp(hands[1],.5);

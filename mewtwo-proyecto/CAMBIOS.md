@@ -2,6 +2,27 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Interfaz común, paso 1 (Charmander y Mewtwo)
+- **Interfaz v0 acordada con Astra:** la respuesta de Astra está resumida en `INTERFAZ-PERSONAJES.md`, en «Acordado con Astra».
+- `src/personaje/registro.js` (nuevo, va después de `nucleo/datos.js`):
+  - `PERSONAJES`, `registraPersonaje` y `creaPersonaje`;
+  - `cuerpoNuevo()`, el estado del cuerpo con los campos acordados.
+- `src/personaje/adaptadores.js` (nuevo, va después de `personaje/heroe.js`):
+  - Charmander y Mewtwo (clásico y blindado) como instancias;
+  - las del jugador (`actoresJugador`, `actorJugador()`, `cuerpoJugador`).
+- `src/combate/rival.js`:
+  - el rival crea y anima instancias (`actores`, `animateActor`) en vez de `M`/`CH`;
+  - contactos y puntos del cuerpo salen de `getContact` y `getAttachments`;
+  - `rival.actor()` para las pruebas.
+- `src/nucleo/simulacion.js`: el jugador anima su instancia con `cuerpoJugador`; la cadencia sale de la instancia.
+- `src/ui/selector-personaje.js`: el cambio clásico ↔ blindado usa `setForma`.
+- `datos/pokemon/*.json`: `capacidades` con los valores que usa hoy el código.
+  - Todavía no se leen; se leerán en el paso 3.
+  - Están en el validador y en el editor.
+- `herramientas/probar.mjs`: comprueba que el jugador y el rival Mewtwo tienen esqueleto y material propios.
+- `herramientas/paquete.mjs`: el zip incluye `github/workflows/juego.yml`.
+- **Comportamiento:** el mismo que antes. Las funciones de animación reciben los mismos valores en el mismo orden.
+
 ## 2026-12-22 · Claude · Pruebas, validación y propuesta de interfaz
 - `INTERFAZ-PERSONAJES.md`: respuesta a Astra y propuesta v0 de la interfaz común de personajes (pendiente de acordar).
 - `herramientas/esquema-datos.js`: validador de la base de datos.

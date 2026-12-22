@@ -96,6 +96,9 @@ const NOMBRES={
  alcance:'Alcance (m)',radioIA:'Radio (rival, m)',coste:'Coste de energía',recarga:'Recarga (s)',
  movimientos:'Tiempos de las animaciones',duracion:'Duración (s)',golpe:'Momento del impacto (0 a 1)',esquiva:'Esquiva',rival:'Rival',dificultades:'Dificultades',
  reaccion:'Tiempo de reacción (s)',pensar:'Cada cuánto decide (s)',bloqueo:'Probabilidad de bloquear',agresividad:'Agresividad (0 a 1)',error:'Error al apuntar (0 a 1)',
+ capacidades:'Capacidades',levita:'Levita',vuela:'Vuela',salto:'Impulso de salto (m/s)',cola:'Tiene cola',golpesBajos:'Golpes bajos contra objetivos pequeños',
+ resisteInterrupciones:'No le cortan los ataques',masa:'Masa (kg)',aceleracion:'Aceleración',frenado:'Frenado',velocidadGiro:'Velocidad de giro (rad/s)',
+ retroceso:'Retroceso al recibir golpes (×)',dañoRecibido:'Daño recibido (×)',multiplicadorEspeciales:'Daño de los especiales (×)',
  combo:'Golpes seguidos',teleporte:'Probabilidad de teletransporte',castigo:'Castiga tus fallos (0 a 1)',seguimiento:'Seguimiento al apuntar'
 };
 const ATAQUES={jab:'Combo · golpe 1 (J)',cross:'Combo · golpe 2',upper:'Combo · golpe 3',kick:'Patada / combo 4 (K)',tail:'Cola / combo 5 (L)',orb:'Especial Q (cargar)',ray:'Especial E (mantener)',wave:'Especial R (área)',dash:'Esquiva'};

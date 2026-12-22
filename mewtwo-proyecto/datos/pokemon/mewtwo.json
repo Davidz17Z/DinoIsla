@@ -14,6 +14,22 @@
   "alto": 2,
   "pecho": 1.12
  },
+ "capacidades": {
+  "nota": "Lo que distingue a este Pokémon en el combate y el movimiento. Por ahora solo se documenta: el código lo leerá en el paso 3 de la migración (INTERFAZ-PERSONAJES.md). «ia.capacidades» puede cambiar valores solo para el rival.",
+  "levita": true,
+  "vuela": true,
+  "salto": 6.4,
+  "cola": true,
+  "golpesBajos": false,
+  "resisteInterrupciones": false,
+  "masa": 122,
+  "aceleracion": 9.5,
+  "frenado": 6.5,
+  "velocidadGiro": 12.7,
+  "retroceso": 1,
+  "dañoRecibido": 1,
+  "multiplicadorEspeciales": 1
+ },
  "ia": {
   "nombre": "Mewtwo clásico",
   "vida": 100,

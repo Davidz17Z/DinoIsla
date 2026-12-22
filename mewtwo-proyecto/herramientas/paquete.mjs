@@ -20,6 +20,10 @@ const recorre = rel => {
   else archivos.push(rel);
 };
 INCLUYE.forEach(recorre);
+// Fuera de la carpeta del proyecto: la automatización de GitHub (va en el zip como github/workflows/…).
+const FUERA = [['../.github/workflows/juego.yml', 'github/workflows/juego.yml']];
+const enZip = Object.fromEntries(archivos.map(a => [a, a]));
+for (const [rel, nombre] of FUERA) if (fs.existsSync(path.join(raiz, rel))) { archivos.push(rel); enZip[rel] = nombre; }
 
 // CRC-32 para el formato zip
 const TABLA = Array.from({length: 256}, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -30,7 +34,7 @@ let offset = 0;
 const ahora = new Date(), fecha = ((ahora.getFullYear() - 1980) << 9) | ((ahora.getMonth() + 1) << 5) | ahora.getDate(), hora = (ahora.getHours() << 11) | (ahora.getMinutes() << 5);
 for (const rel of archivos) {
   const datos = fs.readFileSync(path.join(raiz, rel)), comp = zlib.deflateRawSync(datos, {level: 9});
-  const usa = comp.length < datos.length, cuerpo = usa ? comp : datos, nombre = Buffer.from('proyecto/' + rel, 'utf8'), crc = crc32(datos);
+  const usa = comp.length < datos.length, cuerpo = usa ? comp : datos, nombre = Buffer.from('proyecto/' + enZip[rel], 'utf8'), crc = crc32(datos);
   const cab = Buffer.alloc(30);
   cab.writeUInt32LE(0x04034b50, 0); cab.writeUInt16LE(20, 4); cab.writeUInt16LE(0x0800, 6); cab.writeUInt16LE(usa ? 8 : 0, 8);
   cab.writeUInt16LE(hora, 10); cab.writeUInt16LE(fecha, 12); cab.writeUInt32LE(crc, 14); cab.writeUInt32LE(cuerpo.length, 18);

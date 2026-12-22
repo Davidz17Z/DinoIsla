@@ -39,10 +39,7 @@
  }
  function switchForm(){
   slot=(slot+1)%3;isCharm=slot===0;classic=slot===1;
-  if(!isCharm){
-   if(!formGeo[+classic]){const oldHero=originalHero();formGeo[0]=oldHero.geo;oldHero.obj.material.dispose();oldHero.obj.skeleton.dispose()}
-   hero.geo=hero.obj.geometry=formGeo[+classic]
-  }
+  if(!isCharm)actoresJugador.mewtwo.setForma(classic?'clasico':'blindado');
   action=queue=null;combo=comboTime=0;chargeMix=0;aura.reset();levitate=false;lastSpace=-1e9;joyTime=-100;energy=100;cd.fill(0);clearControls();pyro.reset();tracePath.length=0;held.visible=beamGroup.visible=false;
   balls.splice(0).forEach(b=>remove(b.o));fx.splice(0).forEach(f=>remove(f.o));embers.forEach(e=>e.life=0);
   $('levitate')?.classList.remove('on');refresh();say(captions[slot],.95);

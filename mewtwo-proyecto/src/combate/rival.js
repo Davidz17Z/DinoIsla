@@ -18,7 +18,7 @@ const rival=(()=>{
  const MELEE=['jab','cross','upper','kick','tail'];
  function perfil(id,forma){
   const f=FICHA(id,forma),ia=f.ia||{},at=f.ataques,por=k=>Object.fromEntries(MELEE.map(m=>[m,at[m][k]]));
-  return {name:(ia.nombre||f.nombre).toUpperCase(),label:ia.nombre||f.nombre,kind:id==='charmander'?'charm':'mew',classic:forma==='clasico',
+  return {pid:id,forma:forma||null,name:(ia.nombre||f.nombre).toUpperCase(),label:ia.nombre||f.nombre,kind:id==='charmander'?'charm':'mew',classic:forma==='clasico',
    rad:f.cuerpo.radio,tall:f.cuerpo.alto,chest:f.cuerpo.pecho,hp:(ia.vida??100)/100,speed:ia.velocidad??f.velocidad,engage:ia.distanciaCuerpo,band:ia.distanciaLejos,
    waveR:at.wave.radioIA??at.wave.radio,reach:por('alcance'),hurt:Object.fromEntries(MELEE.map(m=>[m,at[m].dañoIA??at[m].daño])),col:colorDatos(ia.color||f.color),
    orb:[at.orb.dañoIA??at.orb.daño,at.orb.dañoCargaIA??at.orb.dañoCarga],ray:at.ray.dpsIA??at.ray.dps,wave:at.wave.dañoIA??at.wave.daño,height:f.altura}
@@ -30,7 +30,7 @@ const rival=(()=>{
  const ROOM=7.72;
  const COMBO=['jab','cross','upper','kick','tail'],QUICK={jab:1.14,cross:1.14,upper:1.12,kick:1.24,tail:1.26,orb:1,ray:1,wave:1,dash:1};
  const IDX={jab:0,cross:0,upper:0,kick:1,tail:2,orb:3,ray:4,wave:5,dash:-1},COST={orb:18,ray:12,wave:35};
- let active=false,M=null,CH=null;
+ let active=false;
  const S={pos:vec(4.5,0,4.5),vel:vec(),knock:vec(),fwdV:vec(0,0,1),face:0,yawRate:0,turn:0,phase:0,run:0,flight:0,vy:0,land:0,landT:10,altGoal:0,altT:0,bankX:0,bankZ:0,
   hp:100,max:100,energy:100,a:null,cd:{orb:0,ray:0,wave:0,dash:0,tele:0,block:0,act:0,jump:0},flinch:0,ko:false,koT:0,hidden:0,tele:null,block:0,charging:false,chargeMix:0,pitch:0,
   plan:'neutral',think:0,strafe:1,strafeT:0,comboLeft:0,comboIdx:0,react:null,seen:null,pressure:0,lastHitT:-9,wins:0,losses:0};
@@ -61,28 +61,17 @@ const rival=(()=>{
  function vertOk(margin=0){const lo=S.pos.y+C.tall*.22,hi=S.pos.y+C.tall*.88;return Math.min(hi,pos.y+pH())-Math.max(lo,pos.y)>.12-margin}
 
  // ---------- construcción ----------
- function buildMew(){
-  const was=classic;classic=true;
-  const rig=makeRig(mallaClasica,true);
-  rig.neck.scale.setScalar(CABEZA);rig.body.position.y+=CINTURA;rig.neck.position.y+=CUELLO;
-  const fight=createCombat(rig);classic=was;
-  rig.rig.rotation.order='YXZ';scene.add(rig.rig);rig.rig.visible=false;
-  M={rig,fight,blink:crearParpadeo(rig.geo,mobile),classicGeo:rig.geo,armorGeo:null,form:null}
- }
- function mewForm(isClassic){
-  if(M.form===isClassic)return;M.form=isClassic;
-  if(!isClassic&&!M.armorGeo){if(!formGeo[0]){const o=originalHero();formGeo[0]=o.geo;o.obj.material.dispose();o.obj.skeleton.dispose()}M.armorGeo=formGeo[0]}
-  M.rig.obj.geometry=isClassic?M.classicGeo:M.armorGeo;
-  M.rig.rig.scale.setScalar(metersFor(M.rig.obj.geometry,CHARS.clasico.height));M.rig.rig.updateMatrixWorld(true);
-  const was=classic;classic=isClassic;M.rig.rig.userData.matchTail?.();classic=was
- }
- function buildCharm(){
-  const d=createCharmander(T,mallaCharmander,salamanderSkin);d.rig.scale.setScalar(drScale);
-  const holder=new T.Group();holder.rotation.order='YXZ';holder.add(d.rig);scene.add(holder);holder.visible=false;
-  const own={pos:()=>S.pos,fwd:()=>S.fwdV,aim:()=>null,
-   melee:(a,pt)=>{if(prevTip&&a.p>a.hit*.45&&a.p<a.hit+.13&&pt.distanceTo(prevTip)>.008)trail(prevTip,pt,0xffa040,.045);prevTip=pt.clone()},
-   voice:()=>cvoice(['corto1','corto2'],.5,.6),loop:'fire2',shake:.45,light:{position:vec(),intensity:0},foe:playerFoe};
-  CH={dragon:d,holder,pyro:makePyro(d,own)}
+ // Cada personaje del rival es una instancia de la interfaz común (src/personaje/registro.js y adaptadores.js),
+ // independiente de la del jugador. Se crea la primera vez que se elige y se guarda para no rehacerla.
+ const actores={},cuerpo=cuerpoNuevo();
+ const actor=()=>actores[C.pid];
+ // dueño del fuego del Charmander rival: apunta y daña al jugador
+ const fuegoRival=()=>({pos:()=>S.pos,fwd:()=>S.fwdV,aim:()=>null,
+  melee:(a,pt)=>{if(prevTip&&a.p>a.hit*.45&&a.p<a.hit+.13&&pt.distanceTo(prevTip)>.008)trail(prevTip,pt,0xffa040,.045);prevTip=pt.clone()},
+  voice:()=>cvoice(['corto1','corto2'],.5,.6),loop:'fire2',shake:.45,light:{position:vec(),intensity:0},foe:playerFoe});
+ function ensureActor(){
+  if(!actores[C.pid])actores[C.pid]=creaPersonaje(C.pid,C.forma,{dueño:'rival',alPaso:(v,k)=>play('stepS',.6*v,k?.96:1.05,S.pos),fuego:C.pid==='charmander'?fuegoRival():undefined});
+  actores[C.pid].setForma(C.forma)
  }
  function buildShared(){
   held=orbModel();
@@ -96,11 +85,10 @@ const rival=(()=>{
  }
  function ensure(){
   if(!held)buildShared();
-  if(isMew()){if(!M)buildMew();mewForm(C.classic)}else if(!CH)buildCharm()
+  ensureActor()
  }
  function showModel(){
-  if(M)M.rig.rig.visible=active&&isMew()&&!S.ko&&S.hidden<=0;
-  if(CH)CH.holder.visible=active&&!isMew()&&!S.ko&&S.hidden<=0
+  for(const [k,x] of Object.entries(actores))x.raiz.visible=active&&k===C.pid&&!S.ko&&S.hidden<=0
  }
 
  // ---------- a quién daña el fuego del Charmander rival: al jugador ----------
@@ -185,10 +173,10 @@ const rival=(()=>{
   S.max=maxHp();S.hp=S.max;S.energy=100;S.a=null;S.ko=false;S.koT=0;S.hidden=0;S.block=0;S.flinch=0;S.vel.set(0,0,0);S.knock.set(0,0,0);S.vy=0;S.chargeMix=0;S.charging=false;
   for(const k in S.cd)S.cd[k]=0;S.cd.act=.9;S.plan='neutral';S.comboLeft=0;S.react=null;S.seen=action;S.pressure=0;S.altT=0;
   S.pos.copy(spawnPoint());S.pos.y=rFloor();S.altGoal=S.pos.y;S.face=yawTo(S.pos,pos);
-  if(M){M.rig.rig.rotation.set(0,S.face,0);M.fight.reset()}if(CH){CH.holder.rotation.set(0,S.face,0);CH.dragon.reset();CH.pyro.reset()}
+  for(const x of Object.values(actores)){x.raiz.rotation.set(0,S.face,0);x.reset()}
   showModel();chips.rv=1;teleFx(S.pos);voice('hah',.5)
  }
- function clearShots(){shots.splice(0).forEach(s=>remove(s.o));if(held)held.visible=false;if(beamG)beamG.visible=false;if(shield)shield.visible=false;if(CH)CH.pyro.reset()}
+ function clearShots(){shots.splice(0).forEach(s=>remove(s.o));if(held)held.visible=false;if(beamG)beamG.visible=false;if(shield)shield.visible=false;for(const x of Object.values(actores))x.stopEffects()}
  function setActive(v){
   if(v===active)return;
   if(v)ensure();
@@ -516,7 +504,7 @@ const rival=(()=>{
    else a.p=Math.min(1,a.p+dt/a.dur);
    if(!isMew()&&(a.i===3||a.i===4)){
     // el fuego del Charmander rival apunta a ti (Ascuas: a donde vas a estar; Lanzallamas: te sigue con giro limitado)
-    const mouth=CH.dragon.mouth();
+    const mouth=actor().getAttachments().boca();
     if(a.i===3)a.goal=aimPoint(flat(mouth,pos)/12,a.err);
     else{const w=vec(pos.x,pChest(),pos.z).sub(mouth).normalize();if(!a.dir)a.dir=w.clone();a.dir.lerp(w,1-Math.exp(-dt*D.track*.9)).normalize();a.goal=mouth.clone().addScaledVector(a.dir,10)}
    }
@@ -551,7 +539,7 @@ const rival=(()=>{
   const pace=Math.hypot(S.vel.x,S.vel.z);S.run=lerp(S.run,clamp(pace/(isMew()?4.7:2.5)),1-Math.exp(-dt*12));
   S.chargeMix=lerp(S.chargeMix,S.charging?1:0,1-Math.exp(-dt*5));
   S.flinch=Math.max(0,S.flinch-dt*3.2);
-  if(isMew())animateMew(dt,a,pace);else animateCharm(dt,a,pace);
+  animateActor(dt,a,pace);
   if(blob){blob.visible=true;blob.scale.setScalar(isMew()?.85:.32);blob.position.set(S.pos.x,.012,S.pos.z);blob.material.opacity=.34/(1+1.4*S.pos.y)}
   if(isMew())effects(dt,dist,dirP);else charmHits(dist,dirP);
   shield.visible=S.block>0;if(S.block>0){chest(shield.position);shield.scale.setScalar(C.tall*.6);shield.material.uniforms.alpha.value=Math.min(1,S.block*4);shield.material.uniforms.age.value=simTime}
@@ -559,27 +547,18 @@ const rival=(()=>{
   if(isMew()&&Math.floor(simTime*5)!==Math.floor((simTime-dt)*5))flare(vec(S.pos.x,Math.max(.03,S.pos.y-.08),S.pos.z),C.col,.5+.3*S.run,.25);
   if(S.a&&S.a.p>=1)S.a=null
  }
- function animateMew(dt,a,pace){
-  const rig=M.rig,fwdSpeed=S.vel.x*S.fwdV.x+S.vel.z*S.fwdV.z,side=S.vel.x*S.fwdV.z-S.vel.z*S.fwdV.x;
-  S.bankX=lerp(S.bankX,clamp(fwdSpeed*.032,-.12,.2),1-Math.exp(-dt*6));S.bankZ=lerp(S.bankZ,clamp(-S.yawRate*Math.min(1,pace/4)*.06+side*.02,-.3,.3),1-Math.exp(-dt*6));
-  rig.rig.position.copy(S.pos);rig.rig.rotation.set(S.bankX,S.face,S.bankZ);
-  const cadence=(6.15+1.68*pace)*ramp(pace,.01,.62);S.phase+=dt*cadence;
-  rig.pose(simTime,S.phase,S.run,S.flight,S.vy,S.land,a?.id,a?.p,a?.c,S.turn,{dt,vel:S.vel,pace,cadence,face:S.face,yawRate:S.yawRate,aim:false});
-  const was=classic;classic=C.classic;M.fight.animate(a,dt,simTime,S.run,S.flight,S.pitch);classic=was;
-  if(S.flinch>0){rig.body.rotation.x-=.35*S.flinch;rig.neck.rotation.x-=.25*S.flinch;rig.rig.updateMatrixWorld(true)}
-  M.blink(simTime,dt,a,C.classic)
- }
- function animateCharm(dt,a,pace){
-  const d=CH.dragon,h=CH.holder;
-  h.position.copy(S.pos);h.rotation.set(S.flinch>0?-.3*S.flinch:0,S.face,0);
-  const cadence=d.cadence(pace,S.yawRate);S.phase+=dt*cadence;
-  d.animate(simTime,S.phase,S.run,S.flight,S.land,a,S.turn,dt,S.pitch,0,{charge:S.chargeMix,yawRate:S.yawRate,step:(v,k)=>play('stepS',.6*v,k?.96:1.05,S.pos),voice:0,vy:S.vy});
-  CH.pyro.update(dt,a,S.chargeMix)
+ // Rellena el estado del cuerpo con el del rival y anima su instancia (un solo reloj de pasos: S.phase).
+ function animateActor(dt,a,pace){
+  const x=actor(),c=cuerpo,cad=x.cadence(pace,S.yawRate);S.phase+=dt*cad;
+  c.tiempo=simTime;c.pos.copy(S.pos);c.vel.copy(S.vel);c.adelante.copy(S.fwdV);c.cara=S.face;c.giro=S.yawRate;c.viraje=S.turn;c.rapidez=pace;
+  c.correr=S.run;c.vuelo=S.flight;c.aterrizaje=S.land;c.velocidadVertical=S.vy;c.enSuelo=S.pos.y<=rFloor()+.005;c.fasePaso=S.phase;c.cadencia=cad;
+  c.inclinacion=S.pitch;c.accion=a;c.carga=S.chargeMix;c.saludo=0;c.aturdido=S.flinch;c.vozNivel=0;c.bajo=0;c.objetivo=null;c.ko=0;
+  x.animate(c,dt);x.updateAttack(dt,c)
  }
  // golpes cuerpo a cuerpo del Charmander rival (el fuego y las brasas los resuelve su makePyro)
  function charmHits(dist,dirP){
   const a=S.a;if(!a||a.i<0||a.i>2||a.struck||a.p<a.hit)return;
-  a.struck=true;const id=a.id,tip=CH.dragon.contact(a),ang=Math.abs(angDiff(yawTo(S.pos,pos),S.face));
+  a.struck=true;const id=a.id,tip=actor().getContact(id,a)[0].punto,ang=Math.abs(angDiff(yawTo(S.pos,pos),S.face));
   if(dist<C.reach[id]+pR()&&(id==='tail'||ang<1.1)&&vertOk(.08)){
    const pt=vec(pos.x,clamp(tip.y,pos.y+.05,pos.y+pH()-.05),pos.z).lerp(tip,.4);
    hurtPlayer(C.hurt[id],dirP,1.1+C.hurt[id]*.17,pt,'melee',{jab:'zarpa',cross:'zarpa',upper:'chomp',kick:'golpeS',tail:'golpeS'}[id])
@@ -587,9 +566,9 @@ const rival=(()=>{
  }
  function effects(dt,dist,dirP){
   const a=S.a;if(!a){held.visible=false;beamG.visible=false;return}
-  const {i,id,p,hit}=a,hands=M.rig.paw.map(b=>b.getWorldPosition(vec()));
+  const {i,id,p,hit}=a,ap=actor().getAttachments(),hands=[ap.manoD(),ap.manoI()];
   if(i>=0&&i<3){
-   const tip=M.fight.contact(a);
+   const tip=actor().getContact(id,a)[0].punto;
    if(prevTip&&p>hit*.45&&p<hit+.13&&tip.distanceTo(prevTip)>.012)trail(prevTip,tip,C.col,.06);
    prevTip=tip;
    if(!a.struck&&p>=hit){
@@ -639,10 +618,10 @@ const rival=(()=>{
  function koUpdate(dt){
   S.koT+=dt;const fall=ramp(S.koT,0,.55);
   if(held)held.visible=false;if(beamG)beamG.visible=false;shield.visible=false;
-  if(isMew()){const rig=M.rig.rig;S.pos.y=Math.max(0,S.pos.y-dt*2.5);rig.position.copy(S.pos);rig.rotation.set(-1.4*fall*fall,S.face,0)}
-  else{CH.holder.position.copy(S.pos);CH.holder.rotation.set(-1.4*fall*fall,S.face,0);CH.pyro.update(dt,null,0)}
+  const x=actor();if(isMew())S.pos.y=Math.max(0,S.pos.y-dt*2.5);
+  x.raiz.position.copy(S.pos);x.raiz.rotation.set(-1.4*fall*fall,S.face,0);cuerpo.accion=null;cuerpo.carga=0;x.updateAttack(dt,cuerpo)
   if(S.koT>1.6&&S.koT<2.2&&Math.random()<.6){const c=chest(vec());c.y=.3;const s=sprite(C.col,.14);s.position.copy(c).add(vec((Math.random()-.5)*1.4,0,(Math.random()-.5)*1.4));fade(s,.7,(t,d)=>{s.position.y+=d*2;s.material.opacity=1-t})}
-  if(S.koT>2.2&&(M?.rig.rig.visible||CH?.holder.visible)){if(M)M.rig.rig.visible=false;if(CH)CH.holder.visible=false;if(blob)blob.visible=false;flare(chest(vec()),C.col,2.5,.3)}
+  if(S.koT>2.2&&Object.values(actores).some(x=>x.raiz.visible)){for(const x of Object.values(actores))x.raiz.visible=false;if(blob)blob.visible=false;flare(chest(vec()),C.col,2.5,.3)}
   if(S.koT>4.2)spawn()
  }
  // vista de K.O. para la cámara: a quién mirar mientras dura
@@ -656,6 +635,7 @@ const rival=(()=>{
   down:()=>active&&P.ko,active:()=>active,toggle:()=>setActive(!active),
   // Para las pruebas automáticas (herramientas/probar.mjs): ver el estado del combate y hacer daño al jugador.
   estado:()=>({activo:active,personaje:charKey,nivel:level,hp:S.hp,max:S.max,ko:S.ko,pos:S.pos.toArray(),accion:S.a?.id||null,jugador:{hp:P.hp,max:P.max,ko:P.ko}}),
+  actor:()=>actor()||null,
   golpeaJugador:d=>hurtPlayer(d,vec(0,0,1),1,vec(pos.x,pChest(),pos.z),'ranged','wall'),
   reset(){if(active&&!S.ko&&!P.ko){S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;S.vel.set(0,0,0);clearShots()}}}
 })();
