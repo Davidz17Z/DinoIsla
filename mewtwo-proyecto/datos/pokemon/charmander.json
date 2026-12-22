@@ -1,11 +1,14 @@
 {
  "nombre": "Charmander",
  "tipo": "Fuego",
+ "orden": 1,
  "nota": "Unidades: metros, segundos y puntos. «daño» es el del golpe cuando lo usa el jugador y «dañoIA» cuando lo usa el rival (sin contar la dificultad). «dps» = daño por segundo. «coste» = energía. «recarga» = segundos de espera. «boton» = texto del botón táctil. Lo que pongas dentro de una forma reemplaza al valor general.",
  "altura": 0.6,
  "velocidad": 2.5,
  "vida": 100,
  "energia": "FUEGO",
+ "energiaLlena": "¡Fuego al máximo!",
+ "etiqueta": "",
  "color": "#ff8b39",
  "efectos": {
   "mira": "#ff9934",
@@ -32,7 +35,20 @@
   "fuego": {
    "llama": "#ff6a19",
    "brasa": "#ffc453"
-  }
+  },
+  "anilloSalto": 0.334
+ },
+ "impacto": {
+  "tamaño": 0.55,
+  "fuerza": 0.55,
+  "volumen": 0.9,
+  "tono": [
+   0.96,
+   1.04
+  ],
+  "grave": 0.6,
+  "tonoAire": 1.2,
+  "agrieta": false
  },
  "saludo": "¡Charmander!",
  "modelo": {
@@ -77,7 +93,9 @@
    0.51
   ],
   "esquivaVertical": false,
-  "teletransporte": false
+  "teletransporte": false,
+  "golpesSueltos": true,
+  "cargaEnAire": false
  },
  "ia": {
   "nombre": "Charmander",

@@ -160,3 +160,6 @@ body.touch{--btn:clamp(54px,min(8.6vw,16.1dvh),83px);--gap:clamp(6px,1vw,12px);-
  .touch .id{max-width:calc(100vw - 162px)}
  .touch .id #meter{max-width:33vw}
 }
+/* Pokémon sin aspecto propio: la interfaz usa el color de su ficha (--tema) */
+.tema-ficha .id{border-left-color:var(--tema)}.tema-ficha #formName,.tema-ficha #hint b{color:var(--tema)}
+.tema-ficha #fill{background:linear-gradient(90deg,var(--tema),#fff)}.tema-ficha .slot{--c:var(--tema)!important}

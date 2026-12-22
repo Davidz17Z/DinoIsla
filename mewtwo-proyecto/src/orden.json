@@ -35,6 +35,7 @@
   "efectos/aura.js",
   "personaje/heroe.js",
   "personaje/regigigas.js",
+  "personaje/generico.js",
   "personaje/adaptadores.js",
   "combate/habilidades.js",
   "nucleo/estado.js",

@@ -1,5 +1,5 @@
 function touchWall(a,point,previous){
- const r=(isCharm?.55:1)*(a.i===0?.165:a.i===1?.138:.087);
+ const r=efectosJugador().impacto.tamaño*(a.i===0?.165:a.i===1?.138:.087);
  let contact=null;
  for(let axis of ['x','z']){
   const sign=Math.sign(point[axis]),gap=8.68-Math.abs(point[axis]);
@@ -21,17 +21,18 @@ function kinetic(a,point,dt){
  if(p<hit*.43||p>end)return;
  const speed=prev?point.distanceTo(prev)/dt:0;
  if(!a.contact&&speed>.6){
-  let width=(isCharm?.59:1)*clamp(.021+speed*.003,.019,i===2?.066:.079);
+  let width=efectosJugador().impacto.tamaño*clamp(.021+speed*.003,.019,i===2?.066:.079);
   tracePath.push({point:point.clone(),time:simTime,width});
  }
  if(a.contact||p<hit*.62)return;
  const h=a.touch||touchWall(a,point,prev);
  if(h){
   a.contact=true;a.rebound=1;a.normal=h.n;
-  let strength=(isTitan?1.42:isCharm?.55:1)*[.73,1.04,1.13][i]*(id==='upper'?1.16:1);
-  if(!isCharm)fractures.hit(h.p,h.n,strength);impact(h.p,h.n,efectosJugador().golpe,strength);burst(h.p.clone().addScaledVector(h.n,.045),0xffb763,10,.74,h.n);
+  const golpe=efectosJugador().impacto,[grave,agudo]=golpe.tono;
+  let strength=golpe.fuerza*[.73,1.04,1.13][i]*(id==='upper'?1.16:1);
+  if(golpe.agrieta)fractures.hit(h.p,h.n,strength);impact(h.p,h.n,efectosJugador().golpe,strength);burst(h.p.clone().addScaledVector(h.n,.045),0xffb763,10,.74,h.n);
   contactDust(h.p,h.n,strength);
-  play(efectosJugador().sonidos[id],isCharm?.9:.82,isCharm?.96+.08*Math.random():1.02,h.p);tone(95,42,.16,.16*strength*(isCharm?.6:1),'sine')
+  play(efectosJugador().sonidos[id],golpe.volumen,grave+(agudo-grave)*Math.random(),h.p);tone(95,42,.16,.16*strength*golpe.grave,'sine')
  }else if(!a.air&&p>=hit){
   a.air=true;play(efectosJugador().sonidos.aire,.32,[1.32,.82,.71][i])
  }

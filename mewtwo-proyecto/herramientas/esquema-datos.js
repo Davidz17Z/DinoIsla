@@ -72,12 +72,18 @@ function validaDatos(D, existe) {
     num(f, 'velocidadAire', r, {min: .1, max: 50, opcional: true}); num(f, 'vida', r, {min: 1, max: 100000});
     txt(f, 'energia', r); color(f, 'color', r); txt(f, 'saludo', r, true);
     if (forma) { txt(f, 'nombreForma', r); txt(f, 'etiqueta', r); }
-    if(r==='pokemon.regigigas'){
-      if(f.modelo?.formato!=='titan')mal(r+'.modelo.formato','se necesita el formato titan');
-      if(!f.voz)mal(r+'.voz','falta el banco de sonidos');
-      num(f.ia||{},'distanciaBajo',r+'.ia',{min:.1,max:20});
-      num(f.ia?.capacidades||{},'tambaleo',r+'.ia.capacidades',{max:5});
+    // Opcionales: textos, encuadre y fuerza de los golpes
+    num(f, 'orden', r, {opcional: true}); txt(f, 'unidadEnergia', r, true); txt(f, 'energiaLlena', r, true);
+    if (f.modelo?.formato !== undefined && !['glb', 'titan', 'piezas'].includes(f.modelo.formato)) mal(r + '.modelo.formato', 'debe ser glb, titan o piezas');
+    if (f.modelo?.formato === 'titan' && !f.voz) mal(r + '.voz', 'falta el banco de sonidos');
+    num(f.ia, 'distanciaBajo', r + '.ia', {min: .1, max: 20, opcional: true}); num(f.ia?.capacidades, 'tambaleo', r + '.ia.capacidades', {max: 5, opcional: true});
+    if (f.ia?.vidaContra !== undefined) for (const k of Object.keys(f.ia.vidaContra)) num(f.ia.vidaContra, k, r + '.ia.vidaContra', {min: .05, max: 20});
+    if (f.impacto !== undefined) {
+      for (const k of ['tamaño', 'fuerza', 'volumen', 'grave', 'tonoAire']) num(f.impacto, k, r + '.impacto', {max: 5, opcional: true});
+      if (f.impacto.agrieta !== undefined && typeof f.impacto.agrieta !== 'boolean') mal(r + '.impacto.agrieta', 'debe ser sí o no (true/false)');
+      if (f.impacto.tono !== undefined) par(f.impacto, 'tono', r + '.impacto');
     }
+    if (f.camara !== undefined && !esObj(f.camara)) mal(r + '.camara', 'debe ser un objeto');
     modelo(f.modelo, r + '.modelo');
     if (f.voz !== undefined) archivo(f.voz, r + '.voz');
     if (f.sonidoCarga !== undefined) archivo(f.sonidoCarga, r + '.sonidoCarga');
@@ -95,13 +101,15 @@ function validaDatos(D, existe) {
       if(!esObj(e))mal(re,'falta el perfil de efectos');
       else {
         for(const k of ['mira','brilloMira','alApuntar','golpe','destello','salto','chispa','estela','bordeEstela']) color(e,k,re);
+        num(e,'anilloSalto',re,{max:10,opcional:true});
         const sonidos=['jab','cross','upper','kick','tail','pared','aire','impulso'];
-        if(!r.startsWith('pokemon.regigigas'))sonidos.push('paso','caida');
-        if(r==='pokemon.charmander'){for(const k of ['llama','brasa'])color(e.fuego,k,re+'.fuego')}else{
+        if(f.modelo?.formato!=='titan')sonidos.push('paso','caida');
+        if(e.fuego!==undefined){for(const k of ['llama','brasa'])color(e.fuego,k,re+'.fuego')}else{
           sonidos.push('carga','orb','ray','wave');
           for(const k of ['nucleo','centro','halo','anillo','impacto','particulas','carga'])color(e.rayo,k,re+'.rayo');
           for(const k of ['interior','exterior','carga','estela','impacto','halo','salida','destello'])color(e.esfera,k,re+'.esfera');
           for(const k of ['centro','borde','impacto','destello'])color(e.onda,k,re+'.onda');
+          for(const k of ['estelaEsquiva'])color(e,k,re,true);
           if(typeof e.esfera?.solar!=='boolean')mal(re+'.esfera.solar','debe ser sí o no');
           for(const k of ['ancho','radio'])num(e.rayo,k,re+'.rayo',{min:.01,max:5});
           num(e.esfera,'base',re+'.esfera',{min:.01,max:2});num(e.esfera,'extra',re+'.esfera',{max:2});
@@ -112,11 +120,12 @@ function validaDatos(D, existe) {
     const capacidades = (o, rc) => {
       if (o === undefined) return;
       if (!esObj(o)) return mal(rc, 'debe ser un objeto');
-      for (const k of ['levita', 'vuela', 'cola', 'esquivaVertical', 'teletransporte', 'golpesBajos', 'resisteInterrupciones']) if (o[k] !== undefined && typeof o[k] !== 'boolean') mal(rc + '.' + k, 'debe ser sí o no (true/false)');
+      for (const k of ['levita', 'vuela', 'cola', 'esquivaVertical', 'teletransporte', 'golpesBajos', 'resisteInterrupciones', 'golpesSueltos', 'cuentaCombo', 'cargaEnAire']) if (o[k] !== undefined && typeof o[k] !== 'boolean') mal(rc + '.' + k, 'debe ser sí o no (true/false)');
       num(o, 'aceleracionGiro', rc, {min:.1,max:1000,opcional:true});
       num(o, 'salto', rc, {max: 50, opcional: true}); num(o, 'masa', rc, {min: .1, max: 100000, opcional: true});
       for (const k of ['aceleracion', 'frenado', 'velocidadGiro']) num(o, k, rc, {min: .1, max: 100, opcional: true});
       for (const k of ['retroceso', 'dañoRecibido']) num(o, k, rc, {max: 10, opcional: true});
+      num(o, 'ventanaCombo', rc, {max: 10, opcional: true}); num(o, 'aterrizajeMinimo', rc, {max: 50, opcional: true});
       num(o, 'multiplicadorEspeciales', rc, {max: 20, opcional: true});
       num(o, 'velocidadEsquiva', rc, {max: 40, opcional: true});
       if (o.avanceGolpe !== undefined && !(Array.isArray(o.avanceGolpe) && o.avanceGolpe.length === 3 && o.avanceGolpe.every(x => typeof x === 'number' && x >= 0 && x <= 10))) mal(rc + '.avanceGolpe', 'debe ser [puños, patada, cola], tres números entre 0 y 10');
@@ -134,16 +143,15 @@ function validaDatos(D, existe) {
       const a = A[id], ra = r + '.ataques.' + id;
       if (!esObj(a)) { mal(ra, 'falta'); continue; }
       txt(a, 'nombre', ra);
-      if(r==='pokemon.regigigas'){
-        num(a,'duracion',ra,{min:.08,max:15});
-        if(!['manoD','manoI','pieD','pieI','palmas','pecho','cabeza'].includes(a.origen))mal(ra+'.origen','punto del cuerpo desconocido');
-      }
+      num(a, 'duracion', ra, {min: .08, max: 15, opcional: true});
+      const partes = f.modelo?.formato === 'piezas' ? ['Cuerpo', 'Cabeza', 'BrazoD', 'BrazoI', 'PiernaD', 'PiernaI', 'Cola'] : ['manoD', 'manoI', 'pieD', 'pieI', 'palmas', 'pecho', 'cabeza'];
+      if (a.origen !== undefined && !partes.includes(a.origen)) mal(ra + '.origen', 'debe ser una de estas partes del cuerpo: ' + partes.join(', '));
       if (RANURAS.includes(id)) { txt(a, 'boton', ra); num(a, 'coste', ra, {max: 100}); num(a, 'recarga', ra, {max: 60}); }
       if (FISICOS.includes(id)) { num(a, 'daño', ra, {max: 1000}); num(a, 'dañoIA', ra, {max: 1000, opcional: true}); num(a, 'alcance', ra, {min: .05, max: 20}); }
     }
     if (esObj(A.orb)) { num(A.orb, 'daño', r + '.ataques.orb', {max: 1000}); num(A.orb, 'dañoCarga', r + '.ataques.orb', {max: 1000}); }
     if (esObj(A.ray)) num(A.ray, 'dps', r + '.ataques.ray', {max: 1000});
-    if (esObj(A.wave)) { num(A.wave, 'daño', r + '.ataques.wave', {max: 1000}); num(A.wave, 'radio', r + '.ataques.wave', {min: .1, max: 50, opcional: true}); }
+    if (esObj(A.wave)) { num(A.wave, 'daño', r + '.ataques.wave', {max: 1000}); num(A.wave, 'radio', r + '.ataques.wave', {min: .1, max: 50, opcional: !!f.efectos?.fuego || !f.efectos}); }
   };
   for (const [id, f] of Object.entries(P)) {
     const r = 'pokemon.' + id;
@@ -154,10 +162,8 @@ function validaDatos(D, existe) {
   // lo que el código pide expresamente
   if (P.mewtwo) {
     for (const k of ['clasico', 'blindado']) if (!P.mewtwo.formas?.[k]) mal('pokemon.mewtwo.formas.' + k, 'el juego la necesita');
-    if (typeof P.mewtwo.ataques?.wave?.radio !== 'number') mal('pokemon.mewtwo.ataques.wave.radio', 'el juego lo necesita (alcance de la Onda psi)');
     if (P.mewtwo.formas?.blindado && typeof P.mewtwo.formas.blindado.modelo !== 'string') mal('pokemon.mewtwo.formas.blindado.modelo', 'debe ser un solo archivo (el mismo en PC y móvil)');
   }
-  if (existe && !P.regigigas) mal('pokemon.regigigas','el juego necesita la ficha de Regigigas');
   if (P.charmander && typeof P.charmander.voz !== 'string') mal('pokemon.charmander.voz', 'falta');
   if (P.mewtwo && typeof P.mewtwo.sonidoCarga !== 'string') mal('pokemon.mewtwo.sonidoCarga', 'falta');
   return errores;

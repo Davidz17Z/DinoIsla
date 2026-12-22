@@ -2,11 +2,26 @@
 // Cada personaje se registra con su id de ficha y una fábrica: fabrica(ficha, opciones) → instancia.
 // Una instancia por actor (jugador o rival), con su propio esqueleto, estado de animación y materiales con parámetros
 // animados; se pueden compartir geometrías, texturas y búferes de audio que no cambian.
-const PERSONAJES={};
-function registraPersonaje(id,fabrica){PERSONAJES[id]=fabrica}
+// Un Pokémon sin fábrica propia usa el personaje genérico (generico.js) si su modelo es del formato «piezas».
+// presentacion (opcional): {clase: clase CSS de la interfaz, insignia: SVG del nombre, iconos: dibujos de los botones por ranura}.
+const PERSONAJES={},PRESENTACION={};
+function registraPersonaje(id,fabrica,presentacion={}){PERSONAJES[id]=fabrica;PRESENTACION[id]=presentacion}
+const fabricaDe=id=>PERSONAJES[id]||(DATOS.pokemon[id].modelo?.formato==='piezas'?personajeGenerico:null);
+// Lo que hace un personaje si su módulo no dice otra cosa.
+// Opcionales, sin versión por defecto: quake() (onda propia al soltar «wave»), impacto(punto) (golpe que sacude el suelo),
+// hit(golpe), escala() y ajusta() (al elegirlo), y saludo: {nombre, ayuda, icono (SVG), duracion, espera, curva, hace()}.
+const PERSONAJE_BASE={
+ forma:null,efectosPropios:false,setForma(){},animate(){},
+ attack(){},playVoice(){},avisa(){},vozNivel:()=>0,
+ updateAttack(){},stopEffects(){},getContact:()=>[],
+ entra(){},sale(){},                     // al elegirlo y al dejarlo
+ // sonido al caer; si devuelve false, el personaje pone también los efectos (los hace en animate con impactoAterrizaje)
+ aterriza(){play(efectosJugador().sonidos.caida,.9)},
+ reset(){},dispose(){}
+};
 function creaPersonaje(id,forma,opciones={}){
- const fabrica=PERSONAJES[id];if(!fabrica)throw Error('Personaje sin registrar: '+id);
- return fabrica(FICHA(id,forma),{forma,...opciones})
+ const fabrica=fabricaDe(id);if(!fabrica)throw Error('Personaje sin registrar: '+id);
+ return Object.setPrototypeOf(fabrica(FICHA(id,forma),{id,forma,...opciones}),PERSONAJE_BASE)
 }
 // Estado del cuerpo: lo que recibe animate(cuerpo, dt). Es el mismo para el jugador y para el rival; lo rellena quien
 // controla al actor (teclado/táctil o IA) y la simulación. Un solo reloj de pasos por actor: la simulación avanza
@@ -36,9 +51,9 @@ function cuerpoNuevo(){
   ko:0                    // 0..1 caída por K.O.
  }
 }
-// Solo las fichas con fábrica 3D registrada son jugables. Las dos listas usan las mismas formas.
+// Todas las fichas que el juego sabe dibujar son jugables y rivales, por el «orden» de la ficha y después por nombre.
 function opcionesPersonajes(){
- return Object.keys(PERSONAJES).filter(id=>DATOS.pokemon[id]).sort((a,b)=>(a==='charmander'?-1:b==='charmander'?1:a.localeCompare(b))).flatMap(id=>{
+ return Object.keys(DATOS.pokemon).filter(fabricaDe).sort((a,b)=>(DATOS.pokemon[a].orden??1e3)-(DATOS.pokemon[b].orden??1e3)||a.localeCompare(b)).flatMap(id=>{
   const formas=DATOS.pokemon[id].formas;
   return (formas?Object.keys(formas):[null]).map(forma=>{
    const ficha=FICHA(id,forma);

@@ -2,10 +2,8 @@
 // Cabecera UTF-8 JSON alineada a 4 bytes, precedida por su longitud (uint32 LE).
 // La malla contiene n vértices de 12 bytes y después los índices uint16.
 // El banco de audio usa desplazamientos en bytes y longitudes en muestras PCM16.
-const modeloTitan64='__TITAN_MODELO__';
-const sonidosTitan64='__TITAN_SONIDOS__';
-function abreTitan(b64){
- const bytes=recurso(b64);
+function abreTitan(archivo){
+ const bytes=archivoDe(archivo);
  const offset=4+new DataView(bytes.buffer).getUint32(0,true);
  const info=JSON.parse(new TextDecoder().decode(bytes.subarray(4,offset)));
  info.bin=bytes.subarray(offset);
@@ -15,7 +13,7 @@ let titanData,geometriaTitan,bancoTitan;
 const clipsTitan={};
 function clipTitan(id){
  if(!clipsTitan[id]){
-  bancoTitan??=abreTitan(sonidosTitan64);
+  bancoTitan??=abreTitan(FICHA('regigigas').voz);
   const [offset,n]=bancoTitan.muestras[id];
   const pcm=new Int16Array(bancoTitan.bin.buffer,bancoTitan.bin.byteOffset+offset,n);
   const buf=audio.createBuffer(1,n,bancoTitan.frecuencia),v=buf.getChannelData(0);
@@ -117,7 +115,7 @@ function createTitan(T,data,material,step){
 }
 registraPersonaje('regigigas',(ficha,opc={})=>{
  const rival=opc.dueño==='rival',cap=ficha.capacidades;
- titanData??=abreTitan(modeloTitan64);
+ titanData??=abreTitan(ficha.modelo);
  let nowStep=null,voiceAt=0;
  const sonidos=new Set();
  function playClip(id,gain,rate,voice=false){
@@ -157,7 +155,8 @@ titanMat.fragmentShader='uniform float pulseGold;\n'+titanMat.fragmentShader.rep
  const mundo=b=>()=>b.getWorldPosition(vec());
  const puntos={manoD:mundo(titan.B.PalmaD),manoI:mundo(titan.B.PalmaI),pieD:mundo(titan.B.PieD),pieI:mundo(titan.B.PieI),
   pecho:()=>titan.B.Torax.localToWorld(vec(0,.37,0)),cabeza:()=>titan.B.Torax.localToWorld(vec(0,1.29,.42)),
-  palmas:()=>puntos.manoD().lerp(puntos.manoI(),.5)};
+  palmas:()=>puntos.manoD().lerp(puntos.manoI(),.5),
+  disparo:()=>puntos.palmas().addScaledVector(frente,.46)};   // de dónde salen los especiales
  const frente=vec(0,0,1);
 const titanLinks=[0xff4624,0x42cfff].map(c=>mesh(rodG,shine(c,.71),scene));
 function titanFocus(at,hands,a){
@@ -211,14 +210,15 @@ function titanFocus(at,hands,a){
   }
   return p
  }
- return {id:'regigigas',forma:null,setForma(){},raiz,getMesh:()=>titan.obj,cadence:titan.cadence,animate,
+ return {id:'regigigas',raiz,aterriza:()=>false,
+  saludo:{nombre:'Voz',ayuda:'Llamada de '+ficha.nombre+'.',aviso:1.3,duracion:2.05,espera:2.1,curva:.8,hace(){playVoice('saludo')},
+   icono:'<svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8M19 4q7 8 0 16"/></svg>'},
+  getMesh:()=>titan.obj,cadence:titan.cadence,animate,
   getAttachments:()=>puntos,getContact,hit,playVoice,attack:ataque,updateAttack,stopEffects,quake,
   impacto(p){fractures.hit(p,UP,1.35);contactDust(p,UP,1.3);ring(p,UP,0xffc252,1.56,.35);playClip('foot0',.45,.82)},
   reset(){stopEffects();titan.reset();titanMat.uniforms.pulseGold.value=0},
   dispose(){stopEffects();raiz.removeFromParent();titan.obj.skeleton.dispose();titanMat.dispose();for(const o of titanLinks){o.removeFromParent();o.material.dispose()}}
  }
+},{clase:'titan-mode',
+ insignia:'<path d="M32 2 Q55 2 50 24 L38 56 Q32 67 26 56 L14 24 Q9 2 32 2Z" fill="#ffc74e"/>'+[[32,10],[23,19],[41,19],[32,26],[32,35],[32,43],[32,51]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.1" fill="#261f25"/>').join('')
 });
-function titanCall(){
- if(paused||action||run>.2||pos.y>.04||simTime-joyTime<2.1)return;
- unlock();joyTime=simTime;say(fichaJugador().saludo,1.3);actorJugador().playVoice('saludo')
-}

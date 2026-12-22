@@ -8,24 +8,29 @@ const el=(tag,props={},...hijos)=>{const e=Object.assign(document.createElement(
 // ---------- dónde está cada cosa dentro del HTML del juego (las mismas marcas que usa herramientas/separar.mjs) ----------
 const RE={
  DATOS:/(const DATOS=\/\*DATOS\*\/)([^\n]*?)(\/\*FIN-DATOS\*\/)/,
- MALLA_CHARMANDER:/(const mallaCharmander=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/,
- MALLA_CLASICA:/(const mallaClasica=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/,
- MALLA_BLINDADA:/(function originalHero\(\)\{return makeRig\((?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/,
- AO_BLINDADA:/(baked=(?:Uint8Array\.from\(atob\(|recurso\()")([A-Za-z0-9+/=]+)("\))/,
- TITAN_MODELO:/(const modeloTitan64=')([A-Za-z0-9+/=]+)(';)/,
+ RECURSOS:/(const RECURSOS=\/\*RECURSOS\*\/)([^\n]*?)(\/\*FIN-RECURSOS\*\/)/
 };
-// Dónde va incrustado el modelo de cada ficha dentro del HTML (Pokémon o Pokémon/forma → recurso).
-const INCRUSTADO={charmander:'MALLA_CHARMANDER','mewtwo/clasico':'MALLA_CLASICA','mewtwo/blindado':'MALLA_BLINDADA',regigigas:'TITAN_MODELO'};
+// Los juegos guardados antes tenían cada modelo en un sitio fijo del código: ruta de la ficha → dónde está.
+const ANTIGUOS=(datos,movil)=>{
+ const P=datos.pokemon,r=m=>typeof m==='string'?m:m?.[movil?'movil':'pc'],F=P.mewtwo?.formas||{},b="(?:Uint8Array\\.from\\(atob\\(|recurso\\()";
+ return [
+  [r(P.charmander?.modelo),"(const mallaCharmander="+b+"')([A-Za-z0-9+/=]+)('\\))"],
+  [r(F.clasico?.modelo),"(const mallaClasica="+b+"')([A-Za-z0-9+/=]+)('\\))"],
+  [r(F.blindado?.modelo),"(function originalHero\\(\\)\\{return makeRig\\("+b+"')([A-Za-z0-9+/=]+)('\\))"],
+  [F.blindado?.sombreado,"(baked="+b+'")([A-Za-z0-9+/=]+)("\\))'],
+  [r(P.regigigas?.modelo),"(const modeloTitan64=')([A-Za-z0-9+/=]+)(';)"]
+ ].filter(([k])=>k).map(([k,t])=>[k,RegExp(t)])
+};
 // La lista de modelos sale de las fichas: cada Pokémon (y cada forma) con «modelo». El formato lo dice la ficha
 // (modelo.formato) o la extensión del archivo (.titan); si no, es glTF binario.
-function modelos(){
- const lista=[];
+function modelos(movil){
+ const lista=[],plat=m=>typeof m==='string'?m:m[movil?'movil':'pc'];
  for(const [id,p] of Object.entries(D.pokemon)){
   const casos=p.formas?Object.keys(p.formas).map(f=>[f,mezclaFicha(p,p.formas[f])]):[[null,p]];
   for(const [forma,f] of casos){
    if(!f.modelo)continue;
-   const ruta=typeof f.modelo==='string'?f.modelo:f.modelo.pc||'',formato=f.modelo.formato||(/\.titan$/.test(ruta)?'titan':'glb');
-   lista.push({k:INCRUSTADO[forma?id+'/'+forma:id],nombre:f.nombreForma||f.nombre||id,poke:id,forma,formato,altura:f.altura,rostro:id==='charmander',ao:f.sombreado?'AO_BLINDADA':null})
+   const k=plat(f.modelo),formato=f.modelo.formato||(/\.titan$/.test(k)?'titan':'glb');
+   lista.push({k,nombre:f.nombreForma||f.nombre||id,poke:id,forma,formato,altura:f.altura,rostro:id==='charmander',ao:f.sombreado||null})
   }
  }
  return lista
@@ -35,7 +40,7 @@ const mezclaFicha=(a,b)=>{const o={...a};for(const k in b)o[k]=b[k]&&typeof b[k]
 // ---------- estado ----------
 let D=null;            // base de datos que se está editando
 let original=null;     // texto de la base de datos tal como venía (para saber si cambió)
-const archivos=[];     // {nombre,texto,movil,recursos:{clave:Uint8Array},cambios:{clave:Uint8Array}}
+const archivos=[];     // {nombre,texto,movil,nuevo (formato actual),recursos:{ruta:Uint8Array},cambios:{ruta:Uint8Array}}
 let pestana='charmander',modeloSel=0,archivoSel=0;
 
 const nota=(t,ms=2600)=>{const n=$('nota');n.textContent=t;n.classList.add('ver');clearTimeout(nota.t);nota.t=setTimeout(()=>n.classList.remove('ver'),ms)};
@@ -51,10 +56,11 @@ $('abrir').onchange=async e=>{
    const texto=await f.text(),m=texto.match(RE.DATOS);
    if(!m)throw Error('no tiene base de datos (¿es un HTML del juego compilado con la versión nueva?)');
    const datos=JSON.parse(m[2]),recursos={};
-   for(const k of Object.keys(RE).filter(k=>k!=='DATOS')){const r=texto.match(RE[k]);if(r)recursos[k]=deB64(r[2])}
-   const movil=/const mobile=true,/.test(texto);
+   const movil=/const mobile=true,/.test(texto),bloque=texto.match(RE.RECURSOS);
+   if(bloque){for(const [k,t] of Object.entries(JSON.parse(bloque[2])))if(k.startsWith('modelos/'))recursos[k]=deB64(t)}
+   else for(const [k,re] of ANTIGUOS(datos,movil)){const r=texto.match(re);if(r)recursos[k]=deB64(r[2])}
    const i=archivos.findIndex(a=>a.nombre===f.name);
-   const a={nombre:f.name,texto,movil,recursos,cambios:{}};
+   const a={nombre:f.name,texto,movil,nuevo:!!bloque,recursos,cambios:{}};
    if(i>=0)archivos[i]=a;else archivos.push(a);
    if(!D){D=datos;original=JSON.stringify(datos)}
    else if(JSON.stringify(datos)!==original)nota('Ojo: '+f.name+' traía otros datos; se usan los del primer archivo abierto y se guardarán en todos.',5000);
@@ -79,7 +85,8 @@ function guarda(a){
  const errores=validaDatos(D);
  if(errores.length&&!confirm('La base de datos tiene '+errores.length+' error(es); el juego podría no funcionar:\n\n· '+errores.slice(0,8).join('\n· ')+(errores.length>8?'\n…':'')+'\n\n¿Guardar igualmente?'))return;
  let t=a.texto.replace(RE.DATOS,(m,x,y,z)=>x+datosTexto()+z);
- for(const [k,u] of Object.entries(a.cambios))t=t.replace(RE[k],(m,x,y,z)=>x+aB64(u)+z);
+ if(a.nuevo)t=t.replace(RE.RECURSOS,(m,x,y,z)=>{const R=JSON.parse(y);for(const [k,u] of Object.entries(a.cambios))R[k]=aB64(u);return x+JSON.stringify(R)+z});
+ else for(const [k,re] of ANTIGUOS(D,a.movil))if(a.cambios[k])t=t.replace(re,(m,x,y,z)=>x+aB64(a.cambios[k])+z);
  descarga(a.nombre,t,'text/html');nota('Descargado '+a.nombre+'. Ábrelo para jugar con tus cambios.')
 }
 
@@ -87,7 +94,8 @@ function guarda(a){
 function pintaPestanas(){
  const nav=$('pestanas');nav.textContent='';
  const lista=[...Object.keys(D.pokemon).map(id=>[id,D.pokemon[id].nombre||id]),['combate','Combate y rival'],['modelos','Modelos 3D'],['json','Todo (JSON)']];
- for(const [id,txt] of lista)nav.append(el('button',{textContent:txt,className:id===pestana?'activa':'',onclick:()=>{pestana=id;pintaPestanas();pinta()}}))
+ for(const [id,txt] of lista)nav.append(el('button',{textContent:txt,className:id===pestana?'activa':'',onclick:()=>{pestana=id;pintaPestanas();pinta()}}));
+ nav.append(el('button',{textContent:'＋ Pokémon',className:pestana==='nuevo'?'activa':'',onclick:()=>{pestana='nuevo';pintaPestanas();pinta()}}))
 }
 function pinta(){
  visor.parar();
@@ -95,6 +103,7 @@ function pinta(){
  if(D.pokemon[pestana])pintaPokemon(p,pestana);
  else if(pestana==='combate')pintaCombate(p);
  else if(pestana==='modelos')pintaModelos(p);
+ else if(pestana==='nuevo')pintaNuevo(p);
  else pintaJSON(p)
 }
 
@@ -120,11 +129,16 @@ const NOMBRES={
  retroceso:'Retroceso al recibir golpes (×)',dañoRecibido:'Daño recibido (×)',multiplicadorEspeciales:'Daño de los especiales (×)',
  velocidadEsquiva:'Velocidad de la esquiva (m/s)',avanceGolpe:'Avance al golpear (puños, patada, cola)',
  tambaleo:'Tambaleo al recibir golpes (×)',distanciaBajo:'Distancia de golpe contra objetivos pequeños (m)',formato:'Formato del modelo',origen:'Sale de (parte del cuerpo)',
+ orden:'Orden en los menús',unidadEnergia:'Unidad de la energía',energiaLlena:'Aviso al llenar la energía',camara:'Cámara (si no, según la altura)',vidaContra:'Vida como rival contra… (×)',
+ tamaño:'Tamaño de los efectos (×)',fuerza:'Fuerza (×)',volumen:'Volumen',tono:'Tono (mín, máx)',grave:'Golpe grave (×)',tonoAire:'Tono del golpe al aire (rival)',agrieta:'Agrieta las paredes',
+ golpesSueltos:'Patada y cola con su propia tecla (K, L)',cuentaCombo:'Muestra el número del combo',ventanaCombo:'Tiempo para seguir el combo (s)',cargaEnAire:'Puede cargar energía en el aire',aterrizajeMinimo:'Caída mínima para notar el aterrizaje (m/s)',
+ anilloSalto:'Tamaño del anillo al saltar (m)',estelaEsquiva:'Estela al esquivar',
  combo:'Golpes seguidos',teleporte:'Probabilidad de teletransporte',castigo:'Castiga tus fallos (0 a 1)',seguimiento:'Seguimiento al apuntar'
 };
 const ATAQUES={jab:'Combo · golpe 1 (J)',cross:'Combo · golpe 2',upper:'Combo · golpe 3',kick:'Patada / combo 4 (K)',tail:'Cola / combo 5 (L)',orb:'Especial Q (cargar)',ray:'Especial E (mantener)',wave:'Especial R (área)',dash:'Esquiva'};
 const nombreDe=(k,v,ruta)=>{
  if(ruta.endsWith('.sonidos'))return ({paso:'Paso',caida:'Aterrizaje',aire:'Movimiento',impulso:'Impulso',carga:'Carga',pared:'Choque con pared'})[k]||ATAQUES[k]||k;
+ if(k==='impacto'&&v&&typeof v==='object')return 'Cómo pegan sus golpes';
  if(ruta.endsWith('.efectos')&&k==='salto')return 'Anillo al saltar';
  if(ruta.endsWith('.sombra')&&k==='rival')return 'Radio del rival (m)';
  if(ATAQUES[k]&&/(ataques|movimientos)$/.test(ruta))return ATAQUES[k];
@@ -181,12 +195,42 @@ function pintaPokemon(p,id){
  p.append(el('p',{className:'explica',textContent:'Lo que cambies aquí se aplica al guardar. Los ataques valen para el jugador y, con «(rival)», para cuando este Pokémon es el rival. En «Formas» solo se ponen los valores que cambian respecto a la ficha general.'}));
  p.append(bloque(f,'pokemon.'+id,(f.nombre||id)+' · ficha',true))
 }
+// ---------- Pokémon nuevo: ficha según su altura + modelo por piezas (herramientas/plantilla-pokemon.js) ----------
+const COLOR_TIPO={Normal:'#a8a77a',Fuego:'#ee8130',Agua:'#4f9dff',Planta:'#62c454',Eléctrico:'#f7d02c',Hielo:'#8fe0dd',Lucha:'#c22e28',Veneno:'#a33ea1',Tierra:'#e2bf65',Volador:'#a98ff3',Psíquico:'#f95587',Bicho:'#a6b91a',Roca:'#b6a136',Fantasma:'#735797',Dragón:'#6f35fc',Siniestro:'#705746',Acero:'#b7b7ce',Hada:'#d685ad'};
+function pintaNuevo(p){
+ const viejos=archivos.filter(a=>!a.nuevo);
+ p.append(el('h2',{textContent:'Añadir un Pokémon'}),
+  el('p',{className:'explica',textContent:'Se crea una ficha equilibrada para su altura y el juego lo mueve solo: camina, salta, golpea y lanza ataques, contigo o como rival. Después puedes cambiar todo en su pestaña.'}));
+ if(!archivos.length||viejos.length){p.append(el('p',{className:'aviso',textContent:'Hace falta abrir juegos de la versión nueva'+(viejos.length?' (este es anterior: '+viejos.map(a=>a.nombre).join(', ')+')':'')+'.'}));return}
+ const nombre=el('input',{placeholder:'Squirtle',id:'nuevoNombre'}),altura=el('input',{type:'number',value:'1',step:'0.1',min:'.2',max:'6',id:'nuevoAltura'}),color=el('input',{type:'color',value:COLOR_TIPO.Agua,id:'nuevoColor'});
+ const tipo=el('select',{id:'nuevoTipo',onchange:()=>{color.value=COLOR_TIPO[tipo.value]}},...Object.keys(COLOR_TIPO).map(t=>el('option',{value:t,textContent:t,selected:t==='Agua'})));
+ const informe=el('div'),fila=(t,x)=>el('label',{className:'campo'},el('span',{textContent:t}),x);let bytes=null,bien=true;
+ const archivo=el('input',{type:'file',accept:'.glb,model/gltf-binary',hidden:true,id:'nuevoModelo',onchange:async e=>{
+  const f=e.target.files[0];informe.textContent='';bytes=null;bien=true;if(!f)return;
+  const u=new Uint8Array(await f.arrayBuffer()),lista=revisaPiezas(u);bien=!lista.some(([t])=>t==='mal');if(bien)bytes=u;
+  informe.append(el('div',{className:'informe'},el('b',{textContent:f.name}),el('ul',{},...lista.map(([t,x])=>el('li',{className:t,textContent:x})))))
+ }});
+ p.append(fila('Nombre',nombre),fila('Altura en el juego (m)',altura),fila('Tipo',tipo),fila('Color de su energía',color),
+  el('p',{className:'explica',textContent:'Modelo: un .glb con un objeto por parte del cuerpo, llamados Cuerpo, Cabeza, BrazoD, BrazoI, PiernaD, PiernaI y Cola (también AlaD, AlaI y Boca). Solo «Cuerpo» es obligatorio. D es su derecha. De pie, brazos caídos y mirando al frente; en Blender, hacia -Y. Sin modelo se pone un muñeco para ir probando y luego lo cambias en «Modelos 3D».'}),
+  el('div',{className:'fila'},el('label',{className:'boton'},'Elegir modelo .glb…',archivo),
+   el('button',{className:'principal',textContent:'Crear Pokémon',onclick:()=>{
+    const n=nombre.value.replace(/[<>&"]/g,'').trim(),h=parseFloat(altura.value.replace(',','.')),id=n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^[^a-z]+|-+$/g,'');
+    if(!id)return nota('Escribe un nombre',4000);
+    if(D.pokemon[id])return nota('Ya hay un Pokémon llamado así',4000);
+    if(!(h>=.2&&h<=6))return nota('La altura debe estar entre 0,2 y 6 metros',4000);
+    if(!bien)return nota('Ese modelo no sirve: mira el aviso',4000);
+    const ruta='modelos/'+id+'.glb',u=bytes||muñecoGLB(color.value);
+    D.pokemon[id]=fichaNueva({nombre:n,altura:h,tipo:tipo.value,color:color.value,modelo:{pc:ruta,movil:ruta}});
+    for(const a of archivos)a.cambios[ruta]=u;
+    pestana=id;marca();pintaPestanas();pinta();nota(n+' creado. Pulsa Guardar para descargar el juego con él.',5000)}})),
+  informe)
+}
 function pintaCombate(p){
  p.append(bloque(D.combate,'combate','Combate',true))
 }
 function pintaJSON(p){
  const t=el('textarea',{value:JSON.stringify(D,null,1),spellcheck:false});
- p.append(el('p',{className:'explica',textContent:'Toda la base de datos. Puedes editarla aquí (o exportarla, cambiarla en el PC e importarla). Si añades un Pokémon nuevo no aparecerá en el juego: necesita su esqueleto y animaciones en el código.'}),t,
+ p.append(el('p',{className:'explica',textContent:'Toda la base de datos. Puedes editarla aquí (o exportarla, cambiarla en el PC e importarla). Para añadir un Pokémon usa la pestaña «＋ Pokémon», que también guarda su modelo.'}),t,
   el('div',{className:'fila',style:'margin-top:.6rem'},
    el('button',{className:'principal',textContent:'Aplicar',onclick:()=>{
     try{const x=JSON.parse(t.value);if(!x.pokemon||!x.combate)throw Error('faltan «pokemon» o «combate»');D=x;marca();pintaPestanas();nota('Aplicado')}
@@ -491,6 +535,13 @@ const FORMATOS={
  }
 };
 
+// Pokémon por piezas: se lee como cualquier .glb, pero se guarda tal cual (el juego usa sus nombres, su jerarquía y sus ejes de giro).
+FORMATOS.piezas={...FORMATOS.glb,
+ explica:'Un objeto por parte del cuerpo: Cuerpo, Cabeza, BrazoD, BrazoI, PiernaD, PiernaI, Cola, AlaD, AlaI y Boca (solo «Cuerpo» es obligatorio). Conserva esos nombres. El origen de cada objeto es el punto sobre el que gira.',
+ exporta:u=>u,
+ importa:u=>{const lista=revisaPiezas(u);return {lista,bloquea:lista.some(([t])=>t==='mal'),bytes:u,ao:null}}
+};
+
 // ---------- visor 3D ----------
 const visor=(()=>{
  let ren=null,colorea=()=>{},escena,camara,modelo=null,rejilla=null,anim=0,yaw=.6,pit=.25,rad=3,centro=new THREE.Vector3();
@@ -532,8 +583,8 @@ const visor=(()=>{
 // ---------- pestaña de modelos ----------
 function pintaModelos(p){
  if(!archivos.length){p.append(el('p',{className:'aviso',textContent:'Abre un HTML del juego para ver sus modelos.'}));return}
- const MODELOS=modelos();if(modeloSel>=MODELOS.length)modeloSel=0;
- const a=archivos[archivoSel]||archivos[0],mod=MODELOS[modeloSel],F=FORMATOS[mod.formato];
+ const a=archivos[archivoSel]||archivos[0],MODELOS=modelos(a.movil);if(modeloSel>=MODELOS.length)modeloSel=0;
+ const mod=MODELOS[modeloSel],F=FORMATOS[mod.formato];
  const selA=el('select',{onchange:()=>{archivoSel=+selA.value;pinta()}},...archivos.map((x,i)=>el('option',{value:i,textContent:x.nombre+(x.movil?' (móvil)':' (PC)'),selected:i===archivoSel})));
  const selM=el('select',{onchange:()=>{modeloSel=+selM.value;pinta()}},...MODELOS.map((m,i)=>el('option',{value:i,textContent:m.nombre,selected:i===modeloSel})));
  p.append(el('div',{className:'fila'},el('span',{textContent:'Archivo'}),selA,el('span',{textContent:'Modelo'}),selM));
@@ -554,7 +605,7 @@ function pintaModelos(p){
   inp.oninput=()=>{const n=new THREE.Color(inp.value);visor.color(i,[n.r,n.g,n.b])};
   inp.onchange=()=>{
    const n=new THREE.Color(inp.value),c=[+n.r.toFixed(5),+n.g.toFixed(5),+n.b.toFixed(5)];
-   for(const x of todos.checked?archivos:[a]){const b=x.cambios[mod.k]||x.recursos[mod.k];if(!b)continue;const nuevo=F.recolorea(b,m.nombre,i,c,x===a);if(nuevo)x.cambios[mod.k]=nuevo}
+   for(const x of todos.checked?archivos:[a]){const k=modelos(x.movil)[modeloSel]?.k,b=x.cambios[k]||x.recursos[k];if(!b)continue;const nuevo=F.recolorea(b,m.nombre,i,c,x===a||k===mod.k);if(nuevo)x.cambios[k]=nuevo}
    marca();nota('Color cambiado: '+m.nombre)
   };
   lista.append(el('label',{className:'material'},inp,el('span',{textContent:m.nombre,title:m.nombre})))
@@ -579,6 +630,6 @@ function pintaModelos(p){
       marca();pinta();nota('Modelo reemplazado. Pulsa Guardar para descargar el juego.',4000)}}))
     }catch(err){informe.textContent='';informe.append(el('p',{className:'aviso',textContent:'No pude leer el modelo: '+err.message}))}
    }})),
-   a.cambios[mod.k]?el('button',{className:'peligro',textContent:'Volver al modelo original',onclick:()=>{delete a.cambios[mod.k];if(mod.ao)delete a.cambios[mod.ao];marca();pinta()}}):null),
+   a.cambios[mod.k]&&a.recursos[mod.k]?el('button',{className:'peligro',textContent:'Volver al modelo original',onclick:()=>{delete a.cambios[mod.k];if(mod.ao)delete a.cambios[mod.ao];marca();pinta()}}):null),
   informe)
 }

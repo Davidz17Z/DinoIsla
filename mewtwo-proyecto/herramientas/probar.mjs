@@ -3,7 +3,7 @@
 // · Juego (PC y móvil): las cuatro opciones de personaje, todos los ataques, cambio de personaje durante una carga, y combate contra
 //   cada rival: que ataque, que reciba daño, K.O. del rival y del jugador con nueva ronda, sin valores rotos (NaN).
 // · Editor: abre el juego, cambia un dato y un color, guarda, y el juego guardado arranca con el cambio y se puede separar.
-// Uso: node herramientas/probar.mjs [pc|movil|editor|pc-personajes|pc-rivales|movil-personajes|movil-rivales]   (sin argumento, todo)
+// Uso: node herramientas/probar.mjs [pc|movil|editor|pc-personajes|pc-rivales|pc-nuevo|movil-personajes|movil-rivales|movil-nuevo]   (sin argumento, todo)
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -28,9 +28,22 @@ const lanza = async () => {
 };
 let fallos = 0;
 
-// parte: 'personajes' (ataques y cambios de personaje), 'rivales' (combate) o nada para las dos.
+// Proyecto de prueba: el mismo, sin Regigigas y con un Pokémon añadido con nuevo-pokemon.mjs. Compila, y separar devuelve lo mismo.
+function proyectoNuevo() {
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nuevo-')), 'p'), nodo = (...a) => execFileSync(process.execPath, a, {cwd: dir, stdio: 'pipe'});
+  for (const c of ['src', 'datos', 'editor', 'herramientas', 'vendor']) fs.cpSync(path.join(raiz, c), path.join(dir, c), {recursive: true});
+  for (const f of ['pokemon/regigigas.json', 'modelos/regigigas-pc.titan', 'modelos/regigigas-movil.titan', 'sonidos/regigigas.pcm']) fs.rmSync(path.join(dir, 'datos', f));
+  nodo('herramientas/nuevo-pokemon.mjs', 'prueba', 'Prueba', '--altura', '0.9', '--tipo', 'Agua', '--color', '#4f9dff');
+  nodo('herramientas/compilar.mjs');
+  nodo('herramientas/separar.mjs', 'dist/Charmander-PC.html', 'dist/Charmander-Movil.html', '--destino', 'vuelta');
+  const lista = d => fs.readdirSync(path.join(dir, d), {recursive: true}).filter(f => fs.statSync(path.join(dir, d, f)).isFile()).sort();
+  const igual = ['src', 'datos'].every(d => JSON.stringify(lista(d)) === JSON.stringify(lista('vuelta/' + d)) && lista(d).every(f => !Buffer.compare(fs.readFileSync(path.join(dir, d, f)), fs.readFileSync(path.join(dir, 'vuelta', d, f)))));
+  return {dist: path.join(dir, 'dist'), igual};
+}
+
+// parte: 'nuevo' (un Pokémon añadido con la plantilla), 'personajes' (ataques y cambios de personaje), 'rivales' (combate) o nada para las dos.
 async function probar(cual, parte) {
-  const hacer = s => !parte || parte === s;
+  const hacer = s => s === 'nuevo' ? parte === s : !parte || parte === s, nuevo = hacer('nuevo') ? proyectoNuevo() : null;
   const movil = cual === 'movil';
   const navegador = await lanza();
   const p = await navegador.newPage(movil ? {viewport: {width: 915, height: 412}, isMobile: true, hasTouch: true} : {viewport: {width: 960, height: 540}});
@@ -57,7 +70,7 @@ async function probar(cual, parte) {
       }, 5);
     });
   });
-  await p.goto('file://' + path.join(raiz, 'dist', movil ? 'Charmander-Movil.html' : 'Charmander-PC.html'));
+  await p.goto('file://' + path.join(nuevo?.dist || path.join(raiz, 'dist'), movil ? 'Charmander-Movil.html' : 'Charmander-PC.html'));
   await p.waitForTimeout(1500);
   // Avanza n cuadros y anota qué ataques se vieron. Dibuja 1 de cada DIBUJO_CADA (8 si no se indica) y el último; entonces espera a la GPU.
   const cada = Math.max(1, Number(process.env.DIBUJO_CADA) || 8);
@@ -66,7 +79,7 @@ async function probar(cual, parte) {
     for (let i = 0; i < n; i++) {
       __dibuja = i % cada === cada - 1 || i === n - 1; __step(1000 / 60);
       const id = action?.id; if (id && r.ids.at(-1) !== id) r.ids.push(id);
-      if (beamGroup.visible) r.rayo++; if (isCharm && id === 'ray' && flash.intensity > 1) r.fuego++; if (isCharm && (!action || action.p >= action.hit)) r.luz = Math.max(r.luz, flash.intensity); r.bolas = Math.max(r.bolas, balls.length); r.yMax = Math.max(r.yMax, pos.y);
+      if (beamGroup.visible) r.rayo++; if (idJugador() === 'charmander' && id === 'ray' && flash.intensity > 1) r.fuego++; if (idJugador() === 'charmander' && (!action || action.p >= action.hit)) r.luz = Math.max(r.luz, flash.intensity); r.bolas = Math.max(r.bolas, balls.length); r.yMax = Math.max(r.yMax, pos.y);
       if (__dibuja) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await new Promise(f => setTimeout(f, 5)); }
     }
     __dibuja = true;
@@ -80,7 +93,7 @@ async function probar(cual, parte) {
   };
   const comprueba = (ok, texto) => { console.log(`  ${ok ? 'OK ' : 'MAL'} ${texto}`); if (!ok) fallos++; };
 
-  const quien = () => p.evaluate(() => isTitan ? 'REGIGIGAS' : isCharm ? 'CHARMANDER' : classic ? 'CLÁSICO' : 'BLINDADO');
+  const quien = () => p.evaluate(() => ({regigigas: 'REGIGIGAS', charmander: 'CHARMANDER'})[idJugador()] || (seleccion.forma === 'clasico' ? 'CLÁSICO' : seleccion.forma === 'blindado' ? 'BLINDADO' : idJugador()));
   const cambia = async () => { if (movil) await p.click('.id'); else await p.keyboard.press('KeyB'); return avanza(10); };
   const estado = () => p.evaluate(() => ({accion: action?.id || null, bolas: balls.length, energia: energy, dragon: dragon.rig.visible, mewtwo: hero.obj.visible, titan: !!actoresJugador.regigigas?.raiz.visible, escala: player.scale.x}));
   const programas = () => p.evaluate(() => __programas);
@@ -176,6 +189,48 @@ async function probar(cual, parte) {
     await avanza(30);
   }
   comprueba(await quien() === inicial, `tras dos vueltas completas vuelve al personaje del principio (${inicial})`);
+  }
+
+  if (nuevo) {
+    console.log(`${cual} · Pokémon nuevo`);
+    comprueba(nuevo.igual, 'se compila sin Regigigas y separar devuelve los mismos archivos');
+    for (let k = 0; k < 5 && await quien() !== 'prueba'; k++) await cambia();
+    comprueba(await quien() === 'prueba' && await p.evaluate(() => { const a = actorJugador(), b = new T.Box3().setFromObject(a.raiz); return a.raiz.visible && !hero.obj.visible && Math.abs(b.max.y - b.min.y - .9) < .06 && b.min.y > -.05; }), 'se elige con el botón de cambiar y mide lo que dice su ficha');
+    await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-nuevo.png`)});
+    const vistos = []; let r;
+    for (let k = 0; k < 5; k++) { vistos.push(...(await pulsa('KeyJ', '#pad .slot.main', 3)).ids, ...(await avanza(24)).ids); }
+    comprueba(['jab', 'cross', 'upper', 'kick', 'tail'].every(m => vistos.includes(m)), 'combo de cinco golpes');
+    await avanza(70);
+    r = await pulsa('KeyQ', '#pad .slot.psi >> nth=0', 40); await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-nuevo-carga.png`)});
+    const r2 = await avanza(40); comprueba(Math.max(r.bolas, r2.bolas) > 0, 'especial de carga lanzado'); await avanza(80);
+    r = await pulsa('KeyE', '#pad .slot.psi >> nth=1', 90); comprueba(r.rayo > 30, `rayo sostenido (${r.rayo} cuadros)`); await avanza(110);
+    r = await pulsa('KeyR', '#pad .slot.psi >> nth=2', 4); comprueba([...r.ids, ...(await avanza(70)).ids].includes('wave'), 'onda'); await avanza(80);
+    r = await pulsa('Space', '#jump', 25); r.yMax = Math.max(r.yMax, (await avanza(50)).yMax); comprueba(r.yMax > .3, `salto (${r.yMax.toFixed(2)} m)`); await avanza(40);
+    if (movil) { const [x, y] = await centro('#levitate'); await p.mouse.click(x, y); } else await p.keyboard.press('KeyF');
+    await avanza(20); comprueba(await p.evaluate(() => cuerpoJugador.saludo > .3), 'saludo'); await avanza(100);
+    // Tu Pokémon nuevo contra Mewtwo, y Mewtwo contra el nuevo
+    for (const [yo, otro] of [['prueba', 'clasico'], ['CLÁSICO', 'prueba']]) {
+      for (let k = 0; k < 5 && await quien() !== yo; k++) await cambia();
+      await p.evaluate(o => { document.querySelector(`#rivalChars [data-c="${o}"]`).click(); document.querySelector('#rivalLevels [data-l="maestro"]').click(); if (!rival.active()) rival.toggle(); }, otro);
+      let e, vio = new Set();
+      for (let k = 0; k < 60; k++) { await avanza(15); e = await p.evaluate(() => rival.estado()); if (e.accion) vio.add(e.accion); if (e.jugador.hp < e.jugador.max) break; }
+      comprueba(e.jugador.hp < e.jugador.max, `${otro} rival te golpea siendo ${yo}: ${[...vio].join(', ') || 'nada'}`);
+      if (otro === 'prueba') await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-nuevo-rival.png`)});
+      await p.evaluate(() => document.querySelector('#rivalLevels [data-l="facil"]').click());
+      for (let k = 0; k < 30 && (await p.evaluate(() => rival.estado())).jugador.ko; k++) await avanza(15);
+      const antes = (await p.evaluate(() => rival.estado())).hp;
+      for (let k = 0; k < 14 && (await p.evaluate(() => rival.estado())).hp >= antes; k++) {
+        for (let w = 0; w < 16 && (await p.evaluate(() => rival.estado().pos[1] > floorY() + .4)); w++) await avanza(10);
+        await p.evaluate(() => { const [x, , z] = rival.estado().pos, dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz) || 1; pos.set(x + dx / d * .9, floorY(), z + dz / d * .9); vel.set(0, 0, 0); face = Math.atan2(x - pos.x, z - pos.z); });
+        await pulsa('KeyJ', '#pad .slot.main', 3); await avanza(40);
+      }
+      e = await p.evaluate(() => rival.estado());
+      comprueba(e.hp < antes && [...e.pos, e.hp].every(Number.isFinite), `${yo} golpea a ${otro} (${Math.round(antes)} → ${Math.round(e.hp)})`);
+      for (let k = 0; k < 20 && !(await p.evaluate(() => rival.estado())).ko; k++) { await p.evaluate(() => { const [x, y, z] = rival.estado().pos; rival.damage(99999, 'ranged', vec(x, y + .5, z), vec(0, 0, 1), 1); }); await avanza(5); }
+      await avanza(480); e = await p.evaluate(() => rival.estado());
+      comprueba(!e.ko && e.hp === e.max, 'K.O. y nueva ronda');
+      await p.evaluate(() => rival.toggle()); await avanza(20);
+    }
   }
 
   // ---- combate contra cada rival ----
@@ -330,7 +385,7 @@ async function probarEditor() {
   await p.goto('file://' + path.join(raiz, 'dist', 'Editor-Datos.html'));
   await p.setInputFiles('#abrir', juego);
   await p.waitForSelector('#pestanas button', {timeout: 60000});
-  comprueba(await p.locator('#pestanas button').count() === 6, 'abre el juego con las tres fichas, Combate, Modelos y JSON');
+  comprueba(await p.locator('#pestanas button').count() === 7, 'abre el juego con las tres fichas, Combate, Modelos, JSON y ＋ Pokémon');
   // cambiar un dato
   await p.locator('label.campo:has(code:text-is("velocidad")) input').first().fill('3.1');
   await p.locator('#pestanas button',{hasText:'Regigigas'}).click();
@@ -359,7 +414,7 @@ async function probarEditor() {
   await p.locator('button', {hasText: 'Usar este modelo'}).click({timeout: 90000});
   // Piezas renombradas por Blender, una pieza nueva sin hueso, un material nuevo y archivos que el juego no puede usar
   const casos = await p.evaluate(() => {
-    const actual = archivos[0].recursos.TITAN_MODELO, base = titanAGLB(actual), g = leeGLB(base), pie = g.json.nodes.find(n => n.name === 'PieI'), hueso = leeTitan(actual).info.bones.findIndex(b => b[0] === 'PieI');
+    const actual = archivos[0].recursos['modelos/regigigas-pc.titan'], base = titanAGLB(actual), g = leeGLB(base), pie = g.json.nodes.find(n => n.name === 'PieI'), hueso = leeTitan(actual).info.bones.findIndex(b => b[0] === 'PieI');
     g.json.nodes.find(n => n.name === 'Torax').name = 'Torax.001';
     pie.name = 'Adorno'; g.json.meshes[pie.mesh].name = 'Adorno'; g.json.materials.push({name: 'Oro nuevo', pbrMetallicRoughness: {baseColorFactor: [1, .5, 0, 1], metallicFactor: 1}}); g.json.meshes[pie.mesh].primitives[0].material = g.json.materials.length - 1;
     const r = glbATitan(escribeGLB(g.json, g.bin), actual), t = leeTitan(r.bytes); let enPie = 0; for (let j = 0; j < t.info.n; j++) if (t.contenido[j * 12 + 10] === hueso) enPie++;
@@ -371,6 +426,11 @@ async function probarEditor() {
   });
   comprueba(casos.bien && casos.avisa, 'Regigigas: acepta nombres con .001, une la pieza nueva a su hueso y añade el material' + (casos.bien && casos.avisa ? '' : ': ' + casos.detalle));
   comprueba(casos.rechaza, 'Regigigas: rechaza un modelo sin nombres de hueso o con otra escala');
+  // Pokémon nuevo desde el editor, con el muñeco provisional
+  await p.locator('#pestanas button', {hasText: '＋ Pokémon'}).click({timeout: 90000});
+  await p.fill('#nuevoNombre', 'Pokémon de Prueba'); await p.fill('#nuevoAltura', '1.4');
+  await p.locator('button', {hasText: 'Crear Pokémon'}).click();
+  comprueba(await p.evaluate(() => D.pokemon['pokemon-de-prueba']?.altura === 1.4 && !validaDatos(D).length && !!archivos[0].cambios['modelos/pokemon-de-prueba.glb']), 'crea un Pokémon nuevo con ficha válida y modelo');
   // Sale del visor antes de guardar para liberar la GPU en el navegador de pruebas.
   await p.locator('#pestanas button',{hasText:'Regigigas'}).click({timeout:90000});
   const [descarga] = await Promise.all([p.waitForEvent('download',{timeout:90000}), p.locator('.archivo button', {hasText: 'Guardar'}).click({timeout:90000})]);
@@ -379,9 +439,10 @@ async function probarEditor() {
   const texto = fs.readFileSync(guardado, 'utf8'), datos = JSON.parse(texto.match(/const DATOS=\/\*DATOS\*\/([^\n]*?)\/\*FIN-DATOS\*\//)[1]);
   comprueba(datos.pokemon.regigigas.capacidades.masa === 421, 'el juego guardado lleva la masa de Regigigas editada');
   comprueba(datos.pokemon.charmander.velocidad === 3.1, 'el juego guardado lleva el dato cambiado');
-  comprueba(texto.match(/const mallaCharmander=recurso\('([^']+)/)[1] !== fs.readFileSync(juego, 'utf8').match(/const mallaCharmander=recurso\('([^']+)/)[1], 'y el modelo recoloreado');
+  const recursosDe = t => JSON.parse(t.match(/\/\*RECURSOS\*\/([^\n]*?)\/\*FIN-RECURSOS\*\//)[1]), rAntes = recursosDe(fs.readFileSync(juego, 'utf8')), rDespues = recursosDe(texto);
+  comprueba(rDespues['modelos/charmander-pc.glb'] !== rAntes['modelos/charmander-pc.glb'] && rDespues['modelos/clasica-pc.glb'] === rAntes['modelos/clasica-pc.glb'], 'y el modelo recoloreado');
   const titan = b64 => { let u = Buffer.from(b64, 'base64'); if (u[0] === 31 && u[1] === 139) u = zlib.gunzipSync(u); const L = u.readUInt32LE(0); return {info: JSON.parse(u.subarray(4, 4 + L).toString('utf8')), contenido: u.subarray(4 + L), alineado: (4 + L) % 4 === 0}; };
-  const tAntes = titan(fs.readFileSync(juego, 'utf8').match(/const modeloTitan64='([^']+)/)[1]), tDespues = titan(texto.match(/const modeloTitan64='([^']+)/)[1]);
+  const tAntes = titan(rAntes['modelos/regigigas-pc.titan']), tDespues = titan(rDespues['modelos/regigigas-pc.titan']);
   // Los mismos triángulos con los mismos vértices, aunque estén en otro orden
   const malla = ({info, contenido: c}) => { const f = []; for (let o = info.n * 12; o < c.length; o += 6) f.push([0, 2, 4].map(k => { const v = c.readUInt16LE(o + k) * 12; return c.toString('latin1', v, v + 12); }).join('|')); return crypto.createHash('sha1').update(f.sort().join('/'), 'latin1').digest('hex') + ' ' + info.n; };
   const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, esperado = [0x65, 0x43, 0x21].map(v => lin(v / 255));
@@ -397,11 +458,14 @@ async function probarEditor() {
   comprueba(await g.evaluate(() => fichaJugador().velocidad) === 3.1 && eg.length === 0, 'el juego guardado arranca con la velocidad nueva' + (eg.length ? ': ' + eg.join(' | ') : ''));
   await g.evaluate(()=>{for(let i=0;i<3;i++)document.querySelector('.id').click()});
   comprueba(await g.evaluate(()=>idJugador()==='regigigas' && efectosJugador().sonidos.jab==='kick' && beamGroup.children[1].material.color.getHex()===0x2fc481) && !eg.length,'color de Hiperrayo y sonido del golpe editados en el juego guardado');
+  await g.evaluate(() => document.querySelector('.id').click());
+  comprueba(await g.evaluate(() => idJugador() === 'pokemon-de-prueba' && actorJugador().raiz.visible && Object.keys(actorJugador().piezas).length === 7) && !eg.length, 'el Pokémon creado en el editor aparece en el juego guardado' + (eg.length ? ': ' + eg.join(' | ') : ''));
   // y se puede pasar al proyecto
   execFileSync(process.execPath, [path.join(raiz, 'herramientas', 'separar.mjs'), guardado, '--destino', path.join(tmp, 'proyecto')], {stdio: 'pipe'});
   comprueba(JSON.parse(fs.readFileSync(path.join(tmp, 'proyecto', 'datos', 'pokemon', 'charmander.json'), 'utf8')).velocidad === 3.1, 'separar el juego guardado da la ficha con el cambio');
   const sep = titan(fs.readFileSync(path.join(tmp, 'proyecto', 'datos', 'modelos', 'regigigas-pc.titan')).toString('base64'));
   comprueba(JSON.stringify(sep.info.pal[0][1]) === JSON.stringify(tDespues.info.pal[0][1]), 'y el modelo de Regigigas recoloreado');
+  comprueba(fs.existsSync(path.join(tmp, 'proyecto', 'datos', 'pokemon', 'pokemon-de-prueba.json')) && fs.existsSync(path.join(tmp, 'proyecto', 'datos', 'modelos', 'pokemon-de-prueba.glb')), 'y el Pokémon nuevo con su modelo');
   await navegador.close();
 }
 

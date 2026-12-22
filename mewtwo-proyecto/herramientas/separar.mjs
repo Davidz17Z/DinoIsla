@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import {fileURLToPath} from 'node:url';
-import {rutas, textoFicha} from './datos.mjs';
+import {rutasAntiguas, textoFicha} from './datos.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -19,7 +19,8 @@ const destino = i >= 0 ? path.resolve(args.splice(i, 2)[1]) : raiz;
 const [pcFile, movilFile] = args;
 if (!pcFile) { console.error('Uso: node herramientas/separar.mjs <PC.html> <Movil.html> [--destino carpeta]  ·  o con un solo HTML'); process.exit(1); }
 
-// Cada módulo empieza en la línea que comienza con este texto (o con cualquiera de una lista) y sigue hasta el siguiente.
+// Los HTML nuevos llevan «//#modulo nombre» delante de cada módulo. Esta lista solo hace falta para los anteriores al paso 9:
+// cada módulo empieza en la línea que comienza con este texto (o con cualquiera de una lista) y sigue hasta el siguiente.
 // El orden es el del juego original: el compilador los concatena en este mismo orden.
 export const MODULOS = [
   ['nucleo/base.js', 'const T=THREE,'],
@@ -106,43 +107,56 @@ function trocear(file) {
 
   // módulos del juego
   const juego = L.slice(threeFin + 1, juegoFin);
-  const inicios = [];
-  let desde = 0;
-  for (const [nombre, ancla] of MODULOS) {
-    const anclas = [].concat(ancla);
-    const k = juego.findIndex((l, n) => n >= desde && anclas.some(a => l.startsWith(a)));
-    if (k < 0) falla(`no encuentro el inicio de ${nombre} («${anclas.join('» o «')}») en ${path.basename(file)}`);
-    inicios.push(k); desde = k + 1;
+  const modulos = {}, marca = '//#modulo ', marcado = juego[0]?.startsWith(marca);
+  if (marcado) {
+    let actual;
+    for (const l of juego) if (l.startsWith(marca)) modulos[actual = l.slice(marca.length)] = ''; else modulos[actual] += l + '\n';
+  } else {
+    const inicios = [];
+    let desde = 0;
+    for (const [nombre, ancla] of MODULOS) {
+      const anclas = [].concat(ancla);
+      const k = juego.findIndex((l, n) => n >= desde && anclas.some(a => l.startsWith(a)));
+      if (k < 0) falla(`no encuentro el inicio de ${nombre} («${anclas.join('» o «')}») en ${path.basename(file)}`);
+      inicios.push(k); desde = k + 1;
+    }
+    if (inicios[0] !== 0) falla('el juego no empieza por ' + MODULOS[0][1]);
+    MODULOS.forEach(([nombre], n) => { modulos[nombre] = juego.slice(inicios[n], inicios[n + 1] ?? juego.length).map(l => l + '\n').join(''); });
   }
-  if (inicios[0] !== 0) falla('el juego no empieza por ' + MODULOS[0][1]);
-  const modulos = {};
-  MODULOS.forEach(([nombre], n) => { modulos[nombre] = juego.slice(inicios[n], inicios[n + 1] ?? juego.length).map(l => l + '\n').join(''); });
 
-  // recursos binarios incrustados en base64
-  const recursos = {};
-  const saca = (nombre, re, clave) => {
-    const m = modulos[nombre].match(re);
-    if (!m) falla(`no encuentro ${clave} en ${nombre}`);
-    recursos[clave] = m[2];
-    modulos[nombre] = modulos[nombre].replace(m[0], () => m[1] + '__' + clave + '__' + m[3]);
-  };
   const movil = modulos['nucleo/plataforma.js'].match(/^const mobile=(true|false),/);
   if (!movil) falla('no encuentro const mobile=true|false');
   modulos['nucleo/plataforma.js'] = modulos['nucleo/plataforma.js'].replace(/^const mobile=(true|false),/, 'const mobile=__MOVIL__,');
-  saca('nucleo/plataforma.js', /(baked=(?:Uint8Array\.from\(atob\(|recurso\()")([A-Za-z0-9+/=]+)("\))/, 'AO_BLINDADA');
-  saca('personaje/regigigas.js', /(const modeloTitan64=')([A-Za-z0-9+/=]+)(';)/, 'TITAN_MODELO');
-  saca('personaje/regigigas.js', /(const sonidosTitan64=')([A-Za-z0-9+/=]+)(';)/, 'TITAN_SONIDOS');
-  saca('personaje/heroe.js', /(function originalHero\(\)\{return makeRig\((?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'MALLA_BLINDADA');
-  saca('personaje/heroe.js', /(const mallaClasica=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CLASICA');
-  saca('efectos/aura.js', /(const bytes=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'AURA_MEWTWO');
-  saca('sonido/voz-charmander.js', /(const bytes=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'VOZ_CHARMANDER');
-  saca('personaje/heroe.js', /(const mallaCharmander=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CHARMANDER');
   // base de datos (JSON entre /*DATOS*/ y /*FIN-DATOS*/)
   const md = modulos['nucleo/datos.js'].match(/(\/\*DATOS\*\/)([^\n]*?)(\/\*FIN-DATOS\*\/)/);
   if (!md) falla('no encuentro la base de datos (/*DATOS*/ … /*FIN-DATOS*/) en nucleo/datos.js');
   let datos;
   try { datos = JSON.parse(md[2]); } catch (e) { falla('la base de datos no es JSON válido: ' + e.message); }
   modulos['nucleo/datos.js'] = modulos['nucleo/datos.js'].replace(md[0], () => md[1] + '__DATOS__' + md[3]);
+  // modelos y sonidos en base64: ruta dentro de datos/ → texto
+  let recursos = {};
+  if (marcado) {
+    const mr = modulos['nucleo/datos.js'].match(/(\/\*RECURSOS\*\/)([^\n]*?)(\/\*FIN-RECURSOS\*\/)/);
+    if (!mr) falla('no encuentro los recursos (/*RECURSOS*/ … /*FIN-RECURSOS*/) en nucleo/datos.js');
+    recursos = JSON.parse(mr[2]);
+    modulos['nucleo/datos.js'] = modulos['nucleo/datos.js'].replace(mr[0], () => mr[1] + '__RECURSOS__' + mr[3]);
+  } else {
+    const ruta = rutasAntiguas(datos, movil[1] === 'true');
+    const saca = (nombre, re, clave) => {
+      const m = modulos[nombre].match(re);
+      if (!m) falla(`no encuentro ${clave} en ${nombre}`);
+      recursos[ruta[clave]] = m[2];
+      modulos[nombre] = modulos[nombre].replace(m[0], () => m[1] + '__' + clave + '__' + m[3]);
+    };
+    saca('nucleo/plataforma.js', /(baked=(?:Uint8Array\.from\(atob\(|recurso\()")([A-Za-z0-9+/=]+)("\))/, 'AO_BLINDADA');
+    saca('personaje/regigigas.js', /(const modeloTitan64=')([A-Za-z0-9+/=]+)(';)/, 'TITAN_MODELO');
+    saca('personaje/regigigas.js', /(const sonidosTitan64=')([A-Za-z0-9+/=]+)(';)/, 'TITAN_SONIDOS');
+    saca('personaje/heroe.js', /(function originalHero\(\)\{return makeRig\((?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'MALLA_BLINDADA');
+    saca('personaje/heroe.js', /(const mallaClasica=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CLASICA');
+    saca('efectos/aura.js', /(const bytes=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'AURA_MEWTWO');
+    saca('sonido/voz-charmander.js', /(const bytes=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'VOZ_CHARMANDER');
+    saca('personaje/heroe.js', /(const mallaCharmander=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CHARMANDER');
+  }
   return {plantilla, piezas, modulos, recursos, datos, textoDatos: md[2], movil: movil[1] === 'true'};
 }
 
@@ -155,7 +169,7 @@ const distintos = [];
 for (const k of ['plantilla']) if (pc[k] !== mv[k]) distintos.push(k);
 for (const k in pc.piezas) if (pc.piezas[k] !== mv.piezas[k]) distintos.push(k);
 for (const k in pc.modulos) if (pc.modulos[k] !== mv.modulos[k]) distintos.push('src/' + k);
-for (const k of ['AO_BLINDADA', 'MALLA_BLINDADA', 'VOZ_CHARMANDER', 'AURA_MEWTWO', 'TITAN_SONIDOS']) if (pc.recursos[k] !== mv.recursos[k]) distintos.push(k);
+for (const k in pc.recursos) if (k in mv.recursos && pc.recursos[k] !== mv.recursos[k]) distintos.push('datos/' + k);
 if (JSON.stringify(pc.datos) !== JSON.stringify(mv.datos)) distintos.push('la base de datos (guarda los dos HTML con los mismos datos en el editor)');
 if (distintos.length) falla('PC y móvil difieren en algo más que las mallas por plataforma: ' + distintos.join(', '));
 
@@ -172,19 +186,14 @@ const bin = b64 => { const u = Buffer.from(b64, 'base64'); return u[0] === 31 &&
 for (const [id, ficha] of Object.entries(pc.datos.pokemon)) escribe(`datos/pokemon/${id}.json`, textoFicha(ficha));
 escribe('datos/combate.json', textoFicha(pc.datos.combate));
 // modelos y sonidos, en las rutas que dicen las fichas
-if (solo) for (const [k, rel] of Object.entries(rutas(pc.datos, pc.movil))) escribe('datos/' + rel, bin(pc.recursos[k]));
-else {
-  const rPC = rutas(pc.datos, false), rMV = rutas(pc.datos, true);
-  for (const [k, rel] of Object.entries(rPC)) escribe('datos/' + rel, bin(pc.recursos[k]));
-  for (const [k, rel] of Object.entries(rMV)) if (rel !== rPC[k]) escribe('datos/' + rel, bin(mv.recursos[k]));
-}
+for (const [rel, b64] of Object.entries({...mv.recursos, ...pc.recursos})) escribe('datos/' + rel, bin(b64));
 // comprobación: el base64 se puede reconstruir exactamente
 for (const r of [...Object.values(pc.recursos), ...Object.values(mv.recursos)])
   if (Buffer.from(r, 'base64').toString('base64') !== r) falla('un recurso no se puede reconstruir byte a byte');
 
 escribe('src/orden.json', JSON.stringify({
   nota: 'Orden en que se concatenan los módulos del juego. No lo cambies sin revisar dependencias: muchos módulos usan constantes de los anteriores.',
-  juego: MODULOS.map(([n]) => n),
+  juego: Object.keys(pc.modulos),
 }, null, 1) + '\n');
 if (solo) console.log(`Solo se separó la versión ${pc.movil ? 'móvil' : 'PC'}: los modelos de la otra plataforma no se tocaron.`);
-console.log(`Separado en ${destino}: ${MODULOS.length} módulos del juego + plantilla, estilos, selector, three.js y la base de datos (${Object.keys(pc.datos.pokemon).length} Pokémon, modelos y sonidos).`);
+console.log(`Separado en ${destino}: ${Object.keys(pc.modulos).length} módulos del juego + plantilla, estilos, selector, three.js y la base de datos (${Object.keys(pc.datos.pokemon).length} Pokémon, modelos y sonidos).`);

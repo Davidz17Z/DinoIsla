@@ -2,22 +2,23 @@ let shiftAt=-1e9;
 addEventListener('keydown',e=>{
  let k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return;
- if(k==='KeyF'&&isCharm){greet();return}if(k==='KeyG'){togglePause(!(paused&&$('heading').textContent==='GRÁFICOS'),'GRÁFICOS');return}
+ if(k==='KeyG'){togglePause(!(paused&&$('heading').textContent==='GRÁFICOS'),'GRÁFICOS');return}
  if(!mobile&&!paused&&k!=='Escape')lockMouse();
  if(k==='Escape'||k==='KeyH'){togglePause(!paused,k==='KeyH'?'CONTROLES':'PAUSA');return}
  if(paused)return;unlock();keys[k]=true;
- if(isTitan&&k==='KeyF'){titanCall();return}
+ const cap=fichaJugador().capacidades;
+ if(k==='KeyF')saluda();
  if(k==='KeyM')sound();
  if(k==='KeyV'){let back=face-PI;camTarget=Math.abs(Math.cos(camYaw-face)+1)<.36?face-.23:back;pitch=.169;followBudget=0;lastManual=performance.now()}
  if(k==='KeyC'){camTarget=null;reset()}
- if((isTitan||isCharm)&&k==='Space'){if(pos.y<floorY()+.023&&!waitSpace)jumpNow();return}if(k==='Space'){const t=performance.now();if(t-lastSpace<320){setLevitate(!levitate);lastSpace=-1e9}else{lastSpace=t;if(!levitate&&pos.y<floorY()+.023&&!waitSpace)jumpNow()}}
+ if(!cap.vuela&&k==='Space'){if(pos.y<floorY()+.023&&!waitSpace)jumpNow();return}if(k==='Space'){const t=performance.now();if(t-lastSpace<320){setLevitate(!levitate);lastSpace=-1e9}else{lastSpace=t;if(!levitate&&pos.y<floorY()+.023&&!waitSpace)jumpNow()}}
  if(k==='KeyE')holdE=true;
  // Mayús: mantener = correr; un toque corto = esquivar. Z esquiva al instante.
  if(k.startsWith('Shift'))shiftAt=performance.now();
  if(k==='KeyZ')attack(-1);
  if(k==='KeyQ')holdQ=true;
  if(k==='KeyX')chargeHeld=true;
- let i=skills.findIndex((q,j)=>(isCharm||isTitan||j!==1&&j!==2)&&'Key'+q[0]===k);if(i>=0)attack(i)
+ let i=skills.findIndex((q,j)=>(cap.golpesSueltos!==false||j!==1&&j!==2)&&'Key'+q[0]===k);if(i>=0)attack(i)
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code.startsWith('Shift')&&!paused&&performance.now()-shiftAt<210)attack(-1);if(e.code==='KeyQ')holdQ=false;if(e.code==='KeyX')chargeHeld=false;if(e.code==='KeyE')holdE=false;if(e.code==='Space')waitSpace=false});
 addEventListener('blur',()=>{if(mobile&&performance.now()<transitionUntil)return;clearControls();if(clicked&&!paused)togglePause(true)});

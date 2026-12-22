@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 import {fileURLToPath} from 'node:url';
-import {leeDatos, rutas, textoIncrustado} from './datos.mjs';
+import {archivosDe, leeDatos, textoIncrustado} from './datos.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -36,13 +36,18 @@ const pon = (texto, marca, valor, veces = 1) => {
 };
 
 const orden = JSON.parse(lee('src/orden.json')).juego;
-const juegoBase = orden.map(m => lee('src/' + m)).join('');
+// Cada módulo va precedido de su nombre: así separar.mjs sabe dónde empieza cada uno.
+const juegoBase = orden.map(m => `//#modulo ${m}\n` + lee('src/' + m)).join('');
 const DATOS = leeDatos(raiz);
 // La base de datos se valida antes de compilar (mismo esquema que usa el editor).
 const esquema = lee('herramientas/esquema-datos.js');
 {
   const ctx = {}; vm.runInNewContext(esquema + ';this.validaDatos=validaDatos', ctx);
   const errores = ctx.validaDatos(DATOS, rel => fs.existsSync(path.join(raiz, 'datos', rel)));
+  // Los modelos por piezas tienen que llevar las piezas que el juego mueve
+  const piezas = vm.runInNewContext(lee('herramientas/plantilla-pokemon.js') + ';revisaPiezas', {TextEncoder, TextDecoder});
+  for (const [id, f] of Object.entries(DATOS.pokemon)) if (f.modelo?.formato === 'piezas' && !errores.length)
+    for (const m of new Set([f.modelo.pc, f.modelo.movil])) for (const [t, x] of piezas(fs.readFileSync(path.join(raiz, 'datos', m)))) if (t === 'mal') errores.push(`${m} (${id}): ${x}`);
   if (errores.length) { console.error('La base de datos tiene errores:\n  · ' + errores.join('\n  · ')); process.exit(1); }
 }
 const plantilla = lee('src/ui/plantilla.html');
@@ -51,7 +56,7 @@ fs.mkdirSync(salida, {recursive: true});
 for (const s of SALIDAS) {
   let juego = pon(juegoBase, '__MOVIL__', String(s.movil));
   juego = pon(juego, '__DATOS__', textoIncrustado(DATOS));
-  for (const [clave, rel] of Object.entries(rutas(DATOS, s.movil))) juego = pon(juego, `__${clave}__`, b64(rel));
+  juego = pon(juego, '__RECURSOS__', JSON.stringify(Object.fromEntries(archivosDe(DATOS, s.movil).map(rel => [rel, b64(rel)]))));
   const selector = lee('src/ui/selector-personaje.js');
   // Comprobación de sintaxis antes de escribir (no ejecuta nada).
   for (const [n, c] of [['juego', juego], ['selector', selector]]) {
@@ -75,7 +80,7 @@ for (const s of SALIDAS) {
   catch (e) { console.error(`Error de sintaxis en el editor: ${e.message}`); process.exit(1); }
   html = pon(html, '{{licencia-three}}', lee('vendor/three/LICENSE'));
   html = pon(html, '{{three}}', lee('vendor/three/three.min.js'));
-  html = pon(html, '{{editor}}', lee('src/nucleo/recursos.js') + esquema + '\n' + codigo);
+  html = pon(html, '{{editor}}', lee('src/nucleo/recursos.js') + esquema + '\n' + lee('herramientas/plantilla-pokemon.js') + '\n' + codigo);
   fs.writeFileSync(path.join(salida, 'Editor-Datos.html'), html);
   console.log(`Editor-Datos.html: ${(Buffer.byteLength(html) / 1048576).toFixed(2)} MB`);
 }

@@ -14,17 +14,23 @@ export function leeDatos(raiz) {
   return {pokemon, combate: JSON.parse(fs.readFileSync(path.join(raiz, 'datos', 'combate.json'), 'utf8'))};
 }
 
-// Recurso incrustado → ruta dentro de datos/ según las fichas (la de PC o la de móvil cuando hay dos).
-export function rutas(DATOS, movil) {
-  const {charmander, mewtwo} = DATOS.pokemon, plat = m => typeof m === 'string' ? m : m[movil ? 'movil' : 'pc'];
+// Archivos de datos/ (modelos y sonidos) que nombran las fichas para una plataforma. Donde hay {pc, movil} se toma el que toca.
+export function archivosDe(DATOS, movil) {
+  const rutas = new Set(), mira = v => {
+    if (typeof v === 'string') { if (/^(modelos|sonidos)\/[^/]+$/.test(v)) rutas.add(v); }
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!(k === (movil ? 'pc' : 'movil') && v.pc && v.movil)) mira(x);
+  };
+  mira(DATOS.pokemon);
+  return [...rutas].sort();
+}
+
+// Los HTML anteriores al paso 9 guardaban cada recurso en un sitio fijo del código: nombre de entonces → ruta según las fichas.
+export function rutasAntiguas(DATOS, movil) {
+  const {charmander, mewtwo, regigigas} = DATOS.pokemon, plat = m => typeof m === 'string' ? m : m[movil ? 'movil' : 'pc'];
   return {
-    MALLA_CHARMANDER: plat(charmander.modelo),
-    TITAN_MODELO: plat(DATOS.pokemon.regigigas.modelo),
-    TITAN_SONIDOS: DATOS.pokemon.regigigas.voz,
-    VOZ_CHARMANDER: charmander.voz,
-    MALLA_CLASICA: plat(mewtwo.formas.clasico.modelo),
-    MALLA_BLINDADA: plat(mewtwo.formas.blindado.modelo),
-    AO_BLINDADA: mewtwo.formas.blindado.sombreado,
-    AURA_MEWTWO: mewtwo.sonidoCarga,
+    MALLA_CHARMANDER: plat(charmander.modelo), VOZ_CHARMANDER: charmander.voz,
+    MALLA_CLASICA: plat(mewtwo.formas.clasico.modelo), MALLA_BLINDADA: plat(mewtwo.formas.blindado.modelo),
+    AO_BLINDADA: mewtwo.formas.blindado.sombreado, AURA_MEWTWO: mewtwo.sonidoCarga,
+    ...regigigas && {TITAN_MODELO: plat(regigigas.modelo), TITAN_SONIDOS: regigigas.voz},
   };
 }

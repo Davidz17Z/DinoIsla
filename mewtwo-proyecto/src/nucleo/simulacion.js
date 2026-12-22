@@ -1,12 +1,13 @@
 function advance(dt){
+ const actor=actorJugador();
  simTime+=dt;energy=Math.min(100,energy+dt*(action?3.1:13));dashCD-=dt;
- // Recarga de energía (mantener X o Cargar): quieto, sin atacar; Charmander solo en el suelo
- const charging=chargeHeld&&!action&&!(isCharm&&pos.y>.05)&&!rival.down();
+ // Recarga de energía (mantener X o Cargar): quieto, sin atacar; en el aire solo si la ficha lo permite
+ const charging=chargeHeld&&!action&&!(fichaJugador().capacidades.cargaEnAire===false&&pos.y>.05)&&!rival.down();
  chargeMix+=((charging?1:0)-chargeMix)*(1-Math.exp(-dt*(charging?6:4.5)));if(!charging&&chargeMix<.002)chargeMix=0;
  // Los personajes ponen su voz a estos momentos con avisa() (ver INTERFAZ-PERSONAJES.md)
- if(charging||wasCharging)actorJugador().avisa?.(!wasCharging?'cargaInicio':charging?'cargando':'cargaFin');
+ if(charging||wasCharging)actor.avisa(!wasCharging?'cargaInicio':charging?'cargando':'cargaFin');
  wasCharging=charging;
- if(charging){const before=energy;energy=Math.min(100,energy+dt*40);if(energy>=100&&before<100){say(isTitan?'¡Energía al máximo!':isCharm?'¡Fuego al máximo!':'¡Energía PSI al máximo!',1.1);actorJugador().avisa?.('energiaLlena')}}
+ if(charging){const before=energy;energy=Math.min(100,energy+dt*40);if(energy>=100&&before<100){say(fichaJugador().energiaLlena||'¡Energía al máximo!',1.1);actor.avisa('energiaLlena')}}
  for(let i=0;i<6;i++)cd[i]=Math.max(0,cd[i]-dt);
  if(action&&action.p>=peel(action)){
   let next=queue&&queue.until>=simTime?queue.i:(keys.KeyJ||mouseStrike)?0:null;
@@ -20,7 +21,7 @@ function advance(dt){
  if(a){
   a.age+=dt;if(a.rebound){pos.addScaledVector(a.normal,1.53*a.rebound*dt);a.rebound*=Math.exp(-dt*13)}
   if(a.id==='orb'&&holdQ&&a.p>=.265){const old=a.c;a.c=Math.min(1,a.c+.72*dt);say(ATQ('orb').nombre+' · '+Math.round(100*a.c)+' %',.27);if(Math.floor(old*9)!==Math.floor(a.c*9))tone(280+340*a.c,390+340*a.c,.152,.054)}
-  else if(a.id==='ray'&&(holdE||mouseRay)&&a.p>=.6&&energy>1.5){energy=Math.max(0,energy-dt*16);a.sustain=(a.sustain||0)+dt;if(Math.floor(a.sustain*2)!==Math.floor((a.sustain-dt)*2))say((ATQ('ray').nombre+' · ')+Math.round(energy)+(isCharm||isTitan?'':' PSI'),.6)}
+  else if(a.id==='ray'&&(holdE||mouseRay)&&a.p>=.6&&energy>1.5){energy=Math.max(0,energy-dt*16);a.sustain=(a.sustain||0)+dt;if(Math.floor(a.sustain*2)!==Math.floor((a.sustain-dt)*2))say((ATQ('ray').nombre+' · ')+Math.round(energy)+(fichaJugador().unidadEnergia?' '+fichaJugador().unidadEnergia:''),.6)}
   else a.p=Math.min(1,a.p+dt/a.dur*(1-.73*(a.rebound||0)));
   rival.lock(a);
   // La mira es la predeterminada: Bola Sombra / Ascuas y Psicorrayo / Lanzallamas siguen a la mira mientras te mueves
@@ -52,7 +53,7 @@ function advance(dt){
  vel.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(moving?cap.aceleracion??10:cap.frenado??8)));
  enSala(pos,roomEdge,vel);
  let pace=vel.length();run=lerp(run,clamp(pace/fichaJugador().velocidad),1-Math.exp(-dt*12));
- const cadence=actorJugador().cadence(pace,yawRate);phase+=dt*cadence;
+ const cadence=actor.cadence(pace,yawRate);phase+=dt*cadence;
  pos.addScaledVector(vel,dt);
  if(a){
   let lunge=a.i<0?(cap.velocidadEsquiva??12.6)*pulse(a.p,0,.184,.53,.95):a.i<3?[2.14,1.73,1.35][a.i]*(cap.avanceGolpe?.[a.i]??1)*pulse(a.p,.12,a.hit-.061,a.hit,a.hit+.144):0;
@@ -65,45 +66,40 @@ function advance(dt){
  if(levitate&&pos.y<fl+.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}
  const hover=cap.vuela&&(keys.Space||levitate)&&!rival.down()&&airTime>.261&&(pos.y>fl+.05||vy>0);
  const caida=hover?muelleFisica(pos.y,vy,2.05,27,8.3,dt):caeFisica(pos.y,vy,dt);pos.y=caida.y;vy=caida.vy;
- const impacto=pos.y<=fl&&vy<(isTitan?-1.05:-2.1)?-vy:0;
- if(pos.y<=fl){if(impacto&&!isTitan){landingTime=0;if(isCharm)play(efecto.sonidos.caida,.75,.82);else if(classic)play(efecto.sonidos.caida,.94);else{play(efecto.sonidos.caida,1,.82);play(efecto.sonidos.paso,.55,.9)}ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}if(isTitan&&impacto)landingTime=0;pos.y=fl;vy=airTime=0}
+ const impacto=pos.y<=fl&&vy<-(cap.aterrizajeMinimo??2.1)?-vy:0;
+ if(pos.y<=fl){
+  if(impacto){landingTime=0;if(actor.aterriza()!==false){ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}}
+  pos.y=fl;vy=airTime=0
+ }
  flight=!cap.levita?lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt)):1;landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
- let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&cap.levita&&pace>.58&&flight<.18){classic?play(efecto.sonidos.paso,.26+.083*pace,k%2?.948:1.07):play(efecto.sonidos.paso,.34+.1*pace,(k%2?.93:1.02)*(.98+.04*Math.random()))}stepNo=k;
  fightPitch=lerp(fightPitch,a&&(a.i===3||a.i===4)?clamp(-camPitch+.12,-.66,.51):0,1-Math.exp(-dt*11));
  
+ // Saludo en curso (0..1): se corta al moverse, saltar o atacar. Quieto un rato, el personaje puede hacer algo («reposo»).
  let saludo=0;
- if(isCharm){
-  const q=simTime-joyTime;
-  if(run>.1||pos.y>.05)joyTime=-100;
-  const cyc=simTime%6.29;if(!a&&run<.13&&pos.y<.02&&!chargeMix&&cyc>=2.49&&cyc-dt<2.49)actorJugador().avisa?.('reposo');
-  saludo=q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0
- }
+ if(a||run>.1||pos.y>fl+.04)joyTime=-100;
+ if(actor.saludo){const u=(simTime-joyTime)/actor.saludo.duracion;if(u>=0&&u<1)saludo=Math.sin(PI*u)**(actor.saludo.curva??.7)}
+ const ciclo=simTime%6.29;if(!a&&run<.13&&pos.y<fl+.02&&!chargeMix&&ciclo>=2.49&&ciclo-dt<2.49)actor.avisa('reposo');
  // Anima la instancia del personaje con el estado del cuerpo del jugador (interfaz común: src/personaje/registro.js).
  const cj=cuerpoJugador;
  cj.impactoAterrizaje=impacto;
  cj.objetivo=cap.golpesBajos?rival.target():null;
  const tg=cj.objetivo;
  cj.bajo=lerp(cj.bajo,tg&&tg.y<1.1&&Math.hypot(tg.x-pos.x,tg.z-pos.z)<4.6?1:0,1-Math.exp(-dt*5));
- if(isTitan){
-  if(a||run>.19||pos.y>.03)joyTime=-100;
-  const u=(simTime-joyTime)/2.05;
-  saludo=u>=0&&u<1?Math.sin(PI*u)**.8:0
- }
  cj.tiempo=simTime;cj.pos.copy(pos);cj.vel.copy(vel);cj.adelante.copy(fwd);cj.cara=face;cj.giro=yawRate;cj.viraje=turn;cj.rapidez=pace;
  cj.correr=run;cj.vuelo=flight;cj.aterrizaje=land;cj.velocidadVertical=vy;cj.enSuelo=pos.y<=fl+.005;cj.fasePaso=phase;cj.cadencia=cadence;
- cj.inclinacion=fightPitch;cj.accion=a;cj.carga=chargeMix;cj.saludo=saludo;cj.vozNivel=isCharm?voz.level():0;cj.aturdido=0;
- actorJugador().animate(cj,dt);
- const center=pos.clone().add(vec(0,isTitan?fichaJugador().cuerpo.pecho:1.087,0));
- const ap=actorJugador().getAttachments(),hands=isCharm?null:[ap.manoD(),ap.manoI()],boots=[ap.pieD(),ap.pieI()];
+ cj.inclinacion=fightPitch;cj.accion=a;cj.carga=chargeMix;cj.saludo=saludo;cj.vozNivel=actor.vozNivel();cj.aturdido=0;
+ actor.animate(cj,dt);
+ const center=pos.clone().add(vec(0,medidas.pecho,0));
+ const ap=actor.getAttachments(),hands=actor.efectosPropios?null:[ap.manoD(),ap.manoI()],boots=[ap.pieD(),ap.pieI()];
  let prevFlash=flash.intensity;flash.intensity=prevFlash*Math.exp(-14*dt);held.visible=beamGroup.visible=false;
- if(isTitan)actorJugador().updateAttack(dt,cj);
- aura.update(dt,isCharm||isTitan?0:chargeMix,simTime,pos);
- if(isCharm){actorJugador().updateAttack(dt,cuerpoJugador);if(a&&a.p>=1)action=null}else if(a){
+ actor.updateAttack(dt,cj);
+ // Los especiales comunes (esfera, rayo y onda, con los colores de la ficha). Quien tiene efectosPropios ya los hizo en updateAttack.
+ if(actor.efectosPropios){if(a&&a.p>=1)action=null}else if(a){
   const {i,id,p,hit}=a,spec=i>=3;
   const fisico=i>=0&&i<3;
-  const contacto=fisico?actorJugador().getContact(id,a)[0]:null;
+  const contacto=fisico?actor.getContact(id,a)[0]:null;
   let at=contacto?.punto||hands[0].clone();
-  if(isTitan&&i>=3)at=ap.palmas().addScaledVector(fwd,.46);
+  if(spec&&ap.disparo)at=ap.disparo();
   else if(i===4)at.lerp(hands[1],.5);
   let target=a.goal||null;
   const shoot=target&&target.clone().sub(at).dot(fwd)>.12?target.clone().sub(at).normalize():fwd.clone();
@@ -114,17 +110,17 @@ function advance(dt){
   if(i===4&&p>=hit&&p<.82){
    beam(at.clone().addScaledVector(shoot,.082),shoot,Math.min(1,(p-hit)*30,(.82-p)*25)*(.98+.12*Math.sin(simTime*76)));flash.position.copy(at);flash.intensity=2.6
   }
-  if(!isTitan&&i===5&&p<hit){flash.position.copy(center).addScaledVector(fwd,.62);flash.intensity=p*6;drawIn(center,1.24-.65*p,efecto.onda.impacto);flare(center,efecto.onda.impacto,p*2.2,.106)}
+  if(!actor.quake&&i===5&&p<hit){flash.position.copy(center).addScaledVector(fwd,.62);flash.intensity=p*6;drawIn(center,1.24-.65*p,efecto.onda.impacto);flare(center,efecto.onda.impacto,p*2.2,.106)}
   if(contacto)kinetic(a,at,dt);
-  if(!isTitan&&i<0&&p<.84){if(a.prev)trail(a.prev,center,purple,.29);flare(center,purple,1.32,.143)}
+  if(efecto.estelaEsquiva!==undefined&&i<0&&p<.84){if(a.prev)trail(a.prev,center,efecto.estelaEsquiva,.29);flare(center,efecto.estelaEsquiva,1.32,.143)}
   a.prev=(i<0?center:at).clone();
   if(!a.fired&&p>=hit){
    a.fired=true;
    if(i===3||i===4){const r=$('reticle');r.classList.add('fire');setTimeout(()=>r.classList.remove('fire'),130)}
    if(i===3){let p0=castOrigin(center,at,shoot,a.c);held.position.copy(p0);held.scale.setScalar(radioEsfera(efecto,a.c));launch(p0,shoot,a.c);shake=.038+.034*a.c}
    if(i===4)play(efecto.sonidos.ray);
-   if(i===5){isTitan?actorJugador().quake():pressureWave(center)}
-   if(i>=3)actorJugador().avisa?.('suelta',{ranura:id,carga:a.c});
+   if(i===5){actor.quake?actor.quake():pressureWave(center)}
+   if(i>=3)actor.avisa('suelta',{ranura:id,carga:a.c});
 
   }
   if(p>=1)action=null

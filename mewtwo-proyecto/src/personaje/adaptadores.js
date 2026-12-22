@@ -52,6 +52,13 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
     const was=classic;classic=cl;rig.rig.userData.matchTail?.();classic=was
    }else hero.geo=hero.obj.geometry=formGeo[+cl]
   },
+  escala:()=>metersFor(rig.geo,FICHA('mewtwo',forma).altura),
+  ajusta(){const was=classic;classic=forma==='clasico';rig.rig.userData.matchTail?.();classic=was},
+  entra(){opc.aura?.prepare()},
+  aterriza(){
+   const s=efectosJugador().sonidos;
+   if(forma==='clasico')play(s.caida,.94);else{play(s.caida,1,.82);play(s.paso,.55,.9)}
+  },
   cadence:pace=>(6.15+1.68*pace)*ramp(pace,.01,.62),
   animate(c,dt){
    const a=c.accion;
@@ -83,10 +90,10 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
    else if(evento==='energiaLlena')mewVoz('hah',.4);
    else if(evento==='suelta')d.ranura==='orb'?mewVoz(d.carga>.6?'grito':'hah',.42+.12*d.carga):mewVoz('grito',d.ranura==='ray'?.36:.52)
   },
-  updateAttack(){},stopEffects(){},
+  updateAttack(dt,c){opc.aura?.update(dt,c.carga,c.tiempo,c.pos)},
   getContact(ranura,a){return a&&a.i>=0&&a.i<3?[{punto:combate.contact(a),radio:.12,parte:a.i===1?'pie':a.i===2?'cola':'mano'}]:[]},
   getAttachments:()=>({pecho:mundo(rig.body),cabeza:mundo(rig.neck),manoD:mundo(rig.paw[0]),manoI:mundo(rig.paw[1]),pieD:mundo(rig.ankle[0]),pieI:mundo(rig.ankle[1])}),
-  reset(){combate.reset()},
+  reset(){combate.reset();opc.aura?.reset()},
   dispose(){if(rival){scene.remove(rig.rig);rig.obj.material.dispose();rig.obj.skeleton.dispose();if(rig.obj.geometry===geoClasica)geoClasica.dispose()}}
  };
  yo.setForma(opc.forma||'clasico');
@@ -102,7 +109,13 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   fuego=makePyro(d,opc.fuego)
  }else{d=dragon;raiz=dragon.rig;fuego=pyro}
  return {
-  efectosPropios:true,id:'charmander',raiz,getMesh:()=>d.obj,forma:null,setForma(){},
+  efectosPropios:true,id:'charmander',raiz,getMesh:()=>d.obj,
+  vozNivel:()=>rival?0:voz.level(),
+  entra(){voz.say(['saludo1','saludo3'],{prio:3,vol:.55,delay:.12})},sale(){voz.stop(.1)},
+  aterriza(){play(efectosJugador().sonidos.caida,.75,.82)},
+  saludo:{nombre:'Saludo',ayuda:'Saluda mientras estás quieto.',duracion:2.54,curva:.6,
+   icono:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14Q12 20 16 14M8 9v1m8-1v1"/></svg>',
+   hace(){voz.say(['saludo1','saludo2','saludo3'],{prio:3,vol:.7});tone(514,758,.116,.061);tone(752,984,.179,.051,'sine',.124)}},
   cadence:(pace,giro)=>d.cadence(pace,giro),
   animate(c,dt){
    if(rival){raiz.position.copy(c.pos);raiz.rotation.set(c.aturdido>0?-.3*c.aturdido:0,c.cara,0)}
@@ -134,10 +147,13 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   reset(){d.reset();fuego.reset()},
   dispose(){if(rival){fuego.reset();scene.remove(raiz)}}
  }
+},{clase:'fire-mode',
+ insignia:'<path fill="#fa5421" d="M33 2C34 17 17 20 21 34Q13 32 12 22C1 43 16 61 32 61C58 61 63 35 45 19Q46 31 41 32C44 16 39 9 33 2Z"/><path fill="#ffad32" d="M32 22C28 33 12 42 23 55C29 63 45 58 46 47Q47 39 40 32L38 41Q33 37 32 22Z"/><path fill="#fff0a4" d="M31 42Q17 59 33 60Q44 58 37 47L35 52Z"/>',
+ iconos:['M4 24Q6 11 16 5Q8 16 4 24M10 26Q13 12 24 4Q14 17 10 26M17 26Q20 16 27 11L17 26','','','M13 27C1 23 5 14 9 10Q8 15 12 15Q11 9 17 2Q16 10 22 13L23 8Q31 26 17 27Q22 22 16 15Q10 22 13 27','M3 21Q10 8 20 6L16 11Q27 9 28 15Q22 13 19 19L22 20Q12 26 3 21ZM4 21L16 15','M5 11Q6 3 18 5Q26 6 26 14Q24 24 13 22Q5 19 11 13Q17 9 20 14Q17 12 15 16M3 16Q5 29 22 25L27 20']
 });
 
 // Instancias del jugador: envuelven las piezas de heroe.js. El selector cambia de forma con setForma.
-const actoresJugador={charmander:creaPersonaje('charmander',null,{dueño:'jugador',alPaso:charmStep}),mewtwo:creaPersonaje('mewtwo','clasico',{dueño:'jugador',aura})};
-// El coloso se construye solo cuando se selecciona por primera vez.
-const actorJugador=()=>actoresJugador[idJugador()]??(actoresJugador[idJugador()]=creaPersonaje(idJugador(),seleccion.forma,{dueño:'jugador'}));
+const actoresJugador={charmander:creaPersonaje('charmander',null,{dueño:'jugador',alPaso:pasoJugador}),mewtwo:creaPersonaje('mewtwo','clasico',{dueño:'jugador',aura})};
+// Los demás se construyen cuando se eligen por primera vez.
+const actorJugador=()=>actoresJugador[idJugador()]??(actoresJugador[idJugador()]=creaPersonaje(idJugador(),seleccion.forma,{dueño:'jugador',alPaso:pasoJugador}));
 const cuerpoJugador=cuerpoNuevo();

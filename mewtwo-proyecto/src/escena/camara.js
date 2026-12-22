@@ -54,12 +54,13 @@ function updateCamera(dt){
  camZoom=lerp(camZoom,dist,1-Math.exp(-dt*10));
  camRanged=lerp(camRanged,action&&(action.i===3||action.i===4)?1:0,1-Math.exp(-dt*5));
  const portrait=mobile&&cam.aspect<1,s=Math.sin(camYaw),c=Math.cos(camYaw);
- const size=isTitan?1.92:isCharm?.5:1,base=camZoom*size*(portrait?(isTitan?clamp(.94/cam.aspect,1.39,2.52):clamp(.72/cam.aspect,1.395,1.94)):mobile?1.06:1);
- const radius=Math.max(isTitan?(portrait?Math.min(18,8.55/cam.aspect):6.37):isCharm?1.12:2.94,base*(1-.085*camRanged));
- const yN=isTitan?1.87:isCharm?(portrait?.31:.36):portrait?.89:1.0;
- const shiftGoal=(isTitan?(portrait?-.025-.95*camRanged:-.45-2.29*camRanged):isCharm?(portrait?-.1:-.27-.05*camRanged):(portrait?-.3:-.62-.12*camRanged))*Math.min(1,radius/(size*3.93));
+ const v=camaraDe(fichaJugador()),size=v.tamaño,[zoomK,zoomMin,zoomMax]=v.zoomVertical;
+ const base=camZoom*size*(portrait?clamp(zoomK/cam.aspect,zoomMin,zoomMax):mobile?1.06:1);
+ const radius=Math.max(portrait?Math.max(v.radio,Math.min(18,v.radioVertical/cam.aspect)):v.radio,base*(1-.085*camRanged));
+ const yN=portrait?v.miraVertical:v.mira,[hombro,alApuntar]=portrait?v.hombroVertical:v.hombro;
+ const shiftGoal=(hombro+alApuntar*camRanged)*Math.min(1,radius/(size*3.93));
  camShoulder=snapCamera?shiftGoal:lerp(camShoulder,shiftGoal,1-Math.exp(-dt*8));
- camGoal.copy(pos);camGoal.y+=yN-(isCharm?.03:.08)*land;
+ camGoal.copy(pos);camGoal.y+=yN-v.agacha*land;
  camGoal.x+=camShoulder*c;camGoal.z-=camShoulder*s;
  const lagH=snapCamera?1:1-Math.exp(-dt*19),lagV=snapCamera?1:1-Math.exp(-dt*13);
  look.x=lerp(look.x,camGoal.x,lagH);look.z=lerp(look.z,camGoal.z,lagH);look.y=lerp(look.y,camGoal.y,lagV);
@@ -99,4 +100,19 @@ function updateCamera(dt){
  if(sq>0)$('speedFx').style.transform='rotate('+(Math.random()*6).toFixed(1)+'deg)';
  if((shake>.0003||camKick>.01)&&camCfg.shake)camFocus.add(camOff.set(Math.sin(simTime*64),Math.cos(simTime*54),Math.sin(simTime*43)).multiplyScalar((shake+camKick*.025)*.34*camCfg.shake));
  shake*=Math.exp(-dt*13);cam.lookAt(camFocus);cam.updateMatrixWorld()
+}
+
+// Encuadre según la altura del Pokémon, entre estas tres referencias. «camara» en la ficha cambia lo que haga falta.
+// tamaño: escala de la distancia; radio: distancia mínima; mira: altura a la que apunta; hombro: [desvío lateral, extra al apuntar];
+// «Vertical»: móvil en vertical; agacha: cuánto baja al aterrizar; inicio: [orientación, giro de la cámara, inclinación].
+const CAMARAS=[
+ {altura:.6,tamaño:.5,radio:1.12,radioVertical:0,zoomVertical:[.72,1.395,1.94],mira:.36,miraVertical:.31,hombro:[-.27,-.05],hombroVertical:[-.1,0],agacha:.03,inicio:[-.19,.19,.123]},
+ {altura:2,tamaño:1,radio:2.94,radioVertical:0,zoomVertical:[.72,1.395,1.94],mira:1,miraVertical:.89,hombro:[-.62,-.12],hombroVertical:[-.3,0],agacha:.08,inicio:[.137,-.27,.176]},
+ {altura:3.7,tamaño:1.92,radio:6.37,radioVertical:8.55,zoomVertical:[.94,1.39,2.52],mira:1.87,miraVertical:1.87,hombro:[-.45,-2.29],hombroVertical:[-.025,-.95],agacha:.08,inicio:[.137,-.27,.176]}];
+const encuadres=new WeakMap();
+function camaraDe(f){
+ if(encuadres.has(f))return encuadres.get(f);
+ const k=f.altura>CAMARAS[1].altura?1:0,a=CAMARAS[k],b=CAMARAS[k+1],t=clamp((f.altura-a.altura)/(b.altura-a.altura));
+ const v={};for(const c in a)v[c]=Array.isArray(a[c])?a[c].map((x,i)=>lerp(x,b[c][i],t)):lerp(a[c],b[c],t);
+ Object.assign(v,f.camara);encuadres.set(f,v);return v
 }

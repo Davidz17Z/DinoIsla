@@ -1,6 +1,7 @@
 {
  "nombre": "Regigigas",
  "tipo": "Normal",
+ "orden": 3,
  "nota": "Unidades: metros, segundos y puntos. «daño» es el del golpe cuando lo usa el jugador y «dañoIA» cuando lo usa el rival (sin contar la dificultad). «dps» = daño por segundo. «coste» = energía. «recarga» = segundos de espera. «boton» = texto del botón táctil. Lo que pongas dentro de una forma reemplaza al valor general.",
  "altura": 3.7,
  "velocidad": 2.05,
@@ -62,6 +63,10 @@
    "destello": "#ffe392"
   }
  },
+ "impacto": {
+  "fuerza": 1.42,
+  "tonoAire": 1.2
+ },
  "cuerpo": {
   "radio": 0.97,
   "alto": 3.7,
@@ -98,7 +103,10 @@
    0.72
   ],
   "esquivaVertical": false,
-  "teletransporte": false
+  "teletransporte": false,
+  "golpesSueltos": true,
+  "ventanaCombo": 1.54,
+  "aterrizajeMinimo": 1.05
  },
  "ia": {
   "nombre": "Regigigas",

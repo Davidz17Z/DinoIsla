@@ -129,7 +129,7 @@ function mewVoiceSample(kind){
 }
 let mewVoiceAt=-1;
 function mewVoz(kind,volume=.5,chance=1){
- if(!audio||muted||isTitan||isCharm||Math.random()>chance)return;
+ if(!audio||muted||Math.random()>chance)return;
  const now=audio.currentTime;if(now-mewVoiceAt<.4)return;mewVoiceAt=now;
  initMix();const buf=mewVoiceSample(kind),rate=.96+.07*Math.random();
  // voz principal y una capa una octava más grave, muy baja, que le da el tono telepático

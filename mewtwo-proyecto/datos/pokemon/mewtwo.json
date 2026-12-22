@@ -1,12 +1,15 @@
 {
  "nombre": "Mewtwo",
  "tipo": "Psíquico",
+ "orden": 2,
  "nota": "Unidades: metros, segundos y puntos. «daño» es el del golpe cuando lo usa el jugador y «dañoIA» cuando lo usa el rival (sin contar la dificultad). «dps» = daño por segundo. «coste» = energía. «recarga» = segundos de espera. «boton» = texto del botón táctil. Lo que pongas dentro de una forma reemplaza al valor general.",
  "altura": 2,
  "velocidad": 4.7,
  "velocidadAire": 6.1,
  "vida": 100,
  "energia": "ENERGÍA PSI",
+ "unidadEnergia": "PSI",
+ "energiaLlena": "¡Energía PSI al máximo!",
  "color": "#ba71ff",
  "efectos": {
   "mira": "#b26bff",
@@ -63,7 +66,8 @@
    "borde": "#7f79ff",
    "impacto": "#ad56ff",
    "destello": "#cca1ff"
-  }
+  },
+  "estelaEsquiva": "#ad56ff"
  },
  "sonidoCarga": "sonidos/mewtwo-aura.mp3",
  "cuerpo": {
@@ -103,7 +107,9 @@
    1
   ],
   "esquivaVertical": true,
-  "teletransporte": true
+  "teletransporte": true,
+  "golpesSueltos": false,
+  "cuentaCombo": true
  },
  "ia": {
   "nombre": "Mewtwo clásico",
@@ -119,6 +125,9 @@
   "capacidades": {
    "velocidadGiro": 13.5,
    "aceleracionGiro": 110
+  },
+  "vidaContra": {
+   "charmander": 0.85
   }
  },
  "ataques": {
