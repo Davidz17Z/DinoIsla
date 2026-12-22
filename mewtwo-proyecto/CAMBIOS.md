@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Astra · Paso 4, efectos y selección desde las fichas
+
+- Partí del ZIP completo de Claude con el paso 3. Se mantienen sus pruebas divididas, los nombres de las cuatro opciones, el orden de los ataques y los valores de daño y vida.
+- En datos/pokemon/*.json se configuran los colores de los efectos comunes, los sonidos de combate, la sombra, los límites de sala y la aceleración del giro. Los efectos propios de fuego y los de energía tienen parámetros distintos. Las formas heredan los valores comunes. Mewtwo blindado cambia el paso en su propia ficha.
+- En editor/editor.js y herramientas/esquema-datos.js hay selectores de color y listas de sonidos con etiquetas en español. El compilador y el editor comprueban los datos. Los HTML anteriores sin la sección de efectos siguen siendo editables.
+- En src/nucleo/datos.js, src/personaje/{registro,adaptadores,heroe}.js y src/ui/{selector-personaje.js,estilos.css} se usa el registro y las fichas para listar las formas jugables y sus controles. La selección ya no depende de cuatro posiciones fijas.
+- En src/combate/{ataques,contacto,rival}.js, src/efectos/{energia,fuego,particulas,proyectiles}.js y src/nucleo/simulacion.js cada ataque usa los efectos del lanzador. Se comparten los contactos físicos del rival sin repetir los del fuego. Esquiva vertical y teletransporte dependen de capacidades. Se mantienen los pasos y voces muestreados de Regigigas.
+- herramientas/probar.mjs comprueba la ficha activa y guarda un color de Hiperrayo y un sonido de puñetazo en una copia. Comprueba ambos al volver a jugar.
+- Para Claude queda la pose baja de los dos Mewtwo contra objetivos pequeños, además de la interfaz de ataques y voces. No se ha ampliado artificialmente el alcance de los golpes.
+
 ## 2026-12-22 · Claude · Interfaz común, paso 3 (editor titan, capacidades y pruebas)
 - **Parche de Astra del paso 2:** se superpuso sobre `bf78368`. `probar.mjs` y `CAMBIOS.md` se mezclaron a tres bandas con los
   arreglos posteriores de las pruebas (partes en paralelo y Chrome de la máquina).

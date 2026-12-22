@@ -1,5 +1,5 @@
 let isCharm=true,classic=false,joyTime=-100;
- const charmStep=(v,k)=>play('stepS',.85*v,(k?.96:1.05)*(.97+.06*Math.random()));
+ const charmStep=(v,k)=>play(efectosJugador().sonidos.paso,.85*v,(k?.96:1.05)*(.97+.06*Math.random()));
  function greet(){if(paused||action||run>.1||pos.y>.04)return;joyTime=simTime;say(FICHA('charmander').saludo||'¡Charmander!',.95);voz.say(['saludo1','saludo2','saludo3'],{prio:3,vol:.7});tone(514,758,.116,.061);tone(752,984,.179,.051,'sine',.124)}
  
 const formGeo=[];

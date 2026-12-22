@@ -83,10 +83,37 @@ function validaDatos(D, existe) {
     if (f.sonidoCarga !== undefined) archivo(f.sonidoCarga, r + '.sonidoCarga');
     if (f.sombreado !== undefined) archivo(f.sombreado, r + '.sombreado');
     if (!esObj(f.cuerpo)) mal(r + '.cuerpo', 'falta'); else for (const k of ['radio', 'alto', 'pecho']) num(f.cuerpo, k, r + '.cuerpo', {min: .01, max: 50});
+
+    // Las versiones anteriores al paso 4 no tienen efectos. El editor puede seguir abriéndolas.
+    if (existe || f.efectos !== undefined) {
+      const e=f.efectos, re=r+'.efectos', rc=r+'.cuerpo';
+      num(f.cuerpo,'limiteSala',rc,{min:.1,max:8.68});
+      num(f.ia,'limiteSala',r+'.ia',{min:.1,max:8.68,opcional:true});
+      const sombra=f.cuerpo?.sombra;
+      for(const k of ['base','pie','expansion','inicio','fin','rival']) num(sombra,k,rc+'.sombra',{max:20});
+      if(sombra?.inicio>=sombra?.fin)mal(rc+'.sombra.fin','debe ser mayor que el inicio');
+      if(!esObj(e))mal(re,'falta el perfil de efectos');
+      else {
+        for(const k of ['mira','brilloMira','alApuntar','golpe','destello','salto','chispa','estela','bordeEstela']) color(e,k,re);
+        const sonidos=['jab','cross','upper','kick','tail','pared','aire','impulso'];
+        if(!r.startsWith('pokemon.regigigas'))sonidos.push('paso','caida');
+        if(r==='pokemon.charmander'){for(const k of ['llama','brasa'])color(e.fuego,k,re+'.fuego')}else{
+          sonidos.push('carga','orb','ray','wave');
+          for(const k of ['nucleo','centro','halo','anillo','impacto','particulas','carga'])color(e.rayo,k,re+'.rayo');
+          for(const k of ['interior','exterior','carga','estela','impacto','halo','salida','destello'])color(e.esfera,k,re+'.esfera');
+          for(const k of ['centro','borde','impacto','destello'])color(e.onda,k,re+'.onda');
+          if(typeof e.esfera?.solar!=='boolean')mal(re+'.esfera.solar','debe ser sí o no');
+          for(const k of ['ancho','radio'])num(e.rayo,k,re+'.rayo',{min:.01,max:5});
+          num(e.esfera,'base',re+'.esfera',{min:.01,max:2});num(e.esfera,'extra',re+'.esfera',{max:2});
+        }
+        for(const k of sonidos)if(!Object.hasOwn(validaDatos.sonidos,e.sonidos?.[k]))mal(re+'.sonidos.'+k,'elige un sonido disponible');
+      }
+    }
     const capacidades = (o, rc) => {
       if (o === undefined) return;
       if (!esObj(o)) return mal(rc, 'debe ser un objeto');
-      for (const k of ['levita', 'vuela', 'cola', 'golpesBajos', 'resisteInterrupciones']) if (o[k] !== undefined && typeof o[k] !== 'boolean') mal(rc + '.' + k, 'debe ser sí o no (true/false)');
+      for (const k of ['levita', 'vuela', 'cola', 'esquivaVertical', 'teletransporte', 'golpesBajos', 'resisteInterrupciones']) if (o[k] !== undefined && typeof o[k] !== 'boolean') mal(rc + '.' + k, 'debe ser sí o no (true/false)');
+      num(o, 'aceleracionGiro', rc, {min:.1,max:1000,opcional:true});
       num(o, 'salto', rc, {max: 50, opcional: true}); num(o, 'masa', rc, {min: .1, max: 100000, opcional: true});
       for (const k of ['aceleracion', 'frenado', 'velocidadGiro']) num(o, k, rc, {min: .1, max: 100, opcional: true});
       for (const k of ['retroceso', 'dañoRecibido']) num(o, k, rc, {max: 10, opcional: true});
@@ -133,3 +160,24 @@ function validaDatos(D, existe) {
   if (P.mewtwo && typeof P.mewtwo.sonidoCarga !== 'string') mal('pokemon.mewtwo.sonidoCarga', 'falta');
   return errores;
 }
+validaDatos.sonidos = {
+  "jab": "Directo",
+  "cross": "Cruzado",
+  "upper": "Gancho",
+  "kick": "Patada",
+  "tail": "Coletazo",
+  "wall": "Golpe contra pared",
+  "zarpa": "Zarpazo",
+  "chomp": "Mordisco",
+  "golpeS": "Golpe ligero",
+  "stepS": "Paso ligero",
+  "step": "Paso",
+  "stepH": "Paso pesado",
+  "land": "Aterrizaje",
+  "swish": "Corte de aire",
+  "whoosh": "Impulso",
+  "charge": "Carga",
+  "ray": "Rayo",
+  "launch": "Lanzamiento",
+  "wave": "Onda"
+};

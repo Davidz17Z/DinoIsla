@@ -1,12 +1,12 @@
 function beam(from,d,v){
- let {dist,n,point}=wallHit(from,d);
+ const r=efectosJugador().rayo;let {dist,n,point}=wallHit(from,d);
  const rh=rival.ray(from,d,dist);if(rh<dist){dist=rh;point=from.clone().addScaledVector(d,rh);n=d.clone().negate();rival.beamTick(point,d,ATQ('ray').dps,'beamT')}
- if(rh>dist&&v>.32)fractures.hit(point,n,.72,1);beamPulse(from,d,dist);beamGroup.visible=true;beamGroup.position.lerpVectors(from,point,.5);beamGroup.quaternion.setFromUnitVectors(UP,d);beamGroup.scale.set(isTitan?v*2:v,dist,isTitan?v*2:v);
- if(simTime>nextBeam){burst(point,white,3,.64,n);nextBeam=simTime+.088;ring(point.clone().addScaledVector(n,.055),n,isTitan?0xffba31:purple,isTitan?1.2:.71,.32);flare(point,isTitan?0xffd75a:0xbc56ff,2,.19);burst(point,isTitan?0xffc634:purple,4,.65);ring(from,d,white,.45,.19);shake=Math.max(shake,.019)}
+ if(rh>dist&&v>.32)fractures.hit(point,n,.72,1);beamPulse(from,d,dist);beamGroup.visible=true;beamGroup.position.lerpVectors(from,point,.5);beamGroup.quaternion.setFromUnitVectors(UP,d);beamGroup.scale.set(v*r.ancho,dist,v*r.ancho);
+ if(simTime>nextBeam){burst(point,white,3,.64,n);nextBeam=simTime+.088;ring(point.clone().addScaledVector(n,.055),n,r.anillo,r.radio,.32);flare(point,r.impacto,2,.19);burst(point,r.particulas,4,.65);ring(from,d,white,.45,.19);shake=Math.max(shake,.019)}
 }
 function launch(p,d,c){
- let o=held;o.visible=true;let hit=wallHit(p,d);ring(p,d,0xe5bcff,.42+c*.35,.23,.7);
- balls.push({o,d:d.clone(),distance:Math.max(0,hit.dist-o.scale.x),wall:hit.point,n:hit.n,c,life:0,elapsed:0});held=orbModel();play('launch',.77+.22*c,1.15-c*.38)
+ let o=held;o.visible=true;let hit=wallHit(p,d);ring(p,d,efectosJugador().esfera.salida,.42+c*.35,.23,.7);
+ balls.push({o,d:d.clone(),distance:Math.max(0,hit.dist-o.scale.x),wall:hit.point,n:hit.n,c,life:0,elapsed:0});held=orbModel();play(efectosJugador().sonidos.orb,.77+.22*c,1.15-c*.38)
 }
 // Estela de humo oscuro de la Bola Sombra (mezcla normal: oscurece en vez de sumar luz).
 function smoke(p,size,dur){
@@ -16,10 +16,10 @@ function smoke(p,size,dur){
 function updateFX(dt){
  for(let j=fx.length-1;j>=0;j--){let e=fx[j];e.t+=dt;if(e.t>=e.dur){remove(e.o);fx.splice(j,1)}else e.fn(e.t/e.dur,dt)}
  for(let j=balls.length-1;j>=0;j--){
-  let b=balls[j],o=b.o,ds=Math.min(b.distance,(8+8*b.c)*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime);
-  if(b.life>.032){flare(o.position,isTitan?0xffcc4a:purple,1.02+.75*b.c,.24);smoke(o.position,o.scale.x*3.2,.34);b.life=0}
-  if(rival.hitSphere(o.position,o.scale.x*.9)){const at=o.position.clone();if(rival.damage(ATQ('orb').daño+ATQ('orb').dañoCarga*b.c,'ranged',at,b.d,2.5+3*b.c)){impact(at,b.d.clone().negate(),purple,.8+.8*b.c);burst(at,white,14,1+b.c);remove(o);balls.splice(j,1);continue}}
-  if(b.distance<.001){fractures.hit(b.wall,b.n,1.1+1.02*b.c);impact(b.wall,b.n,isTitan?0xffb52a:purple,1+1.13*b.c);smoke(b.wall.clone().addScaledVector(b.n,.15),1.6+1.4*b.c,.7);flare(b.wall,0xe07cff,1.8+b.c,.3);burst(b.wall,white,17,1.02+b.c,b.n);remove(o);balls.splice(j,1)}
+  const esfera=efectosJugador().esfera;let b=balls[j],o=b.o,ds=Math.min(b.distance,(8+8*b.c)*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime);
+  if(b.life>.032){flare(o.position,esfera.estela,1.02+.75*b.c,.24);smoke(o.position,o.scale.x*3.2,.34);b.life=0}
+  if(rival.hitSphere(o.position,o.scale.x*.9)){const at=o.position.clone();if(rival.damage(ATQ('orb').daño+ATQ('orb').dañoCarga*b.c,'ranged',at,b.d,2.5+3*b.c)){impact(at,b.d.clone().negate(),esfera.impacto,.8+.8*b.c);burst(at,white,14,1+b.c);remove(o);balls.splice(j,1);continue}}
+  if(b.distance<.001){fractures.hit(b.wall,b.n,1.1+1.02*b.c);impact(b.wall,b.n,esfera.impacto,1+1.13*b.c);smoke(b.wall.clone().addScaledVector(b.n,.15),1.6+1.4*b.c,.7);flare(b.wall,esfera.destello,1.8+b.c,.3);burst(b.wall,white,17,1.02+b.c,b.n);remove(o);balls.splice(j,1)}
  }
 }
 function trail(a,b,col,size=.085){
@@ -34,7 +34,7 @@ const ribbon=mesh(strip,shine(0xffffff,.89,{vertexColors:true,side:T.DoubleSide}
 function updateRibbon(){
  while(tracePath.length&&(simTime-tracePath[0].time>.203||tracePath.length>maxRibbon))tracePath.shift();
  let n=tracePath.length;ribbon.visible=n>1;if(!ribbon.visible)return;
- let last;
+ const efecto=efectosJugador();let last;
  for(let i=0;i<n;i++){
   let {point,time,width}=tracePath[i],f=1-(simTime-time)/.203;
   let dir=tracePath[Math.min(i+1,n-1)].point.clone().sub(tracePath[Math.max(0,i-1)].point);
@@ -42,7 +42,7 @@ function updateRibbon(){
   if(last&&normal.dot(last)<0)normal.negate();last=normal;
   for(let j=0;j<3;j++){
     let k=i*3+j;point.clone().addScaledVector(normal,(j-1)*width*Math.sqrt(f)).toArray(rv,k*3);
-    rc.set(isCharm?(j===1?[1,.66,.19,f]:[1,.055,.004,.062*f]):(j===1?[.54,1,1,f]:[.03,.47,1,.045*f]),k*4)
+    const rgb=j===1?efecto.rgbCentro:efecto.rgbBorde;rgb.toArray(rc,k*4);rc[k*4+3]=j===1?f:.05*f
   }
  }
  strip.setDrawRange(0,(n-1)*12);strip.attributes.color.needsUpdate=true;strip.attributes.position.needsUpdate=true

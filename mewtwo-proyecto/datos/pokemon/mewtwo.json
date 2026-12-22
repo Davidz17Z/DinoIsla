@@ -8,14 +8,80 @@
  "vida": 100,
  "energia": "ENERGÍA PSI",
  "color": "#ba71ff",
+ "efectos": {
+  "mira": "#b26bff",
+  "brilloMira": "#7c2cff",
+  "alApuntar": "#d9b8ff",
+  "golpe": "#72efff",
+  "destello": "#c9a6ff",
+  "salto": "#72efff",
+  "chispa": "#72efff",
+  "estela": "#c2ffff",
+  "bordeEstela": "#3082ff",
+  "sonidos": {
+   "jab": "jab",
+   "cross": "cross",
+   "upper": "upper",
+   "kick": "kick",
+   "tail": "tail",
+   "pared": "wall",
+   "aire": "swish",
+   "impulso": "whoosh",
+   "paso": "step",
+   "caida": "land",
+   "carga": "charge",
+   "orb": "launch",
+   "ray": "ray",
+   "wave": "wave"
+  },
+  "rayo": {
+   "nucleo": "#ffeeff",
+   "centro": "#ad5bff",
+   "halo": "#833bff",
+   "anillo": "#ad56ff",
+   "impacto": "#bc56ff",
+   "particulas": "#ad56ff",
+   "carga": "#c18bff",
+   "ancho": 1,
+   "radio": 0.71
+  },
+  "esfera": {
+   "solar": false,
+   "interior": "#14002a",
+   "exterior": "#e08cff",
+   "carga": "#d689ff",
+   "estela": "#ad56ff",
+   "impacto": "#ad56ff",
+   "halo": "#b03cff",
+   "salida": "#e5bcff",
+   "destello": "#e07cff",
+   "base": 0.151,
+   "extra": 0.204
+  },
+  "onda": {
+   "centro": "#b564ff",
+   "borde": "#7f79ff",
+   "impacto": "#ad56ff",
+   "destello": "#cca1ff"
+  }
+ },
  "sonidoCarga": "sonidos/mewtwo-aura.mp3",
  "cuerpo": {
   "radio": 0.37,
   "alto": 2,
-  "pecho": 1.12
+  "pecho": 1.12,
+  "limiteSala": 7.72,
+  "sombra": {
+   "base": 2.43,
+   "pie": 0.76,
+   "expansion": 0.59,
+   "inicio": 0.255,
+   "fin": 0.624,
+   "rival": 0.85
+  }
  },
  "capacidades": {
-  "nota": "Lo que distingue a este Pokémon en el combate y el movimiento. Por ahora solo se documenta: el código lo leerá en el paso 3 de la migración (INTERFAZ-PERSONAJES.md). «ia.capacidades» puede cambiar valores solo para el rival.",
+  "nota": "Movimiento y combate. Los valores en ia.capacidades solo se aplican al rival.",
   "levita": true,
   "vuela": true,
   "salto": 6.4,
@@ -28,7 +94,10 @@
   "velocidadGiro": 12.7,
   "retroceso": 1,
   "dañoRecibido": 1,
-  "multiplicadorEspeciales": 1
+  "multiplicadorEspeciales": 1,
+  "aceleracionGiro": 96,
+  "esquivaVertical": true,
+  "teletransporte": true
  },
  "ia": {
   "nombre": "Mewtwo clásico",
@@ -158,6 +227,11 @@
     },
     "wave": {
      "radioIA": 3.9
+    }
+   },
+   "efectos": {
+    "sonidos": {
+     "paso": "stepH"
     }
    }
   }

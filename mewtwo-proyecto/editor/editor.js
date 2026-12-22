@@ -109,6 +109,12 @@ const NOMBRES={
  alcance:'Alcance (m)',radioIA:'Radio (rival, m)',coste:'Coste de energía',recarga:'Recarga (s)',
  movimientos:'Tiempos de las animaciones',duracion:'Duración (s)',golpe:'Momento del impacto (0 a 1)',esquiva:'Esquiva',rival:'Rival',dificultades:'Dificultades',
  reaccion:'Tiempo de reacción (s)',pensar:'Cada cuánto decide (s)',bloqueo:'Probabilidad de bloquear',agresividad:'Agresividad (0 a 1)',error:'Error al apuntar (0 a 1)',
+ fuego:'Fuego',llama:'Llama',brasa:'Brasas',efectos:'Efectos y sonidos',sonidos:'Sonidos de combate',mira:'Color de la mira',brilloMira:'Brillo de la mira',alApuntar:'Mira al apuntar',
+ golpe:'Impacto físico',destello:'Destello',chispa:'Chispas',estela:'Estela',bordeEstela:'Borde de la estela',esfera:'Proyectil',rayo:'Rayo',onda:'Onda',
+ centro:'Centro',borde:'Borde',interior:'Anillo interior',exterior:'Anillo exterior',nucleo:'Núcleo',anillo:'Anillo',halo:'Halo',impacto:'Impacto',particulas:'Partículas',
+ carga:'Carga',solar:'Núcleo dorado',salida:'Lanzamiento',ancho:'Ancho (×)',extra:'Radio extra al cargar (m)',base:'Radio base (m)',
+ limiteSala:'Límite desde el centro (m)',sombra:'Sombra',pie:'Pie (m)',expansion:'Expansión al subir',inicio:'Inicio del desvanecimiento (m)',fin:'Fin del desvanecimiento (m)',
+ aceleracionGiro:'Aceleración del giro (rad/s²)',esquivaVertical:'Puede esquivar en vertical',teletransporte:'Puede teletransportarse',
  capacidades:'Capacidades',levita:'Levita',vuela:'Vuela',salto:'Impulso de salto (m/s)',cola:'Tiene cola',golpesBajos:'Golpes bajos contra objetivos pequeños',
  resisteInterrupciones:'No le cortan los ataques',masa:'Masa (kg)',aceleracion:'Aceleración',frenado:'Frenado',velocidadGiro:'Velocidad de giro (rad/s)',
  retroceso:'Retroceso al recibir golpes (×)',dañoRecibido:'Daño recibido (×)',multiplicadorEspeciales:'Daño de los especiales (×)',
@@ -117,6 +123,9 @@ const NOMBRES={
 };
 const ATAQUES={jab:'Combo · golpe 1 (J)',cross:'Combo · golpe 2',upper:'Combo · golpe 3',kick:'Patada / combo 4 (K)',tail:'Cola / combo 5 (L)',orb:'Especial Q (cargar)',ray:'Especial E (mantener)',wave:'Especial R (área)',dash:'Esquiva'};
 const nombreDe=(k,v,ruta)=>{
+ if(ruta.endsWith('.sonidos'))return ({paso:'Paso',caida:'Aterrizaje',aire:'Movimiento',impulso:'Impulso',carga:'Carga',pared:'Choque con pared'})[k]||ATAQUES[k]||k;
+ if(ruta.endsWith('.efectos')&&k==='salto')return 'Anillo al saltar';
+ if(ruta.endsWith('.sombra')&&k==='rival')return 'Radio del rival (m)';
  if(ATAQUES[k]&&/(ataques|movimientos)$/.test(ruta))return ATAQUES[k];
  if(ruta.endsWith('dificultades')||ruta.endsWith('formas'))return v.nombre||v.nombreForma||k;
  if(k==='esquiva'&&typeof v==='number')return 'Probabilidad de esquivar';
@@ -128,7 +137,11 @@ const nombreDe=(k,v,ruta)=>{
 function campo(obj,k,ruta){
  const v=obj[k],fila=el('label',{className:'campo'},el('span',{},nombreDe(k,v,ruta),el('code',{textContent:k})));
  const pon=x=>{obj[k]=x;marca()};
- if(typeof v==='number'){
+ if(ruta.endsWith('.sonidos')&&typeof v==='string'){
+  const sel=el('select');
+  for(const [id,nombre] of Object.entries(validaDatos.sonidos))sel.append(el('option',{value:id,textContent:nombre}));
+  sel.value=v;sel.onchange=()=>pon(sel.value);fila.append(sel)
+ }else if(typeof v==='number'){
   const i=el('input',{type:'number',step:'any',value:v,inputMode:'decimal'});
   i.oninput=()=>{const x=parseFloat(i.value.replace(',','.'));if(Number.isFinite(x))pon(x)};fila.append(i)
  }else if(typeof v==='boolean'){

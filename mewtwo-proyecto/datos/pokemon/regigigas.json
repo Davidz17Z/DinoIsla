@@ -7,10 +7,74 @@
  "vida": 100,
  "energia": "ENERGÍA",
  "color": "#ffbf45",
+ "efectos": {
+  "mira": "#ffc365",
+  "brilloMira": "#f5842c",
+  "alApuntar": "#fff7c1",
+  "golpe": "#ffbf45",
+  "destello": "#ffe392",
+  "salto": "#ffcf62",
+  "chispa": "#ffcc4a",
+  "estela": "#fff3aa",
+  "bordeEstela": "#ff8612",
+  "sonidos": {
+   "jab": "jab",
+   "cross": "cross",
+   "upper": "upper",
+   "kick": "kick",
+   "tail": "tail",
+   "pared": "wall",
+   "aire": "swish",
+   "impulso": "whoosh",
+   "carga": "charge",
+   "orb": "launch",
+   "ray": "ray",
+   "wave": "wave"
+  },
+  "rayo": {
+   "nucleo": "#fffbd5",
+   "centro": "#ffc43b",
+   "halo": "#ff6612",
+   "anillo": "#ffba31",
+   "impacto": "#ffd75a",
+   "particulas": "#ffc634",
+   "carga": "#ffd355",
+   "ancho": 2,
+   "radio": 1.2
+  },
+  "esfera": {
+   "solar": true,
+   "interior": "#8a3c05",
+   "exterior": "#ffc038",
+   "carga": "#ffdf73",
+   "estela": "#ffcc4a",
+   "impacto": "#ffb52a",
+   "halo": "#ffb132",
+   "salida": "#fff4c3",
+   "destello": "#ffe392",
+   "base": 0.265,
+   "extra": 0.216
+  },
+  "onda": {
+   "centro": "#ffdc81",
+   "borde": "#ea7b2b",
+   "impacto": "#ffc252",
+   "destello": "#ffe392"
+  }
+ },
  "cuerpo": {
   "radio": 0.97,
   "alto": 3.7,
-  "pecho": 2.24
+  "pecho": 2.24,
+  "limiteSala": 6.54,
+  "sombra": {
+   "base": 3.65,
+   "pie": 1.27,
+   "expansion": 0,
+   "inicio": 0.426,
+   "fin": 0.86,
+   "rival": 1.88
+  }
  },
  "capacidades": {
   "levita": false,
@@ -25,7 +89,10 @@
   "velocidadGiro": 5.4,
   "retroceso": 0.3,
   "dañoRecibido": 0.55,
-  "multiplicadorEspeciales": 1.6
+  "multiplicadorEspeciales": 1.6,
+  "aceleracionGiro": 33,
+  "esquivaVertical": false,
+  "teletransporte": false
  },
  "ia": {
   "nombre": "Regigigas",

@@ -7,6 +7,33 @@
  "vida": 100,
  "energia": "FUEGO",
  "color": "#ff8b39",
+ "efectos": {
+  "mira": "#ff9934",
+  "brilloMira": "#ff5b14",
+  "alApuntar": "#ffe6a2",
+  "golpe": "#ffa334",
+  "destello": "#ff9a3c",
+  "salto": "#ff9934",
+  "chispa": "#ffb763",
+  "estela": "#ffd67a",
+  "bordeEstela": "#ff4210",
+  "sonidos": {
+   "jab": "zarpa",
+   "cross": "zarpa",
+   "upper": "chomp",
+   "kick": "golpeS",
+   "tail": "golpeS",
+   "pared": "golpeS",
+   "aire": "swish",
+   "impulso": "whoosh",
+   "paso": "stepS",
+   "caida": "stepS"
+  },
+  "fuego": {
+   "llama": "#ff6a19",
+   "brasa": "#ffc453"
+  }
+ },
  "saludo": "¡Charmander!",
  "modelo": {
   "pc": "modelos/charmander-pc.glb",
@@ -16,10 +43,19 @@
  "cuerpo": {
   "radio": 0.23,
   "alto": 0.62,
-  "pecho": 0.32
+  "pecho": 0.32,
+  "limiteSala": 8.441,
+  "sombra": {
+   "base": 0.94,
+   "pie": 0.31,
+   "expansion": 0.32,
+   "inicio": 0.255,
+   "fin": 0.624,
+   "rival": 0.32
+  }
  },
  "capacidades": {
-  "nota": "Lo que distingue a este Pokémon en el combate y el movimiento. Por ahora solo se documenta: el código lo leerá en el paso 3 de la migración (INTERFAZ-PERSONAJES.md). «ia.capacidades» puede cambiar valores solo para el rival.",
+  "nota": "Movimiento y combate. Los valores en ia.capacidades solo se aplican al rival.",
   "levita": false,
   "vuela": false,
   "salto": 4.55,
@@ -32,7 +68,10 @@
   "velocidadGiro": 12.7,
   "retroceso": 1,
   "dañoRecibido": 0.92,
-  "multiplicadorEspeciales": 1
+  "multiplicadorEspeciales": 1,
+  "aceleracionGiro": 96,
+  "esquivaVertical": false,
+  "teletransporte": false
  },
  "ia": {
   "nombre": "Charmander",
@@ -46,7 +85,8 @@
   "color": "#ff9a3c",
   "capacidades": {
    "salto": 4.6
-  }
+  },
+  "limiteSala": 7.72
  },
  "ataques": {
   "jab": {

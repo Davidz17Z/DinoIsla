@@ -36,3 +36,13 @@ function cuerpoNuevo(){
   ko:0                    // 0..1 caída por K.O.
  }
 }
+// Solo las fichas con fábrica 3D registrada son jugables. Las dos listas usan las mismas formas.
+function opcionesPersonajes(){
+ return Object.keys(PERSONAJES).filter(id=>DATOS.pokemon[id]).sort((a,b)=>(a==='charmander'?-1:b==='charmander'?1:a.localeCompare(b))).flatMap(id=>{
+  const formas=DATOS.pokemon[id].formas;
+  return (formas?Object.keys(formas):[null]).map(forma=>{
+   const ficha=FICHA(id,forma);
+   return {id,forma,clave:forma&&id==='mewtwo'?forma:forma?id+'/'+forma:id,nombre:ficha.nombreForma||ficha.nombre}
+  })
+ })
+}

@@ -108,7 +108,7 @@ function makePyro(dragon,own=PYRO_JUGADOR){
  jet.visible=false;jet.frustumCulled=false;jet.renderOrder=2;scene.add(jet);
 
  const glow=sprite(0xff7315,.353,scene,.54);
- const heatColor=0xff6a19,hot=0xffc453;
+ const perfilFuego=efectosDe(FICHA('charmander')),heatColor=perfilFuego.fuego.llama,hot=perfilFuego.fuego.brasa;
  const cap=mobile?180:360;
  const batch=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{flameTex:{value:pores},heatTime:{value:0}},
@@ -166,7 +166,7 @@ function makePyro(dragon,own=PYRO_JUGADOR){
   q.premultiply(new T.Quaternion().setFromAxisAngle(f,side*.8));
   const along=vec(1,0,0).applyQuaternion(q),across=vec(0,1,0).applyQuaternion(q);
   for(let k=0;k<3;k++){
-   const o=mesh(slashG,basic(k===1?0xfff1cf:0xff9a3c,{map:glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));
+   const o=mesh(slashG,basic(k===1?0xfff1cf:perfilFuego.destello,{map:glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));
    o.quaternion.copy(q);const c=p.clone().addScaledVector(f,.07).addScaledVector(across,(k-1)*.048);
    fade(o,.3,t=>{const g=Math.min(1,t/.28);o.position.copy(c).addScaledVector(along,-side*(.1*g-.05));o.scale.set(.05+.34*g,.05*(1-.55*t),1);o.material.opacity=t<.3?1:1-(t-.3)/.7})
   }
@@ -189,7 +189,7 @@ function makePyro(dragon,own=PYRO_JUGADOR){
   batch.setMatrixAt(batch.count,m);batch.setColorAt(batch.count++,color.setRGB(t,o,s))
  }
  function contact(p,n,force){
-  impact(p,n,heatColor,force);burst(p,hot,20,force*1.45,n);ring(p,n,hot,force*.79,.37);
+  impact(p,n,heatColor,force,perfilFuego);burst(p,hot,20,force*1.45,n);ring(p,n,hot,force*.79,.37);
   hiss(.46,1050,155,.32);tone(137,31,.34,.115);
  }
  function ball(p,r,time){
@@ -250,7 +250,7 @@ function makePyro(dragon,own=PYRO_JUGADOR){
     own.melee(a,pt,dt);
     if(p>=hit&&!a.fired){
      a.fired=true;
-     if(id==='upper'){play('chomp',.85,1);bite(pt)}
+     if(id==='upper'){play(perfilFuego.sonidos.upper,.85,1);bite(pt)}
      if(id==='jab'||id==='cross')slash(pt,id==='cross'?1:-1);
      if(i===2){ring(pt,own.fwd(),heatColor,.221,.26);burst(pt,hot,9,.346);hiss(.36,1653,574,.26)}
     }

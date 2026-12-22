@@ -29,11 +29,11 @@ function kinetic(a,point,dt){
  if(h){
   a.contact=true;a.rebound=1;a.normal=h.n;
   let strength=(isTitan?1.42:isCharm?.55:1)*[.73,1.04,1.13][i]*(id==='upper'?1.16:1);
-  if(!isCharm)fractures.hit(h.p,h.n,strength);impact(h.p,h.n,isCharm?0xffa334:mint,strength);burst(h.p.clone().addScaledVector(h.n,.045),0xffb763,10,.74,h.n);
+  if(!isCharm)fractures.hit(h.p,h.n,strength);impact(h.p,h.n,efectosJugador().golpe,strength);burst(h.p.clone().addScaledVector(h.n,.045),0xffb763,10,.74,h.n);
   contactDust(h.p,h.n,strength);
-  if(isCharm)play({jab:'zarpa',cross:'zarpa',upper:'chomp',kick:'golpeS',tail:'golpeS'}[id]||'golpeS',.9,.96+.08*Math.random(),h.p);else play(id,.82,1.02,h.p);tone(95,42,.16,.16*strength*(isCharm?.6:1),'sine')
+  play(efectosJugador().sonidos[id],isCharm?.9:.82,isCharm?.96+.08*Math.random():1.02,h.p);tone(95,42,.16,.16*strength*(isCharm?.6:1),'sine')
  }else if(!a.air&&p>=hit){
-  a.air=true;play('swish',.32,[1.32,.82,.71][i])
+  a.air=true;play(efectosJugador().sonidos.aire,.32,[1.32,.82,.71][i])
  }
 }
 function contactDust(p,n,strength){
@@ -56,9 +56,9 @@ function drawIn(center,rad,col){
  fade(dot,.22,t=>{dot.position.lerpVectors(start,center,smooth(t));dot.position.y+=.059*Math.sin(t*PI);dot.material.opacity=Math.sin(PI*t)})
 }
 function chargeSurface(a,at,d){
- const size=(isTitan?.265+.216*a.c:.151+.204*a.c)*ramp(a.p,0,.21),origin=castOrigin(null,at,d,a.c);
+ const size=radioEsfera(efectosJugador(),a.c)*ramp(a.p,0,.21),origin=castOrigin(null,at,d,a.c);
  held.visible=true;held.position.copy(origin);held.scale.setScalar(size*(1+.026*Math.sin(simTime*13)));
- spin(held,simTime);drawIn(origin,size+.36,isTitan?0xffdf73:0xd689ff);
+ spin(held,simTime);drawIn(origin,size+.36,efectosJugador().esfera.carga);
  flash.position.copy(origin);flash.intensity=(1.18+a.c*2.1)*ramp(a.p,0,.2)
 }
 function peel(a){

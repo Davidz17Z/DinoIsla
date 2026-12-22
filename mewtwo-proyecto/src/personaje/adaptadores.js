@@ -65,7 +65,7 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   fuego=makePyro(d,opc.fuego)
  }else{d=dragon;raiz=dragon.rig;fuego=pyro}
  return {
-  id:'charmander',raiz,getMesh:()=>d.obj,forma:null,setForma(){},
+  efectosPropios:true,id:'charmander',raiz,getMesh:()=>d.obj,forma:null,setForma(){},
   cadence:(pace,giro)=>d.cadence(pace,giro),
   animate(c,dt){
    if(rival){raiz.position.copy(c.pos);raiz.rotation.set(c.aturdido>0?-.3*c.aturdido:0,c.cara,0)}
@@ -84,5 +84,5 @@ registraPersonaje('charmander',(ficha,opc={})=>{
 // Instancias del jugador: envuelven las piezas de heroe.js. El selector cambia de forma con setForma.
 const actoresJugador={charmander:creaPersonaje('charmander',null,{dueño:'jugador',alPaso:charmStep}),mewtwo:creaPersonaje('mewtwo','clasico',{dueño:'jugador',aura})};
 // El coloso se construye solo cuando se selecciona por primera vez.
-const actorJugador=()=>actoresJugador[idJugador()]??(actoresJugador[idJugador()]=creaPersonaje(idJugador(),null,{dueño:'jugador'}));
+const actorJugador=()=>actoresJugador[idJugador()]??(actoresJugador[idJugador()]=creaPersonaje(idJugador(),seleccion.forma,{dueño:'jugador'}));
 const cuerpoJugador=cuerpoNuevo();

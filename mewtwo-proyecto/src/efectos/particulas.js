@@ -36,10 +36,10 @@ function sparks(dt){
  sparkMesh.count=n;if(n){sparkMesh.instanceColor.needsUpdate=sparkMesh.instanceMatrix.needsUpdate=true}
 }
 
-function impact(p,n,col,power=1){
+function impact(p,n,col,power=1,e=efectosJugador()){
  p=p.clone().addScaledVector(n,.035);flash.position.copy(p).addScaledVector(n,.42);flash.intensity=5.6*power;ring(p,n,col,power*1.14);ring(p,n,white,power*.76,.27);burst(p,col,26,power,n);flare(p,col,2.8*power);shake=Math.max(shake,.068*power);
  let mark=mesh(new T.CircleGeometry(power*.79,24),basic(0x201045,{transparent:true,map:glowTex,opacity:.75,depthWrite:false}));mark.temp=true;mark.position.copy(p);mark.quaternion.setFromUnitVectors(Z,n);fade(mark,1.8,t=>mark.material.opacity=.7*(1-t));
- if(isCharm)play('golpeS',.8,1.1/power**.3,p);else play('wall',.88,1/power**.38,p)
+ const ligero=e.sonidos.pared==='golpeS';play(e.sonidos.pared,ligero?.8:.88,ligero?1.1/power**.3:1/power**.38,p)
 }
 // Bola Sombra: núcleo casi negro con remolino violeta, centro brillante, borde magenta,
 // halo rosado, rayos oscuros que chisporrotean alrededor y anillos oscuros en órbita.
@@ -78,12 +78,15 @@ function orbModel(){
    dark=max(dark,smoothstep(w,w*.25,d));glow+=vec3(.62,.16,1.)*exp(-d*d/(w*w*10.))*.4;}}
  gl_FragColor=vec4(glow*(1.-dark)+vec3(.05,0.,.1)*dark,dark*.92);}`}),g);
  crackle.scale.setScalar(1.9);crackle.renderOrder=2;
- sprite(0xb03cff,5.8,g,.82);
- g.userData={core,rings,crackle};g.visible=false;return g
+ const halo=sprite(0xb03cff,5.8,g,.82);
+ g.userData={core,rings,crackle,halo};g.visible=false;return g
 }
-function spin(g,t,solar=isTitan){
+function spin(g,t,e=efectosJugador().esfera){
  const u=g.userData;u.core.material.uniforms.time.value=t;u.crackle.material.uniforms.time.value=t;
-u.core.material.uniforms.sun.value=solar?1:0;u.rings.forEach((o,i)=>o.material.color.setHex(solar?(i<3?0x8a3c05:0xffc038):(i<3?0x14002a:0xe08cff)));
+ if(u.paleta!==e){
+  u.paleta=e;u.core.material.uniforms.sun.value=e.solar?1:0;
+  u.halo.material.color.setHex(e.halo);u.rings.forEach((o,i)=>o.material.color.setHex(i<3?e.interior:e.exterior))
+ }
  u.rings.forEach((o,i)=>{o.rotation.y=t*(2+i);o.rotation.z=t*3+i});
  u.crackle.position.copy(cam.position).sub(g.position).normalize();u.crackle.quaternion.copy(cam.quaternion)
 }

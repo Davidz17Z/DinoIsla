@@ -84,6 +84,12 @@ async function probar(cual, parte) {
     console.log(`${cual} · ${nombre}`);
     const e = await estado();
     comprueba(nombre === forma && e.dragon === charm && e.mewtwo === (!charm && !titan) && e.titan === titan, 'personaje activo y visible');
+    comprueba(await p.evaluate(() => {
+      const f=fichaJugador(),e=f.efectos;
+      return $('grid').textContent.includes(f.ataques.ray.nombre) && $('reticle').style.getPropertyValue('--mira')===e.mira &&
+        (!e.rayo || beamGroup.children[1].material.color.getHex()===colorDatos(e.rayo.centro)) &&
+        efectosJugador().sonidos.jab===e.sonidos.jab && (!f.cuerpo.sombra || Math.abs(pools[0].scale.x-f.cuerpo.sombra.base-pos.y*f.cuerpo.sombra.expansion)<.01);
+    }), 'controles, mira, rayo, sonido y sombra de la ficha activa');
     // Golpe: cinco toques seguidos encadenan los cinco golpes del combo
     let ids = [];
     if (titan) ids = (await pulsa("KeyJ", "#pad .slot.main", 216)).ids;
@@ -256,6 +262,8 @@ async function probarEditor() {
   await p.locator('label.campo:has(code:text-is("velocidad")) input').first().fill('3.1');
   await p.locator('#pestanas button',{hasText:'Regigigas'}).click();
   await p.locator('label.campo:has(code:text-is("masa")) input').first().evaluate(i=>{i.value='421';i.dispatchEvent(new Event('input'))});
+  await p.locator('label.campo:has(code:text-is("jab")) select').first().evaluate(i=>{i.value='kick';i.dispatchEvent(new Event('change'))});
+  await p.locator('label.campo:has(code:text-is("centro")) input[type=color]').first().evaluate(i=>{i.value='#2fc481';i.dispatchEvent(new Event('input'))});
   // cambiar un color de material
   await p.locator('#pestanas button', {hasText: 'Modelos 3D'}).click();
   await p.waitForSelector('#visor canvas');
@@ -290,6 +298,8 @@ async function probarEditor() {
   await g.goto('file://' + guardado);
   await g.waitForTimeout(2500);
   comprueba(await g.evaluate(() => fichaJugador().velocidad) === 3.1 && eg.length === 0, 'el juego guardado arranca con la velocidad nueva' + (eg.length ? ': ' + eg.join(' | ') : ''));
+  await g.evaluate(()=>{for(let i=0;i<3;i++)document.querySelector('.id').click()});
+  comprueba(await g.evaluate(()=>idJugador()==='regigigas' && efectosJugador().sonidos.jab==='kick' && beamGroup.children[1].material.color.getHex()===0x2fc481) && !eg.length,'color de Hiperrayo y sonido del golpe editados en el juego guardado');
   // y se puede pasar al proyecto
   execFileSync(process.execPath, [path.join(raiz, 'herramientas', 'separar.mjs'), guardado, '--destino', path.join(tmp, 'proyecto')], {stdio: 'pipe'});
   comprueba(JSON.parse(fs.readFileSync(path.join(tmp, 'proyecto', 'datos', 'pokemon', 'charmander.json'), 'utf8')).velocidad === 3.1, 'separar el juego guardado da la ficha con el cambio');

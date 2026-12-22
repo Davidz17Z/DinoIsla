@@ -12,9 +12,25 @@ function FICHA(id,forma){
  const k=id+'/'+(forma||''),p=DATOS.pokemon[id];
  return fichas[k]||(fichas[k]=mezclaDatos(p,forma&&p.formas?.[forma]||{}))
 }
-// Ficha del personaje que lleva el jugador (isCharm y classic viven en estado.js; solo se usa una vez arrancado).
-let isTitan=false;
-const idJugador=()=>isTitan?'regigigas':isCharm?'charmander':'mewtwo';
-const fichaJugador=()=>FICHA(idJugador(),isCharm||isTitan?null:classic?'clasico':'blindado');
+// El selector guarda la ficha activa. Los indicadores antiguos quedan para los animadores especializados.
+let isTitan=false,seleccion={id:'charmander',forma:null};
+const idJugador=()=>seleccion.id;
+const fichaJugador=()=>FICHA(seleccion.id,seleccion.forma);
 const ATQ=(id,f=fichaJugador())=>f.ataques?.[id]||{};
 const colorDatos=c=>parseInt(String(c).replace('#',''),16);
+const cacheEfectos=new WeakMap();
+function efectosDe(f){
+ if(cacheEfectos.has(f))return cacheEfectos.get(f);
+ // Convertir colores solo al seleccionar la ficha. No procesar cadenas en cada fotograma.
+ const convierte=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='string'&&v[0]==='#'?colorDatos(v):typeof v==='object'?convierte(v):v]));
+ const e=convierte(f.efectos);
+ e.rgbCentro=new T.Color(e.estela);e.rgbBorde=new T.Color(e.bordeEstela);
+ cacheEfectos.set(f,e);return e
+}
+const efectosJugador=()=>efectosDe(fichaJugador());
+const radioEsfera=(e,c)=>e.esfera.base+e.esfera.extra*c;
+function colorRayo(grupo,e){
+ if(!e.rayo)return;
+ const {nucleo,centro,halo}=e.rayo;
+ [nucleo,centro,halo].forEach((col,i)=>grupo.children[i].material.color.setHex(col))
+}

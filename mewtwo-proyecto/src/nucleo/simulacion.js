@@ -35,13 +35,14 @@ function advance(dt){
  const kl=Math.hypot(kx,kz);if(kl>1){kx/=kl;kz/=kl}
  const dx=stick.x+kx*gait,dz=stick.z+kz*gait;
  let c=Math.cos(camYaw),s=Math.sin(camYaw);dir.set(dx*c-dz*s,0,-dz*c-dx*s).clampLength(0,1);if(charging||rival.down())dir.set(0,0,0);
- const cap=fichaJugador().capacidades||{},lim=cap.velocidadGiro??12.7;
+ const {cuerpo:medidas,capacidades:cap}=fichaJugador(),lim=cap.velocidadGiro??12.7;
+ const limiteGiro=(cap.aceleracionGiro??96)*dt,roomEdge=medidas.limiteSala,sombra=medidas.sombra,efecto=efectosJugador();
  const moving=dir.lengthSq()>.003;
  if(moving)$('hint').style.opacity=0;
  let target=a&&a.gyaw!==undefined&&a.p<.92?a.gyaw:moving&&(!a||a.p<.23||a.p>peel(a))?Math.atan2(dir.x,dir.z):face;
  let diff=Math.atan2(Math.sin(target-face),Math.cos(target-face));
  let desired=clamp(diff*(a&&a.i>=3?16:12),-lim,lim);
- yawRate+=clamp(desired-yawRate,-(isTitan?33:96)*dt,(isTitan?33:96)*dt);
+ yawRate+=clamp(desired-yawRate,-limiteGiro,limiteGiro);
  if(yawRate*diff>=0&&Math.abs(yawRate*dt)>Math.abs(diff))yawRate=diff/dt;
  face+=yawRate*dt;turn=lerp(turn,clamp(yawRate*.112,-1,1),1-Math.exp(-9*dt));
  fwd.copy(faceDir());
@@ -52,8 +53,8 @@ function advance(dt){
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
  let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(cap.levita?lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)):fichaJugador().velocidad)*(1+.32*sprintMix);
  vel.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(moving?cap.aceleracion??10:cap.frenado??8)));
- if(Math.abs(pos.x)>(isTitan?6.54:isCharm?8.44:7.718)&&vel.x*pos.x>0)vel.x=0;
- if(Math.abs(pos.z)>(isTitan?6.54:isCharm?8.44:7.718)&&vel.z*pos.z>0)vel.z=0;
+ if(Math.abs(pos.x)>roomEdge-.001&&vel.x*pos.x>0)vel.x=0;
+ if(Math.abs(pos.z)>roomEdge-.001&&vel.z*pos.z>0)vel.z=0;
  let pace=vel.length();run=lerp(run,clamp(pace/fichaJugador().velocidad),1-Math.exp(-dt*12));
  const cadence=actorJugador().cadence(pace,yawRate);phase+=dt*cadence;
  pos.addScaledVector(vel,dt);
@@ -62,7 +63,7 @@ function advance(dt){
   if(a.contact)lunge=0;
   pos.addScaledVector(fwd,lunge*dt*(isTitan?(a.i<0?.43:.72):isCharm?(a.i===1?1.1:.51):1))
  }
- const roomEdge=isTitan?6.54:isCharm?8.441:7.72;pos.x=clamp(pos.x,-roomEdge,roomEdge);pos.z=clamp(pos.z,-roomEdge,roomEdge);
+ pos.x=clamp(pos.x,-roomEdge,roomEdge);pos.z=clamp(pos.z,-roomEdge,roomEdge);
  if(pos.y>fl+.005||vy>0)airTime+=dt;
  if(jumpHold&&(vy<=0||!keys.Space)){if(vy>0&&!keys.Space)vy*=.45;jumpHold=false}
  if(levitate&&pos.y<fl+.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}
@@ -70,9 +71,9 @@ function advance(dt){
  if(hover){vy+=(2.05-pos.y)*27*dt;vy*=Math.exp(-8.3*dt)}else vy-=14.8*dt*(vy<0?1.3:1);
  pos.y+=vy*dt;
  const impacto=pos.y<=fl&&vy<(isTitan?-1.05:-2.1)?-vy:0;
- if(pos.y<=fl){if(impacto&&!isTitan){landingTime=0;if(isCharm)play('stepS',.75,.82);else if(classic)play('land',.94);else{play('land',1,.82);play('stepH',.55,.9)}ring(vec(pos.x,.019,pos.z),UP,isCharm?0xff9934:mint,.89,.33,.58);camKick=Math.max(camKick,.5)}if(isTitan&&impacto)landingTime=0;pos.y=fl;vy=airTime=0}
+ if(pos.y<=fl){if(impacto&&!isTitan){landingTime=0;if(isCharm)play(efecto.sonidos.caida,.75,.82);else if(classic)play(efecto.sonidos.caida,.94);else{play(efecto.sonidos.caida,1,.82);play(efecto.sonidos.paso,.55,.9)}ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}if(isTitan&&impacto)landingTime=0;pos.y=fl;vy=airTime=0}
  flight=!cap.levita?lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt)):1;landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
- let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&cap.levita&&pace>.58&&flight<.18){classic?play('step',.26+.083*pace,k%2?.948:1.07):play('stepH',.34+.1*pace,(k%2?.93:1.02)*(.98+.04*Math.random()))}stepNo=k;
+ let k=Math.floor((phase+1.07)/PI);if(k!==stepNo&&cap.levita&&pace>.58&&flight<.18){classic?play(efecto.sonidos.paso,.26+.083*pace,k%2?.948:1.07):play(efecto.sonidos.paso,.34+.1*pace,(k%2?.93:1.02)*(.98+.04*Math.random()))}stepNo=k;
  fightPitch=lerp(fightPitch,a&&(a.i===3||a.i===4)?clamp(-camPitch+.12,-.66,.51):0,1-Math.exp(-dt*11));
  
  let saludo=0;
@@ -113,27 +114,27 @@ function advance(dt){
   const shoot=target&&target.clone().sub(at).dot(fwd)>.12?target.clone().sub(at).normalize():fwd.clone();
   if(i===3&&p<hit)chargeSurface(a,at,shoot);
   if(i===4&&p<hit){
-   let strength=ramp(p,0,hit);flare(at,isTitan?0xffd355:0xc18bff,strength*.57,.083);drawIn(at,.45,0xadeaff)
+   let strength=ramp(p,0,hit);flare(at,efecto.rayo.carga,strength*.57,.083);drawIn(at,.45,0xadeaff)
   }
   if(i===4&&p>=hit&&p<.82){
    beam(at.clone().addScaledVector(shoot,.082),shoot,Math.min(1,(p-hit)*30,(.82-p)*25)*(.98+.12*Math.sin(simTime*76)));flash.position.copy(at);flash.intensity=2.6
   }
-  if(!isTitan&&i===5&&p<hit){flash.position.copy(center).addScaledVector(fwd,.62);flash.intensity=p*6;drawIn(center,1.24-.65*p,purple);flare(center,purple,p*2.2,.106)}
+  if(!isTitan&&i===5&&p<hit){flash.position.copy(center).addScaledVector(fwd,.62);flash.intensity=p*6;drawIn(center,1.24-.65*p,efecto.onda.impacto);flare(center,efecto.onda.impacto,p*2.2,.106)}
   if(contacto)kinetic(a,at,dt);
   if(!isTitan&&i<0&&p<.84){if(a.prev)trail(a.prev,center,purple,.29);flare(center,purple,1.32,.143)}
   a.prev=(i<0?center:at).clone();
   if(!a.fired&&p>=hit){
    a.fired=true;
    if(i===3||i===4){const r=$('reticle');r.classList.add('fire');setTimeout(()=>r.classList.remove('fire'),130)}
-   if(i===3){let p0=castOrigin(center,at,shoot,a.c);held.position.copy(p0);held.scale.setScalar(isTitan?.265+.216*a.c:.151+.204*a.c);launch(p0,shoot,a.c);shake=.038+.034*a.c;mewVoz(a.c>.6?'grito':'hah',.42+.12*a.c)}
-   if(i===4){play('ray');mewVoz('grito',.36)}
+   if(i===3){let p0=castOrigin(center,at,shoot,a.c);held.position.copy(p0);held.scale.setScalar(radioEsfera(efecto,a.c));launch(p0,shoot,a.c);shake=.038+.034*a.c;mewVoz(a.c>.6?'grito':'hah',.42+.12*a.c)}
+   if(i===4){play(efecto.sonidos.ray);mewVoz('grito',.36)}
    if(i===5){isTitan?actorJugador().quake():pressureWave(center);mewVoz('grito',.52)}
 
   }
   if(p>=1)action=null
  }
  for(let i=0;i<3;i++){
-  let o=pools[i],pt=i?boots[i-1]:pos;o.position.x=pt.x;o.position.z=pt.z;let r=isTitan?(i?1.27:3.65):isCharm?(i?.31:.94+pos.y*.32):i?.76:2.43+pos.y*.59;o.scale.set(r,r*(i?.86:.72),1);o.material.opacity=(i?.84:.56)/(1+1.52*pos.y)*(i?1-ramp(pt.y,isTitan?.426:.255,isTitan?.86:.624):1)
+  let o=pools[i],pt=i?boots[i-1]:pos;o.position.x=pt.x;o.position.z=pt.z;let r=i?sombra.pie:sombra.base+pos.y*sombra.expansion;o.scale.set(r,r*(i?.86:.72),1);o.material.opacity=(i?.84:.56)/(1+1.52*pos.y)*(i?1-ramp(pt.y,sombra.inicio,sombra.fin):1)
  }
  if(cap.levita&&pos.y<fl+.05&&Math.floor(simTime*5)!==Math.floor((simTime-dt)*5)){const p=vec(pos.x,.03,pos.z);flare(p,0x9b7bff,.5+.3*run,.3)}
  if(hover&&pos.y>1.33&&Math.floor(simTime*7)!==Math.floor((simTime-dt)*7)){
