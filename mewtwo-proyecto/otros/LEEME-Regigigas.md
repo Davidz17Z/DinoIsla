@@ -1,6 +1,7 @@
-# Regigigas-Movil.html
+# Regigigas-Movil.html y Regigigas-PC.html
 
-Versión del juego con Regigigas que trajo el usuario (no sale de `src/`; se editó directamente el HTML).
+Versiones del juego con Regigigas que trajo el usuario (hechas por Astra; no salen de `src/`: se editó directamente el HTML).
+Las dos llevan exactamente los mismos cambios. Entre ellas solo cambian el modo móvil y las mallas (en PC, Regigigas lleva su modelo de 36 748 vértices; en móvil, el de 16 594).
 
 Cambios hechos aquí:
 - **Golpes contra objetivos pequeños:** el chequeo de altura impedía que el rival Regigigas golpeara a un Charmander (sus golpes empezaban a 0,8 m y Charmander mide 0,62 m) y los tuyos pasaban por muy poco. Ahora Regigigas golpea desde el suelo.
