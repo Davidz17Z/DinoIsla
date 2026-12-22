@@ -40,7 +40,10 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
    - su ficha va en `datos/pokemon/<id>.json` (copia la estructura de `charmander.json`);
    - su código va en módulos nuevos de `src/personaje/`.
    - Si lleva un modelo nuevo, añade la marca en `herramientas/datos.mjs` (`rutas`) y en la extracción de `separar.mjs`.
-5. Compila (`node herramientas/compilar.mjs`) y prueba los HTML de `dist/`.
+5. Compila (`node herramientas/compilar.mjs`; valida la base de datos) y prueba los HTML de `dist/`.
+   - Al subir a GitHub, **GitHub Actions** vuelve a compilar, comprueba que `separar` da los mismos archivos y pasa
+     `herramientas/probar.mjs` en un navegador.
+   - Si cambias algo que las pruebas comprueban, actualiza la prueba en el mismo turno.
 6. Apunta lo que hiciste **arriba del todo** en `CAMBIOS.md`: fecha, quién (Claude o Astra), archivos y qué cambió.
 7. Entrega un `.zip` con **solo los archivos cambiados o nuevos**, con sus mismas rutas (por ejemplo `src/combate/rival.js`,
    `datos/pokemon/mewtwo.json`, `CAMBIOS.md`).

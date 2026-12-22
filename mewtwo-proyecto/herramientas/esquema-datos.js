@@ -1,0 +1,113 @@
+// Esquema de la base de datos: comprueba que las fichas tienen lo que el juego necesita, con el tipo y rango correctos.
+// Lo usan el compilador (para no generar un juego roto) y el editor (avisa antes de guardar).
+// validaDatos(DATOS, existe) → lista de errores en texto; vacía si todo está bien.
+// «existe(ruta)» es opcional: si se da, comprueba que los archivos de modelos y sonidos existen.
+function validaDatos(D, existe) {
+  const errores = [];
+  const mal = (ruta, txt) => errores.push(ruta + ': ' + txt);
+  const esObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  const num = (o, k, ruta, {min = 0, max = Infinity, opcional = false} = {}) => {
+    const v = o?.[k];
+    if (v === undefined && opcional) return;
+    if (typeof v !== 'number' || !Number.isFinite(v)) return mal(ruta + '.' + k, 'debe ser un número');
+    if (v < min || v > max) mal(ruta + '.' + k, `debe estar entre ${min} y ${max === Infinity ? '∞' : max} (vale ${v})`);
+  };
+  const txt = (o, k, ruta, opcional = false) => {
+    const v = o?.[k];
+    if (v === undefined && opcional) return;
+    if (typeof v !== 'string' || !v.trim()) mal(ruta + '.' + k, 'debe ser un texto no vacío');
+  };
+  const color = (o, k, ruta, opcional = false) => {
+    const v = o?.[k];
+    if (v === undefined && opcional) return;
+    if (typeof v !== 'string' || !/^#[0-9a-f]{6}$/i.test(v)) mal(ruta + '.' + k, 'debe ser un color como #ff8b39');
+  };
+  const par = (o, k, ruta) => {
+    const v = o?.[k];
+    if (!Array.isArray(v) || v.length !== 2 || !v.every(x => typeof x === 'number' && x > 0) || v[0] > v[1]) mal(ruta + '.' + k, 'debe ser [mínimo, máximo], con números positivos');
+  };
+  const archivo = (v, ruta) => {
+    if (typeof v !== 'string' || !/^(modelos|sonidos)\/[^/]+$/.test(v)) return mal(ruta, 'debe ser una ruta como modelos/archivo.glb');
+    if (existe && !existe(v)) mal(ruta, `no existe el archivo datos/${v}`);
+  };
+  const modelo = (v, ruta) => { if (typeof v === 'string') archivo(v, ruta); else if (esObj(v)) { archivo(v.pc, ruta + '.pc'); archivo(v.movil, ruta + '.movil'); } else mal(ruta, 'falta el modelo'); };
+
+  const IDS = ['jab', 'cross', 'upper', 'kick', 'tail', 'orb', 'ray', 'wave', 'dash'];
+  const RANURAS = ['jab', 'kick', 'tail', 'orb', 'ray', 'wave']; // las que tienen botón propio
+  const FISICOS = ['jab', 'cross', 'upper', 'kick', 'tail'];
+
+  if (!esObj(D)) return ['la base de datos debe ser un objeto con «pokemon» y «combate»'];
+  // ---- combate ----
+  const C = D.combate;
+  if (!esObj(C)) mal('combate', 'falta');
+  else {
+    for (const id of IDS) {
+      const m = C.movimientos?.[id], r = 'combate.movimientos.' + id;
+      if (!esObj(m)) { mal(r, 'falta'); continue; }
+      num(m, 'duracion', r, {min: .05, max: 10});
+      num(m, 'golpe', r, {min: 0, max: 1});
+    }
+    num(C.esquiva, 'recarga', 'combate.esquiva', {max: 30});
+    const dif = C.rival?.dificultades;
+    if (!esObj(dif) || !Object.keys(dif).length) mal('combate.rival.dificultades', 'falta al menos una dificultad');
+    else for (const [k, d] of Object.entries(dif)) {
+      const r = 'combate.rival.dificultades.' + k;
+      txt(d, 'nombre', r);
+      for (const p of ['esquiva', 'bloqueo', 'agresividad', 'error', 'teleporte', 'castigo']) num(d, p, r, {max: 1});
+      num(d, 'reaccion', r, {min: .01, max: 5}); num(d, 'pensar', r, {min: .01, max: 5});
+      num(d, 'combo', r, {min: 1, max: 5}); num(d, 'daño', r, {max: 20}); num(d, 'vida', r, {min: .01, max: 20});
+      num(d, 'velocidad', r, {min: .1, max: 5}); num(d, 'seguimiento', r, {min: .01, max: 20});
+    }
+  }
+  // ---- Pokémon ----
+  const P = D.pokemon;
+  if (!esObj(P) || !Object.keys(P).length) { mal('pokemon', 'falta al menos un Pokémon'); return errores; }
+  for (const req of ['charmander', 'mewtwo']) if (!P[req]) mal('pokemon.' + req, 'el juego lo necesita (su código aún no se puede quitar)');
+  const mezcla = (a, b) => {
+    if (!esObj(a) || !esObj(b)) return b === undefined ? a : b;
+    const r = {...a}; for (const k in b) r[k] = mezcla(a[k], b[k]); return r;
+  };
+  const ficha = (f, r, forma) => {
+    txt(f, 'nombre', r); num(f, 'altura', r, {min: .05, max: 50}); num(f, 'velocidad', r, {min: .1, max: 50});
+    num(f, 'velocidadAire', r, {min: .1, max: 50, opcional: true}); num(f, 'vida', r, {min: 1, max: 100000});
+    txt(f, 'energia', r); color(f, 'color', r); txt(f, 'saludo', r, true);
+    if (forma) { txt(f, 'nombreForma', r); txt(f, 'etiqueta', r); }
+    modelo(f.modelo, r + '.modelo');
+    if (f.voz !== undefined) archivo(f.voz, r + '.voz');
+    if (f.sonidoCarga !== undefined) archivo(f.sonidoCarga, r + '.sonidoCarga');
+    if (f.sombreado !== undefined) archivo(f.sombreado, r + '.sombreado');
+    if (!esObj(f.cuerpo)) mal(r + '.cuerpo', 'falta'); else for (const k of ['radio', 'alto', 'pecho']) num(f.cuerpo, k, r + '.cuerpo', {min: .01, max: 50});
+    if (!esObj(f.ia)) mal(r + '.ia', 'falta');
+    else {
+      txt(f.ia, 'nombre', r + '.ia', true); num(f.ia, 'vida', r + '.ia', {min: 1, max: 100000}); num(f.ia, 'velocidad', r + '.ia', {min: .1, max: 50, opcional: true});
+      num(f.ia, 'distanciaCuerpo', r + '.ia', {min: .1, max: 20}); par(f.ia, 'distanciaLejos', r + '.ia'); color(f.ia, 'color', r + '.ia', true);
+    }
+    const A = f.ataques;
+    if (!esObj(A)) return mal(r + '.ataques', 'falta');
+    for (const id of IDS) {
+      const a = A[id], ra = r + '.ataques.' + id;
+      if (!esObj(a)) { mal(ra, 'falta'); continue; }
+      txt(a, 'nombre', ra);
+      if (RANURAS.includes(id)) { txt(a, 'boton', ra); num(a, 'coste', ra, {max: 100}); num(a, 'recarga', ra, {max: 60}); }
+      if (FISICOS.includes(id)) { num(a, 'daño', ra, {max: 1000}); num(a, 'dañoIA', ra, {max: 1000, opcional: true}); num(a, 'alcance', ra, {min: .05, max: 20}); }
+    }
+    if (esObj(A.orb)) { num(A.orb, 'daño', r + '.ataques.orb', {max: 1000}); num(A.orb, 'dañoCarga', r + '.ataques.orb', {max: 1000}); }
+    if (esObj(A.ray)) num(A.ray, 'dps', r + '.ataques.ray', {max: 1000});
+    if (esObj(A.wave)) { num(A.wave, 'daño', r + '.ataques.wave', {max: 1000}); num(A.wave, 'radio', r + '.ataques.wave', {min: .1, max: 50, opcional: true}); }
+  };
+  for (const [id, f] of Object.entries(P)) {
+    const r = 'pokemon.' + id;
+    if (!esObj(f)) { mal(r, 'debe ser un objeto'); continue; }
+    if (esObj(f.formas)) for (const [k, fo] of Object.entries(f.formas)) ficha(mezcla(f, fo), r + ' (forma ' + k + ')', true);
+    else ficha(f, r, false);
+  }
+  // lo que el código pide expresamente
+  if (P.mewtwo) {
+    for (const k of ['clasico', 'blindado']) if (!P.mewtwo.formas?.[k]) mal('pokemon.mewtwo.formas.' + k, 'el juego la necesita');
+    if (typeof P.mewtwo.ataques?.wave?.radio !== 'number') mal('pokemon.mewtwo.ataques.wave.radio', 'el juego lo necesita (alcance de la Onda psi)');
+    if (P.mewtwo.formas?.blindado && typeof P.mewtwo.formas.blindado.modelo !== 'string') mal('pokemon.mewtwo.formas.blindado.modelo', 'debe ser un solo archivo (el mismo en PC y móvil)');
+  }
+  if (P.charmander && typeof P.charmander.voz !== 'string') mal('pokemon.charmander.voz', 'falta');
+  if (P.mewtwo && typeof P.mewtwo.sonidoCarga !== 'string') mal('pokemon.mewtwo.sonidoCarga', 'falta');
+  return errores;
+}

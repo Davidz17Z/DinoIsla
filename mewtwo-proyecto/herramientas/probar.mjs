@@ -1,7 +1,12 @@
-// Prueba en navegador (opcional; necesita Playwright: npm i -D playwright && npx playwright install chromium).
-// Abre dist/ en PC y en móvil, prueba los tres personajes (Charmander, Mewtwo clásico y blindado), todos los ataques
-// y el cambio de personaje durante una carga.
-// Uso: node herramientas/probar.mjs [pc|movil]   (sin argumento, las dos)
+// Prueba en navegador (necesita Playwright: npm i --no-save playwright && npx playwright install chromium).
+// GitHub Actions la ejecuta en cada subida (.github/workflows/juego.yml); no hace falta lanzarla a mano.
+// · Juego (PC y móvil): los tres personajes, todos los ataques, cambio de personaje durante una carga, y combate contra
+//   cada rival: que ataque, que reciba daño, K.O. del rival y del jugador con nueva ronda, sin valores rotos (NaN).
+// · Editor: abre el juego, cambia un dato y un color, guarda, y el juego guardado arranca con el cambio y se puede separar.
+// Uso: node herramientas/probar.mjs [pc|movil|editor]   (sin argumento, todo)
+import fs from 'node:fs';
+import os from 'node:os';
+import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
@@ -11,7 +16,7 @@ const require = createRequire(import.meta.url);
 let playwright;
 try { playwright = require('playwright'); } catch { console.error('Falta Playwright: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
 const {chromium} = playwright;
-const cuales = process.argv[2] ? [process.argv[2]] : ['pc', 'movil'];
+const cuales = process.argv[2] ? [process.argv[2]] : ['pc', 'movil', 'editor'];
 let fallos = 0;
 
 async function probar(cual) {
@@ -112,9 +117,96 @@ async function probar(cual) {
     await avanza(30);
   }
   comprueba(await quien() === 'CHARMANDER', 'tras dos vueltas completas vuelve a Charmander');
+
+  // ---- combate contra cada rival ----
+  const rv = () => p.evaluate(() => rival.estado());
+  const sano = () => p.evaluate(() => [...pos.toArray(), ...cam.position.toArray(), ...rival.estado().pos, rival.estado().hp, rival.estado().jugador.hp].every(Number.isFinite));
+  const elige = (sel) => p.evaluate(s => document.querySelector(s).click(), sel);
+  for (const personaje of ['charmander', 'clasico', 'blindado']) {
+    console.log(`${cual} · rival ${personaje}`);
+    await elige(`#rivalChars [data-c="${personaje}"]`); await elige('#rivalLevels [data-l="maestro"]');
+    if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
+    let e = await rv();
+    comprueba(e.activo && e.personaje === personaje && e.hp === e.max && e.jugador.hp === e.jugador.max, `aparece el rival (${e.hp}/${e.max} de vida)`);
+    // El rival (Maestro) tiene 10 s para atacarte mientras te quedas quieto.
+    let vio = new Set();
+    for (let k = 0; k < 10; k++) { await avanza(60); const x = await rv(); if (x.accion) vio.add(x.accion); }
+    e = await rv();
+    comprueba(e.jugador.hp < e.jugador.max, `te ataca: ${[...vio].join(', ') || 'nada'} · tu vida ${Math.round(e.jugador.hp)}/${e.jugador.max}`);
+    comprueba(await sano(), 'posiciones, cámara y vida sin valores rotos');
+    // Tus golpes: te pones a su lado mirándolo y golpeas (en Fácil, para que esquive poco).
+    await elige('#rivalLevels [data-l="facil"]');
+    const antes = (await rv()).hp;
+    for (let k = 0; k < 6; k++) {
+      await p.evaluate(() => { const [x, , z] = rival.estado().pos, dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz) || 1; pos.set(x + dx / d * .9, floorY(), z + dz / d * .9); vel.set(0, 0, 0); face = Math.atan2(x - pos.x, z - pos.z); });
+      await pulsa('KeyJ', '#pad .slot.main', 3); await avanza(30);
+    }
+    e = await rv();
+    comprueba(e.hp < antes, `tus golpes le hacen daño (${Math.round(antes)} → ${Math.round(e.hp)})`);
+    // K.O. del rival y nueva ronda
+    for (let k = 0; k < 20 && !(await rv()).ko; k++) { await p.evaluate(() => { const [x, y, z] = rival.estado().pos; rival.damage(99999, 'ranged', vec(x, y + .5, z), vec(0, 0, 1), 1); }); await avanza(5); }
+    comprueba((await rv()).ko, 'K.O. del rival');
+    await avanza(480); // 4,2 s de K.O., más la cámara lenta
+    e = await rv();
+    comprueba(!e.ko && e.hp === e.max && await sano(), 'nueva ronda tras su K.O.');
+    // Tu K.O.: la cámara no se rompe y empieza otra ronda
+    for (let k = 0; k < 20 && !(await rv()).jugador.ko; k++) { await p.evaluate(() => rival.golpeaJugador(99999)); await avanza(5); }
+    comprueba((await rv()).jugador.ko && await p.evaluate(() => rival.down()), 'tu K.O.');
+    let camOk = true;
+    for (let k = 0; k < 12; k++) { await avanza(30); camOk = camOk && await sano(); }
+    e = await rv();
+    comprueba(camOk && !e.jugador.ko && e.jugador.hp === e.jugador.max, 'cámara sana durante tu K.O. y nueva ronda');
+    await p.evaluate(() => rival.toggle());
+    comprueba(!(await rv()).activo, 'quitar el rival');
+    await avanza(30);
+  }
   comprueba(errores.length === 0, 'sin errores en la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await navegador.close();
 }
-for (const c of cuales) await probar(c);
+// ---- editor de datos ----
+async function probarEditor() {
+  console.log('editor');
+  const navegador = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']});
+  const p = await navegador.newPage({acceptDownloads: true, viewport: {width: 1000, height: 800}});
+  const errores = [];
+  p.on('pageerror', e => errores.push(e.message));
+  p.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
+  p.on('dialog', d => d.accept());
+  const comprueba = (ok, texto) => { console.log(`  ${ok ? 'OK ' : 'MAL'} ${texto}`); if (!ok) fallos++; };
+  const juego = path.join(raiz, 'dist', 'Charmander-PC.html');
+  await p.goto('file://' + path.join(raiz, 'dist', 'Editor-Datos.html'));
+  await p.setInputFiles('#abrir', juego);
+  await p.waitForSelector('#pestanas button', {timeout: 60000});
+  comprueba(await p.locator('#pestanas button').count() === 5, 'abre el juego: pestañas de Charmander, Mewtwo, Combate, Modelos y JSON');
+  // cambiar un dato
+  await p.locator('label.campo:has(code:text-is("velocidad")) input').first().fill('3.1');
+  // cambiar un color de material
+  await p.locator('#pestanas button', {hasText: 'Modelos 3D'}).click();
+  await p.waitForSelector('#visor canvas');
+  const mats = await p.locator('.material input[type=color]').count();
+  comprueba(mats > 3, `visor 3D y ${mats} materiales de Charmander`);
+  await p.locator('.material input[type=color]').first().evaluate(i => { i.value = '#123456'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
+  // guardar
+  const [descarga] = await Promise.all([p.waitForEvent('download'), p.locator('.archivo button', {hasText: 'Guardar'}).click()]);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'editor-')), guardado = path.join(tmp, 'Charmander-PC.html');
+  await descarga.saveAs(guardado);
+  const texto = fs.readFileSync(guardado, 'utf8'), datos = JSON.parse(texto.match(/const DATOS=\/\*DATOS\*\/([^\n]*?)\/\*FIN-DATOS\*\//)[1]);
+  comprueba(datos.pokemon.charmander.velocidad === 3.1, 'el juego guardado lleva el dato cambiado');
+  comprueba(texto.match(/const mallaCharmander=Uint8Array\.from\(atob\('([^']+)/)[1] !== fs.readFileSync(juego, 'utf8').match(/const mallaCharmander=Uint8Array\.from\(atob\('([^']+)/)[1], 'y el modelo recoloreado');
+  comprueba(errores.length === 0, 'editor sin errores en la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
+  // el juego guardado arranca con el cambio
+  const g = await navegador.newPage({viewport: {width: 960, height: 540}});
+  const eg = [];
+  g.on('pageerror', e => eg.push(e.message));
+  await g.goto('file://' + guardado);
+  await g.waitForTimeout(2500);
+  comprueba(await g.evaluate(() => fichaJugador().velocidad) === 3.1 && eg.length === 0, 'el juego guardado arranca con la velocidad nueva' + (eg.length ? ': ' + eg.join(' | ') : ''));
+  // y se puede pasar al proyecto
+  execFileSync(process.execPath, [path.join(raiz, 'herramientas', 'separar.mjs'), guardado, '--destino', path.join(tmp, 'proyecto')], {stdio: 'pipe'});
+  comprueba(JSON.parse(fs.readFileSync(path.join(tmp, 'proyecto', 'datos', 'pokemon', 'charmander.json'), 'utf8')).velocidad === 3.1, 'separar el juego guardado da la ficha con el cambio');
+  await navegador.close();
+}
+
+for (const c of cuales) await (c === 'editor' ? probarEditor() : probar(c));
 console.log(fallos ? `${fallos} comprobaciones fallaron` : 'Todo correcto');
 process.exit(fallos ? 1 : 0);

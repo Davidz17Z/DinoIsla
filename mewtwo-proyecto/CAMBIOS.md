@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Pruebas, validación y propuesta de interfaz
+- `INTERFAZ-PERSONAJES.md`: respuesta a Astra y propuesta v0 de la interfaz común de personajes (pendiente de acordar).
+- `herramientas/esquema-datos.js`: validador de la base de datos.
+  - El compilador se niega a compilar con errores.
+  - El editor avisa antes de guardar.
+- `herramientas/probar.mjs`:
+  - combate contra Charmander, Mewtwo clásico y blindado (que ataque, que reciba daño, K.O. de los dos lados, nueva ronda, sin
+    NaN);
+  - editor de principio a fin (cambiar dato y color, guardar, arrancar el juego guardado y separarlo).
+- `src/combate/rival.js`: `rival.estado()` y `rival.golpeaJugador(d)`, solo para las pruebas.
+- `.github/workflows/juego.yml`: GitHub Actions ejecuta todo en cada subida y deja los HTML compilados como artefacto.
+
 ## 2026-12-21 · Claude · Trabajo compartido entre IA
 - `PARA-IA.md`: reglas comunes para Claude y Astra.
 - `CAMBIOS.md`: este historial.

@@ -44,6 +44,14 @@ Desde que se integró el rostro corregido el juego ya no es el de `originales/`,
 
 ## Probar en el navegador (opcional)
 
+**GitHub Actions** (`.github/workflows/juego.yml`) lo hace solo en cada subida:
+- valida la base de datos y compila;
+- comprueba que la ida y vuelta da los mismos archivos;
+- pasa `herramientas/probar.mjs`: personajes y ataques en PC y móvil, combate contra los tres rivales con K.O. y nueva ronda, y el
+  editor de principio a fin.
+
+Los HTML compilados y las capturas quedan como artefacto de cada ejecución.
+
 ```
 npm i -D playwright && npx playwright install chromium
 node herramientas/probar.mjs             # PC y móvil;  o: node herramientas/probar.mjs pc | movil

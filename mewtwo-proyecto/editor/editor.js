@@ -63,6 +63,8 @@ function pintaArchivos(){
 }
 function marca(){pintaArchivos()}
 function guarda(a){
+ const errores=validaDatos(D);
+ if(errores.length&&!confirm('La base de datos tiene '+errores.length+' error(es); el juego podría no funcionar:\n\n· '+errores.slice(0,8).join('\n· ')+(errores.length>8?'\n…':'')+'\n\n¿Guardar igualmente?'))return;
  let t=a.texto.replace(RE.DATOS,(m,x,y,z)=>x+datosTexto()+z);
  for(const [k,u] of Object.entries(a.cambios))t=t.replace(RE[k],(m,x,y,z)=>x+aB64(u)+z);
  descarga(a.nombre,t,'text/html');nota('Descargado '+a.nombre+'. Ábrelo para jugar con tus cambios.')

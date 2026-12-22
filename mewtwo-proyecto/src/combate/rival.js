@@ -654,5 +654,8 @@ const rival=(()=>{
  }
  return {update,hud,melee,damage,hitSphere,ray,beamTick,blast,ringHit,target,assist,lock,koView,
   down:()=>active&&P.ko,active:()=>active,toggle:()=>setActive(!active),
+  // Para las pruebas automáticas (herramientas/probar.mjs): ver el estado del combate y hacer daño al jugador.
+  estado:()=>({activo:active,personaje:charKey,nivel:level,hp:S.hp,max:S.max,ko:S.ko,pos:S.pos.toArray(),accion:S.a?.id||null,jugador:{hp:P.hp,max:P.max,ko:P.ko}}),
+  golpeaJugador:d=>hurtPlayer(d,vec(0,0,1),1,vec(pos.x,pChest(),pos.z),'ranged','wall'),
   reset(){if(active&&!S.ko&&!P.ko){S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;S.vel.set(0,0,0);clearShots()}}}
 })();
