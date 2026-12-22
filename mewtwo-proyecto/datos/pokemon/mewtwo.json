@@ -38,34 +38,12 @@
    "wave": "wave"
   },
   "rayo": {
-   "nucleo": "#ffeeff",
-   "centro": "#ad5bff",
-   "halo": "#833bff",
-   "anillo": "#ad56ff",
-   "impacto": "#bc56ff",
-   "particulas": "#ad56ff",
-   "carga": "#c18bff",
    "ancho": 1,
    "radio": 0.71
   },
   "esfera": {
-   "solar": false,
-   "interior": "#14002a",
-   "exterior": "#e08cff",
-   "carga": "#d689ff",
-   "estela": "#ad56ff",
-   "impacto": "#ad56ff",
-   "halo": "#b03cff",
-   "salida": "#e5bcff",
-   "destello": "#e07cff",
    "base": 0.151,
    "extra": 0.204
-  },
-  "onda": {
-   "centro": "#b564ff",
-   "borde": "#7f79ff",
-   "impacto": "#ad56ff",
-   "destello": "#cca1ff"
   },
   "estelaEsquiva": "#ad56ff"
  },
@@ -171,32 +149,13 @@
    "recarga": 1.73
   },
   "orb": {
-   "nombre": "Bola Sombra",
-   "boton": "Sombra",
-   "daño": 10,
-   "dañoCarga": 14,
-   "dañoIA": 9,
-   "dañoCargaIA": 11,
-   "coste": 18,
-   "recarga": 1.19
+   "catalogo": "bola-sombra"
   },
   "ray": {
-   "nombre": "Psicorrayo",
-   "boton": "Rayo",
-   "dps": 20,
-   "dpsIA": 16,
-   "coste": 12,
-   "recarga": 0.15
+   "catalogo": "psicorrayo"
   },
   "wave": {
-   "nombre": "Onda psi",
-   "boton": "Onda",
-   "daño": 18,
-   "radio": 4.8,
-   "dañoIA": 15,
-   "radioIA": 3.8,
-   "coste": 35,
-   "recarga": 3.56
+   "catalogo": "onda-psi"
   },
   "dash": {
    "nombre": "Esquiva"

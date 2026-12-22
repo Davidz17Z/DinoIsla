@@ -11,7 +11,8 @@ export function leeDatos(raiz) {
   const dir = path.join(raiz, 'datos', 'pokemon'), pokemon = {};
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort())
     pokemon[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-  return {pokemon, combate: JSON.parse(fs.readFileSync(path.join(raiz, 'datos', 'combate.json'), 'utf8'))};
+  const lista = path.join(raiz, 'datos', 'ataques.json'), ataques = fs.existsSync(lista) ? {ataques: JSON.parse(fs.readFileSync(lista, 'utf8'))} : {};   // catálogo de especiales
+  return {pokemon, ...ataques, combate: JSON.parse(fs.readFileSync(path.join(raiz, 'datos', 'combate.json'), 'utf8'))};
 }
 
 // Archivos de datos/ (modelos y sonidos) que nombran las fichas para una plataforma. Donde hay {pc, movil} se toma el que toca.

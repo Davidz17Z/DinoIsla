@@ -33,34 +33,12 @@
    "wave": "wave"
   },
   "rayo": {
-   "nucleo": "#fffbd5",
-   "centro": "#ffc43b",
-   "halo": "#ff6612",
-   "anillo": "#ffba31",
-   "impacto": "#ffd75a",
-   "particulas": "#ffc634",
-   "carga": "#ffd355",
    "ancho": 2,
    "radio": 1.2
   },
   "esfera": {
-   "solar": true,
-   "interior": "#8a3c05",
-   "exterior": "#ffc038",
-   "carga": "#ffdf73",
-   "estela": "#ffcc4a",
-   "impacto": "#ffb52a",
-   "halo": "#ffb132",
-   "salida": "#fff4c3",
-   "destello": "#ffe392",
    "base": 0.265,
    "extra": 0.216
-  },
-  "onda": {
-   "centro": "#ffdc81",
-   "borde": "#ea7b2b",
-   "impacto": "#ffc252",
-   "destello": "#ffe392"
   }
  },
  "impacto": {
@@ -188,40 +166,18 @@
    "origen": "manoI"
   },
   "orb": {
-   "nombre": "Onda Certera",
-   "boton": "Onda",
-   "daño": 10,
-   "dañoCarga": 14,
-   "dañoIA": 9,
-   "dañoCargaIA": 11,
-   "coste": 18,
-   "recarga": 1.19,
+   "catalogo": "onda-certera",
    "duracion": 1.54,
-   "tipo": "proyectil",
    "origen": "palmas"
   },
   "ray": {
-   "nombre": "Hiperrayo",
-   "boton": "Rayo",
-   "dps": 20,
-   "dpsIA": 16,
-   "coste": 12,
-   "recarga": 0.15,
+   "catalogo": "hiperrayo",
    "duracion": 1.78,
-   "tipo": "rayo",
    "origen": "palmas"
   },
   "wave": {
-   "nombre": "Terremoto",
-   "boton": "Sismo",
-   "daño": 18,
-   "radio": 4.8,
-   "dañoIA": 15,
-   "radioIA": 4.8,
-   "coste": 35,
-   "recarga": 3.56,
+   "catalogo": "terremoto",
    "duracion": 1.64,
-   "tipo": "area",
    "origen": "pieD"
   },
   "dash": {

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
-import {textoFicha} from './datos.mjs';
+import {leeDatos, textoFicha} from './datos.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), op = {};
@@ -30,5 +30,5 @@ const pc = op.modelo ? trae(op.modelo) : P.muñecoGLB(color), movil = op.movil ?
 const modelo = {pc: `modelos/${id}${movil ? '-pc' : ''}.glb`, movil: `modelos/${id}${movil ? '-movil' : ''}.glb`};
 fs.writeFileSync(path.join(raiz, 'datos', modelo.pc), pc);
 if (movil) fs.writeFileSync(path.join(raiz, 'datos', modelo.movil), movil);
-fs.writeFileSync(ficha, textoFicha(P.fichaNueva({nombre, altura, tipo: op.tipo, color, modelo})));
+fs.writeFileSync(ficha, textoFicha(P.fichaNueva({nombre, altura, tipo: op.tipo, color, modelo, catalogo: leeDatos(raiz).ataques})));
 console.log(`${nombre} añadido: datos/pokemon/${id}.json y datos/${modelo.pc}${op.modelo ? '' : ' (muñeco provisional)'}. Ahora: node herramientas/compilar.mjs`);

@@ -59,6 +59,34 @@ function validaDatos(D, existe) {
       num(d, 'velocidad', r, {min: .1, max: 5}); num(d, 'seguimiento', r, {min: .01, max: 20});
     }
   }
+  // ---- catálogo de ataques especiales (los juegos anteriores no lo llevan) ----
+  const L = D.ataques || {}, CLASES = {orb: 'proyectil', ray: 'rayo', wave: 'area'};
+  const COLORES = {proyectil: ['interior', 'exterior', 'carga', 'estela', 'impacto', 'halo', 'salida', 'destello'], rayo: ['nucleo', 'centro', 'halo', 'anillo', 'impacto', 'particulas', 'carga'], area: ['centro', 'borde', 'impacto', 'destello']};
+  const numerosAtaque = (a, r, clase) => {
+    num(a, 'coste', r, {max: 100}); num(a, 'recarga', r, {max: 60});
+    if (clase === 'proyectil') { num(a, 'daño', r, {max: 1000}); num(a, 'dañoCarga', r, {max: 1000}); num(a, 'cantidad', r, {min: 1, max: 8, opcional: true}); num(a, 'abertura', r, {max: 1, opcional: true}); num(a, 'velocidad', r, {min: .2, max: 4, opcional: true}); num(a, 'guiado', r, {max: 12, opcional: true}); }
+    if (clase === 'rayo') { num(a, 'dps', r, {max: 1000}); num(a, 'gasto', r, {max: 100, opcional: true}); }
+    if (clase === 'area') { num(a, 'daño', r, {max: 1000}); num(a, 'radio', r, {min: .1, max: 50}); num(a, 'radioIA', r, {min: .1, max: 50, opcional: true}); }
+    for (const k of ['dañoIA', 'dañoCargaIA', 'dpsIA']) num(a, k, r, {max: 1000, opcional: true});
+    num(a, 'tamaño', r, {min: .1, max: 4, opcional: true}); num(a, 'empuje', r, {max: 5, opcional: true}); num(a, 'drena', r, {max: 1, opcional: true});
+    if (a.cantidad !== undefined && !Number.isInteger(a.cantidad)) mal(r + '.cantidad', 'debe ser un número entero');
+  };
+  if (!esObj(L)) mal('ataques', 'debe ser un objeto con un ataque por nombre');
+  else for (const [id, a] of Object.entries(L)) {
+    const r = 'ataques.' + id;
+    if (!esObj(a)) { mal(r, 'debe ser un objeto'); continue; }
+    txt(a, 'nombre', r); txt(a, 'boton', r);
+    if (!validaDatos.tipos.includes(a.tipo)) mal(r + '.tipo', 'debe ser uno de los tipos: ' + validaDatos.tipos.join(', '));
+    if (!COLORES[a.clase]) { mal(r + '.clase', 'debe ser proyectil, rayo o area'); continue; }
+    if (a.efecto !== undefined && !['llamas', 'sismo'].includes(a.efecto)) mal(r + '.efecto', 'debe ser llamas o sismo');
+    numerosAtaque(a, r, a.clase);
+    const s = a.aspecto, rs = r + '.aspecto';
+    if (!esObj(s)) { mal(rs, 'falta'); continue; }
+    color(s, 'color', rs, true); color(s, 'hilo', rs, true);
+    for (const k of COLORES[a.clase]) color(s, k, rs, s.color !== undefined);
+    for (const k of ['solar', 'luminosa']) if (s[k] !== undefined && typeof s[k] !== 'boolean') mal(rs + '.' + k, 'debe ser sí o no');
+    if (s.sonido !== undefined && !Object.hasOwn(validaDatos.sonidos, s.sonido)) mal(rs + '.sonido', 'elige un sonido disponible');
+  }
   // ---- Pokémon ----
   const P = D.pokemon;
   if (!esObj(P) || !Object.keys(P).length) { mal('pokemon', 'falta al menos un Pokémon'); return errores; }
@@ -106,15 +134,15 @@ function validaDatos(D, existe) {
         if(f.modelo?.formato!=='titan')sonidos.push('paso','caida');
         if(e.fuego!==undefined){for(const k of ['llama','brasa'])color(e.fuego,k,re+'.fuego')}else{
           sonidos.push('carga','orb','ray','wave');
-          for(const k of ['nucleo','centro','halo','anillo','impacto','particulas','carga'])color(e.rayo,k,re+'.rayo');
-          for(const k of ['interior','exterior','carga','estela','impacto','halo','salida','destello'])color(e.esfera,k,re+'.esfera');
-          for(const k of ['centro','borde','impacto','destello'])color(e.onda,k,re+'.onda');
+          // los colores de un especial del catálogo van con el ataque; si el ataque está entero en la ficha, van aquí
+          for(const [ranura,parte] of [['ray','rayo'],['orb','esfera'],['wave','onda']])if(!f.ataques?.[ranura]?.catalogo)for(const k of COLORES[CLASES[ranura]])color(e[parte],k,re+'.'+parte);
           for(const k of ['estelaEsquiva','flotar'])color(e,k,re,true);
           if(e.esfera?.luminosa!==undefined&&typeof e.esfera.luminosa!=='boolean')mal(re+'.esfera.luminosa','debe ser sí o no');
-          if(typeof e.esfera?.solar!=='boolean')mal(re+'.esfera.solar','debe ser sí o no');
-          for(const k of ['ancho','radio'])num(e.rayo,k,re+'.rayo',{min:.01,max:5});
-          num(e.esfera,'base',re+'.esfera',{min:.01,max:2});num(e.esfera,'extra',re+'.esfera',{max:2});
+          if(!f.ataques?.orb?.catalogo&&typeof e.esfera?.solar!=='boolean')mal(re+'.esfera.solar','debe ser sí o no');
         }
+        // tamaño de sus especiales
+        if(e.fuego===undefined||f.ataques?.ray?.catalogo)for(const k of ['ancho','radio'])num(e.rayo,k,re+'.rayo',{min:.01,max:5});
+        if(e.fuego===undefined||f.ataques?.orb?.catalogo){num(e.esfera,'base',re+'.esfera',{min:.01,max:2});num(e.esfera,'extra',re+'.esfera',{max:2})}
         for(const k of sonidos)if(!Object.hasOwn(validaDatos.sonidos,e.sonidos?.[k]))mal(re+'.sonidos.'+k,'elige un sonido disponible');
       }
     }
@@ -138,8 +166,16 @@ function validaDatos(D, existe) {
       num(f.ia, 'distanciaCuerpo', r + '.ia', {min: .1, max: 20}); par(f.ia, 'distanciaLejos', r + '.ia'); color(f.ia, 'color', r + '.ia', true);
       capacidades(f.ia.capacidades, r + '.ia.capacidades');
     }
-    const A = f.ataques;
-    if (!esObj(A)) return mal(r + '.ataques', 'falta');
+    if (!esObj(f.ataques)) return mal(r + '.ataques', 'falta');
+    // Los especiales que nombran un ataque del catálogo se comprueban ya completos (catálogo + lo que cambie la ficha)
+    const A = {...f.ataques};
+    for (const id of Object.keys(CLASES)) {
+      const k = A[id]?.catalogo, ra = r + '.ataques.' + id;
+      if (k === undefined) continue;
+      if (!esObj(L[k])) { mal(ra + '.catalogo', `no hay ningún ataque «${k}» en el catálogo`); return; }
+      if (L[k].clase !== CLASES[id]) mal(ra + '.catalogo', `«${L[k].nombre}» es de clase ${L[k].clase} y aquí va uno de clase ${CLASES[id]}`);
+      A[id] = mezcla(L[k], A[id]); numerosAtaque(A[id], ra, CLASES[id]);
+    }
     for (const id of IDS) {
       const a = A[id], ra = r + '.ataques.' + id;
       if (!esObj(a)) { mal(ra, 'falta'); continue; }
@@ -169,6 +205,7 @@ function validaDatos(D, existe) {
   if (P.mewtwo && typeof P.mewtwo.sonidoCarga !== 'string') mal('pokemon.mewtwo.sonidoCarga', 'falta');
   return errores;
 }
+validaDatos.tipos = ['Normal', 'Fuego', 'Agua', 'Planta', 'Eléctrico', 'Hielo', 'Lucha', 'Veneno', 'Tierra', 'Volador', 'Psíquico', 'Bicho', 'Roca', 'Fantasma', 'Dragón', 'Siniestro', 'Acero', 'Hada'];
 validaDatos.sonidos = {
   "jab": "Directo",
   "cross": "Cruzado",

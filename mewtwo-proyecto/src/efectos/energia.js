@@ -1,10 +1,10 @@
 // Wind travelling from each palm towards the release point.
 const arcCore=new T.ShaderMaterial({
  transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,
- uniforms:{clock:{value:0},distanceToWall:{value:1}},
+ uniforms:{clock:{value:0},distanceToWall:{value:1},tonoA:{value:new T.Color().setRGB(.17,.31,1)},tonoB:{value:new T.Color().setRGB(.95,.34,1)}},
  vertexShader:`varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec2 q;
- uniform float clock,distanceToWall;
+ uniform float clock,distanceToWall;uniform vec3 tonoA,tonoB;
  void main(){
   float z=q.y*distanceToWall;
   float phase=q.x*18.84956+z*6.1-clock*22.;
@@ -12,7 +12,7 @@ const arcCore=new T.ShaderMaterial({
   float vein=pow(max(0.,wave),21.);
   float moving=pow(.5+.5*sin(8.1*z-clock*46.),5.);
   float ripple=.81+.18*cos(z*5.5-clock*19.);
-  vec3 c=mix(vec3(.17,.31,1.),vec3(.95,.34,1.),wave*.5+.5);
+  vec3 c=mix(tonoA,tonoB,wave*.5+.5);
   gl_FragColor=vec4(c,(.027+.38*vein+.102*moving)*ripple);
  }`
 });
@@ -42,7 +42,7 @@ const ondaMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T
  });
 mesh(orbG,ondaMat,muestras);
 function pressureWave(center){
- const dur=.712,range=5.57,onda=efectosJugador().onda;
+ const q=ATQ('wave'),dur=.712,range=5.57*(q.radio??4.8)/4.8,onda=efectosJugador().onda;
  const shell=mesh(orbG,ondaMat.clone());shell.material.uniforms.tono.value.set(onda.borde);shell.material.uniforms.luz.value.set(onda.centro);
  shell.position.copy(center);shell.scale.setScalar(.158);
  const fronts=[white,onda.centro,onda.borde].map((c,i)=>{
@@ -70,5 +70,5 @@ function pressureWave(center){
     play('wall',.53*(1-t),.88);shake=Math.max(shake,.055*(1-t))
   }
  });
- burst(center,onda.impacto,36,1.59);flare(center,onda.destello,4,.327);shake=.072;play(efectosJugador().sonidos.wave);rival.blast(center,ATQ('wave').radio,ATQ('wave').daño)
+ burst(center,onda.impacto,36,1.59);flare(center,onda.destello,4,.327);shake=.072;play(efectosJugador().sonidos.wave);rival.blast(center,q.radio,q.daño,q.empuje,q.drena)
 }

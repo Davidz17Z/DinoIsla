@@ -21,7 +21,7 @@ function advance(dt){
  if(a){
   a.age+=dt;if(a.rebound){pos.addScaledVector(a.normal,1.53*a.rebound*dt);a.rebound*=Math.exp(-dt*13)}
   if(a.id==='orb'&&holdQ&&a.p>=.265){const old=a.c;a.c=Math.min(1,a.c+.72*dt);say(ATQ('orb').nombre+' · '+Math.round(100*a.c)+' %',.27);if(Math.floor(old*9)!==Math.floor(a.c*9))tone(280+340*a.c,390+340*a.c,.152,.054)}
-  else if(a.id==='ray'&&(holdE||mouseRay)&&a.p>=.6&&energy>1.5){energy=Math.max(0,energy-dt*16);a.sustain=(a.sustain||0)+dt;if(Math.floor(a.sustain*2)!==Math.floor((a.sustain-dt)*2))say((ATQ('ray').nombre+' · ')+Math.round(energy)+(fichaJugador().unidadEnergia?' '+fichaJugador().unidadEnergia:''),.6)}
+  else if(a.id==='ray'&&(holdE||mouseRay)&&a.p>=.6&&energy>1.5){energy=Math.max(0,energy-dt*(ATQ('ray').gasto??16));a.sustain=(a.sustain||0)+dt;if(Math.floor(a.sustain*2)!==Math.floor((a.sustain-dt)*2))say((ATQ('ray').nombre+' · ')+Math.round(energy)+(fichaJugador().unidadEnergia?' '+fichaJugador().unidadEnergia:''),.6)}
   else a.p=Math.min(1,a.p+dt/a.dur*(1-.73*(a.rebound||0)));
   rival.lock(a);
   // La mira es la predeterminada: Bola Sombra / Ascuas y Psicorrayo / Lanzallamas siguen a la mira mientras te mueves
@@ -90,17 +90,16 @@ function advance(dt){
  cj.inclinacion=fightPitch;cj.accion=a;cj.carga=chargeMix;cj.saludo=saludo;cj.vozNivel=actor.vozNivel();cj.aturdido=0;
  actor.animate(cj,dt);
  const center=pos.clone().add(vec(0,medidas.pecho,0));
- const ap=actor.getAttachments(),hands=actor.efectosPropios?null:[ap.manoD(),ap.manoI()],boots=[ap.pieD(),ap.pieI()];
+ const ap=actor.getAttachments(),propios=actor.efectosPropios&&(!a||a.propio),hands=propios||!ap.manoD?null:[ap.manoD(),ap.manoI()],boots=[ap.pieD(),ap.pieI()];
  let prevFlash=flash.intensity;flash.intensity=prevFlash*Math.exp(-14*dt);held.visible=beamGroup.visible=false;
  actor.updateAttack(dt,cj);
- // Los especiales comunes (esfera, rayo y onda, con los colores de la ficha). Quien tiene efectosPropios ya los hizo en updateAttack.
- if(actor.efectosPropios){if(a&&a.p>=1)action=null}else if(a){
+ // Los especiales comunes (esfera, rayo y onda, con los colores de la ficha). Quien tiene efectosPropios ya hizo los suyos en updateAttack.
+ if(propios){if(a&&a.p>=1)action=null}else if(a){
   const {i,id,p,hit}=a,spec=i>=3;
   const fisico=i>=0&&i<3;
   const contacto=fisico?actor.getContact(id,a)[0]:null;
-  let at=contacto?.punto||hands[0].clone();
-  if(spec&&ap.disparo)at=ap.disparo();
-  else if(i===4)at.lerp(hands[1],.5);
+  const at=contacto?.punto||(spec&&ap.disparo?ap.disparo():hands[0].clone()),sismo=a.propio&&actor.quake;
+  if(i===4&&!ap.disparo)at.lerp(hands[1],.5);
   let target=a.goal||null;
   const shoot=target&&target.clone().sub(at).dot(fwd)>.12?target.clone().sub(at).normalize():fwd.clone();
   if(i===3&&p<hit)chargeSurface(a,at,shoot);
@@ -110,7 +109,7 @@ function advance(dt){
   if(i===4&&p>=hit&&p<.82){
    beam(at.clone().addScaledVector(shoot,.082),shoot,Math.min(1,(p-hit)*30,(.82-p)*25)*(.98+.12*Math.sin(simTime*76)));flash.position.copy(at);flash.intensity=2.6
   }
-  if(!actor.quake&&i===5&&p<hit){flash.position.copy(center).addScaledVector(fwd,.62);flash.intensity=p*6;drawIn(center,1.24-.65*p,efecto.onda.impacto);flare(center,efecto.onda.impacto,p*2.2,.106)}
+  if(!sismo&&i===5&&p<hit){flash.position.copy(center).addScaledVector(fwd,.62);flash.intensity=p*6;drawIn(center,1.24-.65*p,efecto.onda.impacto);flare(center,efecto.onda.impacto,p*2.2,.106)}
   if(contacto)kinetic(a,at,dt);
   if(efecto.estelaEsquiva!==undefined&&i<0&&p<.84){if(a.prev)trail(a.prev,center,efecto.estelaEsquiva,.29);flare(center,efecto.estelaEsquiva,1.32,.143)}
   a.prev=(i<0?center:at).clone();
@@ -119,7 +118,7 @@ function advance(dt){
    if(i===3||i===4){const r=$('reticle');r.classList.add('fire');setTimeout(()=>r.classList.remove('fire'),130)}
    if(i===3){let p0=castOrigin(center,at,shoot,a.c);held.position.copy(p0);held.scale.setScalar(radioEsfera(efecto,a.c));launch(p0,shoot,a.c);shake=.038+.034*a.c}
    if(i===4)play(efecto.sonidos.ray);
-   if(i===5){actor.quake?actor.quake():pressureWave(center)}
+   if(i===5){sismo?actor.quake():pressureWave(center)}
    if(i>=3)actor.avisa('suelta',{ranura:id,carga:a.c});
 
   }

@@ -185,6 +185,7 @@ const bin = b64 => { const u = Buffer.from(b64, 'base64'); return u[0] === 31 &&
 // base de datos: una ficha por Pokémon y los datos de combate
 for (const [id, ficha] of Object.entries(pc.datos.pokemon)) escribe(`datos/pokemon/${id}.json`, textoFicha(ficha));
 escribe('datos/combate.json', textoFicha(pc.datos.combate));
+if (pc.datos.ataques) escribe('datos/ataques.json', textoFicha(pc.datos.ataques)); // los juegos anteriores no llevan catálogo
 // modelos y sonidos, en las rutas que dicen las fichas
 for (const [rel, b64] of Object.entries({...mv.recursos, ...pc.recursos})) escribe('datos/' + rel, bin(b64));
 // comprobación: el base64 se puede reconstruir exactamente

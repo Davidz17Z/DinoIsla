@@ -4,7 +4,19 @@
 // · revisaPiezas(bytes): informe de un .glb del formato «piezas»: [['mal'|'ojo'|'bien', texto]].
 const PIEZAS_MODELO = ['Cuerpo', 'Cabeza', 'BrazoD', 'BrazoI', 'PiernaD', 'PiernaI', 'Cola', 'AlaD', 'AlaI', 'Boca', 'AntebrazoD', 'AntebrazoI', 'Falda'];
 
-function fichaNueva({nombre, altura = 1, tipo = 'Normal', color = '#6fc3ff', modelo}) {
+// Especiales del catálogo para un tipo («Agua» o «Psíquico / Hada»): el primero de cada clase que coincida o, si no hay, uno normal.
+function especialesPara(tipo, catalogo) {
+  const tipos = String(tipo).split('/').map(t => t.trim()).concat('Normal'), r = {};
+  for (const [ranura, clase] of [['orb', 'proyectil'], ['ray', 'rayo'], ['wave', 'area']]) {
+    const ids = Object.keys(catalogo || {}).filter(k => catalogo[k].clase === clase);
+    const id = tipos.map(t => ids.find(k => catalogo[k].tipo === t)).find(Boolean) || ids[0];
+    if (id) r[ranura] = {catalogo: id};
+  }
+  return r;
+}
+
+// catalogo (opcional): los ataques de datos/ataques.json. Sin él (juegos anteriores), los especiales van enteros en la ficha.
+function fichaNueva({nombre, altura = 1, tipo = 'Normal', color = '#6fc3ff', modelo, catalogo}) {
   const n = (x, d = 2) => +x.toFixed(d);
   // Valores según la altura, entre Charmander (0,6 m), Mewtwo (2 m) y Regigigas (3,7 m)
   const por = (a, b, c, d) => {
@@ -25,9 +37,9 @@ function fichaNueva({nombre, altura = 1, tipo = 'Normal', color = '#6fc3ff', mod
       sonidos: h < 1.2
         ? {jab: 'golpeS', cross: 'golpeS', upper: 'golpeS', kick: 'golpeS', tail: 'golpeS', pared: 'golpeS', aire: 'swish', impulso: 'whoosh', paso: 'stepS', caida: 'stepS', carga: 'charge', orb: 'launch', ray: 'ray', wave: 'wave'}
         : {jab: 'jab', cross: 'cross', upper: 'upper', kick: 'kick', tail: 'tail', pared: 'wall', aire: 'swish', impulso: 'whoosh', paso: h > 2.6 ? 'stepH' : 'step', caida: 'land', carga: 'charge', orb: 'launch', ray: 'ray', wave: 'wave'},
-      rayo: {nucleo: '#ffffff', centro: claro, halo: color, anillo: claro, impacto: claro, particulas: claro, carga: muyClaro, ancho: por(.55, 1, 2), radio: por(.45, .71, 1.2)},
-      esfera: {solar: false, interior: noche, exterior: claro, carga: claro, estela: color, impacto: color, halo: color, salida: muyClaro, destello: claro, base: por(.08, .151, .265, 3), extra: por(.11, .204, .216, 3)},
-      onda: {centro: claro, borde: oscuro, impacto: claro, destello: muyClaro},
+      rayo: {...!catalogo && {nucleo: '#ffffff', centro: claro, halo: color, anillo: claro, impacto: claro, particulas: claro, carga: muyClaro}, ancho: por(.55, 1, 2), radio: por(.45, .71, 1.2)},
+      esfera: {...!catalogo && {solar: false, interior: noche, exterior: claro, carga: claro, estela: color, impacto: color, halo: color, salida: muyClaro, destello: claro}, base: por(.08, .151, .265, 3), extra: por(.11, .204, .216, 3)},
+      ...!catalogo && {onda: {centro: claro, borde: oscuro, impacto: claro, destello: muyClaro}},
     },
     impacto: {tamaño: por(.55, 1, 1), fuerza: por(.55, 1, 1.42), agrieta: h >= 1.2},
     saludo: '¡' + nombre + '!',
@@ -52,6 +64,7 @@ function fichaNueva({nombre, altura = 1, tipo = 'Normal', color = '#6fc3ff', mod
       orb: {nombre: 'Esfera', boton: 'Esfera', daño: 9, dañoCarga: 11, coste: 18, recarga: 1.19},
       ray: {nombre: 'Rayo', boton: 'Rayo', dps: 18, coste: 12, recarga: .15},
       wave: {nombre: 'Onda', boton: 'Onda', daño: 16, radio: por(2.6, 4.8, 4.8), radioIA: por(2.1, 3.8, 4.8), coste: 35, recarga: 3.56},
+      ...especialesPara(tipo, catalogo),
       dash: {nombre: 'Esquiva'},
     },
   };

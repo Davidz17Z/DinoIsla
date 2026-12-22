@@ -7,11 +7,14 @@
 const PERSONAJES={},PRESENTACION={};
 function registraPersonaje(id,fabrica,presentacion={}){PERSONAJES[id]=fabrica;PRESENTACION[id]=presentacion}
 const fabricaDe=id=>PERSONAJES[id]||(DATOS.pokemon[id].modelo?.formato==='piezas'?personajeGenerico:null);
+// Un especial del catálogo con «efecto» (llamas, sismo) lo dibuja el propio personaje si lo tiene en «sabe»; si no, se usan los
+// efectos comunes (esfera, rayo y onda con los colores del ataque). Los que están enteros en la ficha siguen siendo del personaje.
+const efectoPropio=(actor,ataque)=>!ataque.catalogo||actor.sabe.includes(ataque.efecto);
 // Lo que hace un personaje si su módulo no dice otra cosa.
 // Opcionales, sin versión por defecto: quake() (onda propia al soltar «wave»), impacto(punto) (golpe que sacude el suelo),
 // hit(golpe), escala() y ajusta() (al elegirlo), y saludo: {nombre, ayuda, icono (SVG), duracion, espera, curva, hace()}.
 const PERSONAJE_BASE={
- forma:null,efectosPropios:false,setForma(){},animate(){},
+ forma:null,efectosPropios:false,sabe:[],setForma(){},animate(){},
  attack(){},playVoice(){},avisa(){},vozNivel:()=>0,
  updateAttack(){},stopEffects(){},getContact:()=>[],
  entra(){},sale(){},                     // al elegirlo y al dejarlo

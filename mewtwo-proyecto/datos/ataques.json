@@ -1,0 +1,534 @@
+{
+ "ascuas": {
+  "nombre": "Ascuas",
+  "boton": "Ascuas",
+  "tipo": "Fuego",
+  "clase": "proyectil",
+  "efecto": "llamas",
+  "daño": 5,
+  "dañoCarga": 4,
+  "coste": 18,
+  "recarga": 1.19,
+  "cantidad": 3,
+  "tamaño": 0.6,
+  "aspecto": {
+   "color": "#ff6a19"
+  }
+ },
+ "bola-sombra": {
+  "nombre": "Bola Sombra",
+  "boton": "Sombra",
+  "tipo": "Fantasma",
+  "clase": "proyectil",
+  "daño": 10,
+  "dañoCarga": 14,
+  "dañoIA": 9,
+  "dañoCargaIA": 11,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "solar": false,
+   "interior": "#14002a",
+   "exterior": "#e08cff",
+   "carga": "#d689ff",
+   "estela": "#ad56ff",
+   "impacto": "#ad56ff",
+   "halo": "#b03cff",
+   "salida": "#e5bcff",
+   "destello": "#e07cff"
+  }
+ },
+ "onda-certera": {
+  "nombre": "Onda Certera",
+  "boton": "Onda",
+  "tipo": "Lucha",
+  "clase": "proyectil",
+  "daño": 10,
+  "dañoCarga": 14,
+  "dañoIA": 9,
+  "dañoCargaIA": 11,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "solar": true,
+   "interior": "#8a3c05",
+   "exterior": "#ffc038",
+   "carga": "#ffdf73",
+   "estela": "#ffcc4a",
+   "impacto": "#ffb52a",
+   "halo": "#ffb132",
+   "salida": "#fff4c3",
+   "destello": "#ffe392"
+  }
+ },
+ "fuerza-lunar": {
+  "nombre": "Fuerza Lunar",
+  "boton": "Lunar",
+  "tipo": "Hada",
+  "clase": "proyectil",
+  "daño": 11,
+  "dañoCarga": 15,
+  "coste": 18,
+  "recarga": 1.19,
+  "dañoIA": 9,
+  "dañoCargaIA": 12,
+  "aspecto": {
+   "solar": false,
+   "luminosa": true,
+   "interior": "#fff0fa",
+   "exterior": "#ff9ade",
+   "carga": "#ffc4ea",
+   "estela": "#ff9ade",
+   "impacto": "#ff8fd8",
+   "halo": "#ff7fd0",
+   "salida": "#ffe3f5",
+   "destello": "#ffb8e6"
+  }
+ },
+ "energibola": {
+  "nombre": "Energibola",
+  "boton": "Energi",
+  "tipo": "Planta",
+  "clase": "proyectil",
+  "daño": 10,
+  "dañoCarga": 13,
+  "dañoIA": 9,
+  "dañoCargaIA": 11,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "color": "#5fd35a"
+  }
+ },
+ "esfera-aural": {
+  "nombre": "Esfera Aural",
+  "boton": "Aural",
+  "tipo": "Lucha",
+  "clase": "proyectil",
+  "daño": 8,
+  "dañoCarga": 10,
+  "guiado": 3.2,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "color": "#4aa8ff"
+  }
+ },
+ "rapidez": {
+  "nombre": "Rapidez",
+  "boton": "Rapidez",
+  "tipo": "Normal",
+  "clase": "proyectil",
+  "daño": 3.5,
+  "dañoCarga": 2.5,
+  "cantidad": 5,
+  "abertura": 0.16,
+  "velocidad": 1.25,
+  "guiado": 1.6,
+  "tamaño": 0.5,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "color": "#ffe27a"
+  }
+ },
+ "burbuja": {
+  "nombre": "Burbuja",
+  "boton": "Burbuja",
+  "tipo": "Agua",
+  "clase": "proyectil",
+  "daño": 4,
+  "dañoCarga": 3.5,
+  "cantidad": 4,
+  "abertura": 0.14,
+  "velocidad": 0.75,
+  "tamaño": 0.7,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "color": "#5ab8ff"
+  }
+ },
+ "bola-voltio": {
+  "nombre": "Bola Voltio",
+  "boton": "Voltio",
+  "tipo": "Eléctrico",
+  "clase": "proyectil",
+  "daño": 8,
+  "dañoCarga": 11,
+  "velocidad": 1.6,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "color": "#ffe14a"
+  }
+ },
+ "bomba-lodo": {
+  "nombre": "Bomba Lodo",
+  "boton": "Lodo",
+  "tipo": "Veneno",
+  "clase": "proyectil",
+  "daño": 11,
+  "dañoCarga": 14,
+  "dañoIA": 9,
+  "dañoCargaIA": 12,
+  "velocidad": 0.8,
+  "tamaño": 1.2,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "color": "#a64fc4"
+  }
+ },
+ "canto-helado": {
+  "nombre": "Canto Helado",
+  "boton": "Helado",
+  "tipo": "Hielo",
+  "clase": "proyectil",
+  "daño": 5,
+  "dañoCarga": 4,
+  "cantidad": 3,
+  "abertura": 0.08,
+  "velocidad": 1.5,
+  "tamaño": 0.5,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "color": "#9fe8ff"
+  }
+ },
+ "pulso-dragon": {
+  "nombre": "Pulso Dragón",
+  "boton": "Dragón",
+  "tipo": "Dragón",
+  "clase": "proyectil",
+  "daño": 11,
+  "dañoCarga": 15,
+  "dañoIA": 9,
+  "dañoCargaIA": 12,
+  "empuje": 1.4,
+  "coste": 18,
+  "recarga": 1.19,
+  "aspecto": {
+   "color": "#6a5cff"
+  }
+ },
+ "lanzallamas": {
+  "nombre": "Lanzallamas",
+  "boton": "Ráfaga",
+  "tipo": "Fuego",
+  "clase": "rayo",
+  "efecto": "llamas",
+  "dps": 18,
+  "coste": 12,
+  "recarga": 0.15,
+  "aspecto": {
+   "color": "#ff6a19"
+  }
+ },
+ "psicorrayo": {
+  "nombre": "Psicorrayo",
+  "boton": "Rayo",
+  "tipo": "Psíquico",
+  "clase": "rayo",
+  "dps": 20,
+  "dpsIA": 16,
+  "coste": 12,
+  "recarga": 0.15,
+  "aspecto": {
+   "nucleo": "#ffeeff",
+   "centro": "#ad5bff",
+   "halo": "#833bff",
+   "anillo": "#ad56ff",
+   "impacto": "#bc56ff",
+   "particulas": "#ad56ff",
+   "carga": "#c18bff"
+  }
+ },
+ "hiperrayo": {
+  "nombre": "Hiperrayo",
+  "boton": "Rayo",
+  "tipo": "Normal",
+  "clase": "rayo",
+  "dps": 20,
+  "dpsIA": 16,
+  "coste": 12,
+  "recarga": 0.15,
+  "aspecto": {
+   "nucleo": "#fffbd5",
+   "centro": "#ffc43b",
+   "halo": "#ff6612",
+   "anillo": "#ffba31",
+   "impacto": "#ffd75a",
+   "particulas": "#ffc634",
+   "carga": "#ffd355"
+  }
+ },
+ "psiquico": {
+  "nombre": "Psíquico",
+  "boton": "Psíquico",
+  "tipo": "Psíquico",
+  "clase": "rayo",
+  "dps": 21,
+  "coste": 12,
+  "recarga": 0.15,
+  "dpsIA": 16,
+  "aspecto": {
+   "nucleo": "#fff4fb",
+   "centro": "#ff8fd8",
+   "halo": "#b45cff",
+   "anillo": "#ffb0e4",
+   "impacto": "#ff9adb",
+   "particulas": "#e9a0ff",
+   "carga": "#ffd0ef"
+  }
+ },
+ "rayo": {
+  "nombre": "Rayo",
+  "boton": "Rayo",
+  "tipo": "Eléctrico",
+  "clase": "rayo",
+  "dps": 22,
+  "dpsIA": 17,
+  "gasto": 18,
+  "tamaño": 0.8,
+  "coste": 12,
+  "recarga": 0.15,
+  "aspecto": {
+   "color": "#ffe14a"
+  }
+ },
+ "rayo-hielo": {
+  "nombre": "Rayo Hielo",
+  "boton": "Hielo",
+  "tipo": "Hielo",
+  "clase": "rayo",
+  "dps": 20,
+  "dpsIA": 16,
+  "coste": 12,
+  "recarga": 0.15,
+  "aspecto": {
+   "color": "#8fe6ff"
+  }
+ },
+ "hidrobomba": {
+  "nombre": "Hidrobomba",
+  "boton": "Hidro",
+  "tipo": "Agua",
+  "clase": "rayo",
+  "dps": 23,
+  "dpsIA": 18,
+  "gasto": 20,
+  "tamaño": 1.4,
+  "coste": 12,
+  "recarga": 0.15,
+  "aspecto": {
+   "color": "#3f8dff"
+  }
+ },
+ "rayo-solar": {
+  "nombre": "Rayo Solar",
+  "boton": "Solar",
+  "tipo": "Planta",
+  "clase": "rayo",
+  "dps": 26,
+  "dpsIA": 19,
+  "coste": 20,
+  "gasto": 22,
+  "tamaño": 1.5,
+  "recarga": 0.15,
+  "aspecto": {
+   "color": "#b8f04a"
+  }
+ },
+ "gigadrenado": {
+  "nombre": "Gigadrenado",
+  "boton": "Drenar",
+  "tipo": "Planta",
+  "clase": "rayo",
+  "dps": 14,
+  "dpsIA": 11,
+  "drena": 0.5,
+  "tamaño": 0.8,
+  "coste": 12,
+  "recarga": 0.15,
+  "aspecto": {
+   "color": "#7be06a"
+  }
+ },
+ "foco-resplandor": {
+  "nombre": "Foco Resplandor",
+  "boton": "Foco",
+  "tipo": "Acero",
+  "clase": "rayo",
+  "dps": 19,
+  "dpsIA": 15,
+  "coste": 12,
+  "recarga": 0.15,
+  "aspecto": {
+   "color": "#dfe6f2"
+  }
+ },
+ "giro-fuego": {
+  "nombre": "Giro Fuego",
+  "boton": "Giro",
+  "tipo": "Fuego",
+  "clase": "area",
+  "efecto": "llamas",
+  "daño": 16,
+  "radioIA": 2.1,
+  "coste": 35,
+  "recarga": 3.56,
+  "radio": 2.6,
+  "aspecto": {
+   "color": "#ff6a19"
+  }
+ },
+ "onda-psi": {
+  "nombre": "Onda psi",
+  "boton": "Onda",
+  "tipo": "Psíquico",
+  "clase": "area",
+  "daño": 18,
+  "radio": 4.8,
+  "dañoIA": 15,
+  "radioIA": 3.8,
+  "coste": 35,
+  "recarga": 3.56,
+  "aspecto": {
+   "centro": "#b564ff",
+   "borde": "#7f79ff",
+   "impacto": "#ad56ff",
+   "destello": "#cca1ff"
+  }
+ },
+ "terremoto": {
+  "nombre": "Terremoto",
+  "boton": "Sismo",
+  "tipo": "Tierra",
+  "clase": "area",
+  "efecto": "sismo",
+  "daño": 18,
+  "radio": 4.8,
+  "dañoIA": 15,
+  "radioIA": 4.8,
+  "coste": 35,
+  "recarga": 3.56,
+  "aspecto": {
+   "centro": "#ffdc81",
+   "borde": "#ea7b2b",
+   "impacto": "#ffc252",
+   "destello": "#ffe392"
+  }
+ },
+ "brillo-magico": {
+  "nombre": "Brillo Mágico",
+  "boton": "Brillo",
+  "tipo": "Hada",
+  "clase": "area",
+  "daño": 19,
+  "radio": 4.6,
+  "radioIA": 3.7,
+  "coste": 35,
+  "recarga": 3.56,
+  "dañoIA": 15,
+  "aspecto": {
+   "centro": "#ffd6f1",
+   "borde": "#c98bff",
+   "impacto": "#ffa9e0",
+   "destello": "#fff0fa"
+  }
+ },
+ "chispazo": {
+  "nombre": "Chispazo",
+  "boton": "Chispazo",
+  "tipo": "Eléctrico",
+  "clase": "area",
+  "daño": 18,
+  "dañoIA": 15,
+  "radio": 4.4,
+  "radioIA": 3.6,
+  "coste": 35,
+  "recarga": 3.56,
+  "aspecto": {
+   "color": "#ffe14a"
+  }
+ },
+ "pulso-umbrio": {
+  "nombre": "Pulso Umbrío",
+  "boton": "Umbrío",
+  "tipo": "Siniestro",
+  "clase": "area",
+  "daño": 17,
+  "dañoIA": 14,
+  "radio": 4.8,
+  "radioIA": 3.8,
+  "coste": 35,
+  "recarga": 3.56,
+  "aspecto": {
+   "color": "#7a4fd0"
+  }
+ },
+ "ventisca": {
+  "nombre": "Ventisca",
+  "boton": "Ventisca",
+  "tipo": "Hielo",
+  "clase": "area",
+  "daño": 20,
+  "dañoIA": 16,
+  "radio": 5.2,
+  "radioIA": 4.1,
+  "coste": 42,
+  "recarga": 4.4,
+  "aspecto": {
+   "color": "#bff2ff"
+  }
+ },
+ "surf": {
+  "nombre": "Surf",
+  "boton": "Surf",
+  "tipo": "Agua",
+  "clase": "area",
+  "daño": 18,
+  "dañoIA": 15,
+  "radio": 5,
+  "radioIA": 3.9,
+  "empuje": 1.5,
+  "coste": 35,
+  "recarga": 3.56,
+  "aspecto": {
+   "color": "#3f9dff"
+  }
+ },
+ "tormenta-floral": {
+  "nombre": "Tormenta Floral",
+  "boton": "Floral",
+  "tipo": "Planta",
+  "clase": "area",
+  "daño": 18,
+  "dañoIA": 15,
+  "radio": 4.6,
+  "radioIA": 3.7,
+  "coste": 35,
+  "recarga": 3.56,
+  "aspecto": {
+   "color": "#ff9ad0"
+  }
+ },
+ "estruendo": {
+  "nombre": "Estruendo",
+  "boton": "Estruendo",
+  "tipo": "Normal",
+  "clase": "area",
+  "daño": 20,
+  "dañoIA": 16,
+  "radio": 4.2,
+  "radioIA": 3.4,
+  "empuje": 1.3,
+  "coste": 35,
+  "recarga": 3.56,
+  "aspecto": {
+   "color": "#e8e4da"
+  }
+ }
+}

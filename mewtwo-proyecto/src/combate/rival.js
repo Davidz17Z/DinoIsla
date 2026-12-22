@@ -29,7 +29,8 @@ const rival=(()=>{
  let D=DIFF[level],C=CHARS[charKey];
  const vertical=()=>C.cap.levita&&C.cap.esquivaVertical;
  const COMBO=['jab','cross','upper','kick','tail'],QUICK={jab:1.14,cross:1.14,upper:1.12,kick:1.24,tail:1.26,orb:1,ray:1,wave:1,dash:1};
- const IDX={jab:0,cross:0,upper:0,kick:1,tail:2,orb:3,ray:4,wave:5,dash:-1},COST={orb:18,ray:12,wave:35};
+ const IDX={jab:0,cross:0,upper:0,kick:1,tail:2,orb:3,ray:4,wave:5,dash:-1};
+ const coste=id=>IDX[id]>=3?C.ataques[id].coste||0:0;
  let active=false;
  const S={pos:vec(4.5,0,4.5),vel:vec(),knock:vec(),fwdV:vec(0,0,1),face:0,yawRate:0,turn:0,phase:0,run:0,flight:0,vy:0,land:0,landT:10,altGoal:0,altT:0,bankX:0,bankZ:0,
   hp:100,max:100,energy:100,a:null,cd:{orb:0,ray:0,wave:0,dash:0,tele:0,block:0,act:0,jump:0},flinch:0,ko:false,koT:0,hidden:0,tele:null,block:0,charging:false,chargeMix:0,pitch:0,
@@ -199,10 +200,17 @@ const rival=(()=>{
  refreshMenu();
 
  // ---------- daño al jugador ----------
- function hurtPlayer(dmg,dir,kb,point,kind,snd){
+ // Ataques que drenan (Gigadrenado): quien pega recupera una parte del daño hecho.
+ let curaT=0;
+ function cura(jugador,vida){
+  if(jugador){if(P.ko)return;P.hp=Math.min(P.max,P.hp+vida)}else{if(S.ko)return;S.hp=Math.min(S.max,S.hp+vida)}
+  if(simTime<curaT)return;curaT=simTime+.12;
+  const c=jugador?vec(pos.x,pChest(),pos.z):chest(vec());flare(c,0x7dffa0,.8,.3);burst(c,0x9dffb8,3,.5)
+ }
+ function hurtPlayer(dmg,dir,kb,point,kind,snd,drena=0){
   if(P.ko||!active)return false;
   if(playerDodging()||P.inv>0){if(playerDodging()&&simTime-P.hurtT>.4){say('¡Esquivado!',.45);P.hurtT=simTime-1}return false}
-  dmg*=D.dmg*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);P.golpes[kind==='melee'?'melee':'distancia']++;P.hurtT=simTime;P.inv=.1;
+  dmg*=D.dmg*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);if(drena)cura(false,dmg*drena);P.golpes[kind==='melee'?'melee':'distancia']++;P.hurtT=simTime;P.inv=.1;
   tmp.copy(dir).setY(0);if(tmp.lengthSq()<1e-6)tmp.set(Math.sin(S.face),0,Math.cos(S.face));tmp.normalize();P.knock.addScaledVector(tmp,kb*(fichaJugador().capacidades?.retroceso??1));
   actorJugador().hit?.({daño:dmg,dir:tmp,punto:point,tipo:kind,empuje:kb});
   if(kind==='melee'&&actor().impacto){actor().impacto(vec(pos.x,.008,pos.z));hitStop=Math.max(hitStop,.06)}
@@ -215,10 +223,10 @@ const rival=(()=>{
   if(P.hp<=0)playerKO();
   return true
  }
- function playerTick(point,dir,dps){
+ function playerTick(point,dir,dps,drena=0){
   if(!active||P.ko||playerDodging())return;
   const last=P.tickT;P.tickT=simTime;const dt=last>0?Math.min(.05,simTime-last):0;if(dt<=0)return;
-  const d=dps*D.dmg*dt*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-d);P.hurtT=simTime;tmp.copy(dir).setY(0);if(tmp.lengthSq()>1e-6)P.knock.addScaledVector(tmp.normalize(),dt*3);mem.rDealt+=d;
+  const d=dps*D.dmg*dt*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-d);if(drena)cura(false,d*drena);P.hurtT=simTime;tmp.copy(dir).setY(0);if(tmp.lengthSq()>1e-6)P.knock.addScaledVector(tmp.normalize(),dt*3);mem.rDealt+=d;
   camKick=Math.max(camKick,.15);if(Math.random()<dt*12)burst(point,white,3,.6);
   if(P.hp<=0)playerKO()
  }
@@ -229,13 +237,13 @@ const rival=(()=>{
  }
 
  // ---------- daño al rival ----------
- function damage(dmg,kind,point,dir,kb=1.5,tick=false){
+ function damage(dmg,kind,point,dir,kb=1.5,tick=false,drena=0){
   if(!active||S.ko||S.hidden>0)return false;
   if(S.a&&S.a.id==='dash'&&S.a.p<.55){if(!tick&&simTime-S.lastHitT>.3){say('¡Lo esquivó!',.45);S.lastHitT=simTime}return false}
   if(kind!=='melee')dmg*=fichaJugador().capacidades?.multiplicadorEspeciales??1;
   let m=1;
   if(S.block>0){m=.22;S.energy=Math.max(0,S.energy-dmg*.7);if(!tick||Math.random()<.2){ring(point,dir.clone().negate(),0x9fd0ff,.6,.25);play('wall',.35,1.5,point)}}
-  const d=dmg*m;S.hp=Math.max(0,S.hp-d);S.pressure+=d;
+  const d=dmg*m;S.hp=Math.max(0,S.hp-d);if(drena)cura(true,d*drena);S.pressure+=d;
   if(kind==='melee')mem.mTaken+=d;else mem.rTaken+=d;
   if(!tick){
   actor().hit?.({daño:d,dir,punto:point,tipo:kind,empuje:kb});
@@ -273,14 +281,14 @@ const rival=(()=>{
  const alive=()=>active&&!S.ko&&S.hidden<=0;
  const hitSphere=(p,r)=>alive()&&inCapsule(p,r,S.pos,C.rad,C.tall);
  const ray=(o,d,max)=>alive()?rayCyl(o,d,S.pos,C.rad,C.tall,max):Infinity;
- function beamTick(point,dir,dps,key){
+ function beamTick(point,dir,dps,key,drena){
   const last=P[key];P[key]=simTime;const dt=last>0?Math.min(.05,simTime-last):0;
-  if(dt>0&&damage(dps*dt,'ranged',point,dir,0,true)&&Math.random()<dt*14)burst(point,efectosJugador().chispa,3,.6)
+  if(dt>0&&damage(dps*dt,'ranged',point,dir,0,true,drena)&&Math.random()<dt*14)burst(point,efectosJugador().chispa,3,.6)
  }
- function blast(center,range,dmg){
+ function blast(center,range,dmg,empuje=1,drena=0){
   if(!alive())return;const d=flat(center,S.pos);if(d>range||S.pos.y>center.y+2.5)return;
   const dir=vec(S.pos.x-center.x,0,S.pos.z-center.z);if(dir.lengthSq()<1e-4)dir.set(0,0,1);dir.normalize();
-  damage(dmg*(1-.55*d/range),'ranged',chest(vec()),dir,3+4*(1-d/range))
+  damage(dmg*(1-.55*d/range),'ranged',chest(vec()),dir,(3+4*(1-d/range))*empuje,false,drena)
  }
  function ringHit(center,r,top){if(!alive()||S.pos.y>top)return false;return Math.abs(flat(center,S.pos)-r)<.45}
  function target(){if(!alive()||P.ko)return null;const t=chest(vec());return flat(t,pos)<15?t:null}
@@ -295,13 +303,13 @@ const rival=(()=>{
  // ---------- acciones del rival ----------
  function start(id,extra={}){
   if(S.a||S.ko||S.hidden>0)return false;
-  if(COST[id]&&S.energy<COST[id])return false;
-  if(COST[id])S.energy-=COST[id];
+  const gasta=coste(id);if(gasta&&S.energy<gasta)return false;
+  S.energy-=gasta;
   const i=IDX[id];
-  S.a=Object.assign({i,id,p:0,age:0,c:0,dur:C.ataques[id].duracion??moves[id][0]/QUICK[id],hit:moves[id][1],fired:false,struck:false,hold:0,rayLeft:0,sustain:0,dir:null,err:vec(Math.random()-.5,(Math.random()-.5)*.4,Math.random()-.5)},extra);
+  S.a=Object.assign({i,id,p:0,age:0,c:0,dur:C.ataques[id].duracion??moves[id][0]/QUICK[id],hit:moves[id][1],propio:i<3||efectoPropio(actor(),C.ataques[id]),fired:false,struck:false,hold:0,rayLeft:0,sustain:0,dir:null,err:vec(Math.random()-.5,(Math.random()-.5)*.4,Math.random()-.5)},extra);
   S.block=0;S.charging=false;prevTip=null;
   actor().attack(id,S.a,voice);   // voz y sonidos propios del personaje al empezar el ataque
-  if(i>=3){if(!actor().efectosPropios)play(C.fx.sonidos.carga,.5,1.02-i*.025,chest(vt))}
+  if(i>=3){if(!(actor().efectosPropios&&S.a.propio))play(C.fx.sonidos.carga,.5,1.02-i*.025,chest(vt))}
   else if(i>=0)play(C.fx.sonidos.aire,.7,{jab:1.43,cross:1.3,upper:1,kick:.88,tail:.74}[id]*C.fx.impacto.tonoAire,chest(vt));
   else play(C.fx.sonidos.impulso,.45,1.2,chest(vt));
   return true
@@ -370,7 +378,7 @@ const rival=(()=>{
    else if(roll<D.dodge+D.tele*.35)teleport(Math.random()<D.aggr*.5);
    else if(roll<D.dodge+D.tele*.35+D.block)guard(.6)
   };
-  for(const b of balls)check(b.o.position,tmp3.copy(b.d).multiplyScalar(9+8*b.c),b.o.scale.x,b);
+  for(const b of balls)check(b.o.position,tmp3.copy(b.d).multiplyScalar((9+8*b.c)*b.v),b.o.scale.x,b);
   for(const b of pyro.embers())if(!(b.delay>0))check(b.pt,tmp3.copy(b.d).multiplyScalar(9+9*b.c),b.r,b);
   // Giro Fuego del jugador: Mewtwo sube, Charmander salta
   for(const s of pyro.storms()){if(s.aiSeen)continue;const r=.26+2.1*clamp(s.life/1.29),d=flat(s.center,S.pos);if(d-r<1.2&&d>r-.3){s.aiSeen=true;if(Math.random()<D.dodge+.15){if(C.cap.levita){S.altGoal=1.8;S.altT=1.6}else jump()}}}
@@ -444,9 +452,9 @@ const rival=(()=>{
    want.copy(dirP).multiplyScalar(radial).addScaledVector(tang,.9);speed=dist<2.6?1:.75;
    if(!busy&&S.cd.act<=0){
     const r=Math.random(),waveOk=C.cap.levita?Math.abs(pos.y-S.pos.y)<2.5:pos.y<1.2;
-    if(dist<C.waveR*.85&&S.energy>=35&&S.cd.wave<=0&&r<.55&&waveOk){start('wave');S.cd.wave=5}
-    else if(S.energy>=18&&S.cd.orb<=0&&r<.6){start('orb',{hold:clamp(.15+Math.random()*.6+(dist>6?.3:0))*(1.2-D.aim)});S.cd.orb=1+Math.random()*1}
-    else if(S.energy>=12&&S.cd.ray<=0&&dist>2&&dist<9.5&&r<.85){start('ray',{rayLeft:.3+Math.random()*1.1*D.aggr});S.cd.ray=2.6+Math.random()*2}
+    if(dist<C.waveR*.85&&S.energy>=coste('wave')&&S.cd.wave<=0&&r<.55&&waveOk){start('wave');S.cd.wave=5}
+    else if(S.energy>=coste('orb')&&S.cd.orb<=0&&r<.6){start('orb',{hold:clamp(.15+Math.random()*.6+(dist>6?.3:0))*(1.2-D.aim)});S.cd.orb=1+Math.random()*1}
+    else if(S.energy>=coste('ray')&&S.cd.ray<=0&&dist>2&&dist<9.5&&r<.85){start('ray',{rayLeft:.3+Math.random()*1.1*D.aggr});S.cd.ray=2.6+Math.random()*2}
     S.cd.act=.22+Math.random()*.4
    }
   }
@@ -454,7 +462,7 @@ const rival=(()=>{
    want.copy(dirP).negate().addScaledVector(tang,.6);speed=dist<4?1:.6;
    if(!busy&&dist<2.3){
     const r=Math.random();
-    if(S.energy>=35&&S.cd.wave<=0&&r<.45){start('wave');S.cd.wave=5}
+    if(S.energy>=coste('wave')&&S.cd.wave<=0&&r<.45){start('wave');S.cd.wave=5}
     else if(!(r<.45+D.tele*.4&&teleport(false))&&S.cd.block<=0)guard(.6)
    }
    if(dist>6.5&&S.energy<60)S.plan='charge'
@@ -474,10 +482,13 @@ const rival=(()=>{
  }
  function updateShots(dt){
   for(let j=shots.length-1;j>=0;j--){
-   const b=shots[j],o=b.o,ds=Math.min(b.distance,(8+8*b.c)*1.2*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime,C.fx.esfera);
+   const b=shots[j],o=b.o;
+   if(b.espera>0){b.espera-=dt;if(b.espera>0)continue;o.visible=true}
+   guia(b,P.ko?null:vec(pos.x,pChest(),pos.z),dt);
+   const ds=Math.min(b.distance,b.v*(8+8*b.c)*1.2*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime,C.fx.esfera);
    if(b.life>.035){flare(o.position,C.fx.esfera.estela,.9+.6*b.c,.22);b.life=0}
    if(!P.ko&&inCapsule(o.position,o.scale.x*.85,pos,pR(),pH())){
-    if(hurtPlayer(C.orb[0]+C.orb[1]*b.c,b.d,2.5+3*b.c,o.position.clone(),'ranged',C.fx.sonidos.pared)){impact(o.position.clone(),b.d.clone().negate(),C.fx.esfera.impacto,.8+b.c*.7,C.fx);remove(o);shots.splice(j,1);continue}
+    if(hurtPlayer(C.orb[0]+C.orb[1]*b.c,b.d,(2.5+3*b.c)*(b.q.empuje??1),o.position.clone(),'ranged',C.fx.sonidos.pared,b.q.drena)){impact(o.position.clone(),b.d.clone().negate(),C.fx.esfera.impacto,.8+b.c*.7,C.fx);remove(o);shots.splice(j,1);continue}
    }
    if(b.distance<.001){impact(b.wall,b.n,C.fx.esfera.impacto,.9+b.c,C.fx);remove(o);shots.splice(j,1)}
   }
@@ -506,9 +517,9 @@ const rival=(()=>{
   if(a){
    a.age+=dt;
    if(a.id==='orb'&&a.p>=.265&&a.hold>0){a.c=Math.min(1,a.c+.72*dt);a.hold-=dt}
-   else if(a.id==='ray'&&a.p>=.6&&a.rayLeft>0&&S.energy>1.5){a.rayLeft-=dt;a.sustain+=dt;S.energy-=dt*14}
+   else if(a.id==='ray'&&a.p>=.6&&a.rayLeft>0&&S.energy>1.5){a.rayLeft-=dt;a.sustain+=dt;S.energy-=dt*.875*(C.ataques.ray.gasto??16)}
    else a.p=Math.min(1,a.p+dt/a.dur);
-   if(actor().efectosPropios&&(a.i===3||a.i===4)){
+   if(actor().efectosPropios&&a.propio&&(a.i===3||a.i===4)){
     // el fuego del Charmander rival apunta a ti (Ascuas: a donde vas a estar; Lanzallamas: te sigue con giro limitado)
     const mouth=actor().getAttachments().boca();
     if(a.i===3)a.goal=aimPoint(flat(mouth,pos)/12,a.err);
@@ -566,7 +577,7 @@ const rival=(()=>{
  // Un solo contacto físico por ataque. Los efectos propios (p. ej. fuego) ya los anima updateAttack.
  function effects(dt,dist,dirP){
   const a=S.a;if(!a){held.visible=false;beamG.visible=false;return}
-  const {i,id,p,hit}=a,x=actor(),propios=x.efectosPropios;
+  const {i,id,p,hit}=a,x=actor(),propios=x.efectosPropios&&a.propio;
   if(i>=0&&i<3){
    const tip=x.getContact(id,a)[0]?.punto;if(!tip)return;
    if(!propios){
@@ -584,8 +595,7 @@ const rival=(()=>{
    return
   }
   if(propios)return;
-  const ap=x.getAttachments(),hands=[ap.manoD(),ap.manoI()];
-  if(ap.disparo&&i>=3)hands[0]=hands[1]=ap.disparo();
+  const ap=x.getAttachments(),sale=i>=3&&ap.disparo?.(),hands=sale?[sale,sale]:[ap.manoD(),ap.manoI()];
   if(i===-1&&p<.84&&Math.random()<.5)flare(chest(vec()),C.col,1.1,.14);
   if(i===3){
    if(p<hit){
@@ -593,10 +603,9 @@ const rival=(()=>{
     held.visible=true;held.position.copy(o);held.scale.setScalar(size*(1+.026*Math.sin(simTime*13)));spin(held,simTime,C.fx.esfera);
     if(Math.random()<.4){const s=sprite(C.fx.esfera.carga,.1);const st=o.clone().add(vec(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.8));s.position.copy(st);fade(s,.22,t=>{s.position.lerpVectors(st,o,t);s.material.opacity=Math.sin(PI*t)})}
    }else if(!a.fired){
-    a.fired=true;const o=held,from=hands[0].clone().addScaledVector(dirP,.245+.226*a.c);from.y=Math.max(.12,from.y);
-    const sp=(8+8*a.c)*1.2,t=flat(from,pos)/sp,d=aimPoint(t,a.err).sub(from).normalize(),w=wallHit(from,d);
-    o.position.copy(from);o.scale.setScalar(radioEsfera(C.fx,a.c));o.visible=true;
-    shots.push({o,d,distance:Math.max(0,w.dist-o.scale.x),wall:w.point,n:w.n,c:a.c,life:0,elapsed:0});held=orbModel();
+    a.fired=true;const q=C.ataques.orb,from=hands[0].clone().addScaledVector(dirP,.245+.226*a.c);from.y=Math.max(.12,from.y);
+    const sp=(8+8*a.c)*1.2*(q.velocidad??1),t=flat(from,pos)/sp,d=aimPoint(t,a.err).sub(from).normalize();
+    reparte(q,d,(dir,espera)=>{held.scale.setScalar(radioEsfera(C.fx,a.c));shots.push(proyectil(held,from,dir,a.c,q,espera));held=orbModel()});
     ring(from,d,C.fx.esfera.salida,.42+a.c*.35,.23,.7);play(C.fx.sonidos.orb,.7+.2*a.c,1.1-a.c*.35,from);voice(a.c>.6?'grito':'hah',.45);shake=Math.max(shake,.02)
    }
   }else held.visible=false;
@@ -607,19 +616,19 @@ const rival=(()=>{
    a.dir.lerp(w0,1-Math.exp(-dt*D.track*.9)).normalize();
    const w=wallHit(from,a.dir);let len=w.dist,end=w.point;
    const hitP=rayCyl(from,a.dir,pos,pR(),pH(),len);
-   if(hitP<len&&!P.ko){len=hitP;end=from.clone().addScaledVector(a.dir,len);playerTick(end,a.dir,C.ray)}
+   if(hitP<len&&!P.ko){len=hitP;end=from.clone().addScaledVector(a.dir,len);playerTick(end,a.dir,C.ray,C.ataques.ray.drena)}
    const v=Math.min(1,(p-hit)*30,a.rayLeft>0?1:(.82-p)*25)*(.98+.12*Math.sin(simTime*76));
    beamG.visible=v>.02;beamG.position.lerpVectors(from,end,.5);beamG.quaternion.setFromUnitVectors(UP,a.dir);beamG.scale.set(v*C.fx.rayo.ancho,len,v*C.fx.rayo.ancho);
    if(Math.random()<dt*12){burst(end,white,3,.6);flare(end,C.fx.rayo.impacto,1.1,.15)}
   }else beamG.visible=false;
   if(i===5&&!a.fired&&p>=hit){
-   a.fired=true;const c=actor().quake?actor().quake():chest(vec());
-   for(let j=0;j<3;j++)ring(vec(c.x,Math.max(.06,S.pos.y),c.z),UP,j%2?white:C.col,C.waveR-j*.4,.7+j*.08);
-   const shell=mesh(orbG,shine(C.col,.35));shell.position.copy(c);fade(shell,.55,t=>{shell.scale.setScalar(.2+C.waveR*(1-(1-t)**2));shell.material.opacity=.35*(1-t)});
-   burst(c,C.col,40,1.5);flare(c,white,4,.4);play(C.fx.sonidos.wave,.8,.95,c);voice('grito',.55);shake=Math.max(shake,.08);camKick=Math.max(camKick,.5);
-   const pc=vec(pos.x,pChest(),pos.z),d=c.distanceTo(pc);if(d<C.waveR)hurtPlayer(C.wave*(1-.5*d/C.waveR),dirP,5.5*(1-.4*d/C.waveR),pc,'ranged',C.fx.sonidos.pared)
+   a.fired=true;const c=a.propio&&actor().quake?actor().quake():chest(vec()),q=C.ataques.wave,tono=C.fx.onda?.impacto??C.col;
+   for(let j=0;j<3;j++)ring(vec(c.x,Math.max(.06,S.pos.y),c.z),UP,j%2?white:tono,C.waveR-j*.4,.7+j*.08);
+   const shell=mesh(orbG,shine(tono,.35));shell.position.copy(c);fade(shell,.55,t=>{shell.scale.setScalar(.2+C.waveR*(1-(1-t)**2));shell.material.opacity=.35*(1-t)});
+   burst(c,tono,40,1.5);flare(c,white,4,.4);play(C.fx.sonidos.wave,.8,.95,c);voice('grito',.55);shake=Math.max(shake,.08);camKick=Math.max(camKick,.5);
+   const pc=vec(pos.x,pChest(),pos.z),d=c.distanceTo(pc);if(d<C.waveR)hurtPlayer(C.wave*(1-.5*d/C.waveR),dirP,5.5*(1-.4*d/C.waveR)*(q.empuje??1),pc,'ranged',C.fx.sonidos.pared,q.drena)
   }
-  if(i===5&&p<hit&&Math.random()<.5){const c=chest(vec()),s=sprite(C.col,.12),st=c.clone().add(vec(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(2.2));s.position.copy(st);fade(s,.25,t=>{s.position.lerpVectors(st,c,t);s.material.opacity=Math.sin(PI*t)})}
+  if(i===5&&p<hit&&Math.random()<.5){const c=chest(vec()),s=sprite(C.fx.onda?.impacto??C.col,.12),st=c.clone().add(vec(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(2.2));s.position.copy(st);fade(s,.25,t=>{s.position.lerpVectors(st,c,t);s.material.opacity=Math.sin(PI*t)})}
  }
  function koUpdate(dt){
   S.koT+=dt;const fall=ramp(S.koT,0,.55);

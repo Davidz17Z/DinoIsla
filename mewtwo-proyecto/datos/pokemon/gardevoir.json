@@ -37,35 +37,12 @@
    "wave": "wave"
   },
   "rayo": {
-   "nucleo": "#fff4fb",
-   "centro": "#ff8fd8",
-   "halo": "#b45cff",
-   "anillo": "#ffb0e4",
-   "impacto": "#ff9adb",
-   "particulas": "#e9a0ff",
-   "carga": "#ffd0ef",
    "ancho": 0.9,
    "radio": 0.64
   },
   "esfera": {
-   "solar": false,
-   "luminosa": true,
-   "interior": "#fff0fa",
-   "exterior": "#ff9ade",
-   "carga": "#ffc4ea",
-   "estela": "#ff9ade",
-   "impacto": "#ff8fd8",
-   "halo": "#ff7fd0",
-   "salida": "#ffe3f5",
-   "destello": "#ffb8e6",
    "base": 0.16,
    "extra": 0.22
-  },
-  "onda": {
-   "centro": "#ffd6f1",
-   "borde": "#c98bff",
-   "impacto": "#ffa9e0",
-   "destello": "#fff0fa"
   },
   "flotar": "#ff9fdc"
  },
@@ -175,32 +152,13 @@
    "origen": "BrazoI"
   },
   "orb": {
-   "nombre": "Fuerza Lunar",
-   "boton": "Lunar",
-   "daño": 11,
-   "dañoCarga": 15,
-   "coste": 18,
-   "recarga": 1.19,
-   "dañoIA": 9,
-   "dañoCargaIA": 12
+   "catalogo": "fuerza-lunar"
   },
   "ray": {
-   "nombre": "Psíquico",
-   "boton": "Psíquico",
-   "dps": 21,
-   "coste": 12,
-   "recarga": 0.15,
-   "dpsIA": 16
+   "catalogo": "psiquico"
   },
   "wave": {
-   "nombre": "Brillo Mágico",
-   "boton": "Brillo",
-   "daño": 19,
-   "radio": 4.6,
-   "radioIA": 3.7,
-   "coste": 35,
-   "recarga": 3.56,
-   "dañoIA": 15
+   "catalogo": "brillo-magico"
   },
   "dash": {
    "nombre": "Teletransporte"

@@ -2,6 +2,23 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Paso 10 (catálogo de ataques)
+- **`datos/ataques.json`:** cada ataque especial está una sola vez, con su tipo, sus valores y sus colores. La ficha solo dice cuál usa:
+  `"orb": {"catalogo": "bola-sombra"}`. Lo que la ficha añada ahí (daño, `origen`, `duracion`…) vale solo para ese Pokémon.
+  - 32 ataques: los 12 que ya había, con los mismos valores y colores, y 20 nuevos.
+  - Clases: `proyectil` (Q), `rayo` (E) y `area` (R). Cada una va en su botón.
+  - Un ataque nuevo necesita un solo color (`aspecto.color`); los demás tonos se calculan (`PALETA`, en `src/nucleo/datos.js`).
+- **Opciones nuevas:** `cantidad` y `abertura` (varios proyectiles en abanico), `velocidad`, `guiado` (persigue), `tamaño`, `empuje`,
+  `gasto` (energía al mantener un rayo) y `drena` (recupera vida). Valen igual para el jugador y para el rival.
+- **Ficha:** los colores de los especiales pasan de `efectos` al catálogo. En la ficha queda su tamaño (`esfera.base`, `rayo.ancho`…).
+- **Efectos propios:** `efecto: "llamas"` lo dibuja Charmander y `efecto: "sismo"`, Regigigas (lista `sabe` de su módulo). Los demás
+  usan los efectos comunes, y ellos también si llevan otro ataque.
+- **Editor:** pestaña «Ataques» (cambiar, crear, duplicar y borrar) y, en cada Pokémon, una lista para elegir Q, E y R.
+- **Pokémon nuevos:** salen con ataques de su tipo; si no hay, con los normales.
+- **Compatibilidad:** los juegos y fichas anteriores, con el ataque entero en la ficha, siguen funcionando.
+- **Pruebas:** partes `pc-ataques` y `movil-ataques`: se lanzan los 32 y todos tienen que hacer daño.
+- **Límites:** los proyectiles comunes son esferas; todavía no hay ventajas entre tipos ni estados (quemado, paralizado…).
+
 ## 2026-12-22 · Claude · Gardevoir
 - **Modelo provisional:** al usuario no le gusta cómo se ve. Astra hará el modelo y las animaciones (`Claude-para-Astra-Paso-7.md`).
 - **Pokémon nuevo:** Gardevoir (1,6 m), jugable y rival. Ficha `datos/pokemon/gardevoir.json`, modelos `gardevoir-pc.glb` (39.000

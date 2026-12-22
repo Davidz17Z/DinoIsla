@@ -44,6 +44,9 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
    - para darle animaciones propias, añade un módulo en `src/personaje/` con
      `registraPersonaje('<id>', (ficha, opc) => { const p = personajeGenerico(ficha, opc); …; return p })`;
    - no escribas condiciones por personaje en el resto del código: lo que cambia va en la ficha o en su módulo.
+   - sus especiales (Q, E y R) se eligen del catálogo `datos/ataques.json`: `"ray": {"catalogo": "rayo-hielo"}`. Un ataque nuevo se añade
+     ahí, con `clase` (`proyectil`, `rayo` o `area`), `tipo`, valores y `aspecto.color`. Si un personaje lo dibuja a su manera, el ataque
+     lleva `efecto` y el módulo lo pone en `sabe`.
 5. Compila (`node herramientas/compilar.mjs`; valida la base de datos) y prueba los HTML de `dist/`.
    - Al subir a GitHub, **GitHub Actions** vuelve a compilar, comprueba que `separar` da los mismos archivos y pasa
      `herramientas/probar.mjs` en un navegador.

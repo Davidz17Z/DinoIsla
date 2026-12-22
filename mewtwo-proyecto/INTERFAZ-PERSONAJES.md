@@ -40,6 +40,8 @@
 - `cadence(rapidez, giro)`: la cadencia del paso de cada personaje.
 - `updateAttack(dt, cuerpo)`: efectos del ataque en curso (por ejemplo, el fuego de Charmander). La simulación lo llama en el
   mismo momento que antes.
+- `sabe` (lista, opcional): efectos del catálogo que dibuja el propio personaje (`llamas`, `sismo`). En los demás especiales la acción
+  llega con `propio: false` y los dibujan los efectos comunes; hace falta un punto `disparo` (o `manoD` y `manoI`).
 - `stopEffects()`: corta los efectos de ataque (al cambiar de rival o quitarlo).
 - `attack(ranura, accion, decir)`: voz y sonidos propios del personaje al empezar un ataque.
   - `decir(tipo, volumen, probabilidad)` lo da el controlador, que aplica la probabilidad, el espaciado y el paneo y llama a

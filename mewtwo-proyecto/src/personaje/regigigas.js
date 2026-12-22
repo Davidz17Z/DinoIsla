@@ -210,7 +210,7 @@ function titanFocus(at,hands,a){
   }
   return p
  }
- return {id:'regigigas',raiz,aterriza:()=>false,
+ return {id:'regigigas',sabe:['sismo'],raiz,aterriza:()=>false,
   saludo:{nombre:'Voz',ayuda:'Llamada de '+ficha.nombre+'.',aviso:1.3,duracion:2.05,espera:2.1,curva:.8,hace(){playVoice('saludo')},
    icono:'<svg viewBox="0 0 24 24"><path d="M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8M19 4q7 8 0 16"/></svg>'},
   getMesh:()=>titan.obj,cadence:titan.cadence,animate,

@@ -109,7 +109,7 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   fuego=makePyro(d,opc.fuego)
  }else{d=dragon;raiz=dragon.rig;fuego=pyro}
  return {
-  efectosPropios:true,id:'charmander',raiz,getMesh:()=>d.obj,
+  efectosPropios:true,sabe:['llamas'],id:'charmander',raiz,getMesh:()=>d.obj,
   vozNivel:()=>rival?0:voz.level(),
   entra(){voz.say(['saludo1','saludo3'],{prio:3,vol:.55,delay:.12})},sale(){voz.stop(.1)},
   aterriza(){play(efectosJugador().sonidos.caida,.75,.82)},
@@ -123,8 +123,8 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   },
   // Voz y siseo al empezar un ataque (el jugador usa su voz con prioridades; el rival, voces sueltas con paneo).
   attack(ranura,a,decir){
-   if(!rival){if(a.i>=3){hiss(.312,622,1911,.13);tone(132,292,.22,.054)}return voz.ataque(ranura,a)}
-   if(a.i>=3){hiss(.312,622,1911,.1);tone(132,292,.22,.04);if(a.i===4)decir(['ataque'],.55);else if(a.i===5)decir(['curioso','jugueton'],.5,.8)}
+   if(!rival){if(a.i>=3&&a.propio){hiss(.312,622,1911,.13);tone(132,292,.22,.054)}return voz.ataque(ranura,a)}
+   if(a.i>=3){if(a.propio){hiss(.312,622,1911,.1);tone(132,292,.22,.04)}if(a.i===4)decir(['ataque'],.55);else if(a.i===5)decir(['curioso','jugueton'],.5,.8)}
    else{const v={jab:['hm',.3,.4],cross:['hm',.32,.45],upper:['ha',.4,.75],kick:['ha',.42,.75],tail:['hah',.45,.85]}[ranura];if(v)decir(...v)}
   },
   // tipo: hm, ha, hah, grito, carga, dolor o una lista de clips de la voz de Charmander.
@@ -139,11 +139,11 @@ registraPersonaje('charmander',(ficha,opc={})=>{
    else if(evento==='cargaFin'&&voz.current()?.tag==='carga')voz.stop(.25);
    else if(evento==='reposo')voz.say(['jugueton','suspiro','curioso'],{prio:0,chance:.3,vol:.4,rest:9})
   },
-  // brasas, lanzallamas y Giro Fuego del ataque en curso
-  updateAttack(dt,c){fuego.update(dt,c.accion,c.carga)},
+  // brasas, lanzallamas y Giro Fuego del ataque en curso; si el ataque no es de llamas, lo dibujan los efectos comunes
+  updateAttack(dt,c){fuego.update(dt,c.accion&&!c.accion.propio?null:c.accion,c.carga)},
   stopEffects(){fuego.reset()},
   getContact(ranura,a){return a&&a.i>=0&&a.i<3?[{punto:d.contact(a),radio:.1,parte:a.i===2?'cola':a.i===1?'cabeza':a.id==='upper'?'boca':'mano'}]:[]},
-  getAttachments:()=>({boca:()=>d.mouth(),cola:()=>d.fire(),pieD:()=>d.feet()[0],pieI:()=>d.feet()[1]}),
+  getAttachments:()=>({boca:()=>d.mouth(),disparo:()=>d.mouth(),cola:()=>d.fire(),pieD:()=>d.feet()[0],pieI:()=>d.feet()[1]}),
   reset(){d.reset();fuego.reset()},
   dispose(){if(rival){fuego.reset();scene.remove(raiz)}}
  }
