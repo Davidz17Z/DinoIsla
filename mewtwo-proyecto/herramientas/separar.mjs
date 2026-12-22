@@ -25,6 +25,7 @@ export const MODULOS = [
   ['nucleo/plataforma.js', 'const mobile='],
   ['nucleo/utilidades.js', 'const TAU=Math.PI*2,'],
   ['nucleo/datos.js', '// Base de datos del juego'],
+  ['nucleo/fisica.js', '// Física común'],
   ['personaje/registro.js', '// Registro de personajes'],
   ['animacion/tiempos.js', '// [duración, momento del impacto]'],
   ['personaje/rig.js', 'function makeRig('],

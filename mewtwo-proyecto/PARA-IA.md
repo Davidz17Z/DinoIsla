@@ -3,6 +3,11 @@
 Este juego lo trabajan **varias IA por turnos**: Claude y Astra (GPT). Para que los cambios de una no borren los de la otra, todas
 trabajan sobre **este proyecto** (esta carpeta). Nadie trabaja sobre los HTML terminados.
 
+## Quién hace qué
+
+- **Astra:** animaciones, modelos 3D y apartados gráficos.
+- **Claude:** todo lo demás (combate, IA, física, optimización, sonido, editor, herramientas y pruebas).
+
 ## La regla de oro
 
 **El original es el proyecto; los HTML (`dist/*.html`) son el resultado.** Se generan con:

@@ -2,6 +2,26 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Paso 6 (nuevo reparto, voces y física común)
+- **Reparto decidido por el usuario:** Astra lleva las animaciones, los modelos 3D y los gráficos; Claude, todo lo demás
+  (`PARA-IA.md`).
+- **Voces:** las de carga, energía llena, disparo y reposo pasan a `avisa(evento, datos)` en cada personaje. `simulacion.js` ya no
+  llama a `mewVoz` ni a `voz.say`. El siseo del Charmander del jugador al empezar un especial pasa a su `attack()`.
+- **`src/nucleo/fisica.js` (nuevo):** una sola física para el jugador y el rival.
+  - Los saltos y retrocesos miden lo mismo a cualquier ritmo de fotogramas. Antes el móvil saltaba un poco menos y retrocedía un poco
+    más que el PC.
+  - Al chocar, el más ligero se aparta más, según la masa. Antes el jugador se apartaba siempre un 25 % y el rival un 75 %.
+  - Si uno está contra la pared, cede el otro. Un solapamiento grande se deshace a 14 m/s, no de golpe.
+  - La pared frena también la velocidad y el retroceso del rival.
+- **Datos en vez de condiciones por personaje:** `velocidadEsquiva`, `avanceGolpe` y el giro del rival, con los valores de antes
+  (la esquiva de Regigigas pasa de 5,40 a 5,42 m/s en el rival).
+- **Arreglos:**
+  - Charmander derrotado en pleno salto ya no se queda flotando;
+  - el rival derrotado conserva el último empujón;
+  - tras perder no se puede saltar, volar ni activar la levitación hasta la siguiente ronda.
+- **Pruebas:** `herramientas/probar-fisica.mjs` (sin navegador, en GitHub) y, en el navegador, que los cuerpos no se atraviesan.
+- **Sigue pendiente:** conversión titan ↔ GLB en el editor, optimización y prueba en un Android real.
+
 ## 2026-12-22 · Claude · Interfaz común, paso 5 (golpes bajos de Mewtwo, attack() y playVoice())
 - **Paso 4 de Astra:** se superpuso tal cual (misma base) y pasó las cinco partes de GitHub.
 - **Golpes bajos de Mewtwo** (solución b, acordada con Astra):

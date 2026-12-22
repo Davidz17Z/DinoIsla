@@ -250,6 +250,15 @@ async function probar(cual, parte) {
     await p.evaluate(() => setLevitate(false)); await avanza(60);
     await p.evaluate(() => rival.toggle()); await avanza(20);
   }
+  // Choque de cuerpos: metido dentro del Regigigas rival y contra la pared, el juego los separa y nadie sale de la sala.
+  for (let k = 0; k < 4 && await quien() !== 'CHARMANDER'; k++) await cambia();
+  await elige('#rivalChars [data-c="regigigas"]'); await elige('#rivalLevels [data-l="facil"]');
+  if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
+  await avanza(30);
+  await p.evaluate(() => { const [x, , z] = rival.estado().pos; pos.set(x + .1, 0, z); vel.set(0, 0, 0); }); await avanza(30);
+  const choque = await p.evaluate(() => { const [x, , z] = rival.estado().pos, f = fichaJugador(); return {d: Math.hypot(pos.x - x, pos.z - z), min: f.cuerpo.radio + FICHA('regigigas').cuerpo.radio, dentro: Math.max(Math.abs(pos.x), Math.abs(pos.z)) <= f.cuerpo.limiteSala + 1e-6}; });
+  comprueba(choque.d >= choque.min - .05 && choque.dentro, `los cuerpos no se atraviesan (a ${choque.d.toFixed(2)} m; mínimo ${choque.min.toFixed(2)} m)`);
+  await p.evaluate(() => rival.toggle()); await avanza(20);
   // Dos Regigigas a la vez: el jugador y el rival.
   for (let k = 0; k < 4 && await quien() !== 'REGIGIGAS'; k++) await cambia();
   await elige('#rivalChars [data-c="regigigas"]');

@@ -3,13 +3,10 @@ function advance(dt){
  // Recarga de energía (mantener X o Cargar): quieto, sin atacar; Charmander solo en el suelo
  const charging=chargeHeld&&!action&&!(isCharm&&pos.y>.05)&&!rival.down();
  chargeMix+=((charging?1:0)-chargeMix)*(1-Math.exp(-dt*(charging?6:4.5)));if(!charging&&chargeMix<.002)chargeMix=0;
- if(isCharm){
-  if(charging&&!wasCharging){chargeVoiceAt=simTime+3.4;voz.say('carga',{prio:2,vol:.66,tag:'carga'})}
-  else if(charging&&simTime>chargeVoiceAt&&!voz.busy()){chargeVoiceAt=simTime+4.6;voz.say(['curioso','suspiro','jugueton'],{prio:2,chance:.6,vol:.55})}
-  if(!charging&&wasCharging&&voz.current()?.tag==='carga')voz.stop(.25)
- }else if(charging&&!wasCharging)mewVoz('carga',.34);
+ // Los personajes ponen su voz a estos momentos con avisa() (ver INTERFAZ-PERSONAJES.md)
+ if(charging||wasCharging)actorJugador().avisa?.(!wasCharging?'cargaInicio':charging?'cargando':'cargaFin');
  wasCharging=charging;
- if(charging){const before=energy;energy=Math.min(100,energy+dt*40);if(energy>=100&&before<100){say(isTitan?'¡Energía al máximo!':isCharm?'¡Fuego al máximo!':'¡Energía PSI al máximo!',1.1);mewVoz('hah',.4)}}
+ if(charging){const before=energy;energy=Math.min(100,energy+dt*40);if(energy>=100&&before<100){say(isTitan?'¡Energía al máximo!':isCharm?'¡Fuego al máximo!':'¡Energía PSI al máximo!',1.1);actorJugador().avisa?.('energiaLlena')}}
  for(let i=0;i<6;i++)cd[i]=Math.max(0,cd[i]-dt);
  if(action&&action.p>=peel(action)){
   let next=queue&&queue.until>=simTime?queue.i:(keys.KeyJ||mouseStrike)?0:null;
@@ -53,23 +50,21 @@ function advance(dt){
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
  let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(cap.levita?lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)):fichaJugador().velocidad)*(1+.32*sprintMix);
  vel.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(moving?cap.aceleracion??10:cap.frenado??8)));
- if(Math.abs(pos.x)>roomEdge-.001&&vel.x*pos.x>0)vel.x=0;
- if(Math.abs(pos.z)>roomEdge-.001&&vel.z*pos.z>0)vel.z=0;
+ enSala(pos,roomEdge,vel);
  let pace=vel.length();run=lerp(run,clamp(pace/fichaJugador().velocidad),1-Math.exp(-dt*12));
  const cadence=actorJugador().cadence(pace,yawRate);phase+=dt*cadence;
  pos.addScaledVector(vel,dt);
  if(a){
-  let lunge=a.i<0?12.6*pulse(a.p,0,.184,.53,.95):a.i<3?[2.14,1.73,1.35][a.i]*pulse(a.p,.12,a.hit-.061,a.hit,a.hit+.144):0;
+  let lunge=a.i<0?(cap.velocidadEsquiva??12.6)*pulse(a.p,0,.184,.53,.95):a.i<3?[2.14,1.73,1.35][a.i]*(cap.avanceGolpe?.[a.i]??1)*pulse(a.p,.12,a.hit-.061,a.hit,a.hit+.144):0;
   if(a.contact)lunge=0;
-  pos.addScaledVector(fwd,lunge*dt*(isTitan?(a.i<0?.43:.72):isCharm?(a.i===1?1.1:.51):1))
+  pos.addScaledVector(fwd,lunge*dt)
  }
- pos.x=clamp(pos.x,-roomEdge,roomEdge);pos.z=clamp(pos.z,-roomEdge,roomEdge);
+ enSala(pos,roomEdge,vel);
  if(pos.y>fl+.005||vy>0)airTime+=dt;
  if(jumpHold&&(vy<=0||!keys.Space)){if(vy>0&&!keys.Space)vy*=.45;jumpHold=false}
  if(levitate&&pos.y<fl+.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}
- const hover=cap.vuela&&(keys.Space||levitate)&&airTime>.261&&(pos.y>fl+.05||vy>0);
- if(hover){vy+=(2.05-pos.y)*27*dt;vy*=Math.exp(-8.3*dt)}else vy-=14.8*dt*(vy<0?1.3:1);
- pos.y+=vy*dt;
+ const hover=cap.vuela&&(keys.Space||levitate)&&!rival.down()&&airTime>.261&&(pos.y>fl+.05||vy>0);
+ const caida=hover?muelleFisica(pos.y,vy,2.05,27,8.3,dt):caeFisica(pos.y,vy,dt);pos.y=caida.y;vy=caida.vy;
  const impacto=pos.y<=fl&&vy<(isTitan?-1.05:-2.1)?-vy:0;
  if(pos.y<=fl){if(impacto&&!isTitan){landingTime=0;if(isCharm)play(efecto.sonidos.caida,.75,.82);else if(classic)play(efecto.sonidos.caida,.94);else{play(efecto.sonidos.caida,1,.82);play(efecto.sonidos.paso,.55,.9)}ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}if(isTitan&&impacto)landingTime=0;pos.y=fl;vy=airTime=0}
  flight=!cap.levita?lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt)):1;landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
@@ -80,7 +75,7 @@ function advance(dt){
  if(isCharm){
   const q=simTime-joyTime;
   if(run>.1||pos.y>.05)joyTime=-100;
-  const cyc=simTime%6.29;if(!a&&run<.13&&pos.y<.02&&!chargeMix&&cyc>=2.49&&cyc-dt<2.49)voz.say(['jugueton','suspiro','curioso'],{prio:0,chance:.3,vol:.4,rest:9});
+  const cyc=simTime%6.29;if(!a&&run<.13&&pos.y<.02&&!chargeMix&&cyc>=2.49&&cyc-dt<2.49)actorJugador().avisa?.('reposo');
   saludo=q>=0&&q<2.54&&!a&&run<.1?Math.pow(Math.sin(PI*q/2.54),.6):0
  }
  // Anima la instancia del personaje con el estado del cuerpo del jugador (interfaz común: src/personaje/registro.js).
@@ -126,9 +121,10 @@ function advance(dt){
   if(!a.fired&&p>=hit){
    a.fired=true;
    if(i===3||i===4){const r=$('reticle');r.classList.add('fire');setTimeout(()=>r.classList.remove('fire'),130)}
-   if(i===3){let p0=castOrigin(center,at,shoot,a.c);held.position.copy(p0);held.scale.setScalar(radioEsfera(efecto,a.c));launch(p0,shoot,a.c);shake=.038+.034*a.c;mewVoz(a.c>.6?'grito':'hah',.42+.12*a.c)}
-   if(i===4){play(efecto.sonidos.ray);mewVoz('grito',.36)}
-   if(i===5){isTitan?actorJugador().quake():pressureWave(center);mewVoz('grito',.52)}
+   if(i===3){let p0=castOrigin(center,at,shoot,a.c);held.position.copy(p0);held.scale.setScalar(radioEsfera(efecto,a.c));launch(p0,shoot,a.c);shake=.038+.034*a.c}
+   if(i===4)play(efecto.sonidos.ray);
+   if(i===5){isTitan?actorJugador().quake():pressureWave(center)}
+   if(i>=3)actorJugador().avisa?.('suelta',{ranura:id,carga:a.c});
 
   }
   if(p>=1)action=null

@@ -91,6 +91,12 @@
   "dañoRecibido": 0.55,
   "multiplicadorEspeciales": 1.6,
   "aceleracionGiro": 33,
+  "velocidadEsquiva": 5.42,
+  "avanceGolpe": [
+   0.72,
+   0.72,
+   0.72
+  ],
   "esquivaVertical": false,
   "teletransporte": false
  },
@@ -109,7 +115,13 @@
    "retroceso": 0.35,
    "dañoRecibido": 1,
    "multiplicadorEspeciales": 1,
-   "tambaleo": 0.4
+   "tambaleo": 0.4,
+   "aceleracionGiro": 110,
+   "avanceGolpe": [
+    0.51,
+    1.1,
+    0.51
+   ]
   }
  },
  "ataques": {

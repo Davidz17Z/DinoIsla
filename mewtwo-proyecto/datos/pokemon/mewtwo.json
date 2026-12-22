@@ -96,6 +96,12 @@
   "dañoRecibido": 1,
   "multiplicadorEspeciales": 1,
   "aceleracionGiro": 96,
+  "velocidadEsquiva": 12.6,
+  "avanceGolpe": [
+   1,
+   1,
+   1
+  ],
   "esquivaVertical": true,
   "teletransporte": true
  },
@@ -109,7 +115,11 @@
    4.2,
    7.2
   ],
-  "color": "#c08cff"
+  "color": "#c08cff",
+  "capacidades": {
+   "velocidadGiro": 13.5,
+   "aceleracionGiro": 110
+  }
  },
  "ataques": {
   "jab": {

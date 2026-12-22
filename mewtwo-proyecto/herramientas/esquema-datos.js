@@ -118,6 +118,8 @@ function validaDatos(D, existe) {
       for (const k of ['aceleracion', 'frenado', 'velocidadGiro']) num(o, k, rc, {min: .1, max: 100, opcional: true});
       for (const k of ['retroceso', 'dañoRecibido']) num(o, k, rc, {max: 10, opcional: true});
       num(o, 'multiplicadorEspeciales', rc, {max: 20, opcional: true});
+      num(o, 'velocidadEsquiva', rc, {max: 40, opcional: true});
+      if (o.avanceGolpe !== undefined && !(Array.isArray(o.avanceGolpe) && o.avanceGolpe.length === 3 && o.avanceGolpe.every(x => typeof x === 'number' && x >= 0 && x <= 10))) mal(rc + '.avanceGolpe', 'debe ser [puños, patada, cola], tres números entre 0 y 10');
     };
     capacidades(f.capacidades, r + '.capacidades');
     if (!esObj(f.ia)) mal(r + '.ia', 'falta');

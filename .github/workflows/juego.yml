@@ -23,6 +23,8 @@ jobs:
         with: { node-version: '22' }
       - name: Compilar (valida la base de datos y la sintaxis)
         run: node herramientas/compilar.mjs
+      - name: Física (saltos, empujes y choques, sin navegador)
+        run: node herramientas/probar-fisica.mjs
       - name: Ida y vuelta (separar devuelve los mismos archivos)
         run: |
           node herramientas/separar.mjs dist/Charmander-PC.html dist/Charmander-Movil.html --destino "$RUNNER_TEMP/rt"

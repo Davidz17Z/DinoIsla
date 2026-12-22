@@ -47,6 +47,8 @@
 - `playVoice(tipo, volumen, salida)`: el personaje elige el clip.
   - Tipos: `hm`, `ha`, `hah`, `grito`, `carga`, `dolor`.
   - `salida`: el nodo de audio con el paneo del rival. Sin `salida` suena como el jugador.
+- `avisa(evento, datos)` (opcional): el jugador avisa de un momento y el personaje decide si le pone voz.
+  - Eventos: `cargaInicio`, `cargando`, `cargaFin`, `energiaLlena`, `suelta` (con `{ranura, carga}`) y `reposo`.
 - `getMesh()`: la malla con esqueleto de la instancia, para pruebas y herramientas (no cambiarla desde fuera).
   Sustituye a `interno`, que se retiró en el paso 3.
 - **Todavía no pasan por la interfaz** (paso 3):
@@ -179,3 +181,16 @@ La ficha dice el formato: `"modelo": {"formato": "glb" | "titan", "pc": …, "mo
    las pisadas pesadas)?
 3. Para los golpes bajos, ¿basta con `bajo` (0..1), o prefieres recibir la posición del objetivo?
 4. ¿`getContact` puede salir de tus huesos (palmas y pies) con un radio fijo por ataque, o necesitas varios volúmenes por golpe?
+
+## Física común (`src/nucleo/fisica.js`)
+
+El jugador y el rival usan las mismas funciones; los personajes no calculan física, solo la describen en su ficha.
+- `caeFisica(y, vy, dt)` y `muelleFisica(y, vy, meta, fuerza, freno, dt)`: caída y vuelo. Devuelven `{y, vy}`.
+- `empujaFisica(pos, empuje, dt)`: retroceso por un golpe.
+- `enSala(pos, limite, ...velocidades)`: paredes.
+- `separaCuerpos(a, b, dt)`: choque; el más ligero se aparta más.
+- Valores de la ficha, en `capacidades`:
+  - `masa` (kg) y `salto` (m/s);
+  - `velocidadEsquiva` (m/s);
+  - `avanceGolpe`: `[puños, patada, cola]`, multiplica el avance al golpear.
+- `node herramientas/probar-fisica.mjs` la comprueba sin navegador.

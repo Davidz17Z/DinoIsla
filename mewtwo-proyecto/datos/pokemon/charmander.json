@@ -70,6 +70,12 @@
   "dañoRecibido": 0.92,
   "multiplicadorEspeciales": 1,
   "aceleracionGiro": 96,
+  "velocidadEsquiva": 6.43,
+  "avanceGolpe": [
+   0.51,
+   1.1,
+   0.51
+  ],
   "esquivaVertical": false,
   "teletransporte": false
  },
@@ -84,7 +90,10 @@
   ],
   "color": "#ff9a3c",
   "capacidades": {
-   "salto": 4.6
+   "salto": 4.6,
+   "velocidadGiro": 13.5,
+   "aceleracionGiro": 110,
+   "velocidadEsquiva": 12.6
   },
   "limiteSala": 7.72
  },

@@ -78,6 +78,11 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
    const buf=mewVoiceSample(tipo),rate=(forma==='clasico'?.9:.8)+.05*Math.random();
    for(const [r,g] of [[rate,vol],[rate*.5,vol*.25]]){const o=audio.createBufferSource(),gn=audio.createGain();o.buffer=buf;o.playbackRate.value=r;gn.gain.value=g;o.connect(gn);gn.connect(salida);o.start()}
   },
+  avisa(evento,d){
+   if(evento==='cargaInicio')mewVoz('carga',.34);
+   else if(evento==='energiaLlena')mewVoz('hah',.4);
+   else if(evento==='suelta')d.ranura==='orb'?mewVoz(d.carga>.6?'grito':'hah',.42+.12*d.carga):mewVoz('grito',d.ranura==='ray'?.36:.52)
+  },
   updateAttack(){},stopEffects(){},
   getContact(ranura,a){return a&&a.i>=0&&a.i<3?[{punto:combate.contact(a),radio:.12,parte:a.i===1?'pie':a.i===2?'cola':'mano'}]:[]},
   getAttachments:()=>({pecho:mundo(rig.body),cabeza:mundo(rig.neck),manoD:mundo(rig.paw[0]),manoI:mundo(rig.paw[1]),pieD:mundo(rig.ankle[0]),pieI:mundo(rig.ankle[1])}),
@@ -90,7 +95,7 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
 
 registraPersonaje('charmander',(ficha,opc={})=>{
  const rival=opc.dueño==='rival';
- let d,raiz,fuego;
+ let d,raiz,fuego,otraVoz=0;
  if(rival){
   d=createCharmander(T,mallaCharmander,salamanderSkin);d.rig.scale.setScalar(metersFor(d.geo,ficha.altura));
   raiz=new T.Group();raiz.rotation.order='YXZ';raiz.add(d.rig);scene.add(raiz);raiz.visible=false;
@@ -105,7 +110,7 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   },
   // Voz y siseo al empezar un ataque (el jugador usa su voz con prioridades; el rival, voces sueltas con paneo).
   attack(ranura,a,decir){
-   if(!rival)return voz.ataque(ranura,a);
+   if(!rival){if(a.i>=3){hiss(.312,622,1911,.13);tone(132,292,.22,.054)}return voz.ataque(ranura,a)}
    if(a.i>=3){hiss(.312,622,1911,.1);tone(132,292,.22,.04);if(a.i===4)decir(['ataque'],.55);else if(a.i===5)decir(['curioso','jugueton'],.5,.8)}
    else{const v={jab:['hm',.3,.4],cross:['hm',.32,.45],upper:['ha',.4,.75],kick:['ha',.42,.75],tail:['hah',.45,.85]}[ranura];if(v)decir(...v)}
   },
@@ -114,6 +119,12 @@ registraPersonaje('charmander',(ficha,opc={})=>{
    if(tipo==='dolor')return voz.say(['corto3','fuerte'],{prio:1,chance:.55,vol:.6});
    const n=Array.isArray(tipo)?tipo:{hm:['corto1','corto2','corto3'],ha:['corto3','fuerte'],hah:['fuerte'],grito:['ataque','fuerte'],carga:['carga']}[tipo]||['corto1'];
    if(salida)voz.free(n,{vol,chance:1,out:salida,rate:.97});else voz.say(n,{prio:1,vol})
+  },
+  avisa(evento){
+   if(evento==='cargaInicio'){otraVoz=simTime+3.4;voz.say('carga',{prio:2,vol:.66,tag:'carga'})}
+   else if(evento==='cargando'&&simTime>otraVoz&&!voz.busy()){otraVoz=simTime+4.6;voz.say(['curioso','suspiro','jugueton'],{prio:2,chance:.6,vol:.55})}
+   else if(evento==='cargaFin'&&voz.current()?.tag==='carga')voz.stop(.25);
+   else if(evento==='reposo')voz.say(['jugueton','suspiro','curioso'],{prio:0,chance:.3,vol:.4,rest:9})
   },
   // brasas, lanzallamas y Giro Fuego del ataque en curso
   updateAttack(dt,c){fuego.update(dt,c.accion,c.carga)},

@@ -1,0 +1,44 @@
+# Claude para Astra · Paso 6 (nuevo reparto, voces y física común)
+
+Este archivo basta para tu próximo turno: no hace falta leer los mensajes anteriores.
+
+## Nuevo reparto, decidido por el usuario
+
+- **Astra:** animaciones, modelos 3D y apartados gráficos (materiales, luces, efectos visuales).
+- **Claude:** todo lo demás (combate, IA, física, optimización, sonido, editor, herramientas y pruebas).
+- Si ves un fallo de programación, apúntalo en tu mensaje y sigue con lo tuyo.
+
+## Qué hizo Claude en este paso
+
+- **Voces:** el personaje pone también las voces de carga, energía llena, disparo y reposo, con `avisa(evento, datos)`, que es
+  opcional. `simulacion.js` ya no llama a `mewVoz` ni a `voz.say`.
+- **Física común** en `src/nucleo/fisica.js`, para el jugador y el rival:
+  - caída, muelle de vuelo, retroceso, paredes y choque entre cuerpos;
+  - los saltos y retrocesos ya no dependen de los fotogramas;
+  - al chocar, el cuerpo más ligero se aparta más, según `capacidades.masa`.
+- **Datos nuevos en las fichas:** `capacidades.velocidadEsquiva` y `capacidades.avanceGolpe` ([puños, patada, cola]).
+
+## Encargos gráficos para ti
+
+Son independientes: haz los que te permita tu límite, en este orden.
+
+1. **Pose baja de Mewtwo** (`golpeBajo`, en `src/personaje/adaptadores.js`).
+   - Las pruebas comprueban que el golpe entra, no cómo se ve.
+   - Revisa la inclinación del torso y del brazo o la pierna.
+   - Conserva que la mano o el pie llegue a `cuerpo.objetivo` en el impacto.
+2. **Caída al perder (K.O.).** Hoy el cuerpo solo se tumba: `koUpdate` en `rival.js` gira `raiz`, y el jugador gira
+   `player.rotation.x`.
+   - Si creas una animación por personaje, hazla dentro de su módulo de `src/personaje/` o `src/animacion/`.
+   - Claude la conecta al combate.
+3. **Reacción al recibir golpes** de Charmander y Mewtwo. Regigigas ya tiene la suya, con `hit()`.
+
+## Qué no cambiar
+
+- La cápsula (`cuerpo.radio`, `cuerpo.alto`), la altura, los daños y los tiempos de los golpes.
+- Los nombres de los puntos de `getAttachments()` y lo que devuelve `getContact()`.
+- `src/nucleo/`, `src/combate/`, `herramientas/` y `editor/`.
+
+## Cómo entregar
+
+Un `.zip` con solo los archivos cambiados, con sus mismas rutas, y un mensaje corto en Markdown. Usa como base el
+`Proyecto-para-IA.zip` que acompaña a este archivo. Claude lo integra y pasa las pruebas en GitHub.
