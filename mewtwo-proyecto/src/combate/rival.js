@@ -17,7 +17,7 @@ const rival=(()=>{
  const DIFF=Object.fromEntries(Object.entries(DATOS.combate.rival.dificultades).map(([k,d])=>[k,{name:d.nombre,react:d.reaccion,think:d.pensar,dodge:d.esquiva,block:d.bloqueo,aggr:d.agresividad,aim:d.error,combo:d.combo,dmg:d.daño,hp:d.vida,tele:d.teleporte,punish:d.castigo,speed:d.velocidad,track:d.seguimiento}]));
  const MELEE=['jab','cross','upper','kick','tail'];
  function perfil(id,forma){
-  const f=FICHA(id,forma),ia=f.ia||{},at=f.ataques,por=k=>Object.fromEntries(MELEE.map(m=>[m,at[m][k]]));
+  const f=fichaCon(id,forma,'rival'),ia=f.ia||{},at=f.ataques,por=k=>Object.fromEntries(MELEE.map(m=>[m,at[m][k]]));
   return {tipo:f.tipo,fx:efectosDe(f),limite:ia.limiteSala??f.cuerpo.limiteSala,sombra:f.cuerpo.sombra.rival,pid:id,forma:forma||null,name:(ia.nombre||f.nombre).toUpperCase(),label:ia.nombre||f.nombre,ataques:at,vidaContra:ia.vidaContra||{},cap:{...f.capacidades,...ia.capacidades},distanciaBajo:ia.distanciaBajo??ia.distanciaCuerpo,
    rad:f.cuerpo.radio,tall:f.cuerpo.alto,chest:f.cuerpo.pecho,hp:(ia.vida??100)/100,speed:ia.velocidad??f.velocidad,speedAir:(ia.velocidad??f.velocidad)+(f.velocidadAire??f.velocidad)-f.velocidad,speedRef:f.velocidad,engage:ia.distanciaCuerpo,band:ia.distanciaLejos,
    waveR:at.wave.radioIA??at.wave.radio,reach:por('alcance'),hurt:Object.fromEntries(MELEE.map(m=>[m,at[m].dañoIA??at[m].daño])),col:colorDatos(ia.color||f.color),
@@ -69,7 +69,7 @@ const rival=(()=>{
  // dueño del fuego del Charmander rival: apunta y daña al jugador
  const fuegoRival=()=>({pos:()=>S.pos,fwd:()=>S.fwdV,aim:()=>null,
   melee:(a,pt)=>{if(prevTip&&a.p>a.hit*.45&&a.p<a.hit+.13&&pt.distanceTo(prevTip)>.008)trail(prevTip,pt,C.fx.golpe,.045);prevTip=pt.clone()},
-  voice:()=>cvoice(['corto1','corto2'],.5,.6),loop:'fire2',shake:.45,light:{position:vec(),intensity:0},foe:playerFoe});
+  ataque:id=>C.ataques[id],voice:()=>cvoice(['corto1','corto2'],.5,.6),loop:'fire2',shake:.45,light:{position:vec(),intensity:0},foe:playerFoe});
  function ensureActor(){
   if(!actores[C.pid])actores[C.pid]=creaPersonaje(C.pid,C.forma,{dueño:'rival',alPaso:(v,k)=>play(C.fx.sonidos.paso,.6*v,k?.96:1.05,S.pos),fuego:C.pid==='charmander'?fuegoRival():undefined});
   actores[C.pid].setForma(C.forma)
@@ -698,6 +698,9 @@ const rival=(()=>{
   // Para las pruebas automáticas (herramientas/probar.mjs): ver el estado del combate y hacer daño al jugador.
   estado:()=>({activo:active,personaje:charKey,nivel:level,hp:S.hp,max:S.max,ko:S.ko,pos:S.pos.toArray(),accion:S.a?.id||null,estado:S.estado.id,jugador:{estado:P.estado.id,hp:P.hp,max:P.max,ko:P.ko,golpes:{...P.golpes}}}),
   actor:()=>actor()||null,
+  // Ataques elegidos en el menú (ui/ataques.js): quién es el rival y volver a leer sus especiales
+  elegido:()=>({id:C.pid,forma:C.forma}),
+  recarga(id){for(const [k,c] of Object.entries(CHARS))if(c.pid===id)CHARS[k]=perfil(id,c.forma);C=CHARS[charKey];if(active){S.a=null;clearShots();colorRayo(beamG,C.fx)}},
   golpeaJugador:(d,q)=>hurtPlayer(d,vec(0,0,1),1,vec(pos.x,pChest(),pos.z),'ranged',C.fx.sonidos.pared,q),
   reset(){if(active&&!S.ko&&!P.ko){limpiaEstado(P.estado);limpiaEstado(S.estado);S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;S.vel.set(0,0,0);cuerpo.bajo=0;cuerpo.objetivo=null;actor().reset();clearShots()}}}
 })();

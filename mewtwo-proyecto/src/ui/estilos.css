@@ -92,6 +92,11 @@ body.touch{--btn:clamp(54px,min(8.6vw,16.1dvh),83px);--gap:clamp(6px,1vw,12px);-
 }
 @media(max-width:365px){.touch #expand{display:none}.touch .slot span{font-size:8px}}
 .pc canvas,.pc canvas:active{cursor:none}.pc #bar{display:none}.pc #hint{margin-bottom:0}
+#ataquesBox{display:none}article.atk #ataquesBox{display:block}article.atk #grid,article.atk>p,article.atk #swap,article.atk #rivalBox,article.atk #ataquesAbrir,article.gfx #ataquesAbrir{display:none}
+#ataquesAbrir{width:100%;padding:9px 17px;margin:0 0 11px}
+#ataquesBox .quien{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}#ataquesBox .quien button{height:40px;font-size:14px}#ataquesBox .quien button.on{background:#bea6ff;color:#171229;border-color:#bea6ff}
+#ataquesLista label{display:grid;grid-template-columns:52px 1fr;gap:5px 10px;align-items:center;margin-bottom:13px;font-size:14px;color:#e9eaff}#ataquesLista b{color:#c6afff}
+#ataquesLista select{background:#10172f;color:#fff;border:1px solid #c4daff4d;border-radius:8px;height:40px;padding:0 8px;font:600 15px 'Segoe UI',sans-serif;width:100%;cursor:pointer}#ataquesLista small{grid-column:2;color:#b9bedb;font-size:12px;min-height:15px}
 #gfxBox{display:none}article.gfx #gfxBox{display:block}article.gfx #grid,article.gfx>p{display:none}
 #gfxBox .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
 #gfxBox .presets button{width:100%;height:40px;font-size:14px;border-radius:8px}
@@ -125,6 +130,7 @@ body.touch{--btn:clamp(54px,min(8.6vw,16.1dvh),83px);--gap:clamp(6px,1vw,12px);-
  #swap{padding:9px 17px;width:100%;height:auto;margin:0 0 11px;background:#352f55;border-color:#ac88e7;color:#f4edff;touch-action:manipulation}
  .gfx #swap{display:none}
  @media(max-height:460px) and (orientation:landscape){
+ .touch #ataquesLista label{margin-bottom:6px;gap:2px 10px}.touch #ataquesLista select{height:36px}.touch #ataquesBox .quien{margin-bottom:8px}
  .touch #overlay article:not(.gfx){position:relative;max-height:calc(100dvh - 22px);padding:10px 15px}
  .touch #overlay article:not(.gfx) h2{margin:0 0 9px;line-height:40px}
  .touch #overlay #swap{position:absolute;top:9px;right:15px;width:auto;margin:0;min-height:40px;padding:6px 12px}

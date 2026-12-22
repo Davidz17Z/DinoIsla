@@ -53,6 +53,7 @@
   "nucleo/bucle.js",
   "ui/arranque.js",
   "ui/graficos.js",
+  "ui/ataques.js",
   "controles/tactil.js"
  ]
 }

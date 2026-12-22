@@ -24,10 +24,38 @@ function FICHA(id,forma){
  const k=id+'/'+(forma||''),p=DATOS.pokemon[id];
  return fichas[k]||(fichas[k]=conCatalogo(mezclaDatos(p,forma&&p.formas?.[forma]||{})))
 }
+// Especiales elegidos dentro del juego (ui/ataques.js), por Pokémon y aparte para ti y para el rival. Se guardan en el dispositivo:
+// {jugador:{charmander:{orb:['rapidez','ascuas']}}} = usa Rapidez en lugar de Ascuas. Si la ficha cambia de ataque (editor), manda la ficha.
+const RANURA_CLASE={orb:'proyectil',ray:'rayo',wave:'area'};
+function leeElegidos(){
+ try{const e=JSON.parse(localStorage.getItem('mewtwoAtaques'));if(e&&typeof e==='object')return {jugador:{...e.jugador},rival:{...e.rival}}}catch{}
+ return {jugador:{},rival:{}}
+}
+let elegidos=leeElegidos();
+const fichasElegidas={jugador:{},rival:{}};
+function fichaCon(id,forma,quien){
+ const base=FICHA(id,forma),mias=elegidos[quien][id];if(!mias||!DATOS.ataques)return base;
+ const k=id+'/'+(forma||''),hecha=fichasElegidas[quien][k];if(hecha)return hecha;
+ const ataques={...base.ataques};
+ for(const r in RANURA_CLASE){
+  const [nuevo,antes]=Array.isArray(mias[r])?mias[r]:[],c=Object.hasOwn(DATOS.ataques,nuevo)?DATOS.ataques[nuevo]:null,suyo=base.ataques[r];
+  if(!c||c.clase!==RANURA_CLASE[r]||antes!==(suyo.catalogo||''))continue;
+  ataques[r]={...c,catalogo:nuevo,elegido:nuevo};
+  for(const x of ['duracion','origen'])if(suyo[x]!==undefined)ataques[r][x]=suyo[x]   // la animación sigue siendo la del Pokémon
+ }
+ return fichasElegidas[quien][k]={...base,ataques}
+}
+function eligeAtaques(quien,id,cambios){
+ const mias={...elegidos[quien][id]},base=FICHA(id,Object.keys(DATOS.pokemon[id].formas||{})[0]).ataques;
+ for(const [r,k] of Object.entries(cambios)){const suyo=base[r].catalogo||'';if(k&&k!==suyo)mias[r]=[k,suyo];else delete mias[r]}
+ if(Object.keys(mias).length)elegidos[quien][id]=mias;else delete elegidos[quien][id];
+ fichasElegidas[quien]={};
+ try{localStorage.setItem('mewtwoAtaques',JSON.stringify(elegidos))}catch{}
+}
 // El selector guarda la ficha activa. Lo que distingue a un personaje está en su ficha o en su instancia (registro.js).
 let seleccion={id:'charmander',forma:null};
 const idJugador=()=>seleccion.id;
-const fichaJugador=()=>FICHA(seleccion.id,seleccion.forma);
+const fichaJugador=()=>fichaCon(seleccion.id,seleccion.forma,'jugador');
 const ATQ=(id,f=fichaJugador())=>f.ataques?.[id]||{};
 const colorDatos=c=>parseInt(String(c).replace('#',''),16);
 // Colores de un especial del catálogo a partir de uno solo (aspecto.color). Lo que el aspecto indique aparte manda.

@@ -288,6 +288,8 @@ async function probar(cual, parte) {
   }
 
   if (nuevo || hacer('gardevoir')) {
+    // Una sala recién abierta usa los ataques de las fichas
+    comprueba(await p.evaluate(() => !DATOS.ataques || (fichaJugador() === FICHA(idJugador()) && !Object.keys(elegidos.jugador).length)), 'sin elegir nada, cada uno lleva los suyos');
     const yo0 = nuevo ? 'prueba' : 'gardevoir', alto = nuevo ? .9 : 1.6;
     console.log(`${cual} · ${nuevo ? 'Pokémon nuevo' : 'Gardevoir'}`);
     if (nuevo) comprueba(nuevo.igual, 'se compila sin Regigigas y separar devuelve los mismos archivos');
@@ -328,6 +330,29 @@ async function probar(cual, parte) {
       for (let k = 0; k < 20 && !(await p.evaluate(() => rival.estado())).ko; k++) { await p.evaluate(() => { const [x, y, z] = rival.estado().pos; rival.damage(99999, 'ranged', vec(x, y + .5, z), vec(0, 0, 1), 1); }); await avanza(5); }
       await avanza(480); e = await p.evaluate(() => rival.estado());
       comprueba(!e.ko && e.hp === e.max, 'K.O. y nueva ronda');
+      await p.evaluate(() => rival.toggle()); await avanza(20);
+    }
+    if (!nuevo) {
+      console.log(`${cual} · elegir ataques dentro del juego`);
+      for (let k = 0; k < 20 && await quien() !== 'CHARMANDER'; k++) await cambia();
+      await p.evaluate(() => { document.querySelector('#rivalChars [data-c="clasico"]').click(); document.querySelector('#rivalLevels [data-l="facil"]').click(); if (!rival.active()) rival.toggle(); });
+      if (movil) { await p.click('#pause'); await p.click('#ataquesAbrir'); } else await p.keyboard.press('KeyN');
+      comprueba(await p.locator('#ataquesLista select').count() === 3 && await p.locator('#ataquesLista').isVisible() && !await p.locator('#grid').isVisible(), 'el menú muestra los tres especiales');
+      await p.selectOption('#ataquesLista [data-ranura="orb"]', 'rapidez'); await p.selectOption('#ataquesLista [data-ranura="ray"]', 'rayo-hielo');
+      await mini('menu-ataques'); await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-menu-ataques.png`)});
+      await p.click('#ataquesBox [data-q="rival"]'); await p.selectOption('#ataquesLista [data-ranura="wave"]', 'surf');
+      comprueba(await p.evaluate(() => ATQ('orb').nombre === 'Rapidez' && ATQ('ray').nombre === 'Rayo Hielo' && ATQ('wave').nombre === 'Giro Fuego' && FICHA('charmander').ataques.orb.nombre === 'Ascuas' && fichaCon('mewtwo', 'blindado', 'rival').ataques.wave.nombre === 'Surf' && fichaCon('mewtwo', 'clasico', 'jugador').ataques.wave.nombre === 'Onda psi' && skills[3][1] === 'Rapidez'), 'cambian solo los tuyos o los del rival, y se ve en los botones');
+      await p.click('#resume'); await avanza(10);
+      await p.evaluate(() => { energy = 100; cd.fill(0); }); r = await pulsa('KeyQ', '#pad .slot.psi >> nth=0', 30); const l = await avanza(40);
+      comprueba(Math.max(r.bolas, l.bolas) === 5, `Charmander lanza Rapidez (${Math.max(r.bolas, l.bolas)} proyectiles)`); await avanza(80);
+      await p.evaluate(() => { rival.reset(); energy = 100; cd.fill(0); }); r = await pulsa('KeyE', '#pad .slot.psi >> nth=1', 60); comprueba(r.rayo > 25, `y Rayo Hielo (${r.rayo} cuadros)`); await avanza(80);
+      comprueba(await p.evaluate(() => { const e = leeElegidos(); return e.jugador.charmander.orb[0] === 'rapidez' && e.rival.mewtwo.wave[0] === 'surf'; }), 'queda guardado para la próxima vez');
+      comprueba(await p.evaluate(() => { const antes = elegidos; elegidos = {jugador: {charmander: {orb: ['rapidez', 'otro'], ray: ['surf', 'lanzallamas'], wave: ['no-existe', 'giro-fuego']}}, rival: {}}; fichasElegidas.jugador = {}; const x = ['orb', 'ray', 'wave'].map(k => ATQ(k).nombre).join(); elegidos = antes; fichasElegidas.jugador = {}; return x === 'Ascuas,Lanzallamas,Giro Fuego'; }), 'si la ficha cambió en el editor, o el ataque ya no existe, manda la ficha');
+      await p.evaluate(() => { $('ataquesAbrir').click(); document.querySelector('#ataquesBox [data-q="jugador"]').click(); });
+      await p.click('#ataquesAzar'); comprueba(await p.evaluate(() => Object.entries(RANURA_CLASE).every(([k, c]) => (ATQ(k).clase) === c)), 'al azar: cada uno en su botón');
+      await p.click('#ataquesSuyos'); await p.click('#ataquesBox [data-q="rival"]'); await p.click('#ataquesSuyos'); await p.click('#resume'); await avanza(10);
+      comprueba(await p.evaluate(() => ATQ('orb').nombre === 'Ascuas' && !Object.keys(elegidos.jugador).length && !Object.keys(elegidos.rival).length), 'volver a los suyos');
+      await p.evaluate(() => { rival.reset(); energy = 100; cd.fill(0); }); r = await pulsa('KeyE', '#pad .slot.psi >> nth=1', 60); comprueba(r.fuego > 10, 'y Charmander vuelve a echar fuego'); await avanza(80);
       await p.evaluate(() => rival.toggle()); await avanza(20);
     }
   }

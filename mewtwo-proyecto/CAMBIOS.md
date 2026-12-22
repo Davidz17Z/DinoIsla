@@ -2,6 +2,14 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Paso 12 (elegir ataques dentro del juego)
+- **Menú «Elegir ataques»:** en la pausa, o con N en PC. Se eligen Q, E y R para ti y, aparte, para el rival. También «Al azar» y «Volver a los suyos».
+  Se aplica al momento y se guarda en el dispositivo por Pokémon (`localStorage`, `mewtwoAtaques`).
+- **Código:** `src/ui/ataques.js` (menú) y `fichaCon(id, forma, quien)` en `src/nucleo/datos.js` (ficha con lo elegido). `FICHA` sigue
+  dando la ficha tal cual; lo que dependa de los ataques en juego debe leer `fichaJugador()`, `ATQ()` o `C.ataques` en el rival.
+- **Si la ficha cambia de ataque** en el editor, lo elegido en el juego para ese botón deja de valer.
+- **Fuego de Charmander:** lee el daño de su dueño (`own.ataque`), no de la ficha común.
+
 ## 2026-12-22 · Claude · Paso 11 (ventajas entre tipos y estados)
 - **Ventajas entre tipos** (`tipos` en `datos/combate.json`): la tabla de los juegos, con daño ×1,5 si es muy eficaz, ×0,65 si es poco
   eficaz y ×0,3 donde en los juegos no afecta. Con dos tipos se multiplican. Vale para ti y para el rival.

@@ -20,7 +20,7 @@
    ['Mayús','Mantener para correr o tocar para esquivar'],['Z','Esquivar'],['T','Aparecer o quitar al rival'],
    ['J / Clic izq.','Combo de cinco golpes'],...(ficha.capacidades.golpesSueltos===false?[]:[['K / L',nombre('kick')+' / '+nombre('tail')]]),
    ['Q',nombre('orb')+' · cargar y soltar'],['E / Clic der.',nombre('ray')+' · mantener'],['R',nombre('wave')],['X','Recargar · mantener'],
-   ...(vuela?[]:[['F',accion]]),['Rueda','Acercar o alejar'],['V','Cambiar vista'],['B','Cambiar de personaje'],['C','Centrar'],['G','Gráficos'],['Esc','Pausa']
+   ...(vuela?[]:[['F',accion]]),['Rueda','Acercar o alejar'],['V','Cambiar vista'],['B','Cambiar de personaje'],['N','Elegir ataques'],['C','Centrar'],['G','Gráficos'],['Esc','Pausa']
   ];
   grid.replaceChildren();
   for(const [k,v] of entries){
@@ -84,5 +84,5 @@
  chip.title='Cambiar de personaje (B)';chip.setAttribute('role','button');chip.tabIndex=0;
  chip.onclick=$('swap').onclick=switchForm;
  addEventListener('keydown',e=>{if(!e.repeat&&(e.code==='KeyB'||(e.target===chip&&e.key==='Enter')))switchForm()});
- refresh()
+ refrescaPersonaje=refresh;refresh()
 })();
