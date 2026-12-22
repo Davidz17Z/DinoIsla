@@ -385,19 +385,25 @@ function glbATitan(u,actual){
  };
  const vertices=new Map(),filas=[],idx=[],usados=new Set(),nuevas=[],min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9],v=new THREE.Vector3(),nm=new THREE.Matrix3();let vacios=0;
  const cercano=c=>{let mejor=0,d2=Infinity;for(let j=0;j<info.n;j++){let d=0;for(let e=0;e<3;e++)d+=(dvA.getInt16(j*12+e*2,true)*.000125-c[e])**2;if(d<d2){d2=d;mejor=contenido[j*12+10]}}return mejor};
+ // El hueso de una pieza nueva lo deciden unos 120 puntos repartidos por ella: gana el que más veces queda más cerca.
+ const vota=(malla,m)=>{
+  const votos=new Map(),w=new THREE.Vector3(),listas=malla.primitives.map(pr=>accesor(g,pr.attributes.POSITION)),total=listas.reduce((t,p)=>t+p.length/3,0),paso=Math.max(1,Math.floor(total/120));
+  let j=0;for(const p of listas)for(let k=0;k<p.length;k+=3)if(j++%paso===0){const h=cercano(w.set(p[k],p[k+1],p[k+2]).applyMatrix4(m).toArray());votos.set(h,(votos.get(h)||0)+1)}
+  return [...votos].sort((x,y)=>y[1]-x[1])[0]?.[0]??0
+ };
  recorre(g,(raiz,i,nodo,m)=>{
   const malla=g.json.meshes[nodo.mesh];
   const nombre=[nodo.name,malla.name,g.json.nodes[raiz].name].map(t=>huesos.has(t)?t:limpio(t)).find(t=>huesos.has(t));
   let hueso=huesos.get(nombre);if(hueso!=null)usados.add(hueso);
+  else{hueso=vota(malla,m);nuevas.push((nodo.name||'sin nombre')+' → '+info.bones[hueso][0])}
   nm.getNormalMatrix(m);const espejo=m.determinant()<0;
   for(const pr of malla.primitives){
    if(pr.mode!=null&&pr.mode!==4)continue;
    const p=accesor(g,pr.attributes.POSITION),t=pr.indices!=null?accesor(g,pr.indices):Uint32Array.from({length:p.length/3},(_,k)=>k);
    let nr=pr.attributes.NORMAL!=null?accesor(g,pr.attributes.NORMAL):null;
    if(!nr){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setIndex(new THREE.BufferAttribute(t,1));geo.computeVertexNormals();nr=geo.attributes.normal.array}
-   const mat=color(pr.material),P=new Float64Array(p.length),centro=[0,0,0];
-   for(let k=0;k<p.length;k+=3){v.set(p[k],p[k+1],p[k+2]).applyMatrix4(m).toArray(P,k);for(let e=0;e<3;e++){min[e]=Math.min(min[e],P[k+e]);max[e]=Math.max(max[e],P[k+e]);centro[e]+=P[k+e]*3/p.length}}
-   if(hueso==null){hueso=cercano(centro);nuevas.push((nodo.name||'sin nombre')+' → '+info.bones[hueso][0])}
+   const mat=color(pr.material),P=new Float64Array(p.length);
+   for(let k=0;k<p.length;k+=3){v.set(p[k],p[k+1],p[k+2]).applyMatrix4(m).toArray(P,k);for(let e=0;e<3;e++){min[e]=Math.min(min[e],P[k+e]);max[e]=Math.max(max[e],P[k+e])}}
    const sitio=new Uint32Array(p.length/3);
    for(let k=0;k<sitio.length;k++){
     v.set(nr[k*3],nr[k*3+1],nr[k*3+2]).applyMatrix3(nm);const l=v.length();if(Math.abs(l-1)>.01)v.multiplyScalar(1/(l||1));

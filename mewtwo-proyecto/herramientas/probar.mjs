@@ -366,10 +366,10 @@ async function probarEditor() {
     const cuenta = u => { const x = leeTitan(u); let c = 0; for (let j = 0; j < x.info.n; j++) if (x.contenido[j * 12 + 10] === hueso) c++; return c; };
     const sinNombres = leeGLB(base); sinNombres.json.nodes.forEach((n, i) => { n.name = 'Objeto' + i; sinNombres.json.meshes[n.mesh].name = 'Malla' + i; });
     const enorme = leeGLB(base); enorme.json.nodes.forEach(n => { n.scale = [100, 100, 100]; });
-    return {bien: !r.bloquea && enPie === cuenta(actual) && t.info.pal.at(-1)[0] === 'Oro nuevo' && t.info.pal.at(-1)[2] === 1, avisa: r.lista.some(([k, x]) => k === 'ojo' && x.includes('Adorno → PieI')) && !r.lista.some(([, x]) => x.includes('Torax')),
+    return {detalle: JSON.stringify([r.lista, enPie, cuenta(actual), t.info.pal.at(-1)]), bien: !r.bloquea && enPie === cuenta(actual) && t.info.pal.at(-1)[0] === 'Oro nuevo' && t.info.pal.at(-1)[2] === 1, avisa: r.lista.some(([k, x]) => k === 'ojo' && x.includes('Adorno → PieI')) && !r.lista.some(([, x]) => x.includes('Torax')),
       rechaza: glbATitan(escribeGLB(sinNombres.json, sinNombres.bin), actual).bloquea && glbATitan(escribeGLB(enorme.json, enorme.bin), actual).bloquea};
   });
-  comprueba(casos.bien && casos.avisa, 'Regigigas: acepta nombres con .001, une la pieza nueva a su hueso y añade el material');
+  comprueba(casos.bien && casos.avisa, 'Regigigas: acepta nombres con .001, une la pieza nueva a su hueso y añade el material' + (casos.bien && casos.avisa ? '' : ': ' + casos.detalle));
   comprueba(casos.rechaza, 'Regigigas: rechaza un modelo sin nombres de hueso o con otra escala');
   // Sale del visor antes de guardar para liberar la GPU en el navegador de pruebas.
   await p.locator('#pestanas button',{hasText:'Regigigas'}).click({timeout:90000});
