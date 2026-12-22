@@ -8,10 +8,10 @@ const el=(tag,props={},...hijos)=>{const e=Object.assign(document.createElement(
 // ---------- dónde está cada cosa dentro del HTML del juego (las mismas marcas que usa herramientas/separar.mjs) ----------
 const RE={
  DATOS:/(const DATOS=\/\*DATOS\*\/)([^\n]*?)(\/\*FIN-DATOS\*\/)/,
- MALLA_CHARMANDER:/(const mallaCharmander=Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/,
- MALLA_CLASICA:/(const mallaClasica=Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/,
- MALLA_BLINDADA:/(function originalHero\(\)\{return makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/,
- AO_BLINDADA:/(baked=Uint8Array\.from\(atob\(")([A-Za-z0-9+/=]+)("\))/,
+ MALLA_CHARMANDER:/(const mallaCharmander=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/,
+ MALLA_CLASICA:/(const mallaClasica=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/,
+ MALLA_BLINDADA:/(function originalHero\(\)\{return makeRig\((?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/,
+ AO_BLINDADA:/(baked=(?:Uint8Array\.from\(atob\(|recurso\()")([A-Za-z0-9+/=]+)("\))/,
  TITAN_MODELO:/(const modeloTitan64=')([A-Za-z0-9+/=]+)(';)/,
 };
 // Dónde va incrustado el modelo de cada ficha dentro del HTML (Pokémon o Pokémon/forma → recurso).
@@ -39,7 +39,7 @@ const archivos=[];     // {nombre,texto,movil,recursos:{clave:Uint8Array},cambio
 let pestana='charmander',modeloSel=0,archivoSel=0;
 
 const nota=(t,ms=2600)=>{const n=$('nota');n.textContent=t;n.classList.add('ver');clearTimeout(nota.t);nota.t=setTimeout(()=>n.classList.remove('ver'),ms)};
-const deB64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const deB64=recurso;   // de src/nucleo/recursos.js: también lee los recursos comprimidos
 const aB64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 const datosTexto=()=>JSON.stringify(D).replace(/</g,'\\u003c');
 const descarga=(nombre,datos,tipo)=>{const url=URL.createObjectURL(new Blob([datos],{type:tipo}));const a=el('a',{href:url,download:nombre});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4e4)};

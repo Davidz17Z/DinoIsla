@@ -84,9 +84,11 @@ const rival=(()=>{
   blob=mesh(new T.CircleGeometry(1,24),basic(0x0a0618,{transparent:true,opacity:.34,map:glowTex,depthWrite:false}));blob.rotation.x=-PI/2;blob.visible=false
  }
  function ensure(){
+  const nuevo=!held||!actores[C.pid];
   if(!held)buildShared();
   colorRayo(beamG,C.fx);
-  ensureActor()
+  ensureActor();
+  if(nuevo)renderer.compile(scene,cam)   // sus programas se compilan al aparecer, no en el primer golpe
  }
  function showModel(){
   for(const [k,x] of Object.entries(actores))x.raiz.visible=active&&k===C.pid&&!S.ko&&S.hidden<=0

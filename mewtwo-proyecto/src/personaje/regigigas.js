@@ -5,7 +5,7 @@
 const modeloTitan64='__TITAN_MODELO__';
 const sonidosTitan64='__TITAN_SONIDOS__';
 function abreTitan(b64){
- const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+ const bytes=recurso(b64);
  const offset=4+new DataView(bytes.buffer).getUint32(0,true);
  const info=JSON.parse(new TextDecoder().decode(bytes.subarray(4,offset)));
  info.bin=bytes.subarray(offset);

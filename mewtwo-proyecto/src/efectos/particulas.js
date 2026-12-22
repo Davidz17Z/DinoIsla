@@ -1,11 +1,34 @@
 const fx=[],balls=[],purple=0xad56ff,mint=0x72efff,white=0xf5efff,UP=vec(0,1,0),Z=vec(0,0,1);
 const torus=new T.TorusGeometry(1,.016,6,64),orbG=new T.SphereGeometry(1,32,20),sparkG=new T.OctahedronGeometry(1),rodG=new T.CylinderGeometry(1,1,1,20,1,true);
 function shine(color,opacity=1,extra={}){return basic(color,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity,...extra})}
-function sprite(col,size,o=scene,op=1){let x=new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:col,opacity:op}));x.scale.setScalar(size);o.add(x);return x}
-function remove(o){o.removeFromParent();o.traverse(q=>{q.material?.dispose();if(q.temp)q.geometry.dispose()})}
+// Los efectos cortos se reutilizan: remove() los guarda en su reserva y el siguiente efecto igual los vuelve a usar.
+const reservas={brillo:[],humo:[],aro:[],vara:[],marca:[],esfera:[]};
+function toma(tipo,crea){const o=reservas[tipo].pop()||crea();o.reserva=tipo;o.guardado=false;return o}
+function pinta(o,col,op){o.material.color.set(col);o.material.opacity=op;o.position.set(0,0,0);o.visible=true;return o}
+function sprite(col,size,o=scene,op=1){const x=pinta(toma('brillo',()=>new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))),col,op);x.scale.setScalar(size);o.add(x);return x}
+const aro=(col,op)=>{const o=pinta(toma('aro',()=>new T.Mesh(torus,shine(white))),col,op);scene.add(o);return o};
+const vara=(col,op)=>{const o=pinta(toma('vara',()=>new T.Mesh(rodG,shine(white))),col,op);scene.add(o);return o};
+// three.js borra de la GPU el programa cuyo último material se destruye, y compilarlo otra vez da un tirón.
+// Por eso se conserva un material de cada programa.
+const programasVivos=new Set();
+function sueltaMaterial(m){
+ const p=renderer.properties.get(m).currentProgram;
+ if(p&&!programasVivos.has(p)){programasVivos.add(p);return}
+ m.dispose()
+}
+function remove(o){
+ if(o.guardado)return;
+ o.removeFromParent();
+ if(o.reserva&&reservas[o.reserva].length<200){o.guardado=true;reservas[o.reserva].push(o);return}
+ o.traverse(q=>{if(q.material)sueltaMaterial(q.material);if(q.temp)q.geometry.dispose()})
+}
+// Muestras invisibles de los efectos que aparecen en pleno combate, para compilar sus programas al cargar (bucle.js).
+const muestras=new T.Group();muestras.visible=false;scene.add(muestras);
+mesh(rodG,shine(white),muestras);
+mesh(rodG,basic(white,{map:glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),muestras);
 function fade(o,dur,fn){fx.push({o,dur,t:0,fn});return o}
 function ring(p,normal,col,max,dur=.39,thickness=1){
- let o=mesh(torus,shine(col,.86));o.position.copy(p);o.quaternion.setFromUnitVectors(Z,normal);o.scale.setScalar(.035);
+ let o=aro(col,.86);o.position.copy(p);o.quaternion.setFromUnitVectors(Z,normal);o.scale.setScalar(.035);
  fade(o,dur,(t)=>{o.scale.setScalar(.05+max*(1-(1-t)**2));o.material.opacity=(1-t)*thickness})
 }
 function flare(p,c,r,d=.24){
@@ -13,7 +36,7 @@ function flare(p,c,r,d=.24){
 }
 const capacity=gfx.fx,embers=Array.from({length:capacity},()=>({pos:vec(),vel:vec(),life:0,col:new T.Color()})),sparkMesh=new T.InstancedMesh(sparkG,shine(0xffffff,.94),capacity),sparkPose=new T.Object3D(),sparkColor=new T.Color();
 let head=0;
-sparkMesh.frustumCulled=false;sparkMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(sparkMesh);sparkMesh.count=0;
+sparkMesh.frustumCulled=false;sparkMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(sparkMesh);sparkMesh.setColorAt(0,sparkColor);sparkMesh.count=0;
 function burst(p,col,count,power=1,normal=null){
  for(let i=0;i<count;i++){
   let q=embers[head++%capacity];q.pos.copy(p);q.col.set(i%4?col:white);
@@ -36,16 +59,18 @@ function sparks(dt){
  sparkMesh.count=n;if(n){sparkMesh.instanceColor.needsUpdate=sparkMesh.instanceMatrix.needsUpdate=true}
 }
 
+const markG=new T.CircleGeometry(1,24);
 function impact(p,n,col,power=1,e=efectosJugador()){
  p=p.clone().addScaledVector(n,.035);flash.position.copy(p).addScaledVector(n,.42);flash.intensity=5.6*power;ring(p,n,col,power*1.14);ring(p,n,white,power*.76,.27);burst(p,col,26,power,n);flare(p,col,2.8*power);shake=Math.max(shake,.068*power);
- let mark=mesh(new T.CircleGeometry(power*.79,24),basic(0x201045,{transparent:true,map:glowTex,opacity:.75,depthWrite:false}));mark.temp=true;mark.position.copy(p);mark.quaternion.setFromUnitVectors(Z,n);fade(mark,1.8,t=>mark.material.opacity=.7*(1-t));
+ const mark=pinta(toma('marca',()=>new T.Mesh(markG,basic(white,{transparent:true,map:glowTex,depthWrite:false}))),0x201045,.75);scene.add(mark);mark.scale.setScalar(power*.79);mark.position.copy(p);mark.quaternion.setFromUnitVectors(Z,n);fade(mark,1.8,t=>mark.material.opacity=.7*(1-t));
  const ligero=e.sonidos.pared==='golpeS';play(e.sonidos.pared,ligero?.8:.88,ligero?1.1/power**.3:1/power**.38,p)
 }
 // Bola Sombra: núcleo casi negro con remolino violeta, centro brillante, borde magenta,
 // halo rosado, rayos oscuros que chisporrotean alrededor y anillos oscuros en órbita.
 const crackG=new T.PlaneGeometry(2,2);
-function orbModel(){
- let g=new T.Group();scene.add(g);
+function orbModel(){const g=toma('esfera',creaEsfera);g.visible=false;g.scale.setScalar(1);scene.add(g);return g}
+function creaEsfera(){
+ let g=new T.Group();
  let core=mesh(orbG,new T.ShaderMaterial({uniforms:{time:{value:0},sun:{value:0}},vertexShader:'varying vec3 N;varying vec3 P;void main(){N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
  varying vec3 N;varying vec3 P;uniform float time,sun;
  void main(){vec3 n=normalize(N);float r=min(1.,length(n.xy)),a=atan(n.y,n.x);
@@ -79,7 +104,7 @@ function orbModel(){
  gl_FragColor=vec4(glow*(1.-dark)+vec3(.05,0.,.1)*dark,dark*.92);}`}),g);
  crackle.scale.setScalar(1.9);crackle.renderOrder=2;
  const halo=sprite(0xb03cff,5.8,g,.82);
- g.userData={core,rings,crackle,halo};g.visible=false;return g
+ g.userData={core,rings,crackle,halo};return g
 }
 function spin(g,t,e=efectosJugador().esfera){
  const u=g.userData;u.core.material.uniforms.time.value=t;u.crackle.material.uniforms.time.value=t;

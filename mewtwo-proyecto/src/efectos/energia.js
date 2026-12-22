@@ -20,17 +20,15 @@ const threads=mesh(rodG,arcCore,beamGroup);threads.scale.set(.157,1,.157);
 function beamPulse(start,dir,span){
  arcCore.uniforms.clock.value=simTime;arcCore.uniforms.distanceToWall.value=span;
  if(beamPulse.when>simTime)return;beamPulse.when=simTime+.122;
- const o=mesh(torus,shine(efectosJugador().rayo.nucleo,.51));
+ const o=aro(efectosJugador().rayo.nucleo,.51);
  o.quaternion.setFromUnitVectors(Z,dir);o.position.copy(start);o.scale.setScalar(.14);
  fade(o,.16,t=>{
   o.position.copy(start).addScaledVector(dir,span*t);
   o.scale.setScalar(.146+.034*Math.sin(t*PI));o.material.opacity=.47*Math.sin(t*PI)
  })
 }
-function pressureWave(center){
- const dur=.712,range=5.57,onda=efectosJugador().onda;
- let shell=mesh(orbG,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  uniforms:{alpha:{value:1},age:{value:0},tono:{value:new T.Color(onda.borde)},luz:{value:new T.Color(onda.centro)}},
+const ondaMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  uniforms:{alpha:{value:1},age:{value:0},tono:{value:new T.Color()},luz:{value:new T.Color()}},
   vertexShader:`varying vec3 viewN; varying vec3 seed;void main(){viewN=normalMatrix*normal;seed=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 viewN,seed;uniform float alpha,age;uniform vec3 tono,luz;
    void main(){
@@ -41,7 +39,11 @@ function pressureWave(center){
     vec3 col=mix(tono,luz,stria);
     gl_FragColor=vec4(col,alpha*(.024+.46*rim+.07*stria+.23*edge));
    }`
- }));
+ });
+mesh(orbG,ondaMat,muestras);
+function pressureWave(center){
+ const dur=.712,range=5.57,onda=efectosJugador().onda;
+ const shell=mesh(orbG,ondaMat.clone());shell.material.uniforms.tono.value.set(onda.borde);shell.material.uniforms.luz.value.set(onda.centro);
  shell.position.copy(center);shell.scale.setScalar(.158);
  const fronts=[white,onda.centro,onda.borde].map((c,i)=>{
   let o=mesh(torus,shine(c,.71));o.quaternion.setFromUnitVectors(Z,UP);o.position.copy(center);o.position.y=.036+.012*i;o.visible=false;return o

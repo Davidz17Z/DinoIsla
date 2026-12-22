@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {leeDatos, rutas, textoIncrustado} from './datos.mjs';
 
@@ -19,7 +20,15 @@ export const SALIDAS = [
 ];
 
 const lee = rel => fs.readFileSync(path.join(raiz, rel), 'utf8');
-const b64 = rel => fs.readFileSync(path.join(raiz, 'datos', rel)).toString('base64');
+// Los modelos y sonidos se comprimen si así pesan menos; se comprueba que el juego los recupera idénticos.
+const lectorRecursos = vm.runInNewContext(lee('src/nucleo/recursos.js') + ';recurso', {atob});
+const hechos = {};
+const b64 = rel => hechos[rel] ??= (() => {
+  const bytes = fs.readFileSync(path.join(raiz, 'datos', rel)), gz = zlib.gzipSync(bytes, {level: 9});
+  const texto = (gz.length < bytes.length * .97 ? gz : bytes).toString('base64');
+  if (Buffer.compare(Buffer.from(lectorRecursos(texto)), bytes)) { console.error(`datos/${rel} no se recupera igual después de comprimirlo`); process.exit(1); }
+  return texto;
+})();
 const pon = (texto, marca, valor, veces = 1) => {
   const partes = texto.split(marca);
   if (partes.length - 1 !== veces) throw new Error(`«${marca}» aparece ${partes.length - 1} veces (se esperaban ${veces})`);
@@ -66,7 +75,7 @@ for (const s of SALIDAS) {
   catch (e) { console.error(`Error de sintaxis en el editor: ${e.message}`); process.exit(1); }
   html = pon(html, '{{licencia-three}}', lee('vendor/three/LICENSE'));
   html = pon(html, '{{three}}', lee('vendor/three/three.min.js'));
-  html = pon(html, '{{editor}}', esquema + '\n' + codigo);
+  html = pon(html, '{{editor}}', lee('src/nucleo/recursos.js') + esquema + '\n' + codigo);
   fs.writeFileSync(path.join(salida, 'Editor-Datos.html'), html);
   console.log(`Editor-Datos.html: ${(Buffer.byteLength(html) / 1048576).toFixed(2)} MB`);
 }

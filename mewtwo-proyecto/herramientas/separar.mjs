@@ -8,6 +8,7 @@
 // sepáralo en una carpeta aparte y compara o copia solo los módulos que cambiaron.
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {rutas, textoFicha} from './datos.mjs';
 
@@ -22,6 +23,7 @@ if (!pcFile) { console.error('Uso: node herramientas/separar.mjs <PC.html> <Movi
 // El orden es el del juego original: el compilador los concatena en este mismo orden.
 export const MODULOS = [
   ['nucleo/base.js', 'const T=THREE,'],
+  ['nucleo/recursos.js', '// Recursos incrustados'],
   ['nucleo/plataforma.js', 'const mobile='],
   ['nucleo/utilidades.js', 'const TAU=Math.PI*2,'],
   ['nucleo/datos.js', '// Base de datos del juego'],
@@ -126,14 +128,14 @@ function trocear(file) {
   const movil = modulos['nucleo/plataforma.js'].match(/^const mobile=(true|false),/);
   if (!movil) falla('no encuentro const mobile=true|false');
   modulos['nucleo/plataforma.js'] = modulos['nucleo/plataforma.js'].replace(/^const mobile=(true|false),/, 'const mobile=__MOVIL__,');
-  saca('nucleo/plataforma.js', /(baked=Uint8Array\.from\(atob\(")([A-Za-z0-9+/=]+)("\))/, 'AO_BLINDADA');
+  saca('nucleo/plataforma.js', /(baked=(?:Uint8Array\.from\(atob\(|recurso\()")([A-Za-z0-9+/=]+)("\))/, 'AO_BLINDADA');
   saca('personaje/regigigas.js', /(const modeloTitan64=')([A-Za-z0-9+/=]+)(';)/, 'TITAN_MODELO');
   saca('personaje/regigigas.js', /(const sonidosTitan64=')([A-Za-z0-9+/=]+)(';)/, 'TITAN_SONIDOS');
-  saca('personaje/heroe.js', /(function originalHero\(\)\{return makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_BLINDADA');
-  saca('personaje/heroe.js', /(const mallaClasica=Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CLASICA');
-  saca('efectos/aura.js', /(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\),c=>)/, 'AURA_MEWTWO');
-  saca('sonido/voz-charmander.js', /(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\),c=>)/, 'VOZ_CHARMANDER');
-  saca('personaje/heroe.js', /(const mallaCharmander=Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CHARMANDER');
+  saca('personaje/heroe.js', /(function originalHero\(\)\{return makeRig\((?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'MALLA_BLINDADA');
+  saca('personaje/heroe.js', /(const mallaClasica=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CLASICA');
+  saca('efectos/aura.js', /(const bytes=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'AURA_MEWTWO');
+  saca('sonido/voz-charmander.js', /(const bytes=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'VOZ_CHARMANDER');
+  saca('personaje/heroe.js', /(const mallaCharmander=(?:Uint8Array\.from\(atob\(|recurso\()')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CHARMANDER');
   // base de datos (JSON entre /*DATOS*/ y /*FIN-DATOS*/)
   const md = modulos['nucleo/datos.js'].match(/(\/\*DATOS\*\/)([^\n]*?)(\/\*FIN-DATOS\*\/)/);
   if (!md) falla('no encuentro la base de datos (/*DATOS*/ … /*FIN-DATOS*/) en nucleo/datos.js');
@@ -163,7 +165,8 @@ escribe('src/ui/selector-personaje.js', pc.piezas.selector);
 escribe('vendor/three/LICENSE', pc.piezas.licencia);
 escribe('vendor/three/three.min.js', pc.piezas.three);
 for (const [k, v] of Object.entries(pc.modulos)) escribe('src/' + k, v);
-const bin = b64 => Buffer.from(b64, 'base64');
+// Los recursos pueden ir comprimidos (gzip): en datos/ se guardan siempre los bytes originales.
+const bin = b64 => { const u = Buffer.from(b64, 'base64'); return u[0] === 31 && u[1] === 139 ? zlib.gunzipSync(u) : u; };
 // base de datos: una ficha por Pokémon y los datos de combate
 for (const [id, ficha] of Object.entries(pc.datos.pokemon)) escribe(`datos/pokemon/${id}.json`, textoFicha(ficha));
 escribe('datos/combate.json', textoFicha(pc.datos.combate));
@@ -176,7 +179,7 @@ else {
 }
 // comprobación: el base64 se puede reconstruir exactamente
 for (const r of [...Object.values(pc.recursos), ...Object.values(mv.recursos)])
-  if (bin(r).toString('base64') !== r) falla('un recurso no se puede reconstruir byte a byte');
+  if (Buffer.from(r, 'base64').toString('base64') !== r) falla('un recurso no se puede reconstruir byte a byte');
 
 escribe('src/orden.json', JSON.stringify({
   nota: 'Orden en que se concatenan los módulos del juego. No lo cambies sin revisar dependencias: muchos módulos usan constantes de los anteriores.',

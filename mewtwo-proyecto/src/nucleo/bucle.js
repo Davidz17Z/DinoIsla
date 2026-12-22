@@ -40,8 +40,10 @@ function loop(now){
  viewportDirty=false;
  // Efectos de tiempo: congelado breve al impactar (hit-stop) y cámara lenta en los K.O.
  const scale=hitStop>0?(mobile?.55:.2):slowMo>0?.3+.7*ramp(1.4-slowMo,1.1,1.4):1;hitStop=Math.max(0,hitStop-dt);slowMo=Math.max(0,slowMo-dt);
- const count=Math.max(1,Math.ceil(dt*scale*(mobile?30:67)-.05));for(let i=0;i<count;i++)advance(dt*scale/count);
+ // La física no depende del tamaño del paso (fisica.js): a 60 fps basta un paso por cuadro.
+ const count=Math.max(1,Math.ceil(dt*scale*(mobile?30:60)-.05));for(let i=0;i<count;i++)advance(dt*scale/count);
  updateCamera(dt);followLighting();if(now-nextHud>(mobile?110:50)){hud();nextHud=now}renderer.render(scene,cam)
 }
+renderer.compile(scene,cam);   // compila ahora todos los programas, también los de efectos que aún no se ven
 requestAnimationFrame(loop);
 

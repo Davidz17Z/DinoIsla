@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 
@@ -145,6 +146,7 @@ async function probar(cual, parte) {
     const enSegunda = await programas() - previos;
     const ms = await p.evaluate(() => { __dibuja = false; keys.KeyJ = true; const t = __real(); for (let i = 0; i < 300; i++) __step(1000 / 60); const r = (__real() - t) / 300; keys.KeyJ = false; __dibuja = true; return r; });
     console.log(`  medidas: programas compilados al atacar: ${enPrimera} la primera vez, ${enSegunda} al repetir; simulación ${ms.toFixed(2)} ms por cuadro`);
+    comprueba(enSegunda === 0, 'repetir los ataques no compila programas nuevos en la GPU');
     await avanza(120);
     await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${{CHARMANDER: 'charmander', 'CLÁSICO': 'clasico', BLINDADO: 'blindado', REGIGIGAS:'regigigas'}[forma]}.png`)});
   }
@@ -344,8 +346,8 @@ async function probarEditor() {
   const texto = fs.readFileSync(guardado, 'utf8'), datos = JSON.parse(texto.match(/const DATOS=\/\*DATOS\*\/([^\n]*?)\/\*FIN-DATOS\*\//)[1]);
   comprueba(datos.pokemon.regigigas.capacidades.masa === 421, 'el juego guardado lleva la masa de Regigigas editada');
   comprueba(datos.pokemon.charmander.velocidad === 3.1, 'el juego guardado lleva el dato cambiado');
-  comprueba(texto.match(/const mallaCharmander=Uint8Array\.from\(atob\('([^']+)/)[1] !== fs.readFileSync(juego, 'utf8').match(/const mallaCharmander=Uint8Array\.from\(atob\('([^']+)/)[1], 'y el modelo recoloreado');
-  const titan = b64 => { const u = Buffer.from(b64, 'base64'), L = u.readUInt32LE(0); return {info: JSON.parse(u.subarray(4, 4 + L).toString('utf8')), contenido: u.subarray(4 + L), alineado: (4 + L) % 4 === 0}; };
+  comprueba(texto.match(/const mallaCharmander=recurso\('([^']+)/)[1] !== fs.readFileSync(juego, 'utf8').match(/const mallaCharmander=recurso\('([^']+)/)[1], 'y el modelo recoloreado');
+  const titan = b64 => { let u = Buffer.from(b64, 'base64'); if (u[0] === 31 && u[1] === 139) u = zlib.gunzipSync(u); const L = u.readUInt32LE(0); return {info: JSON.parse(u.subarray(4, 4 + L).toString('utf8')), contenido: u.subarray(4 + L), alineado: (4 + L) % 4 === 0}; };
   const tAntes = titan(fs.readFileSync(juego, 'utf8').match(/const modeloTitan64='([^']+)/)[1]), tDespues = titan(texto.match(/const modeloTitan64='([^']+)/)[1]);
   const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, esperado = [0x65, 0x43, 0x21].map(v => lin(v / 255));
   comprueba(tDespues.alineado && Buffer.compare(tAntes.contenido, tDespues.contenido) === 0 && tDespues.info.pal[0][1].every((v, k) => Math.abs(v - esperado[k]) < .002) && JSON.stringify(tDespues.info.pal.slice(1)) === JSON.stringify(tAntes.info.pal.slice(1)),

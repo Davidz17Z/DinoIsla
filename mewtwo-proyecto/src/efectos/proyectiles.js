@@ -10,7 +10,7 @@ function launch(p,d,c){
 }
 // Estela de humo oscuro de la Bola Sombra (mezcla normal: oscurece en vez de sumar luz).
 function smoke(p,size,dur){
- let x=new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,color:0x12001f,opacity:.5}));x.scale.setScalar(size);x.position.copy(p);scene.add(x);
+ const x=pinta(toma('humo',()=>new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false}))),0x12001f,.5);x.scale.setScalar(size);x.position.copy(p);scene.add(x);
  fade(x,dur,t=>{x.scale.setScalar(size*(1+.9*t));x.material.opacity=.5*(1-t)**1.5})
 }
 function updateFX(dt){
@@ -24,7 +24,7 @@ function updateFX(dt){
 }
 function trail(a,b,col,size=.085){
  let d=b.clone().sub(a);if(d.lengthSq()<.00001)return;
- let o=mesh(rodG,shine(col,.69));o.position.lerpVectors(a,b,.5);o.quaternion.setFromUnitVectors(UP,d.clone().normalize());let h=d.length()+.037;
+ let o=vara(col,.69);o.position.lerpVectors(a,b,.5);o.quaternion.setFromUnitVectors(UP,d.clone().normalize());let h=d.length()+.037;
  o.scale.set(size,h,size);fade(o,.182,t=>{o.scale.set(size*(1-t),h,size*(1-t));o.material.opacity=.73*(1-t)})
 }
 const tracePath=[],maxRibbon=48,strip=new T.BufferGeometry(),rv=new Float32Array(maxRibbon*3*3),rc=new Float32Array(maxRibbon*3*4),ri=[];
@@ -46,13 +46,4 @@ function updateRibbon(){
   }
  }
  strip.setDrawRange(0,(n-1)*12);strip.attributes.color.needsUpdate=true;strip.attributes.position.needsUpdate=true
-}
-function expandingWave(p){
- const level=p.clone();level.y=.06;
- for(let i=0;i<3;i++)ring(level,UP,i%2?white:purple,5.45-i*.45,.77+i*.083);
- let shell=mesh(orbG,new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,uniforms:{alpha:{value:1}},vertexShader:'varying vec3 N;void main(){N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 N;uniform float alpha;void main(){float f=pow(1.-abs(normalize(N).z),2.1);gl_FragColor=vec4(.58,.22,1.,alpha*(.08+f));}'}));
- shell.position.copy(p);fade(shell,.67,t=>{shell.scale.setScalar(.22+5.35*(1-(1-t)**2));shell.material.uniforms.alpha.value=1-t});
- burst(p,purple,59,1.72);flare(p,0xcd96ff,7,.51);shake=.135;
- play('wave')
- for(let k of ['x','z']){let d=vec();d[k]=Math.sign(p[k])||1;let h=wallHit(p,d);if(h.dist<5.35)impact(h.point,h.n,purple,1)}
 }

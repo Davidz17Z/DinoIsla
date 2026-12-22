@@ -4,7 +4,7 @@ function crearParpadeo(geometria,movil){
  const expected=movil?19742:50086;
  const attr=geometria.attributes.position;
  if(attr.count!==expected)return ()=>{};
- const source=Uint8Array.from(atob(datos),c=>c.charCodeAt(0));
+ const source=recurso(datos);
  const view=new DataView(source.buffer),count=source.length/6;
  const indices=new Uint16Array(count),original=new Float32Array(count*2),delta=new Float32Array(count*2);
  let lo=Infinity,hi=-1;

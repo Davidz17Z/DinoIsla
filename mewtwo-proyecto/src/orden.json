@@ -2,6 +2,7 @@
  "nota": "Orden en que se concatenan los módulos del juego. No lo cambies sin revisar dependencias: muchos módulos usan constantes de los anteriores.",
  "juego": [
   "nucleo/base.js",
+  "nucleo/recursos.js",
   "nucleo/plataforma.js",
   "nucleo/utilidades.js",
   "nucleo/datos.js",

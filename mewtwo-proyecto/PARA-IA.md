@@ -59,7 +59,7 @@ Se puede recuperar, pero hay que cumplir esto:
 
 - edita un HTML compilado de `dist/`, no uno viejo;
 - no lo reformatees: mantén las líneas como están y no cambies la primera línea de ningún módulo;
-- no toques las marcas `/*DATOS*/ … /*FIN-DATOS*/` ni los `atob('…')` de los modelos;
+- no toques las marcas `/*DATOS*/ … /*FIN-DATOS*/` ni los `recurso('…')` de los modelos;
 - si es posible, haz el mismo cambio en PC y en móvil.
 
 Después se pasa al proyecto con:

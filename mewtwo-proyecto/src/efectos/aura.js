@@ -95,7 +95,7 @@ const aura=(()=>{
   function prepare(){
    if(buffer||decoding||!audio)return;decoding=true;
    try{
-    const bytes=Uint8Array.from(atob('__AURA_MEWTWO__'),c=>c.charCodeAt(0));
+    const bytes=recurso('__AURA_MEWTWO__');
     const p=audio.decodeAudioData(bytes.buffer,b=>{buffer=b},()=>{decoding=false});
     if(p&&p.catch)p.catch(()=>{decoding=false})
    }catch{decoding=false}

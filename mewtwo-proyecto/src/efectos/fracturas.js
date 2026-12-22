@@ -49,7 +49,7 @@ const fractures=(()=>{
  const batch=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({color:0x889bc2,flatShading:true}),N);
  const pose=new T.Object3D(),q=new T.Quaternion(),e=new T.Euler(),shade=new T.Color(),scratch=vec();
  batch.frustumCulled=false;batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
- batch.count=0;batch.visible=false;scene.add(batch);
+ batch.setColorAt(0,shade);batch.count=0;batch.visible=false;scene.add(batch);
  let slot=0,part=0,ttl=0,nextBump=-1,jetAt=-1,rivalJetAt=-1;
  function hit(p,n,power=1,ray=0){
   if(ray){
