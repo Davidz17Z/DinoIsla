@@ -32,6 +32,11 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   - Usa el Chrome que ya trae la máquina de GitHub (`PROBAR_CANAL=chrome`). Instalar el navegador tardaba hasta 12 minutos.
   - `probar.mjs` dibuja solo 1 de cada 8 cuadros.
 - **Comportamiento:** el mismo que antes. Las funciones de animación reciben los mismos valores en el mismo orden.
+- **Pendiente (lo encontraron las pruebas; ya pasaba antes):** los Mewtwo rivales no alcanzan con golpes a un Charmander jugador.
+  - Causa: flotan a unos 0,3 m y `vertOk` exige que los cuerpos se solapen en altura, así que solo hacen daño con los especiales.
+  - Se resuelve con los golpes bajos (`bajo`/`objetivo`) en el paso 3.
+  - Mientras tanto, la parte de rivales se prueba con Mewtwo blindado como jugador.
+- **No es un fallo:** cuando juegas con Charmander, los Mewtwo rivales tienen un 15 % menos de vida (`maxHp`).
 
 ## 2026-12-22 · Claude · Pruebas, validación y propuesta de interfaz
 - `INTERFAZ-PERSONAJES.md`: respuesta a Astra y propuesta v0 de la interfaz común de personajes (pendiente de acordar).
