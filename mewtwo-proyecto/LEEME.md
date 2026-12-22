@@ -364,6 +364,6 @@ Para pasar al proyecto lo que cambiaste en el editor: guarda los dos HTML con lo
 
 ### Límites
 
-- Un Pokémon **nuevo** no aparece solo por añadir su ficha: necesita esqueleto, animaciones y efectos en el código.
+- Un Pokémon **nuevo** se crea en la pestaña «＋ Pokémon», con un `.glb` por piezas o con un muñeco provisional. Usa las animaciones comunes; las propias se programan aparte.
 - Los sonidos no se editan desde el editor: la voz de Charmander se reproduce por tramos con tiempos fijos (`sonido/voz-charmander.js`).
 - Los huesos se asignan por posición: un modelo reemplazado debe tener la misma pose, orientación (Y arriba) y proporciones parecidas, y conservar los nombres de grupos, piezas y materiales.

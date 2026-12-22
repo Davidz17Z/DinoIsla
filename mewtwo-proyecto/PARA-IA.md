@@ -37,14 +37,13 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
 2. Respeta el formato:
    - saltos de línea Unix (LF);
    - no reindentes ni reformatees archivos enteros;
-   - la **primera línea de cada módulo** no se cambia, porque `herramientas/separar.mjs` la usa para reconocerlo (lista `MODULOS`).
-3. Si añades un módulo:
-   - añádelo a `src/orden.json`;
-   - añádelo a `MODULOS` en `herramientas/separar.mjs`, con su primera línea.
+3. Si añades un módulo, ponlo en `src/orden.json`.
 4. Si añades un **Pokémon**:
-   - su ficha va en `datos/pokemon/<id>.json` (copia la estructura de `charmander.json`);
-   - su código va en módulos nuevos de `src/personaje/`.
-   - Si lleva un modelo nuevo, añade la marca en `herramientas/datos.mjs` (`rutas`) y en la extracción de `separar.mjs`.
+   - créalo con `node herramientas/nuevo-pokemon.mjs <id> "<Nombre>" --altura 1 --tipo Agua --color "#4f9dff" --modelo pc.glb --movil movil.glb`;
+   - el modelo es un `.glb` con un objeto por parte del cuerpo (nombres en `src/personaje/generico.js`) y el juego lo mueve solo;
+   - para darle animaciones propias, añade un módulo en `src/personaje/` con
+     `registraPersonaje('<id>', (ficha, opc) => { const p = personajeGenerico(ficha, opc); …; return p })`;
+   - no escribas condiciones por personaje en el resto del código: lo que cambia va en la ficha o en su módulo.
 5. Compila (`node herramientas/compilar.mjs`; valida la base de datos) y prueba los HTML de `dist/`.
    - Al subir a GitHub, **GitHub Actions** vuelve a compilar, comprueba que `separar` da los mismos archivos y pasa
      `herramientas/probar.mjs` en un navegador.
@@ -58,8 +57,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
 Se puede recuperar, pero hay que cumplir esto:
 
 - edita un HTML compilado de `dist/`, no uno viejo;
-- no lo reformatees: mantén las líneas como están y no cambies la primera línea de ningún módulo;
-- no toques las marcas `/*DATOS*/ … /*FIN-DATOS*/` ni los `recurso('…')` de los modelos;
+- no lo reformatees: mantén las líneas como están y no toques las líneas `//#modulo …`;
+- no toques las marcas `/*DATOS*/ … /*FIN-DATOS*/` ni `/*RECURSOS*/ … /*FIN-RECURSOS*/`;
 - si es posible, haz el mismo cambio en PC y en móvil.
 
 Después se pasa al proyecto con:

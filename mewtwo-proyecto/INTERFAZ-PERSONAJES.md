@@ -194,3 +194,17 @@ El jugador y el rival usan las mismas funciones; los personajes no calculan fís
   - `velocidadEsquiva` (m/s);
   - `avanceGolpe`: `[puños, patada, cola]`, multiplica el avance al golpear.
 - `node herramientas/probar-fisica.mjs` la comprueba sin navegador.
+
+## Añadido en el paso 9
+
+- **Valores por defecto:** `PERSONAJE_BASE` (`registro.js`). Una fábrica solo escribe lo que cambia.
+- **Personaje genérico:** `personajeGenerico(ficha, opc)` (`generico.js`) mueve cualquier modelo por piezas. Sirve también como punto de
+  partida: crea la instancia y cambia lo que quieras. `instancia.piezas` da cada pieza por su nombre.
+- **Presentación:** `registraPersonaje(id, fabrica, {clase, insignia, iconos})`. Sin ella, la interfaz usa el color de la ficha.
+- **Opcionales de la instancia:**
+  - `saludo`: `{nombre, ayuda, icono, duracion, espera, curva, hace()}`;
+  - `entra()` y `sale()`: al elegirlo y al dejarlo;
+  - `aterriza()`: sonido al caer; `false` si el personaje pone también los efectos;
+  - `quake()` e `impacto(punto)`: onda propia y golpe que sacude el suelo;
+  - `getAttachments().disparo()`: de dónde salen los especiales.
+- **Archivos:** `archivoDe(ficha.modelo)` da los bytes de un modelo o sonido.

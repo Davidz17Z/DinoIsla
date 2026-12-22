@@ -2,6 +2,29 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Paso 9 (base para Pokémon nuevos)
+- **Un Pokémon nuevo ya no necesita código:** con su ficha y un `.glb` por piezas (`modelo.formato: "piezas"`) camina, salta,
+  golpea, lanza especiales, saluda y sirve de rival. Lo mueve `src/personaje/generico.js`.
+  - Piezas: Cuerpo (obligatoria), Cabeza, BrazoD, BrazoI, PiernaD, PiernaI, Cola, AlaD, AlaI y Boca.
+  - Se crea desde el editor (pestaña «＋ Pokémon») o con `node herramientas/nuevo-pokemon.mjs`. Las dos vías usan
+    `herramientas/plantilla-pokemon.js`: ficha según la altura, muñeco provisional y revisión del modelo.
+- **Sin menciones fijas a personajes:** desaparecen `isCharm`, `isTitan`, `isMew` y `giant`.
+  - A la ficha: `impacto` (tamaño, fuerza y sonido de los golpes), `orden`, `unidadEnergia`, `energiaLlena`, `ia.vidaContra`,
+    `efectos.anilloSalto`, `efectos.estelaEsquiva`, `camara` (opcional) y, en `capacidades`, `golpesSueltos`, `cuentaCombo`,
+    `ventanaCombo`, `cargaEnAire` y `aterrizajeMinimo`.
+  - Al módulo del personaje: `saludo`, `aterriza`, `entra`, `sale`, `vozNivel`, `escala`, `ajusta`, el punto `disparo` y su
+    presentación (insignia, dibujos de los botones y clase CSS). `PERSONAJE_BASE` pone los valores por defecto.
+  - La cámara se calcula con la altura de la ficha (`camaraDe`, en `camara.js`).
+- **Recursos por ruta:** los modelos y sonidos van juntos en `RECURSOS` (`datos.js`) y se leen con `archivoDe(ficha.modelo)`. El
+  compilador incluye los que nombren las fichas.
+- **Módulos marcados:** el HTML lleva `//#modulo nombre` delante de cada uno, así que un módulo nuevo solo se añade a
+  `src/orden.json`. `separar` y el editor siguen abriendo los juegos anteriores.
+- **Diferencias pequeñas de comportamiento:** los efectos de Mewtwo salen 3 cm más arriba (altura del pecho de su ficha), la estela
+  de los golpes de Charmander es un 7 % más fina y la cámara de K.O. mira algo más alto a Mewtwo.
+- **Pruebas:** partes `pc-nuevo` y `movil-nuevo`, con un proyecto sin Regigigas y con un Pokémon creado por la herramienta; y el alta
+  desde el editor.
+- **Límites:** el formato por piezas no usa texturas ni esqueletos.
+
 ## 2026-12-22 · Claude · Paso 8 (Regigigas: descargar y reemplazar el modelo en el editor)
 - **Editor:** Regigigas se descarga como `.glb` y se reemplaza con otro, igual que los demás.
   - `titanAGLB`: una pieza por hueso, con el nombre del hueso, y un material por color de la paleta.

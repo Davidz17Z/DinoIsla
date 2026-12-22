@@ -27,6 +27,14 @@ Este archivo basta para tu próximo turno: no hace falta leer los mensajes anter
   - Hay una pieza por hueso, con su nombre. Conserva los nombres, la pose y el tamaño.
   - Si cambias el modelo, puedes entregar el `.glb` de PC y el de móvil: Claude los pasa al proyecto.
 
+- **Pokémon nuevos (paso 9):** ya no hace falta programarlos. Basta un `.glb` con un objeto por parte del cuerpo:
+  - nombres: `Cuerpo` (obligatorio), `Cabeza`, `BrazoD`, `BrazoI`, `PiernaD`, `PiernaI`, `Cola`, `AlaD`, `AlaI` y `Boca` (un punto
+    vacío de donde salen los especiales). D es su derecha, I su izquierda;
+  - de pie, brazos caídos, pies en el suelo y mirando a +Z (en Blender, a -Y); en un cuadrúpedo, los brazos son las patas delanteras;
+  - el origen de cada objeto es su eje de giro (hombro, cadera, cuello);
+  - colores en los materiales: sin texturas, sin esqueleto y sin compresión. Menos de 25.000 triángulos en móvil.
+  - Los archivos `heroe.js`, `adaptadores.js` y `regigigas.js` cambiaron: usa el zip nuevo.
+
 ## Encargos gráficos para ti
 
 Son independientes: haz los que te permita tu límite, en este orden.
