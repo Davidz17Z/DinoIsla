@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 execFileSync(process.execPath, [path.join(raiz, 'herramientas', 'compilar.mjs')], {stdio: 'inherit'});
 
-const INCLUYE = ['PARA-IA.md', 'PLAN-BASE-SOLIDA.md', 'INTERFAZ-PERSONAJES.md', 'CAMBIOS.md', 'LEEME.md', 'package.json', 'src', 'datos', 'editor', 'herramientas', 'vendor', 'otros',
+const INCLUYE = ['PARA-IA.md', 'Claude-para-Astra-Paso-3.md', 'PLAN-BASE-SOLIDA.md', 'INTERFAZ-PERSONAJES.md', 'CAMBIOS.md', 'LEEME.md', 'package.json', 'src', 'datos', 'editor', 'herramientas', 'vendor', 'otros',
   'dist/Charmander-PC.html', 'dist/Charmander-Movil.html', 'dist/Editor-Datos.html'];
 const archivos = [];
 const recorre = rel => {

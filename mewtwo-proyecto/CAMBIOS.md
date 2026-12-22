@@ -2,6 +2,32 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Interfaz común, paso 3 (editor titan, capacidades y pruebas)
+- **Parche de Astra del paso 2:** se superpuso sobre `bf78368`. `probar.mjs` y `CAMBIOS.md` se mezclaron a tres bandas con los
+  arreglos posteriores de las pruebas (partes en paralelo y Chrome de la máquina).
+  - `probar.mjs` acepta las variables de las dos IA: `PROBAR_CANAL` o `CANAL_CHROMIUM`, y `DIBUJO_CADA` (8 si no se indica).
+- **Editor (`editor/editor.js`):**
+  - un lector por formato (`FORMATOS.glb` y `FORMATOS.titan`) con materiales, resumen, vista 3D y recoloreado;
+  - la lista de modelos sale de las fichas; `INCRUSTADO` dice en qué recurso del HTML va cada uno;
+  - Regigigas: visor y colores. Al recolorear se reescribe la cabecera y se alinea a 4; el contenido binario no cambia.
+    Todavía no se puede descargar para Blender ni reemplazar;
+  - etiquetas para `tambaleo`, `distanciaBajo`, `formato` y `origen`.
+- **Capacidades en vez de preguntar por el personaje.** Mismos valores que antes.
+  - Rival (`src/combate/rival.js`): suelo, flotar, caída en el K.O., salto, aceleración y frenado, velocidad en el aire
+    (`speedAir`) y velocidad de referencia al correr (`speedRef`).
+  - Jugador (`src/nucleo/simulacion.js`): la velocidad en el aire depende de `capacidades.levita`.
+  - `charmander.json`: `ia.capacidades.salto: 4.6` (el Charmander rival ya saltaba con 4,6 y el jugador con 4,55).
+- **Daño recibido de Charmander aplicado una sola vez.** En el paso 2 se multiplicaba por 0,92 dos veces (`isCharm?.92` y
+  `capacidades.dañoRecibido`). Ahora queda solo la capacidad; también se aplica al rayo, que antes no la tenía.
+- **`interno` retirado.** Las pruebas usan `getMesh()`.
+- **Pruebas:**
+  - Regigigas contra Charmander en los dos sentidos: el rival te golpea y tus golpes le hacen daño;
+  - editor: visor y recoloreado de Regigigas, guardado, y separar devuelve el color nuevo.
+- **Sigue pendiente:**
+  - los Mewtwo rivales no alcanzan con golpes a un Charmander jugador (ver la entrada del paso 1);
+  - quedan decisiones por personaje que no son capacidades: colores y sonidos de efectos, tamaño de la sombra, límites de la
+    sala, la forma de golpear de Charmander (`charmHits`) y la esquiva y el teletransporte de Mewtwo.
+
 ## 2026-12-22 · Astra · Regigigas en la interfaz común, paso 2
 - Integrado como cuarto personaje seleccionable y rival. Se mantiene Charmander al inicio. El selector incluye las dos formas de Mewtwo.
 - El modelo y los sonidos se extraen de las referencias de otros/. La ficha contiene los tiempos, nombres, daños y ajustes de movilidad. Hay una geometría de lectura compartida, esqueletos y materiales separados y control de audio por instancia.

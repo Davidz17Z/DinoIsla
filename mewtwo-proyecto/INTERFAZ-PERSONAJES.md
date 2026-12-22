@@ -41,8 +41,8 @@
 - `updateAttack(dt, cuerpo)`: efectos del ataque en curso (por ejemplo, el fuego de Charmander). La simulación lo llama en el
   mismo momento que antes.
 - `stopEffects()`: corta los efectos de ataque (al cambiar de rival o quitarlo).
-- `interno`: acceso transitorio a las piezas (`rig`, `combate`, `dragon`, `fuego`) para lo que todavía no pasó a la interfaz.
-  Desaparece en el paso 3.
+- `getMesh()`: la malla con esqueleto de la instancia, para pruebas y herramientas (no cambiarla desde fuera).
+  Sustituye a `interno`, que se retiró en el paso 3.
 - **Todavía no pasan por la interfaz** (paso 3):
   - `attack()` y `playVoice()`: las voces y sonidos al empezar un ataque siguen en `combate/ataques.js` y `combate/rival.js`;
   - las comprobaciones de daño, que aún usan `isCharm`/`isMew`.
