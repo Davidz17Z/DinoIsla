@@ -171,7 +171,7 @@ async function probar(cual) {
     await avanza(30);
   }
   // Interfaz común: el jugador y el rival son instancias independientes (esqueleto y material propios)
-  await cambia();
+  for (let k = 0; k < 3 && await quien() === 'CHARMANDER'; k++) await cambia();
   await elige('#rivalChars [data-c="clasico"]');
   if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
   await avanza(30);
