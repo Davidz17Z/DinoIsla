@@ -128,10 +128,10 @@ async function probar(cual, parte) {
     const soy = async id => { await p.evaluate(id => { for (let k = 0; k < 40 && idJugador() !== id; k++) document.querySelector('.id').click(); }, id); await avanza(10); };
     const contra = async (k, nivel = 'facil') => { await p.evaluate(([k, n]) => { document.querySelector(`#rivalChars [data-c="${k}"]`).click(); document.querySelector(`#rivalLevels [data-l="${n}"]`).click(); if (!rival.active()) rival.toggle(); }, [k, nivel]); };
     const frente = sep => p.evaluate(sep => { const [x, , z] = rival.estado().pos, l = Math.hypot(x, z) || 1; pos.set(x - x / l * sep, floorY(), z - z / l * sep); vel.set(0, 0, 0); face = Math.atan2(x - pos.x, z - pos.z); camYaw = face - PI; energy = 100; cd.fill(0); action = queue = null; }, sep);
-    // Lanza un especial hasta 4 veces (el rival puede moverse) y mira lo que pasó
-    const lanza = async (ranura, foto) => {
+    // Lanza un especial hasta 6 veces (el rival puede moverse, protegerse con la barrera o congelarte) y mira lo que pasó
+    const lanza = async (ranura, foto, deja = null) => {
       const [tecla, n, cuadros, sep] = {orb: ['KeyQ', 0, 30, 3], ray: ['KeyE', 1, 60, 3], wave: ['KeyR', 2, 4, 1.5]}[ranura]; let r = {bolas: 0, rayo: 0, quita: 0, ids: []};
-      for (let k = 0; k < 4 && !r.quita; k++) {
+      for (let k = 0; k < 6 && !(r.quita > 3 && r.estado === deja && (ranura !== 'ray' || r.rayo > 25)); k++) {
         await p.evaluate(() => rival.reset()); await frente(sep); const antes = (await rv()).hp, a = await pulsa(tecla, `#pad .slot.psi >> nth=${n}`, cuadros);
         if (foto && !k) { if (ranura === 'wave') await avanza(36); await mini(foto); }
         const b = await avanza(ranura === 'orb' ? 95 : 75);
@@ -146,15 +146,15 @@ async function probar(cual, parte) {
       for (const ranura of ['orb', 'ray', 'wave']) {
         const id = eq[ranura], a = D.ataques[id]; if (!id) continue;
         let vida = 0;
-        if (a.drena) { await contra('charmander', 'maestro'); await p.evaluate(() => rival.golpeaJugador(200)); await contra('charmander'); vida = (await rv()).jugador.hp; }
-        const r = await lanza(ranura, !movil && fotos[id] ? id : ''), cura = a.drena ? (await rv()).jugador.hp - vida : 0;
-        const bien = r.ids.includes(ranura) && r.quita > 0 && (ranura !== 'orb' || r.bolas === (a.cantidad || 1)) && (ranura !== 'ray' || r.rayo > 25) && (!a.drena || cura > 0) && r.estado === (a.estado && a.tipo !== 'Fuego' ? a.estado : null);
+        if (a.drena) { await contra('charmander', 'maestro'); for (let k = 0; k < 5 && (await rv()).jugador.hp > 900; k++) { await avanza(10); await p.evaluate(() => rival.golpeaJugador(200)); } await contra('charmander'); vida = (await rv()).jugador.hp; }
+        const deja = a.estado && a.tipo !== 'Fuego' ? a.estado : null, r = await lanza(ranura, !movil && fotos[id] ? id : '', deja), cura = a.drena ? (await rv()).jugador.hp - vida : 0;
+        const bien = r.ids.includes(ranura) && r.quita > 0 && (ranura !== 'orb' || r.bolas === (a.cantidad || 1)) && (ranura !== 'ray' || r.rayo > 25) && (!a.drena || cura > 0) && r.estado === deja;
         comprueba(bien, `${a.nombre}: quita ${r.quita.toFixed(1)}${ranura === 'orb' ? ` con ${r.bolas} proyectil(es)` : ''}${a.drena ? ` y recupera ${cura.toFixed(1)}` : ''}${a.estado ? ` · ${r.estado || 'no le afecta ' + a.estado}` : ''}`);
       }
     }
     console.log(`${cual} · Charmander con ataques que no son de fuego`);
     await soy('charmander'); await contra('t0');
-    const q = await lanza('orb'), e = await lanza('ray', movil ? '' : 'charmander-hielo'), w = await lanza('wave');
+    const q = await lanza('orb'), e = await lanza('ray', movil ? '' : 'charmander-hielo', 'congelado'), w = await lanza('wave');
     comprueba(q.bolas === 5 && q.quita > 0 && e.rayo > 25 && e.quita > 0 && w.quita > 0, `tu Charmander: Rapidez ${q.quita.toFixed(1)}, Rayo Hielo ${e.quita.toFixed(1)}, Surf ${w.quita.toFixed(1)}`);
     for (const [yo, otro] of [['t0', 'charmander'], ['charmander', 't' + equipos.findIndex(x => x.orb === 'esfera-aural')]]) {
       await soy(yo); await contra(otro); const vio = new Set(), g0 = (await rv()).jugador.golpes.distancia; let x = await rv();
@@ -166,7 +166,7 @@ async function probar(cual, parte) {
     const golpe = (q, d = 10) => p.evaluate(([q, d]) => { rival.reset(); const a = rival.estado().hp, y = vec(...rival.estado().pos); rival.damage(d, 'ranged', y, vec(0, 0, 1), 0, false, q); return a - rival.estado().hp; }, [q, d]);
     const normal = await golpe({}), agua = await golpe({tipo: 'Agua'}), planta = await golpe({tipo: 'Planta'});
     comprueba(Math.abs(agua / normal - 1.5) < .01 && Math.abs(planta / normal - .65) < .01, `contra Charmander: normal ${normal.toFixed(1)}, Agua ${agua.toFixed(1)}, Planta ${planta.toFixed(1)}`);
-    await golpe({tipo: 'Agua'}); await avanza(3);
+    await golpe({tipo: 'Agua'}); await avanza(10);
     comprueba(await p.evaluate(() => $('rvAvisos').textContent) === '¡Muy eficaz!', 'avisa de que es muy eficaz');
     const dobles = await p.evaluate(() => [eficacia('Dragón', FICHA('gardevoir')), eficacia('Fantasma', FICHA('regigigas')), eficacia('Siniestro', FICHA('mewtwo', 'clasico')), eficacia('fisico', FICHA('mewtwo', 'clasico'))]);
     comprueba(dobles[0] === .3 && dobles[1] === .3 && dobles[2] === 1.5 && dobles[3] === 1, `Dragón→Gardevoir, Fantasma→Regigigas, Siniestro→Mewtwo, sin tipo: ${dobles.join(', ')}`);
