@@ -363,9 +363,8 @@ async function probar(cual, parte) {
       j.skeleton.bones.length===30 && j.geometry.attributes.position.count===(mobile?16594:36748)
   }), 'Regigigas: malla correcta y esqueleto y brillo independientes');
   await p.evaluate(() => rival.toggle());
-  await cambia(); // Charmander
   // Interfaz común: el jugador y el rival son instancias independientes (esqueleto y material propios)
-  for (let k = 0; k < 20 && await quien() === 'CHARMANDER'; k++) await cambia();
+  for (let k = 0; k < 20 && await quien() !== 'CLÁSICO'; k++) await cambia();
   await elige('#rivalChars [data-c="clasico"]');
   if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
   await avanza(30);
