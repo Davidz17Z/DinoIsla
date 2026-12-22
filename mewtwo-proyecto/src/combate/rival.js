@@ -34,7 +34,7 @@ const rival=(()=>{
  const S={pos:vec(4.5,0,4.5),vel:vec(),knock:vec(),fwdV:vec(0,0,1),face:0,yawRate:0,turn:0,phase:0,run:0,flight:0,vy:0,land:0,landT:10,altGoal:0,altT:0,bankX:0,bankZ:0,
   hp:100,max:100,energy:100,a:null,cd:{orb:0,ray:0,wave:0,dash:0,tele:0,block:0,act:0,jump:0},flinch:0,ko:false,koT:0,hidden:0,tele:null,block:0,charging:false,chargeMix:0,pitch:0,
   plan:'neutral',think:0,strafe:1,strafeT:0,comboLeft:0,comboIdx:0,react:null,seen:null,pressure:0,lastHitT:-9,wins:0,losses:0};
- const P={hp:100,max:100,knock:vec(),ko:false,koT:0,hurtT:-9,inv:0,combo:0,comboT:-9,beamT:-1,jetT:-1,tickT:-1};
+ const P={hp:100,max:100,knock:vec(),ko:false,koT:0,hurtT:-9,inv:0,combo:0,comboT:-9,beamT:-1,jetT:-1,tickT:-1,golpes:{melee:0,distancia:0}};
  const mem={mDealt:0,mTaken:0,rDealt:0,rTaken:0};
  const shots=[],tmp=vec(),tmp2=vec(),tmp3=vec(),tangV=vec(),vt=vec();
  let held=null,beamG=null,shield=null,blob=null,prevTip=null;
@@ -204,7 +204,7 @@ const rival=(()=>{
  function hurtPlayer(dmg,dir,kb,point,kind,snd){
   if(P.ko||!active)return false;
   if(playerDodging()||P.inv>0){if(playerDodging()&&simTime-P.hurtT>.4){say('¡Esquivado!',.45);P.hurtT=simTime-1}return false}
-  dmg*=D.dmg*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);P.hurtT=simTime;P.inv=.1;
+  dmg*=D.dmg*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);P.golpes[kind==='melee'?'melee':'distancia']++;P.hurtT=simTime;P.inv=.1;
   tmp.copy(dir).setY(0);if(tmp.lengthSq()<1e-6)tmp.set(Math.sin(S.face),0,Math.cos(S.face));tmp.normalize();P.knock.addScaledVector(tmp,kb*(fichaJugador().capacidades?.retroceso??1));
   actorJugador().hit?.({daño:dmg,dir:tmp,punto:point,tipo:kind,empuje:kb});
   if(giant()&&kind==='melee'){actor().impacto(vec(pos.x,.008,pos.z));hitStop=Math.max(hitStop,.06)}
@@ -643,7 +643,7 @@ const rival=(()=>{
  return {update,hud,melee,damage,hitSphere,ray,beamTick,blast,ringHit,target,assist,lock,koView,
   down:()=>active&&P.ko,active:()=>active,toggle:()=>setActive(!active),
   // Para las pruebas automáticas (herramientas/probar.mjs): ver el estado del combate y hacer daño al jugador.
-  estado:()=>({activo:active,personaje:charKey,nivel:level,hp:S.hp,max:S.max,ko:S.ko,pos:S.pos.toArray(),accion:S.a?.id||null,jugador:{hp:P.hp,max:P.max,ko:P.ko}}),
+  estado:()=>({activo:active,personaje:charKey,nivel:level,hp:S.hp,max:S.max,ko:S.ko,pos:S.pos.toArray(),accion:S.a?.id||null,jugador:{hp:P.hp,max:P.max,ko:P.ko,golpes:{...P.golpes}}}),
   actor:()=>actor()||null,
   golpeaJugador:d=>hurtPlayer(d,vec(0,0,1),1,vec(pos.x,pChest(),pos.z),'ranged',C.fx.sonidos.pared),
   reset(){if(active&&!S.ko&&!P.ko){S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;S.vel.set(0,0,0);cuerpo.bajo=0;cuerpo.objetivo=null;actor().reset();clearShots()}}}

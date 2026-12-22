@@ -217,6 +217,39 @@ async function probar(cual, parte) {
   };
   await duelo('CHARMANDER', 'regigigas');
   await duelo('REGIGIGAS', 'charmander');
+  // Golpes bajos de Mewtwo (clásico y blindado) contra Charmander, sin especiales, en los dos sentidos; y fuera de alcance vertical.
+  const acerca = (sep, alto) => p.evaluate(([sep, alto]) => { const [x, , z] = rival.estado().pos, dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz) || 1; pos.set(x + dx / d * sep, alto ? pos.y : floorY(), z + dz / d * sep); vel.set(0, 0, 0); face = Math.atan2(x - pos.x, z - pos.z); }, [sep, alto]);
+  for (const [forma, rid] of [['CLÁSICO', 'clasico'], ['BLINDADO', 'blindado']]) {
+    console.log(`${cual} · golpes bajos: ${forma} contra Charmander`);
+    // Mewtwo rival contra tu Charmander: tiene que acertar algún golpe cuerpo a cuerpo
+    for (let k = 0; k < 4 && await quien() !== 'CHARMANDER'; k++) await cambia();
+    await elige(`#rivalChars [data-c="${rid}"]`); await elige('#rivalLevels [data-l="maestro"]');
+    if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
+    let e = await rv(); const g0 = e.jugador.golpes.melee, vio = new Set();
+    for (let k = 0; k < 60 && e.jugador.golpes.melee === g0; k++) { await avanza(15); e = await rv(); if (e.accion) vio.add(e.accion); if (e.jugador.ko) await avanza(240); }
+    comprueba(e.jugador.golpes.melee > g0, `el Mewtwo rival te da un golpe cuerpo a cuerpo (${[...vio].join(', ') || 'nada'})`);
+    await p.evaluate(() => rival.toggle()); await avanza(20);
+    // Tu Mewtwo contra el Charmander rival, a ras de suelo
+    for (let k = 0; k < 4 && await quien() !== forma; k++) await cambia();
+    await elige('#rivalChars [data-c="charmander"]'); await elige('#rivalLevels [data-l="facil"]');
+    if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
+    await avanza(30);
+    let antes = (await rv()).hp;
+    for (let k = 0; k < 12 && (await rv()).hp >= antes; k++) {
+      for (let w = 0; w < 16 && (await rv()).pos[1] > .05; w++) await avanza(10);   // que el Charmander rival no esté saltando
+      await acerca(.95, false); await pulsa('KeyJ', '#pad .slot.main', 3); await avanza(45);
+    }
+    e = await rv();
+    comprueba(await quien() === forma && e.hp < antes, `tu ${forma} golpea al Charmander rival a ras de suelo (${Math.round(antes)} → ${Math.round(e.hp)})`);
+    // Volando alto no se puede golpear a un objetivo pequeño en el suelo
+    await p.evaluate(() => setLevitate(true)); await avanza(120);
+    antes = (await rv()).hp; let alto = 9;
+    for (let k = 0; k < 6; k++) { await acerca(.95, true); alto = Math.min(alto, await p.evaluate(() => pos.y)); await pulsa('KeyJ', '#pad .slot.main', 3); await avanza(45); }
+    e = await rv();
+    comprueba(alto > 1.5 && e.hp === antes, `volando (${alto.toFixed(2)} m) no golpea al Charmander rival (${Math.round(antes)} → ${Math.round(e.hp)})`);
+    await p.evaluate(() => setLevitate(false)); await avanza(60);
+    await p.evaluate(() => rival.toggle()); await avanza(20);
+  }
   // Dos Regigigas a la vez: el jugador y el rival.
   for (let k = 0; k < 4 && await quien() !== 'REGIGIGAS'; k++) await cambia();
   await elige('#rivalChars [data-c="regigigas"]');

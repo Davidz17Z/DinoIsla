@@ -18,6 +18,24 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
   mirada=crearParpadeo(rig.geo,mobile);geoClasica=rig.geo
  }else{rig=hero;combate=fight;mirada=actualizarMirada}
  const mundo=b=>()=>b.getWorldPosition(vec());
+ // Golpes bajos (capacidades.golpesBajos): contra un objetivo pequeño cerca, cuerpo.bajo (0..1, ya suavizado por quien lo
+ // rellena) inclina el torso, y durante el golpe el brazo o la pierna que golpea se orienta hacia cuerpo.objetivo.
+ const ultimo=vec(),v1=vec(),v2=vec(),v3=vec(),q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),Q0=new T.Quaternion();
+ function apunta(hueso,punta,objetivo,w){
+  hueso.updateWorldMatrix(true,true);
+  const o=hueso.getWorldPosition(v1),actual=punta.getWorldPosition(v2).sub(o).normalize(),quiere=v3.copy(objetivo).sub(o).normalize();
+  q2.copy(Q0).slerp(q1.setFromUnitVectors(actual,quiere),w);   // giro en el mundo, en parte w
+  hueso.parent.getWorldQuaternion(q3);
+  hueso.quaternion.premultiply(q3.clone().invert().multiply(q2).multiply(q3))   // local' = padre⁻¹ · giro · padre · local
+ }
+ function golpeBajo(c,a){
+  const k=c.bajo,golpe=a&&a.i>=0&&a.i<3,h=a?.hit||.5,env=golpe?pulse(a.p,h*.25,h*.8,h+.1,h+.32):0;
+  rig.body.rotation.x+=k*(.12+.42*env);
+  if(env>.001){rig.rig.updateMatrixWorld(true);
+   if(a.i===0){const j=a.id==='cross'?1:0;apunta(rig.parts[j].arm,rig.parts[j].hand,ultimo,k*env)}
+   else if(a.i===1)apunta(rig.parts[1].thigh,rig.parts[1].foot,ultimo,.85*k*env)}
+  rig.rig.updateMatrixWorld(true)
+ }
  const yo={
   id:'mewtwo',raiz:rig.rig,getMesh:()=>rig.obj,
   get forma(){return forma},
@@ -42,6 +60,8 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
    }
    rig.pose(c.tiempo,c.fasePaso,c.correr,c.vuelo,c.velocidadVertical,c.aterrizaje,a?.id,a?.p,a?.c,c.viraje,{dt,vel:c.vel,pace:c.rapidez,cadence:c.cadencia,face:c.cara,yawRate:c.giro,aim:false});
    const was=classic;classic=forma==='clasico';combate.animate(a,dt,c.tiempo,c.correr,c.vuelo,c.inclinacion);classic=was;
+   if(c.objetivo)ultimo.copy(c.objetivo);
+   if(c.bajo>.001)golpeBajo(c,a);   // si el objetivo desaparece, la pose vuelve poco a poco con el último punto
    if(c.aturdido>0){rig.body.rotation.x-=.35*c.aturdido;rig.neck.rotation.x-=.25*c.aturdido;rig.rig.updateMatrixWorld(true)}
    if(opc.aura)opc.aura.pose(c.carga,c.tiempo);
    mirada(c.tiempo,dt,a,forma==='clasico')
