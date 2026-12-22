@@ -189,16 +189,38 @@ async function probar(cual, parte) {
     comprueba(!(await rv()).activo, 'quitar el rival');
     await avanza(30);
   }
+  // Regigigas contra Charmander, en los dos sentidos (golpes bajos del gigante contra un objetivo pequeño, y al revés)
+  const duelo = async (jugador, rivalId) => {
+    console.log(`${cual} · ${jugador} contra ${rivalId} rival`);
+    for (let k = 0; k < 4 && await quien() !== jugador; k++) await cambia();
+    await elige(`#rivalChars [data-c="${rivalId}"]`); await elige('#rivalLevels [data-l="maestro"]');
+    if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
+    const vio = new Set(); let e = await rv();
+    for (let k = 0; k < 40 && e.jugador.hp >= e.jugador.max; k++) { await avanza(15); e = await rv(); if (e.accion) vio.add(e.accion); }
+    comprueba(await quien() === jugador && e.jugador.hp < e.jugador.max, `el rival te golpea: ${[...vio].join(', ') || 'nada'} · tu vida ${Math.round(e.jugador.hp)}/${e.jugador.max}`);
+    await elige('#rivalLevels [data-l="facil"]');
+    for (let k = 0; k < 30 && (await rv()).jugador.ko; k++) await avanza(15);
+    const antes = (await rv()).hp, sep = jugador === 'REGIGIGAS' ? 1.45 : .9;
+    for (let k = 0; k < 12 && (await rv()).hp >= antes; k++) {
+      await p.evaluate(sep => { const [x, , z] = rival.estado().pos, dx = pos.x - x, dz = pos.z - z, d = Math.hypot(dx, dz) || 1; pos.set(x + dx / d * sep, floorY(), z + dz / d * sep); vel.set(0, 0, 0); face = Math.atan2(x - pos.x, z - pos.z); }, sep);
+      await pulsa('KeyJ', '#pad .slot.main', 3); await avanza(45);
+    }
+    e = await rv();
+    comprueba(e.hp < antes && await sano(), `tus golpes le hacen daño (${Math.round(antes)} → ${Math.round(e.hp)})`);
+    await p.evaluate(() => rival.toggle()); await avanza(20);
+  };
+  await duelo('CHARMANDER', 'regigigas');
+  await duelo('REGIGIGAS', 'charmander');
   // Dos Regigigas a la vez: el jugador y el rival.
   for (let k = 0; k < 4 && await quien() !== 'REGIGIGAS'; k++) await cambia();
   await elige('#rivalChars [data-c="regigigas"]');
   if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
   await avanza(15);
   comprueba(await p.evaluate(() => {
-    const j=actorJugador().interno.titan, r=rival.actor().interno.titan;
-    return j.obj.skeleton!==r.obj.skeleton && j.obj.material!==r.obj.material &&
-      j.obj.material.uniforms.pulseGold!==r.obj.material.uniforms.pulseGold &&
-      j.obj.skeleton.bones.length===30 && j.obj.geometry.attributes.position.count===(mobile?16594:36748)
+    const j=actorJugador().getMesh(), r=rival.actor().getMesh();
+    return j.skeleton!==r.skeleton && j.material!==r.material &&
+      j.material.uniforms.pulseGold!==r.material.uniforms.pulseGold &&
+      j.skeleton.bones.length===30 && j.geometry.attributes.position.count===(mobile?16594:36748)
   }), 'Regigigas: malla correcta y esqueleto y brillo independientes');
   await p.evaluate(() => rival.toggle());
   await cambia(); // Charmander
@@ -207,7 +229,7 @@ async function probar(cual, parte) {
   await elige('#rivalChars [data-c="clasico"]');
   if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
   await avanza(30);
-  comprueba(await p.evaluate(() => { const j = actorJugador(), r = rival.actor(); return j.id === 'mewtwo' && r.id === 'mewtwo' && j.raiz !== r.raiz && j.interno.rig.obj.material !== r.interno.rig.obj.material && j.interno.rig.obj.skeleton !== r.interno.rig.obj.skeleton; }),
+  comprueba(await p.evaluate(() => { const j = actorJugador(), r = rival.actor(); return j.id === 'mewtwo' && r.id === 'mewtwo' && j.raiz !== r.raiz && j.getMesh().material !== r.getMesh().material && j.getMesh().skeleton !== r.getMesh().skeleton; }),
     'jugador y rival Mewtwo: instancias independientes (esqueleto y material propios)');
   await p.evaluate(() => rival.toggle());
   await avanza(10);

@@ -112,6 +112,7 @@ const NOMBRES={
  capacidades:'Capacidades',levita:'Levita',vuela:'Vuela',salto:'Impulso de salto (m/s)',cola:'Tiene cola',golpesBajos:'Golpes bajos contra objetivos pequeños',
  resisteInterrupciones:'No le cortan los ataques',masa:'Masa (kg)',aceleracion:'Aceleración',frenado:'Frenado',velocidadGiro:'Velocidad de giro (rad/s)',
  retroceso:'Retroceso al recibir golpes (×)',dañoRecibido:'Daño recibido (×)',multiplicadorEspeciales:'Daño de los especiales (×)',
+ tambaleo:'Tambaleo al recibir golpes (×)',distanciaBajo:'Distancia de golpe contra objetivos pequeños (m)',formato:'Formato del modelo',origen:'Sale de (parte del cuerpo)',
  combo:'Golpes seguidos',teleporte:'Probabilidad de teletransporte',castigo:'Castiga tus fallos (0 a 1)',seguimiento:'Seguimiento al apuntar'
 };
 const ATAQUES={jab:'Combo · golpe 1 (J)',cross:'Combo · golpe 2',upper:'Combo · golpe 3',kick:'Patada / combo 4 (K)',tail:'Cola / combo 5 (L)',orb:'Especial Q (cargar)',ray:'Especial E (mantener)',wave:'Especial R (área)',dash:'Esquiva'};

@@ -50,7 +50,7 @@ function advance(dt){
  if(cap.levita){const fwdSpeed=vel.x*fwd.x+vel.z*fwd.z,side=vel.x*fwd.z-vel.z*fwd.x;bankX=lerp(bankX,clamp(fwdSpeed*.032,-.12,.2),1-Math.exp(-dt*6));bankZ=lerp(bankZ,clamp(-yawRate*Math.min(1,vel.length()/4)*.06+side*.02,-.3,.3),1-Math.exp(-dt*6))}else bankX=bankZ=0;
  player.rotation.set(bankX,face,bankZ,'YXZ');
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
- let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(isCharm?fichaJugador().velocidad:lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)))*(1+.32*sprintMix);
+ let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(cap.levita?lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)):fichaJugador().velocidad)*(1+.32*sprintMix);
  vel.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(moving?cap.aceleracion??10:cap.frenado??8)));
  if(Math.abs(pos.x)>(isTitan?6.54:isCharm?8.44:7.718)&&vel.x*pos.x>0)vel.x=0;
  if(Math.abs(pos.z)>(isTitan?6.54:isCharm?8.44:7.718)&&vel.z*pos.z>0)vel.z=0;

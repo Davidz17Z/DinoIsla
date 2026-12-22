@@ -19,7 +19,7 @@ const rival=(()=>{
  function perfil(id,forma){
   const f=FICHA(id,forma),ia=f.ia||{},at=f.ataques,por=k=>Object.fromEntries(MELEE.map(m=>[m,at[m][k]]));
   return {pid:id,forma:forma||null,name:(ia.nombre||f.nombre).toUpperCase(),label:ia.nombre||f.nombre,kind:id,ataques:at,cap:{...f.capacidades,...ia.capacidades},distanciaBajo:ia.distanciaBajo,classic:forma==='clasico',
-   rad:f.cuerpo.radio,tall:f.cuerpo.alto,chest:f.cuerpo.pecho,hp:(ia.vida??100)/100,speed:ia.velocidad??f.velocidad,engage:ia.distanciaCuerpo,band:ia.distanciaLejos,
+   rad:f.cuerpo.radio,tall:f.cuerpo.alto,chest:f.cuerpo.pecho,hp:(ia.vida??100)/100,speed:ia.velocidad??f.velocidad,speedAir:(ia.velocidad??f.velocidad)+(f.velocidadAire??f.velocidad)-f.velocidad,speedRef:f.velocidad,engage:ia.distanciaCuerpo,band:ia.distanciaLejos,
    waveR:at.wave.radioIA??at.wave.radio,reach:por('alcance'),hurt:Object.fromEntries(MELEE.map(m=>[m,at[m].dañoIA??at[m].daño])),col:colorDatos(ia.color||f.color),
    orb:[at.orb.dañoIA??at.orb.daño,at.orb.dañoCargaIA??at.orb.dañoCarga],ray:at.ray.dpsIA??at.ray.dps,wave:at.wave.dañoIA??at.wave.daño,height:f.altura}
  }
@@ -44,7 +44,7 @@ const rival=(()=>{
  const pR=()=>fichaJugador().cuerpo.radio,pH=()=>fichaJugador().cuerpo.alto,pChest=()=>pos.y+fichaJugador().cuerpo.pecho;
  const chest=(o=vec())=>o.set(S.pos.x,S.pos.y+C.chest,S.pos.z);
  const isMew=()=>C.kind==='mewtwo',giant=()=>C.pid==='regigigas';
- const rFloor=()=>isMew()?FLOTA:0;
+ const rFloor=()=>C.cap.levita?FLOTA:0;
  function inCapsule(p,r,base,rad,h){return Math.hypot(p.x-base.x,p.z-base.z)<rad+r&&p.y>base.y-.05-r&&p.y<base.y+h+r}
  function rayCyl(o,d,base,rad,h,max){
   const ox=o.x-base.x,oz=o.z-base.z,a=d.x*d.x+d.z*d.z;if(a<1e-6)return Infinity;
@@ -204,7 +204,7 @@ const rival=(()=>{
  function hurtPlayer(dmg,dir,kb,point,kind,snd){
   if(P.ko||!active)return false;
   if(playerDodging()||P.inv>0){if(playerDodging()&&simTime-P.hurtT>.4){say('¡Esquivado!',.45);P.hurtT=simTime-1}return false}
-  dmg*=D.dmg*(isCharm?.92:1)*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);P.hurtT=simTime;P.inv=.1;
+  dmg*=D.dmg*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);P.hurtT=simTime;P.inv=.1;
   tmp.copy(dir).setY(0);if(tmp.lengthSq()<1e-6)tmp.set(Math.sin(S.face),0,Math.cos(S.face));tmp.normalize();P.knock.addScaledVector(tmp,kb*(fichaJugador().capacidades?.retroceso??1));
   actorJugador().hit?.({daño:dmg,dir:tmp,punto:point,tipo:kind,empuje:kb});
   if(giant()&&kind==='melee'){actor().impacto(vec(pos.x,.008,pos.z));hitStop=Math.max(hitStop,.06)}
@@ -330,7 +330,7 @@ const rival=(()=>{
   teleFx(S.pos);S.a=null;if(held)held.visible=false;S.hidden=.2;S.tele=dest;S.cd.tele=6.5-D.tele*2.5;S.energy-=15;S.block=0;S.altGoal=dest.y;return true
  }
  function guard(t){if(S.energy<10||S.ko)return false;if(S.a&&S.a.id!=='dash'&&S.a.p>.15)return false;S.a=null;if(held)held.visible=false;S.block=Math.max(S.block,t);S.cd.block=1.2;return true}
- function jump(){if(isMew()||S.pos.y>.02||S.cd.jump>0)return false;S.vy=giant()?C.cap.salto:4.6;S.cd.jump=.9;play('swish',.5,.85,S.pos);return true}
+ function jump(){if(C.cap.levita||S.pos.y>.02||S.cd.jump>0)return false;S.vy=C.cap.salto;S.cd.jump=.9;play('swish',.5,.85,S.pos);return true}
  function sideStep(threat){
   const side=vec(-threat.z,0,threat.x).normalize(),a=S.pos.clone().addScaledVector(side,1.6),b=S.pos.clone().addScaledVector(side,-1.6);
   return wallRoom(a)+Math.random()*.6>wallRoom(b)?side:side.negate()
@@ -523,9 +523,9 @@ const rival=(()=>{
   // movimiento (mismas velocidades que el jugador)
   const slow=a?pulse(a.p,0,a.i===-1?.084:.235,a.i===-1?.75:.82,1):0;
   const fl=rFloor(),alt=clamp((S.pos.y-fl)*1.2);
-  let top=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(isMew()?lerp(C.speed,C.speed+1.4,alt):C.speed)*D.speed*(speed>.95&&dist>4?1.25:1);
+  let top=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(C.cap.levita?lerp(C.speed,C.speedAir,alt):C.speed)*D.speed*(speed>.95&&dist>4?1.25:1);
   if(S.charging)top=0;
-  S.vel.lerp(tmp.copy(want).multiplyScalar(top*speed),1-Math.exp(-dt*(giant()?(want.lengthSq()>.01?C.cap.aceleracion:C.cap.frenado):isMew()?(want.lengthSq()>.01?9.5:6.5):(want.lengthSq()>.01?11:12.5))));
+  S.vel.lerp(tmp.copy(want).multiplyScalar(top*speed),1-Math.exp(-dt*(want.lengthSq()>.01?C.cap.aceleracion:C.cap.frenado)));
   S.pos.addScaledVector(S.vel,dt);
   S.fwdV.set(Math.sin(S.face),0,Math.cos(S.face));
   if(a&&a.i===-1)S.pos.addScaledVector(a.dir,(giant()?5.4:12.6)*pulse(a.p,0,.184,.53,.95)*dt);
@@ -536,9 +536,9 @@ const rival=(()=>{
   S.pos.x=clamp(S.pos.x,-(giant()?6.54:ROOM),(giant()?6.54:ROOM));S.pos.z=clamp(S.pos.z,-(giant()?6.54:ROOM),(giant()?6.54:ROOM));
   // altura: Mewtwo flota siempre y sube o baja con un muelle suave; Charmander salta con gravedad
   cuerpo.impactoAterrizaje=0;
-  if(isMew()){const goal=Math.max(fl,S.altGoal);S.vy+=(goal-S.pos.y)*26*dt;S.vy*=Math.exp(-7.5*dt);S.pos.y+=S.vy*dt;if(S.pos.y<fl){S.pos.y=fl;if(S.vy<0)S.vy=0}if(S.pos.y>5.6){S.pos.y=5.6;S.vy=Math.min(0,S.vy)}}
+  if(C.cap.levita){const goal=Math.max(fl,S.altGoal);S.vy+=(goal-S.pos.y)*26*dt;S.vy*=Math.exp(-7.5*dt);S.pos.y+=S.vy*dt;if(S.pos.y<fl){S.pos.y=fl;if(S.vy<0)S.vy=0}if(S.pos.y>5.6){S.pos.y=5.6;S.vy=Math.min(0,S.vy)}}
   else{S.vy-=14.8*dt*(S.vy<0?1.3:1);S.pos.y+=S.vy*dt;if(S.pos.y<=0){if(S.vy<-2.1){S.landT=0;cuerpo.impactoAterrizaje=-S.vy;if(!giant())play('stepS',.6,.85,S.pos)}S.pos.y=S.vy=0}}
-  S.flight=isMew()?1:lerp(S.flight,clamp(S.pos.y*2.8),1-Math.exp(-10*dt));S.landT+=dt;S.land=pulse(S.landT,0,.086,.093,.36);
+  S.flight=C.cap.levita?1:lerp(S.flight,clamp(S.pos.y*2.8),1-Math.exp(-10*dt));S.landT+=dt;S.land=pulse(S.landT,0,.086,.093,.36);
   // orientación
   const fleeing=S.plan==='retreat'&&speed>.75&&dist>3&&!a;
   const goalYaw=fleeing?Math.atan2(want.x,want.z):a&&a.i===-1?S.face:yawTo(S.pos,pos);
@@ -546,7 +546,7 @@ const rival=(()=>{
   const des=clamp(diff*rate,giant()?-C.cap.velocidadGiro:-13.5,giant()?C.cap.velocidadGiro:13.5);S.yawRate+=clamp(des-S.yawRate,-110*dt,110*dt);if(S.yawRate*diff>=0&&Math.abs(S.yawRate*dt)>Math.abs(diff))S.yawRate=diff/dt;
   S.face+=S.yawRate*dt;S.turn=lerp(S.turn,clamp(S.yawRate*.112,-1,1),1-Math.exp(-9*dt));
   S.pitch=lerp(S.pitch,clamp(Math.atan2(pChest()-(S.pos.y+C.chest+.1),dist),-.6,.5),1-Math.exp(-dt*8));
-  const pace=Math.hypot(S.vel.x,S.vel.z);S.run=lerp(S.run,clamp(pace/(giant()?C.speed:isMew()?4.7:2.5)),1-Math.exp(-dt*12));
+  const pace=Math.hypot(S.vel.x,S.vel.z);S.run=lerp(S.run,clamp(pace/C.speedRef),1-Math.exp(-dt*12));
   S.chargeMix=lerp(S.chargeMix,S.charging?1:0,1-Math.exp(-dt*5));
   S.flinch=Math.max(0,S.flinch-dt*3.2);
   animateActor(dt,a,pace);
@@ -631,7 +631,7 @@ const rival=(()=>{
  function koUpdate(dt){
   S.koT+=dt;const fall=ramp(S.koT,0,.55);
   if(held)held.visible=false;if(beamG)beamG.visible=false;shield.visible=false;
-  const x=actor();if(isMew())S.pos.y=Math.max(0,S.pos.y-dt*2.5);
+  const x=actor();if(C.cap.levita)S.pos.y=Math.max(0,S.pos.y-dt*2.5);
   x.raiz.position.copy(S.pos);x.raiz.rotation.set(-1.4*fall*fall,S.face,0);cuerpo.accion=null;cuerpo.carga=0;x.updateAttack(dt,cuerpo)
   if(S.koT>1.6&&S.koT<2.2&&Math.random()<.6){const c=chest(vec());c.y=.3;const s=sprite(C.col,.14);s.position.copy(c).add(vec((Math.random()-.5)*1.4,0,(Math.random()-.5)*1.4));fade(s,.7,(t,d)=>{s.position.y+=d*2;s.material.opacity=1-t})}
   if(S.koT>2.2&&Object.values(actores).some(x=>x.raiz.visible)){for(const x of Object.values(actores))x.raiz.visible=false;if(blob)blob.visible=false;flare(chest(vec()),C.col,2.5,.3)}

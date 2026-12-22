@@ -209,7 +209,7 @@ function titanFocus(at,hands,a){
   }
   return p
  }
- return {id:'regigigas',forma:null,setForma(){},raiz,interno:{titan},cadence:titan.cadence,animate,
+ return {id:'regigigas',forma:null,setForma(){},raiz,getMesh:()=>titan.obj,cadence:titan.cadence,animate,
   getAttachments:()=>puntos,getContact,hit,playVoice,attack:ataque,updateAttack,stopEffects,quake,
   impacto(p){fractures.hit(p,UP,1.35);contactDust(p,UP,1.3);ring(p,UP,0xffc252,1.56,.35);playClip('foot0',.45,.82)},
   reset(){stopEffects();titan.reset();titanMat.uniforms.pulseGold.value=0},

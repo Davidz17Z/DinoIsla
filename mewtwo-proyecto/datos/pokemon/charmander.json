@@ -43,7 +43,10 @@
    3,
    5.4
   ],
-  "color": "#ff9a3c"
+  "color": "#ff9a3c",
+  "capacidades": {
+   "salto": 4.6
+  }
  },
  "ataques": {
   "jab": {

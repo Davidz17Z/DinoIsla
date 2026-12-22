@@ -4,7 +4,7 @@
 //  · La instancia del jugador envuelve las piezas que ya crea heroe.js (hero, fight, dragon, pyro); su posición la pone la
 //    simulación (el grupo «player»).
 //  · La del rival crea las suyas y coloca su raíz a partir del cuerpo.
-// Transitorio: «interno» deja ver las piezas mientras el combate y la IA terminan de pasar a la interfaz (paso 3).
+// getMesh(): la malla con esqueleto de la instancia (para pruebas y herramientas; no cambiarla desde fuera).
 // opciones: {forma, dueño: 'jugador' | 'rival', alPaso(v, k), fuego (dueño del fuego de Charmander), aura}
 registraPersonaje('mewtwo',(ficha,opc={})=>{
  const rival=opc.dueño==='rival';
@@ -19,7 +19,7 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
  }else{rig=hero;combate=fight;mirada=actualizarMirada}
  const mundo=b=>()=>b.getWorldPosition(vec());
  const yo={
-  id:'mewtwo',raiz:rig.rig,interno:{rig,combate},
+  id:'mewtwo',raiz:rig.rig,getMesh:()=>rig.obj,
   get forma(){return forma},
   // Cambia entre clásico y blindado. La geometría blindada se comparte (no cambia); el esqueleto es de cada instancia.
   setForma(f){
@@ -65,7 +65,7 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   fuego=makePyro(d,opc.fuego)
  }else{d=dragon;raiz=dragon.rig;fuego=pyro}
  return {
-  id:'charmander',raiz,interno:{dragon:d,fuego},forma:null,setForma(){},
+  id:'charmander',raiz,getMesh:()=>d.obj,forma:null,setForma(){},
   cadence:(pace,giro)=>d.cadence(pace,giro),
   animate(c,dt){
    if(rival){raiz.position.copy(c.pos);raiz.rotation.set(c.aturdido>0?-.3*c.aturdido:0,c.cara,0)}
