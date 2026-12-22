@@ -2,7 +2,7 @@
 // · fichaNueva({nombre, altura, tipo, color, modelo}): una ficha completa y equilibrada para esa altura.
 // · muñecoGLB(color): un modelo provisional del formato «piezas», para empezar a jugar antes de tener el modelo de verdad.
 // · revisaPiezas(bytes): informe de un .glb del formato «piezas»: [['mal'|'ojo'|'bien', texto]].
-const PIEZAS_MODELO = ['Cuerpo', 'Cabeza', 'BrazoD', 'BrazoI', 'PiernaD', 'PiernaI', 'Cola', 'AlaD', 'AlaI', 'Boca'];
+const PIEZAS_MODELO = ['Cuerpo', 'Cabeza', 'BrazoD', 'BrazoI', 'PiernaD', 'PiernaI', 'Cola', 'AlaD', 'AlaI', 'Boca', 'AntebrazoD', 'AntebrazoI', 'Falda'];
 
 function fichaNueva({nombre, altura = 1, tipo = 'Normal', color = '#6fc3ff', modelo}) {
   const n = (x, d = 2) => +x.toFixed(d);
@@ -118,7 +118,7 @@ function revisaPiezas(u) {
   if (!prims.length) return mal('No tiene ninguna malla.');
   if (prims.some(p => g.accessors[p.attributes.POSITION].componentType !== 5126)) return mal('Guarda las posiciones en un formato que el juego no lee. Exporta sin «cuantizar».');
   const tri = prims.reduce((t, p) => t + (p.indices != null ? cuenta(p.indices) : cuenta(p.attributes.POSITION)) / 3, 0);
-  const faltan = PIEZAS_MODELO.filter(p => !estan.includes(p) && !/^(Ala|Boca|Cola)/.test(p));
+  const faltan = PIEZAS_MODELO.filter(p => !estan.includes(p) && !/^(Ala|Boca|Cola|Antebrazo|Falda)/.test(p));
   if (faltan.length) lista.push(['ojo', 'No tiene ' + faltan.join(', ') + ': esas partes no se moverán por separado.']);
   if (tri > 60000) lista.push(['ojo', Math.round(tri).toLocaleString('es') + ' triángulos son muchos para un móvil. Lo ideal es menos de 25.000.']);
   if (prims.length > 60) lista.push(['ojo', 'Tiene ' + prims.length + ' trozos (cada pieza y cada material cuentan). Únelos en Blender para que vaya más fluido.']);

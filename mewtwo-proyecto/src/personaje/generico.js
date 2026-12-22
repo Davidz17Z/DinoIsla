@@ -1,10 +1,12 @@
 // Personaje genérico: hace jugable a un Pokémon con solo su ficha y un modelo .glb del formato «piezas», sin código propio.
 // El modelo lleva una pieza por parte del cuerpo, con estos nombres (solo «Cuerpo» es obligatoria; las demás, si existen, se mueven):
-//   Cuerpo, Cabeza, BrazoD, BrazoI, PiernaD, PiernaI, Cola, AlaD, AlaI y Boca (un punto: de ahí salen los especiales).
+//   Cuerpo, Cabeza, BrazoD, BrazoI, AntebrazoD, AntebrazoI (del codo a la mano), PiernaD, PiernaI, Cola, AlaD, AlaI,
+//   Falda (se mueve como tela: tela.js) y Boca (un punto: de ahí salen los especiales).
 // D es su derecha e I su izquierda. Mira hacia +Z, con los pies abajo y los brazos caídos. En un cuadrúpedo, los brazos son las patas
 // delanteras. Cada pieza gira alrededor de su origen; si el origen está en el centro del mundo, se calcula solo (ejePieza).
 // Para darle animaciones propias: registraPersonaje(id, (ficha, opc) => { const p = personajeGenerico(ficha, opc); … return p }).
-const PIEZAS_CUERPO=['Cuerpo','Cabeza','BrazoD','BrazoI','PiernaD','PiernaI','Cola','AlaD','AlaI','Boca'];
+// Con opc.pose(metas, cuerpo, tiempos, dt) se cambian los giros de cada pieza antes de aplicarlos (ejemplo: gardevoir.js).
+const PIEZAS_CUERPO=['Cuerpo','Cabeza','BrazoD','BrazoI','AntebrazoD','AntebrazoI','Falda','PiernaD','PiernaI','Cola','AlaD','AlaI','Boca'];
 const limpiaPieza=t=>String(t||'').replace(/\.\d{3,}$/,'').normalize('NFD').replace(/[\u0300-\u036f\s_-]/g,'').toLowerCase();
 const modelosPiezas={};
 // Lee el .glb una sola vez por archivo. Devuelve {raiz, alto, puntas}: cada pieza es un grupo sin giro, colocado en su eje.
@@ -55,7 +57,7 @@ function abrePiezas(modelo){
   ejes[n]=c
  }
  for(const n of PIEZAS_CUERPO)if(halla[n]){
-  const suelta=n==='Cuerpo'||n.startsWith('Pierna'),padre=suelta?raiz:n==='Boca'&&grupos.Cabeza||grupos.Cuerpo,q=new T.Group();
+  const suelta=n==='Cuerpo'||n.startsWith('Pierna'),padre=suelta?raiz:n==='Boca'&&grupos.Cabeza||n.startsWith('Antebrazo')&&grupos['Brazo'+n.at(-1)]||grupos.Cuerpo,q=new T.Group();
   q.name='pieza:'+n;q.position.copy(ejes[n]);if(!suelta)q.position.sub(padre.getWorldPosition(vec()));
   padre.add(q);raiz.updateMatrixWorld(true);grupos[n]=q
  }
@@ -70,6 +72,7 @@ function abrePiezas(modelo){
   else{b.getCenter(p);const s=b.getSize(vec()),e=s.y>=s.x&&s.y>=s.z?'y':s.x>=s.z?'x':'z';p[e]=Math.abs(b.min[e]-o[e])>Math.abs(b.max[e]-o[e])?b.min[e]:b.max[e]}
   puntas[n]=p.sub(o)
  }
+ if(grupos.Falda)preparaFalda(grupos.Falda);
  for(const q of raiz.children)q.position.y-=general.min.y;   // pies en el suelo
  return modelosPiezas[clave]={raiz,puntas,alto:Math.max(1e-3,general.max.y-general.min.y)}
 }
@@ -78,14 +81,16 @@ function personajeGenerico(ficha,opc={}){
  const raiz=new T.Group(),cuerpo=modelo.raiz.clone(true),pz={},casa={},escala=ficha.altura/modelo.alto;
  cuerpo.traverse(o=>{if(o.name.startsWith('pieza:')){const n=o.name.slice(6);pz[n]=o;casa[n]=o.position.clone()}});
  raiz.rotation.order='YXZ';cuerpo.scale.setScalar(escala);raiz.add(cuerpo);raiz.visible=false;(rival?scene:player).add(raiz);
+ const falda=pz.Falda&&creaFalda(pz.Falda);
  let malla=null;cuerpo.traverse(o=>{if(o.isMesh&&!malla)malla=o});
  const e=new T.Euler(0,0,0,'YXZ'),q=new T.Quaternion(),frente=vec(0,0,1),ultimo=vec();
  const existe=(...n)=>n.find(x=>pz[x])||'Cuerpo';
- const punta=n=>pz[n].localToWorld(modelo.puntas[n].clone());
+ // la mano está al final del antebrazo, si lo tiene
+ const punta=n=>{const mano='Antebrazo'+n.at(-1);if(n.startsWith('Brazo')&&pz[mano])n=mano;return pz[n].localToWorld(modelo.puntas[n].clone())};
  // Con qué pega cada golpe; «origen» en el ataque de la ficha (BrazoD, Cabeza…) lo cambia.
  const PARTE={jab:existe('BrazoD','Cabeza'),cross:existe('BrazoI','Cabeza'),upper:existe('Cabeza'),kick:existe('PiernaD','Cabeza'),tail:existe('Cola','BrazoI')};
  const parte=id=>pz[ficha.ataques[id]?.origen]?ficha.ataques[id].origen:PARTE[id];
- const gira=(n,x,y,z,k)=>{const p=pz[n];if(p)p.quaternion.slerp(q.setFromEuler(e.set(x,y,z)),k)};
+ const metas={giro:0,apertura:0},gira=(n,x,y,z,k)=>{if(!pz[n])return;const m=metas[n]??=[0,0,0,0];m[0]=x;m[1]=y;m[2]=z;m[3]=k};
  // Voz: el archivo de la ficha («voz») o, si no hay, un grito corto hecho con tonos, más grave cuanto más grande.
  let grito=null,pidiendo=false;
  function playVoice(tipo,vol=.5,salida){
@@ -118,13 +123,22 @@ function personajeGenerico(ficha,opc={}){
   for(const [n,o] of [['BrazoD',1],['BrazoI',-1]]){
    const mio=con===n,fuera=o>0?-1:1;   // hacia fuera del cuerpo
    gira(n,o*.75*s+(mio?.7*prep-1.65*golpe+.5*bajo:0)-(id==='orb'||id==='ray'?1.45*sube:0)-.35*c.carga,0,
-    fuera*(.06*resp+.08+.5*c.vuelo*(cap.levita?.3:1)+.6*c.carga+(id==='wave'?1.9*sube:0)+(o>0?2.2*saluda+.3*saluda*Math.sin(c.tiempo*11):0)),mio?duro:k)
+    fuera*(.06*resp+.08+.5*c.vuelo*(cap.levita?.3:1)+.6*c.carga+(id==='wave'?1.9*sube:0)+(o>0?2.2*saluda+.3*saluda*Math.sin(c.tiempo*11):0)),mio?duro:k);
+   gira('Antebrazo'+n.at(-1),-.12-.5*anda-(mio?1.1*prep:0)-.35*c.carga-(id==='orb'||id==='ray'?.3*sube:0),0,0,mio?duro:k)
   }
   for(const [n,o] of [['PiernaD',-1],['PiernaI',1]])
    gira(n,o*.8*s+(con===n?.6*prep-1.5*golpe+.4*bajo:0)+(cap.levita?.25+.05*resp:.45*c.vuelo),0,0,con===n?duro:k);
   gira('Cola',-.12*c.carga+.15*c.vuelo,.22*Math.sin(c.tiempo*2.6)+.3*s-.35*c.viraje,0,k);
   const aleteo=Math.sin(c.tiempo*(c.vuelo>.2?15:3))*(c.vuelo>.2?.55:.08);
   gira('AlaD',0,0,-aleteo,duro);gira('AlaI',0,0,aleteo,duro);
+  metas.giro=metas.apertura=0;
+  opc.pose?.(metas,c,{h,prep,golpe,sube,con},dt);
+  if(falda)gira('Falda',-.6*metas.Cuerpo[0],0,0,duro);   // el vestido cuelga aunque el cuerpo se incline
+  for(const n in pz){const m=metas[n];if(m)pz[n].quaternion.slerp(q.setFromEuler(e.set(m[0],m[1],m[2])),m[3])}
+  // bajo un vestido, las piernas van con la cadera para no asomar por la cintura
+  if(falda)for(const n of ['PiernaD','PiernaI'])pz[n]?.position.copy(casa[n]).sub(casa.Cuerpo).applyQuaternion(C.quaternion).add(C.position);
+  cuerpo.rotation.y=metas.giro;
+  falda?.mueve(c,dt,metas.apertura,[metas.PiernaD,metas.PiernaI].map(m=>m?Math.max(0,-m[0]):0));
   raiz.updateMatrixWorld(true);
   const n=Math.floor((c.fasePaso+1.07)/PI);
   if(n!==paso&&c.enSuelo&&!cap.levita&&c.correr>.25)opc.alPaso?.(.5+.5*c.correr,n&1);
@@ -132,20 +146,21 @@ function personajeGenerico(ficha,opc={}){
  }
  const pies=n=>()=>pz[n]?punta(n):raiz.localToWorld(vec(0,.05,0));
  const manos=n=>()=>punta(existe(n,'Cabeza'));
- return {
+ const yo={
   id:opc.id,raiz,getMesh:()=>malla,piezas:pz,animate,playVoice,
   cadence:pace=>(4.6+1.7*pace)/Math.sqrt(Math.max(.3,ficha.altura/1.2))*ramp(pace,.01,.6),
   attack(ranura,a,decir){const v={upper:['ha',.4,.75],kick:['ha',.42,.7],tail:['hah',.45,.8]}[ranura];if(v)decir?.(...v)},
-  avisa(evento,d){if(evento==='suelta')playVoice('grito',.45);else if(evento==='energiaLlena')playVoice('hah',.4)},
-  entra(){playVoice('saludo',.5)},
-  saludo:{nombre:'Saludo',ayuda:'Saluda mientras estás quieto.',duracion:1.8,espera:1,curva:.5,hace(){playVoice('saludo',.7)},
+  avisa(evento,d){if(evento==='suelta')yo.playVoice('grito',.45);else if(evento==='energiaLlena')yo.playVoice('hah',.4)},
+  entra(){yo.playVoice('saludo',.5)},
+  saludo:{nombre:'Saludo',ayuda:'Saluda mientras estás quieto.',duracion:1.8,espera:1,curva:.5,hace(){yo.playVoice('saludo',.7)},
    icono:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14Q12 20 16 14M8 9v1m8-1v1"/></svg>'},
   getContact(ranura,a){return a&&a.i>=0&&a.i<3?[{punto:punta(parte(ranura)),radio:.06*ficha.altura,parte:parte(ranura)}]:[]},
   getAttachments:()=>({pecho:()=>raiz.localToWorld(vec(0,ficha.cuerpo.pecho,0)),cabeza:()=>punta(existe('Cabeza')),
    manoD:manos('BrazoD'),manoI:manos('BrazoI'),pieD:pies('PiernaD'),pieI:pies('PiernaI'),cola:()=>punta(existe('Cola')),boca:()=>punta(existe('Boca','Cabeza')),
    // los especiales salen de la boca si la tiene, de entre las manos si tiene brazos y, si no, de la cabeza
    disparo:()=>(!pz.Boca&&pz.BrazoD&&pz.BrazoI?punta('BrazoD').lerp(punta('BrazoI'),.5):punta(existe('Boca','Cabeza'))).addScaledVector(frente,.06*ficha.altura)}),
-  reset(){for(const [n,o] of Object.entries(pz)){o.quaternion.identity();o.position.copy(casa[n])}},
-  dispose(){raiz.removeFromParent()}
- }
+  reset(){for(const [n,o] of Object.entries(pz)){o.quaternion.identity();o.position.copy(casa[n])}cuerpo.rotation.y=0;falda?.reset()},
+  dispose(){raiz.removeFromParent();falda?.dispose()}
+ };
+ return yo
 }

@@ -132,7 +132,7 @@ const NOMBRES={
  orden:'Orden en los menús',unidadEnergia:'Unidad de la energía',energiaLlena:'Aviso al llenar la energía',camara:'Cámara (si no, según la altura)',vidaContra:'Vida como rival contra… (×)',
  tamaño:'Tamaño de los efectos (×)',fuerza:'Fuerza (×)',volumen:'Volumen',tono:'Tono (mín, máx)',grave:'Golpe grave (×)',tonoAire:'Tono del golpe al aire (rival)',agrieta:'Agrieta las paredes',
  golpesSueltos:'Patada y cola con su propia tecla (K, L)',cuentaCombo:'Muestra el número del combo',ventanaCombo:'Tiempo para seguir el combo (s)',cargaEnAire:'Puede cargar energía en el aire',aterrizajeMinimo:'Caída mínima para notar el aterrizaje (m/s)',
- anilloSalto:'Tamaño del anillo al saltar (m)',estelaEsquiva:'Estela al esquivar',
+ anilloSalto:'Tamaño del anillo al saltar (m)',estelaEsquiva:'Estela al esquivar',flotar:'Brillo al flotar',flota:'Altura a la que flota (m)',
  combo:'Golpes seguidos',teleporte:'Probabilidad de teletransporte',castigo:'Castiga tus fallos (0 a 1)',seguimiento:'Seguimiento al apuntar'
 };
 const ATAQUES={jab:'Combo · golpe 1 (J)',cross:'Combo · golpe 2',upper:'Combo · golpe 3',kick:'Patada / combo 4 (K)',tail:'Cola / combo 5 (L)',orb:'Especial Q (cargar)',ray:'Especial E (mantener)',wave:'Especial R (área)',dash:'Esquiva'};
@@ -211,7 +211,7 @@ function pintaNuevo(p){
   informe.append(el('div',{className:'informe'},el('b',{textContent:f.name}),el('ul',{},...lista.map(([t,x])=>el('li',{className:t,textContent:x})))))
  }});
  p.append(fila('Nombre',nombre),fila('Altura en el juego (m)',altura),fila('Tipo',tipo),fila('Color de su energía',color),
-  el('p',{className:'explica',textContent:'Modelo: un .glb con un objeto por parte del cuerpo, llamados Cuerpo, Cabeza, BrazoD, BrazoI, PiernaD, PiernaI y Cola (también AlaD, AlaI y Boca). Solo «Cuerpo» es obligatorio. D es su derecha. De pie, brazos caídos y mirando al frente; en Blender, hacia -Y. Sin modelo se pone un muñeco para ir probando y luego lo cambias en «Modelos 3D».'}),
+  el('p',{className:'explica',textContent:'Modelo: un .glb con un objeto por parte del cuerpo, llamados Cuerpo, Cabeza, BrazoD, BrazoI, PiernaD, PiernaI y Cola (también AntebrazoD, AntebrazoI, Falda, AlaD, AlaI y Boca). Solo «Cuerpo» es obligatorio. D es su derecha. De pie, brazos caídos y mirando al frente; en Blender, hacia -Y. Sin modelo se pone un muñeco para ir probando y luego lo cambias en «Modelos 3D».'}),
   el('div',{className:'fila'},el('label',{className:'boton'},'Elegir modelo .glb…',archivo),
    el('button',{className:'principal',textContent:'Crear Pokémon',onclick:()=>{
     const n=nombre.value.replace(/[<>&"]/g,'').trim(),h=parseFloat(altura.value.replace(',','.')),id=n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^[^a-z]+|-+$/g,'');
@@ -537,7 +537,7 @@ const FORMATOS={
 
 // Pokémon por piezas: se lee como cualquier .glb, pero se guarda tal cual (el juego usa sus nombres, su jerarquía y sus ejes de giro).
 FORMATOS.piezas={...FORMATOS.glb,
- explica:'Un objeto por parte del cuerpo: Cuerpo, Cabeza, BrazoD, BrazoI, PiernaD, PiernaI, Cola, AlaD, AlaI y Boca (solo «Cuerpo» es obligatorio). Conserva esos nombres. El origen de cada objeto es el punto sobre el que gira.',
+ explica:'Un objeto por parte del cuerpo: Cuerpo, Cabeza, BrazoD, BrazoI, PiernaD, PiernaI, Cola, AntebrazoD, AntebrazoI, Falda, AlaD, AlaI y Boca (solo «Cuerpo» es obligatorio). Conserva esos nombres. El origen de cada objeto es el punto sobre el que gira.',
  exporta:u=>u,
  importa:u=>{const lista=revisaPiezas(u);return {lista,bloquea:lista.some(([t])=>t==='mal'),bytes:u,ao:null}}
 };

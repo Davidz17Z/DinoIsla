@@ -200,6 +200,8 @@ El jugador y el rival usan las mismas funciones; los personajes no calculan fís
 - **Valores por defecto:** `PERSONAJE_BASE` (`registro.js`). Una fábrica solo escribe lo que cambia.
 - **Personaje genérico:** `personajeGenerico(ficha, opc)` (`generico.js`) mueve cualquier modelo por piezas. Sirve también como punto de
   partida: crea la instancia y cambia lo que quieras. `instancia.piezas` da cada pieza por su nombre.
+- **Poses propias:** `personajeGenerico(ficha, {...opc, pose(m, c, v, dt)})`. `m.Pieza` es `[x, y, z]` en radianes, `m.giro` una vuelta
+  de todo el cuerpo y `m.apertura` cuánto se abre la falda. Ejemplo: `gardevoir.js`.
 - **Presentación:** `registraPersonaje(id, fabrica, {clase, insignia, iconos})`. Sin ella, la interfaz usa el color de la ficha.
 - **Opcionales de la instancia:**
   - `saludo`: `{nombre, ayuda, icono, duracion, espera, curva, hace()}`;

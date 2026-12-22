@@ -2,6 +2,19 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Gardevoir
+- **Pokémon nuevo:** Gardevoir (1,6 m), jugable y rival. Ficha `datos/pokemon/gardevoir.json`, modelos `gardevoir-pc.glb` (39.000
+  triángulos) y `gardevoir-movil.glb` (12.000).
+  - Modelo hecho con Blender desde `modelado/gardevoir.py`: se cambia una medida y se vuelve a crear.
+  - Poses y voz en `src/personaje/gardevoir.js`, sobre el personaje genérico.
+  - Ataques: Palma psíquica, Cabezazo Zen, Patada alta, Giro de vestido, Fuerza Lunar, Psíquico y Brillo Mágico.
+- **Para cualquier Pokémon por piezas:**
+  - `Falda`: se mueve como tela, con huesos y muelles (`src/personaje/tela.js`);
+  - `AntebrazoD` y `AntebrazoI`: codos;
+  - `opc.pose(metas, cuerpo, tiempos, dt)`: cambia los giros de cada pieza antes de aplicarlos.
+- **Ficha:** `capacidades.flota` (altura a la que flota) y `efectos.flotar` (color del brillo). Mewtwo sigue igual.
+- **Pruebas:** partes `pc-gardevoir` y `movil-gardevoir`, con miniaturas en el registro de GitHub.
+
 ## 2026-12-22 · Claude · Paso 9 (base para Pokémon nuevos)
 - **Un Pokémon nuevo ya no necesita código:** con su ficha y un `.glb` por piezas (`modelo.formato: "piezas"`) camina, salta,
   golpea, lanza especiales, saluda y sirve de rival. Lo mueve `src/personaje/generico.js`.

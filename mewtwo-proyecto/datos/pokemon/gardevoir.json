@@ -1,0 +1,211 @@
+{
+ "nombre": "Gardevoir",
+ "tipo": "Psíquico / Hada",
+ "orden": 4,
+ "nota": "Atacante a distancia: sus especiales pegan más que sus golpes. Flota a un palmo del suelo y su vestido se mueve como tela.",
+ "altura": 1.6,
+ "velocidad": 4.4,
+ "vida": 100,
+ "energia": "ENERGÍA PSI",
+ "color": "#ff8fd0",
+ "efectos": {
+  "mira": "#ff9bd6",
+  "brilloMira": "#d14bff",
+  "alApuntar": "#ffd9f0",
+  "golpe": "#ffb3e2",
+  "destello": "#ffe3f5",
+  "salto": "#ffb3e2",
+  "chispa": "#ffc4ea",
+  "estela": "#ffe0f4",
+  "bordeEstela": "#c45cff",
+  "anilloSalto": 0.7,
+  "estelaEsquiva": "#ff8fd0",
+  "sonidos": {
+   "jab": "jab",
+   "cross": "cross",
+   "upper": "upper",
+   "kick": "kick",
+   "tail": "tail",
+   "pared": "wall",
+   "aire": "swish",
+   "impulso": "whoosh",
+   "paso": "step",
+   "caida": "land",
+   "carga": "charge",
+   "orb": "launch",
+   "ray": "ray",
+   "wave": "wave"
+  },
+  "rayo": {
+   "nucleo": "#fff4fb",
+   "centro": "#ff8fd8",
+   "halo": "#b45cff",
+   "anillo": "#ffb0e4",
+   "impacto": "#ff9adb",
+   "particulas": "#e9a0ff",
+   "carga": "#ffd0ef",
+   "ancho": 0.9,
+   "radio": 0.64
+  },
+  "esfera": {
+   "solar": false,
+   "interior": "#fff0fa",
+   "exterior": "#ff9ade",
+   "carga": "#ffc4ea",
+   "estela": "#ff9ade",
+   "impacto": "#ff8fd8",
+   "halo": "#ff7fd0",
+   "salida": "#ffe3f5",
+   "destello": "#ffb8e6",
+   "base": 0.16,
+   "extra": 0.22
+  },
+  "onda": {
+   "centro": "#ffd6f1",
+   "borde": "#c98bff",
+   "impacto": "#ffa9e0",
+   "destello": "#fff0fa"
+  },
+  "flotar": "#ff9fdc"
+ },
+ "impacto": {
+  "tamaño": 0.87,
+  "fuerza": 0.87,
+  "agrieta": true
+ },
+ "saludo": "¡Gardevoir!",
+ "modelo": {
+  "formato": "piezas",
+  "pc": "modelos/gardevoir-pc.glb",
+  "movil": "modelos/gardevoir-movil.glb"
+ },
+ "cuerpo": {
+  "radio": 0.31,
+  "alto": 1.6,
+  "pecho": 1,
+  "limiteSala": 7.91,
+  "sombra": {
+   "base": 2,
+   "pie": 0.63,
+   "expansion": 0.55,
+   "inicio": 0.255,
+   "fin": 0.624,
+   "rival": 0.7
+  }
+ },
+ "capacidades": {
+  "levita": true,
+  "vuela": true,
+  "salto": 5.8,
+  "cola": false,
+  "golpesBajos": true,
+  "golpesSueltos": true,
+  "resisteInterrupciones": false,
+  "masa": 48.4,
+  "aceleracion": 9.93,
+  "frenado": 6.5,
+  "velocidadGiro": 12.7,
+  "retroceso": 1,
+  "dañoRecibido": 0.98,
+  "multiplicadorEspeciales": 1,
+  "aceleracionGiro": 96,
+  "velocidadEsquiva": 11.4,
+  "avanceGolpe": [
+   0.86,
+   1,
+   0.86
+  ],
+  "esquivaVertical": true,
+  "teletransporte": true,
+  "nota": "Movimiento y combate. «flota» es la altura a la que se mantiene sobre el suelo.",
+  "flota": 0.12
+ },
+ "ia": {
+  "nombre": "Gardevoir",
+  "vida": 92,
+  "velocidad": 4.3,
+  "distanciaCuerpo": 1.16,
+  "distanciaBajo": 1.09,
+  "distanciaLejos": [
+   4.6,
+   7.4
+  ],
+  "color": "#ff9fdc"
+ },
+ "ataques": {
+  "jab": {
+   "nombre": "Palma psíquica",
+   "boton": "Palma",
+   "coste": 0,
+   "recarga": 0.03,
+   "daño": 3.5,
+   "dañoIA": 4,
+   "alcance": 1.2
+  },
+  "cross": {
+   "nombre": "Palma psíquica",
+   "daño": 4.5,
+   "dañoIA": 5,
+   "alcance": 1.22
+  },
+  "upper": {
+   "nombre": "Cabezazo Zen",
+   "daño": 8,
+   "dañoIA": 8,
+   "alcance": 1.18
+  },
+  "kick": {
+   "nombre": "Patada alta",
+   "boton": "Patada",
+   "coste": 0,
+   "recarga": 1.13,
+   "daño": 8,
+   "dañoIA": 8.5,
+   "alcance": 1.34
+  },
+  "tail": {
+   "nombre": "Giro de vestido",
+   "boton": "Giro",
+   "coste": 0,
+   "recarga": 1.73,
+   "daño": 9,
+   "dañoIA": 9.5,
+   "alcance": 1.46,
+   "origen": "BrazoI"
+  },
+  "orb": {
+   "nombre": "Fuerza Lunar",
+   "boton": "Lunar",
+   "daño": 11,
+   "dañoCarga": 15,
+   "coste": 18,
+   "recarga": 1.19,
+   "dañoIA": 9,
+   "dañoCargaIA": 12
+  },
+  "ray": {
+   "nombre": "Psíquico",
+   "boton": "Psíquico",
+   "dps": 21,
+   "coste": 12,
+   "recarga": 0.15,
+   "dpsIA": 16
+  },
+  "wave": {
+   "nombre": "Brillo Mágico",
+   "boton": "Brillo",
+   "daño": 19,
+   "radio": 4.6,
+   "radioIA": 3.7,
+   "coste": 35,
+   "recarga": 3.56,
+   "dañoIA": 15
+  },
+  "dash": {
+   "nombre": "Teletransporte"
+  }
+ },
+ "velocidadAire": 5.6,
+ "unidadEnergia": "PSI",
+ "energiaLlena": "¡Energía PSI al máximo!"
+}

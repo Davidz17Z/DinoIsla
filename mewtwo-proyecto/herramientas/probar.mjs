@@ -3,7 +3,7 @@
 // · Juego (PC y móvil): las cuatro opciones de personaje, todos los ataques, cambio de personaje durante una carga, y combate contra
 //   cada rival: que ataque, que reciba daño, K.O. del rival y del jugador con nueva ronda, sin valores rotos (NaN).
 // · Editor: abre el juego, cambia un dato y un color, guarda, y el juego guardado arranca con el cambio y se puede separar.
-// Uso: node herramientas/probar.mjs [pc|movil|editor|pc-personajes|pc-rivales|pc-nuevo|movil-personajes|movil-rivales|movil-nuevo]   (sin argumento, todo)
+// Uso: node herramientas/probar.mjs [pc|movil|editor|pc-personajes|pc-rivales|pc-nuevo|movil-personajes|movil-rivales|movil-nuevo|pc-gardevoir|movil-gardevoir]   (sin argumento, todo)
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -43,7 +43,7 @@ function proyectoNuevo() {
 
 // parte: 'nuevo' (un Pokémon añadido con la plantilla), 'personajes' (ataques y cambios de personaje), 'rivales' (combate) o nada para las dos.
 async function probar(cual, parte) {
-  const hacer = s => s === 'nuevo' ? parte === s : !parte || parte === s, nuevo = hacer('nuevo') ? proyectoNuevo() : null;
+  const hacer = s => ['nuevo', 'gardevoir'].includes(s) ? parte === s : !parte || parte === s, nuevo = hacer('nuevo') ? proyectoNuevo() : null;
   const movil = cual === 'movil';
   const navegador = await lanza();
   const p = await navegador.newPage(movil ? {viewport: {width: 915, height: 412}, isMobile: true, hasTouch: true} : {viewport: {width: 960, height: 540}});
@@ -191,31 +191,36 @@ async function probar(cual, parte) {
   comprueba(await quien() === inicial, `tras dos vueltas completas vuelve al personaje del principio (${inicial})`);
   }
 
-  if (nuevo) {
-    console.log(`${cual} · Pokémon nuevo`);
-    comprueba(nuevo.igual, 'se compila sin Regigigas y separar devuelve los mismos archivos');
-    for (let k = 0; k < 5 && await quien() !== 'prueba'; k++) await cambia();
-    comprueba(await quien() === 'prueba' && await p.evaluate(() => { const a = actorJugador(), b = new T.Box3().setFromObject(a.raiz); return a.raiz.visible && !hero.obj.visible && Math.abs(b.max.y - b.min.y - .9) < .06 && b.min.y > -.05; }), 'se elige con el botón de cambiar y mide lo que dice su ficha');
-    await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-nuevo.png`)});
+  if (nuevo || hacer('gardevoir')) {
+    // Miniatura en el registro de GitHub, en base64: así se puede ver el resultado sin descargar el artefacto
+    const mini = async n => { if (process.env.CI && !nuevo) console.log((await p.screenshot({type: 'jpeg', quality: 45, scale: 'css'})).toString('base64').match(/.{1,3000}/g).map((t, i) => `IMAGEN ${cual}-${n} ${i} ${t}`).join('\n')); };
+    const yo0 = nuevo ? 'prueba' : 'gardevoir', alto = nuevo ? .9 : 1.6;
+    console.log(`${cual} · ${nuevo ? 'Pokémon nuevo' : 'Gardevoir'}`);
+    if (nuevo) comprueba(nuevo.igual, 'se compila sin Regigigas y separar devuelve los mismos archivos');
+    for (let k = 0; k < 5 && await quien() !== yo0; k++) await cambia();
+    comprueba(await quien() === yo0 && await p.evaluate(alto => { const a = actorJugador(), b = new T.Box3().setFromObject(a.raiz); return a.raiz.visible && !hero.obj.visible && Math.abs(b.max.y - b.min.y - alto) < .07 * alto && b.min.y > -.05; }, alto), 'se elige con el botón de cambiar y mide lo que dice su ficha');
+    await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${yo0}.png`)}); await mini('quieta');
     const vistos = []; let r;
     for (let k = 0; k < 5; k++) { vistos.push(...(await pulsa('KeyJ', '#pad .slot.main', 3)).ids, ...(await avanza(24)).ids); }
     comprueba(['jab', 'cross', 'upper', 'kick', 'tail'].every(m => vistos.includes(m)), 'combo de cinco golpes');
     await avanza(70);
-    r = await pulsa('KeyQ', '#pad .slot.psi >> nth=0', 40); await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-nuevo-carga.png`)});
+    r = await pulsa('KeyQ', '#pad .slot.psi >> nth=0', 40); await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${yo0}-carga.png`)}); await mini('carga');
     const r2 = await avanza(40); comprueba(Math.max(r.bolas, r2.bolas) > 0, 'especial de carga lanzado'); await avanza(80);
     r = await pulsa('KeyE', '#pad .slot.psi >> nth=1', 90); comprueba(r.rayo > 30, `rayo sostenido (${r.rayo} cuadros)`); await avanza(110);
     r = await pulsa('KeyR', '#pad .slot.psi >> nth=2', 4); comprueba([...r.ids, ...(await avanza(70)).ids].includes('wave'), 'onda'); await avanza(80);
     r = await pulsa('Space', '#jump', 25); r.yMax = Math.max(r.yMax, (await avanza(50)).yMax); comprueba(r.yMax > .3, `salto (${r.yMax.toFixed(2)} m)`); await avanza(40);
+    if (nuevo) {
     if (movil) { const [x, y] = await centro('#levitate'); await p.mouse.click(x, y); } else await p.keyboard.press('KeyF');
     await avanza(20); comprueba(await p.evaluate(() => cuerpoJugador.saludo > .3), 'saludo'); await avanza(100);
-    // Tu Pokémon nuevo contra Mewtwo, y Mewtwo contra el nuevo
-    for (const [yo, otro] of [['prueba', 'clasico'], ['CLÁSICO', 'prueba']]) {
+    }
+    // Contra Mewtwo y Mewtwo contra él; Gardevoir, además, contra Charmander (más bajo)
+    for (const [yo, otro] of nuevo ? [['prueba', 'clasico'], ['CLÁSICO', 'prueba']] : [['gardevoir', 'charmander'], ['CLÁSICO', 'gardevoir'], ['CHARMANDER', 'gardevoir']]) {
       for (let k = 0; k < 5 && await quien() !== yo; k++) await cambia();
       await p.evaluate(o => { document.querySelector(`#rivalChars [data-c="${o}"]`).click(); document.querySelector('#rivalLevels [data-l="maestro"]').click(); if (!rival.active()) rival.toggle(); }, otro);
       let e, vio = new Set();
       for (let k = 0; k < 60; k++) { await avanza(15); e = await p.evaluate(() => rival.estado()); if (e.accion) vio.add(e.accion); if (e.jugador.hp < e.jugador.max) break; }
       comprueba(e.jugador.hp < e.jugador.max, `${otro} rival te golpea siendo ${yo}: ${[...vio].join(', ') || 'nada'}`);
-      if (otro === 'prueba') await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-nuevo-rival.png`)});
+      if (otro === yo0) await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${yo0}-rival.png`)}).then(() => mini('rival-' + yo));
       await p.evaluate(() => document.querySelector('#rivalLevels [data-l="facil"]').click());
       for (let k = 0; k < 30 && (await p.evaluate(() => rival.estado())).jugador.ko; k++) await avanza(15);
       const antes = (await p.evaluate(() => rival.estado())).hp;
@@ -385,7 +390,7 @@ async function probarEditor() {
   await p.goto('file://' + path.join(raiz, 'dist', 'Editor-Datos.html'));
   await p.setInputFiles('#abrir', juego);
   await p.waitForSelector('#pestanas button', {timeout: 60000});
-  comprueba(await p.locator('#pestanas button').count() === 7, 'abre el juego con las tres fichas, Combate, Modelos, JSON y ＋ Pokémon');
+  comprueba(await p.locator('#pestanas button').count() === 8, 'abre el juego con las cuatro fichas, Combate, Modelos, JSON y ＋ Pokémon');
   // cambiar un dato
   await p.locator('label.campo:has(code:text-is("velocidad")) input').first().fill('3.1');
   await p.locator('#pestanas button',{hasText:'Regigigas'}).click();

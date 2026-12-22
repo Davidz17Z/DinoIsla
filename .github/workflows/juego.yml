@@ -9,11 +9,11 @@ jobs:
   probar:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Las pruebas se reparten en 7 máquinas que trabajan a la vez
+    # Las pruebas se reparten en 9 máquinas que trabajan a la vez
     strategy:
       fail-fast: false
       matrix:
-        parte: [pc-personajes, pc-rivales, pc-nuevo, movil-personajes, movil-rivales, movil-nuevo, editor]
+        parte: [pc-personajes, pc-rivales, pc-nuevo, pc-gardevoir, movil-personajes, movil-rivales, movil-nuevo, movil-gardevoir, editor]
     defaults:
       run:
         working-directory: mewtwo-proyecto

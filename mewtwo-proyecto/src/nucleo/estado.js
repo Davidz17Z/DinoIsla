@@ -3,5 +3,5 @@ const pos=player.position,vel=vec(),fwd=vec(),dir=vec(),temp=vec(),look=vec(0,.8
 let jumpHold=false;
 // Mewtwo siempre levita a un palmo del suelo (el vaivén va en la pose, así la cámara no se mece); Charmander pisa el suelo.
 // Ya no hay modo apuntar: la mira es la predeterminada y aim queda siempre en false.
-const FLOTA=.34;function floorY(){return fichaJugador().capacidades?.levita?FLOTA:0}
+const FLOTA=.34,flotaDe=cap=>cap?.levita?cap.flota??FLOTA:0;function floorY(){return flotaDe(fichaJugador().capacidades)}
 let sprintMix=0,bankX=0,bankZ=0,camKick=0,hitStop=0,slowMo=0;

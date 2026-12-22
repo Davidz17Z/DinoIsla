@@ -43,7 +43,7 @@ const rival=(()=>{
  const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const pR=()=>fichaJugador().cuerpo.radio,pH=()=>fichaJugador().cuerpo.alto,pChest=()=>pos.y+fichaJugador().cuerpo.pecho;
  const chest=(o=vec())=>o.set(S.pos.x,S.pos.y+C.chest,S.pos.z);
- const rFloor=()=>C.cap.levita?FLOTA:0;
+ const rFloor=()=>flotaDe(C.cap);
  function inCapsule(p,r,base,rad,h){return Math.hypot(p.x-base.x,p.z-base.z)<rad+r&&p.y>base.y-.05-r&&p.y<base.y+h+r}
  function rayCyl(o,d,base,rad,h,max){
   const ox=o.x-base.x,oz=o.z-base.z,a=d.x*d.x+d.z*d.z;if(a<1e-6)return Infinity;
@@ -315,7 +315,7 @@ const rival=(()=>{
  // esquiva en vertical (solo Mewtwo, que vuela)
  function vdodge(){
   if(!vertical()||S.cd.dash>0||S.ko||S.hidden>0)return false;S.cd.dash=.6;
-  const up=S.pos.y<1.2||Math.random()<.6;S.vy+=up?6.5:-5;S.altGoal=clamp(S.pos.y+(up?1.4:-1.2),FLOTA,5);S.altT=1.2;
+  const up=S.pos.y<1.2||Math.random()<.6;S.vy+=up?6.5:-5;S.altGoal=clamp(S.pos.y+(up?1.4:-1.2),rFloor(),5);S.altT=1.2;
   flare(chest(vec()),C.col,1.2,.18);ring(chest(vec()),UP,C.col,.8,.25);play(C.fx.sonidos.impulso,.45,1.5,chest(vt));return true
  }
  function teleport(behind){
@@ -323,7 +323,7 @@ const rival=(()=>{
   let dest;
   if(behind){const f=vec(Math.sin(face),0,Math.cos(face));dest=pos.clone().addScaledVector(f,-1.5)}
   else{let best=null,sc=-1e9;for(let k=0;k<10;k++){const a=k/10*TAU,p=pos.clone().add(vec(Math.sin(a)*5.2,0,Math.cos(a)*5.2));p.x=clamp(p.x,-C.limite+.8,C.limite-.8);p.z=clamp(p.z,-C.limite+.8,C.limite-.8);const s=flat(p,pos)+wallRoom(p)*.9+Math.random()*.5-flat(p,S.pos)*.1;if(s>sc){sc=s;best=p}}dest=best}
-  dest.x=clamp(dest.x,-C.limite+.4,C.limite-.4);dest.z=clamp(dest.z,-C.limite+.4,C.limite-.4);dest.y=C.cap.levita?Math.max(FLOTA,behind?pos.y:S.pos.y):0;
+  dest.x=clamp(dest.x,-C.limite+.4,C.limite-.4);dest.z=clamp(dest.z,-C.limite+.4,C.limite-.4);dest.y=C.cap.levita?Math.max(rFloor(),behind?pos.y:S.pos.y):0;
   teleFx(S.pos);S.a=null;if(held)held.visible=false;S.hidden=.2;S.tele=dest;S.cd.tele=6.5-D.tele*2.5;S.energy-=15;S.block=0;S.altGoal=dest.y;return true
  }
  function guard(t){if(S.energy<10||S.ko)return false;if(S.a&&S.a.id!=='dash'&&S.a.p>.15)return false;S.a=null;if(held)held.visible=false;S.block=Math.max(S.block,t);S.cd.block=1.2;return true}
@@ -393,10 +393,10 @@ const rival=(()=>{
   if(best!==S.plan){S.plan=best;S.comboLeft=0}
   // altura (Mewtwo): para golpear se pone a tu altura; a distancia busca ventaja; huyendo sube
   if(C.cap.levita&&S.altT<=0){
-   if(S.plan==='melee')S.altGoal=Math.max(FLOTA,pos.y-(pH()<1?.25:0));
-   else if(S.plan==='ranged'){const r=Math.random(),hi=pos.y>1?pos.y+.6:0;S.altGoal=clamp(Math.max(hi,r<.35?FLOTA:r<.7?1.4:2.5),FLOTA,5.2);S.altT=2.5+Math.random()*2}
-   else if(S.plan==='retreat'){S.altGoal=Math.random()<.6?2.4:FLOTA;S.altT=2}
-   else S.altGoal=FLOTA
+   if(S.plan==='melee')S.altGoal=Math.max(rFloor(),pos.y-(pH()<1?.25:0));
+   else if(S.plan==='ranged'){const r=Math.random(),hi=pos.y>1?pos.y+.6:0;S.altGoal=clamp(Math.max(hi,r<.35?rFloor():r<.7?1.4:2.5),rFloor(),5.2);S.altT=2.5+Math.random()*2}
+   else if(S.plan==='retreat'){S.altGoal=Math.random()<.6?2.4:rFloor();S.altT=2}
+   else S.altGoal=rFloor()
   }
  }
 
@@ -409,7 +409,7 @@ const rival=(()=>{
   const tang=tangV.set(-dirP.z,0,dirP.x).multiplyScalar(S.strafe);
   const engage=(C.cap.golpesBajos&&pH()<1.2?C.distanciaBajo:C.engage)+pR()*.3,canHit=vertOk();
   // en cuerpo a cuerpo Mewtwo sigue tu altura de forma continua (no golpea desde abajo)
-  if(C.cap.levita&&(S.plan==='melee'||S.plan==='neutral')&&S.altT<=0)S.altGoal=Math.max(FLOTA,pos.y-(pH()<1?.25:0));
+  if(C.cap.levita&&(S.plan==='melee'||S.plan==='neutral')&&S.altT<=0)S.altGoal=Math.max(rFloor(),pos.y-(pH()<1?.25:0));
   if(S.a&&S.a.i>=0&&S.a.i<3&&S.comboLeft>0&&S.a.p>=peel(S.a)&&dist<engage+.6&&canHit){S.a=null;start(COMBO[S.comboIdx++%5]);if(--S.comboLeft<=0)S.cd.act=.35+Math.random()*.45*(1.2-D.aggr)}
   const busy=!!S.a||S.block>0;
   // castigo: el jugador falla un ataque o se queda vendido

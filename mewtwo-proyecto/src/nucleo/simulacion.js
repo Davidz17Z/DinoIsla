@@ -128,10 +128,10 @@ function advance(dt){
  for(let i=0;i<3;i++){
   let o=pools[i],pt=i?boots[i-1]:pos;o.position.x=pt.x;o.position.z=pt.z;let r=i?sombra.pie:sombra.base+pos.y*sombra.expansion;o.scale.set(r,r*(i?.86:.72),1);o.material.opacity=(i?.84:.56)/(1+1.52*pos.y)*(i?1-ramp(pt.y,sombra.inicio,sombra.fin):1)
  }
- if(cap.levita&&pos.y<fl+.05&&Math.floor(simTime*5)!==Math.floor((simTime-dt)*5)){const p=vec(pos.x,.03,pos.z);flare(p,0x9b7bff,.5+.3*run,.3)}
+ if(cap.levita&&pos.y<fl+.05&&Math.floor(simTime*5)!==Math.floor((simTime-dt)*5)){const p=vec(pos.x,.03,pos.z);flare(p,efecto.flotar??0x9b7bff,.5+.3*run,.3)}
  if(hover&&pos.y>1.33&&Math.floor(simTime*7)!==Math.floor((simTime-dt)*7)){
-   const foot=boots[Math.floor(simTime*7)%2],p=foot.clone().add(vec(0,-.2,0));flare(p,0xa17bff,.85,.26);
-   let s=sprite(0xa983ff,.107);s.position.copy(p);fade(s,.38,(t,d)=>{s.position.y-=d*.91;s.material.opacity=1-t})
+   const foot=boots[Math.floor(simTime*7)%2],p=foot.clone().add(vec(0,-.2,0));flare(p,efecto.flotar??0xa17bff,.85,.26);
+   let s=sprite(efecto.flotar??0xa983ff,.107);s.position.copy(p);fade(s,.38,(t,d)=>{s.position.y-=d*.91;s.material.opacity=1-t})
  }
  rival.update(dt);
  updateFX(dt);fractures.update(dt);sparks(dt);updateRibbon();

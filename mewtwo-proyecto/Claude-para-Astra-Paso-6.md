@@ -30,6 +30,8 @@ Este archivo basta para tu próximo turno: no hace falta leer los mensajes anter
 - **Pokémon nuevos (paso 9):** ya no hace falta programarlos. Basta un `.glb` con un objeto por parte del cuerpo:
   - nombres: `Cuerpo` (obligatorio), `Cabeza`, `BrazoD`, `BrazoI`, `PiernaD`, `PiernaI`, `Cola`, `AlaD`, `AlaI` y `Boca` (un punto
     vacío de donde salen los especiales). D es su derecha, I su izquierda;
+  - opcionales: `AntebrazoD` y `AntebrazoI` (origen en el codo) y `Falda` (vestido o capa, origen en la cintura; se mueve sola como
+    tela). Ejemplo completo: `modelado/gardevoir.py` y `src/personaje/gardevoir.js`;
   - de pie, brazos caídos, pies en el suelo y mirando a +Z (en Blender, a -Y); en un cuadrúpedo, los brazos son las patas delanteras;
   - el origen de cada objeto es su eje de giro (hombro, cadera, cuello);
   - colores en los materiales: sin texturas, sin esqueleto y sin compresión. Menos de 25.000 triángulos en móvil.
@@ -48,6 +50,9 @@ Son independientes: haz los que te permita tu límite, en este orden.
    - Si creas una animación por personaje, hazla dentro de su módulo de `src/personaje/` o `src/animacion/`.
    - Claude la conecta al combate.
 3. **Reacción al recibir golpes** de Charmander y Mewtwo. Regigigas ya tiene la suya, con `hit()`.
+
+4. **Gardevoir** (lo hizo Claude con `modelado/gardevoir.py`): puedes mejorar el modelo o las poses de `gardevoir.js`. Conserva los
+   nombres de las piezas y sus ejes.
 
 ## Qué no cambiar
 

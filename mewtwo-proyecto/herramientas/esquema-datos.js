@@ -109,7 +109,7 @@ function validaDatos(D, existe) {
           for(const k of ['nucleo','centro','halo','anillo','impacto','particulas','carga'])color(e.rayo,k,re+'.rayo');
           for(const k of ['interior','exterior','carga','estela','impacto','halo','salida','destello'])color(e.esfera,k,re+'.esfera');
           for(const k of ['centro','borde','impacto','destello'])color(e.onda,k,re+'.onda');
-          for(const k of ['estelaEsquiva'])color(e,k,re,true);
+          for(const k of ['estelaEsquiva','flotar'])color(e,k,re,true);
           if(typeof e.esfera?.solar!=='boolean')mal(re+'.esfera.solar','debe ser sí o no');
           for(const k of ['ancho','radio'])num(e.rayo,k,re+'.rayo',{min:.01,max:5});
           num(e.esfera,'base',re+'.esfera',{min:.01,max:2});num(e.esfera,'extra',re+'.esfera',{max:2});
@@ -125,7 +125,7 @@ function validaDatos(D, existe) {
       num(o, 'salto', rc, {max: 50, opcional: true}); num(o, 'masa', rc, {min: .1, max: 100000, opcional: true});
       for (const k of ['aceleracion', 'frenado', 'velocidadGiro']) num(o, k, rc, {min: .1, max: 100, opcional: true});
       for (const k of ['retroceso', 'dañoRecibido']) num(o, k, rc, {max: 10, opcional: true});
-      num(o, 'ventanaCombo', rc, {max: 10, opcional: true}); num(o, 'aterrizajeMinimo', rc, {max: 50, opcional: true});
+      num(o, 'ventanaCombo', rc, {max: 10, opcional: true}); num(o, 'aterrizajeMinimo', rc, {max: 50, opcional: true}); num(o, 'flota', rc, {max: 3, opcional: true});
       num(o, 'multiplicadorEspeciales', rc, {max: 20, opcional: true});
       num(o, 'velocidadEsquiva', rc, {max: 40, opcional: true});
       if (o.avanceGolpe !== undefined && !(Array.isArray(o.avanceGolpe) && o.avanceGolpe.length === 3 && o.avanceGolpe.every(x => typeof x === 'number' && x >= 0 && x <= 10))) mal(rc + '.avanceGolpe', 'debe ser [puños, patada, cola], tres números entre 0 y 10');
