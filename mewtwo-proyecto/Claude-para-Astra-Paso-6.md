@@ -51,8 +51,7 @@ Son independientes: haz los que te permita tu límite, en este orden.
    - Claude la conecta al combate.
 3. **Reacción al recibir golpes** de Charmander y Mewtwo. Regigigas ya tiene la suya, con `hit()`.
 
-4. **Gardevoir** (lo hizo Claude con `modelado/gardevoir.py`): puedes mejorar el modelo o las poses de `gardevoir.js`. Conserva los
-   nombres de las piezas y sus ejes.
+4. **Gardevoir:** va primero. Instrucciones en `Claude-para-Astra-Paso-7.md`.
 
 ## Qué no cambiar
 

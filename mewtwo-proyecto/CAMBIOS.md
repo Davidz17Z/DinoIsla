@@ -3,6 +3,7 @@
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
 ## 2026-12-22 · Claude · Gardevoir
+- **Modelo provisional:** al usuario no le gusta cómo se ve. Astra hará el modelo y las animaciones (`Claude-para-Astra-Paso-7.md`).
 - **Pokémon nuevo:** Gardevoir (1,6 m), jugable y rival. Ficha `datos/pokemon/gardevoir.json`, modelos `gardevoir-pc.glb` (39.000
   triángulos) y `gardevoir-movil.glb` (12.000).
   - Modelo hecho con Blender desde `modelado/gardevoir.py`: se cambia una medida y se vuelve a crear.
