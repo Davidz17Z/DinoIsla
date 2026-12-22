@@ -71,8 +71,8 @@ const crackG=new T.PlaneGeometry(2,2);
 function orbModel(){const g=toma('esfera',creaEsfera);g.visible=false;g.scale.setScalar(1);scene.add(g);return g}
 function creaEsfera(){
  let g=new T.Group();
- let core=mesh(orbG,new T.ShaderMaterial({uniforms:{time:{value:0},sun:{value:0}},vertexShader:'varying vec3 N;varying vec3 P;void main(){N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
- varying vec3 N;varying vec3 P;uniform float time,sun;
+ let core=mesh(orbG,new T.ShaderMaterial({uniforms:{time:{value:0},sun:{value:0},luz:{value:0},tono:{value:new T.Color(0xffffff)}},vertexShader:'varying vec3 N;varying vec3 P;void main(){N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
+ varying vec3 N;varying vec3 P;uniform float time,sun,luz;uniform vec3 tono;
  void main(){vec3 n=normalize(N);float r=min(1.,length(n.xy)),a=atan(n.y,n.x);
  float sw=sin(a*3.-r*9.+time*2.4+sin(P.y*7.+time*1.3)*1.2);
  float rings=pow(abs(sin(r*22.-time*3.)),12.);
@@ -83,13 +83,15 @@ function creaEsfera(){
  c+=vec3(.78,.42,1.)*exp(-r*r*7.)*(.5+.2*sin(time*4.6))+vec3(1.,.9,1.)*exp(-r*r*34.)*.55;
  c*=1.-.8*smoothstep(.68,.9,r);
  c+=vec3(.9,.32,1.)*pow(smoothstep(.84,1.,r),2.2)*1.25;
- gl_FragColor=vec4(mix(c,vec3(c.b*1.5,c.r*.93,c.g*.4),sun),1.);}`}),g);
+ // luz: esfera luminosa del color de la ficha, blanca en el centro
+ vec3 l=mix(tono*.6,vec3(1.,.96,1.),clamp(.75*exp(-r*r*3.2)+.3*veins+.16*smoothstep(.2,1.,sw),0.,1.))+tono*.55*pow(smoothstep(.72,1.,r),2.);
+ gl_FragColor=vec4(mix(mix(c,vec3(c.b*1.5,c.r*.93,c.g*.4),sun),l,luz),1.);}`}),g);
  let rings=[];
  for(let j=0;j<4;j++){let o=mesh(torus,j<3?basic(0x14002a,{transparent:true,opacity:.82,depthWrite:false}):shine(0xe08cff,.5),g);o.scale.setScalar(1.1+j*.075);o.rotation.set(j*.83,j*1.32,j*.53);rings.push(o)}
  let crackle=mesh(crackG,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
-  uniforms:{time:{value:0},seed:{value:Math.random()*50}},
+  uniforms:{time:{value:0},seed:{value:Math.random()*50},luz:{value:0},tono:{value:new T.Color(0xffffff)}},
   vertexShader:'varying vec2 U;void main(){U=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
- varying vec2 U;uniform float time,seed;
+ varying vec2 U;uniform float time,seed,luz;uniform vec3 tono;
  float h(float x){return fract(sin(x*12.9898+seed)*43758.545);}
  float n1(float x){float i=floor(x),f=fract(x);return mix(h(i),h(i+1.),f*f*(3.-2.*f));}
  void main(){vec2 q=U*1.9;float r=length(q),a=atan(q.y,q.x)+3.14159;
@@ -101,6 +103,7 @@ function creaEsfera(){
   if(da<len){float rr=1.06+.3*h(fk*5.+tk*.7)+.22*(n1(da*6.+fk*13.+tk)-.5)+.08*(n1(da*25.+tk*2.)-.5);
    float w=.03*(1.-da/len)+.008,d=abs(r-rr);
    dark=max(dark,smoothstep(w,w*.25,d));glow+=vec3(.62,.16,1.)*exp(-d*d/(w*w*10.))*.4;}}
+ dark*=1.-luz;glow=mix(glow,tono*glow.b*.85,luz);
  gl_FragColor=vec4(glow*(1.-dark)+vec3(.05,0.,.1)*dark,dark*.92);}`}),g);
  crackle.scale.setScalar(1.9);crackle.renderOrder=2;
  const halo=sprite(0xb03cff,5.8,g,.82);
@@ -110,6 +113,7 @@ function spin(g,t,e=efectosJugador().esfera){
  const u=g.userData;u.core.material.uniforms.time.value=t;u.crackle.material.uniforms.time.value=t;
  if(u.paleta!==e){
   u.paleta=e;u.core.material.uniforms.sun.value=e.solar?1:0;
+  for(const o of [u.core,u.crackle]){o.material.uniforms.luz.value=e.luminosa?1:0;o.material.uniforms.tono.value.setHex(e.exterior)}
   u.halo.material.color.setHex(e.halo);u.rings.forEach((o,i)=>o.material.color.setHex(i<3?e.interior:e.exterior))
  }
  u.rings.forEach((o,i)=>{o.rotation.y=t*(2+i);o.rotation.z=t*3+i});

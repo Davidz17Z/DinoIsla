@@ -14,6 +14,7 @@ def lineal(h):
     return [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in v] + [1]
 COLORES = {'Verde': ('#98d692', .55), 'Verde linea': ('#57a562', .7), 'Verde interior': ('#6cbd76', .75), 'Blanco': ('#f3f3f8', .5),
            'Rojo': ('#ea5264', .4), 'Iris': ('#d8203c', .25), 'Negro': ('#1b1420', .3)}
+LUZ = {'Blanco': .17, 'Verde': .05, 'Rojo': .05}   # un poco de luz propia: la sala es oscura y el blanco se vería gris
 suave = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 def curva(xs, ys, x):   # interpolación suave entre puntos, sin escalones ni rebotes (cúbica monótona)
     x, xs, ys = np.asarray(x, float), np.asarray(xs, float), np.asarray(ys, float)
@@ -30,6 +31,7 @@ def crea(q):
     for n, (c, r) in COLORES.items():
         m = mats[n] = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
         b.inputs['Base Color'].default_value = lineal(c); b.inputs['Roughness'].default_value = r; m.diffuse_color = lineal(c)
+        if n in LUZ: b.inputs['Emission Color'].default_value = [x * LUZ[n] for x in lineal(c)[:3]] + [1]; b.inputs['Emission Strength'].default_value = 1
     N = lambda n, minimo=6: max(minimo, int(round(n * q)))
     partes = {}
 

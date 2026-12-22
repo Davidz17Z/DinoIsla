@@ -49,6 +49,7 @@
   },
   "esfera": {
    "solar": false,
+   "luminosa": true,
    "interior": "#fff0fa",
    "exterior": "#ff9ade",
    "carga": "#ffc4ea",

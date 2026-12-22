@@ -110,6 +110,7 @@ function validaDatos(D, existe) {
           for(const k of ['interior','exterior','carga','estela','impacto','halo','salida','destello'])color(e.esfera,k,re+'.esfera');
           for(const k of ['centro','borde','impacto','destello'])color(e.onda,k,re+'.onda');
           for(const k of ['estelaEsquiva','flotar'])color(e,k,re,true);
+          if(e.esfera?.luminosa!==undefined&&typeof e.esfera.luminosa!=='boolean')mal(re+'.esfera.luminosa','debe ser sí o no');
           if(typeof e.esfera?.solar!=='boolean')mal(re+'.esfera.solar','debe ser sí o no');
           for(const k of ['ancho','radio'])num(e.rayo,k,re+'.rayo',{min:.01,max:5});
           num(e.esfera,'base',re+'.esfera',{min:.01,max:2});num(e.esfera,'extra',re+'.esfera',{max:2});

@@ -463,7 +463,7 @@ async function probarEditor() {
   comprueba(await g.evaluate(() => fichaJugador().velocidad) === 3.1 && eg.length === 0, 'el juego guardado arranca con la velocidad nueva' + (eg.length ? ': ' + eg.join(' | ') : ''));
   await g.evaluate(()=>{for(let i=0;i<3;i++)document.querySelector('.id').click()});
   comprueba(await g.evaluate(()=>idJugador()==='regigigas' && efectosJugador().sonidos.jab==='kick' && beamGroup.children[1].material.color.getHex()===0x2fc481) && !eg.length,'color de Hiperrayo y sonido del golpe editados en el juego guardado');
-  await g.evaluate(() => document.querySelector('.id').click());
+  await g.evaluate(() => { for (let k = 0; k < 9 && idJugador() !== 'pokemon-de-prueba'; k++) document.querySelector('.id').click(); });
   comprueba(await g.evaluate(() => idJugador() === 'pokemon-de-prueba' && actorJugador().raiz.visible && Object.keys(actorJugador().piezas).length === 7) && !eg.length, 'el Pokémon creado en el editor aparece en el juego guardado' + (eg.length ? ': ' + eg.join(' | ') : ''));
   // y se puede pasar al proyecto
   execFileSync(process.execPath, [path.join(raiz, 'herramientas', 'separar.mjs'), guardado, '--destino', path.join(tmp, 'proyecto')], {stdio: 'pipe'});

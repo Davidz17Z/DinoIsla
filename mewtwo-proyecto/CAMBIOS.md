@@ -12,7 +12,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   - `Falda`: se mueve como tela, con huesos y muelles (`src/personaje/tela.js`);
   - `AntebrazoD` y `AntebrazoI`: codos;
   - `opc.pose(metas, cuerpo, tiempos, dt)`: cambia los giros de cada pieza antes de aplicarlos.
-- **Ficha:** `capacidades.flota` (altura a la que flota) y `efectos.flotar` (color del brillo). Mewtwo sigue igual.
+- **Ficha:** `efectos.esfera.luminosa` (esfera de luz en vez de oscura), `capacidades.flota` (altura a la que flota) y `efectos.flotar` (color del brillo). Mewtwo sigue igual.
 - **Pruebas:** partes `pc-gardevoir` y `movil-gardevoir`, con miniaturas en el registro de GitHub.
 
 ## 2026-12-22 · Claude · Paso 9 (base para Pokémon nuevos)
