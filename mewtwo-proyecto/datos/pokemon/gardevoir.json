@@ -118,19 +118,22 @@
    "recarga": 0.03,
    "daño": 3.5,
    "dañoIA": 4,
-   "alcance": 1.2
+   "alcance": 1.2,
+   "tipo": "Psíquico"
   },
   "cross": {
    "nombre": "Palma psíquica",
    "daño": 4.5,
    "dañoIA": 5,
-   "alcance": 1.22
+   "alcance": 1.22,
+   "tipo": "Psíquico"
   },
   "upper": {
    "nombre": "Cabezazo Zen",
    "daño": 8,
    "dañoIA": 8,
-   "alcance": 1.18
+   "alcance": 1.18,
+   "tipo": "Psíquico"
   },
   "kick": {
    "nombre": "Patada alta",

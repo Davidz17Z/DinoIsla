@@ -342,7 +342,8 @@ Todo lo que define a cada Pokémon está fuera del código, en `datos/`:
 | Archivo | Qué tiene |
 |---|---|
 | `datos/pokemon/charmander.json`, `datos/pokemon/mewtwo.json` | nombre, tipo, altura, velocidad, vida, texto de la barra de energía, color, saludo, modelo 3D y sonidos; cuerpo (radio, alto y pecho para choques y golpes); cómo es como rival (`ia`: vida, velocidad, distancias, color); y cada ataque: nombre, texto del botón, daño del jugador y del rival (`dañoIA`), daño por carga, daño por segundo, alcance, radio, coste y recarga. Mewtwo tiene `formas` (clásico y blindado) que solo llevan lo que cambia. |
-| `datos/combate.json` | duración y momento de impacto de cada animación, recarga de la esquiva y las cuatro dificultades del rival |
+| `datos/combate.json` | duración y momento de impacto de cada animación, recarga de la esquiva, las cuatro dificultades del rival, las ventajas entre tipos y los estados |
+| `datos/ataques.json` | catálogo de ataques especiales: tipo, clase, daño, coste, colores y el estado que dejan |
 | `datos/modelos/`, `datos/sonidos/` | los modelos 3D y los sonidos |
 
 Al compilar, todo eso va dentro del juego en `src/nucleo/datos.js` (`const DATOS=/*DATOS*/…/*FIN-DATOS*/`). El código lo lee con `FICHA(id, forma)`, `fichaJugador()` y `ATQ(ataque)`.

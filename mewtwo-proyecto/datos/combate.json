@@ -108,5 +108,214 @@
     "seguimiento": 3.3
    }
   }
+ },
+ "tipos": {
+  "fuerza": {
+   "eficaz": 1.5,
+   "poco": 0.65,
+   "nulo": 0.3
+  },
+  "tabla": {
+   "Normal": {
+    "Roca": "poco",
+    "Fantasma": "nulo",
+    "Acero": "poco"
+   },
+   "Fuego": {
+    "Fuego": "poco",
+    "Agua": "poco",
+    "Planta": "eficaz",
+    "Hielo": "eficaz",
+    "Bicho": "eficaz",
+    "Roca": "poco",
+    "Dragón": "poco",
+    "Acero": "eficaz"
+   },
+   "Agua": {
+    "Fuego": "eficaz",
+    "Agua": "poco",
+    "Planta": "poco",
+    "Tierra": "eficaz",
+    "Roca": "eficaz",
+    "Dragón": "poco"
+   },
+   "Planta": {
+    "Fuego": "poco",
+    "Agua": "eficaz",
+    "Planta": "poco",
+    "Veneno": "poco",
+    "Tierra": "eficaz",
+    "Volador": "poco",
+    "Bicho": "poco",
+    "Roca": "eficaz",
+    "Dragón": "poco",
+    "Acero": "poco"
+   },
+   "Eléctrico": {
+    "Agua": "eficaz",
+    "Planta": "poco",
+    "Eléctrico": "poco",
+    "Tierra": "nulo",
+    "Volador": "eficaz",
+    "Dragón": "poco"
+   },
+   "Hielo": {
+    "Fuego": "poco",
+    "Agua": "poco",
+    "Planta": "eficaz",
+    "Hielo": "poco",
+    "Tierra": "eficaz",
+    "Volador": "eficaz",
+    "Dragón": "eficaz",
+    "Acero": "poco"
+   },
+   "Lucha": {
+    "Normal": "eficaz",
+    "Hielo": "eficaz",
+    "Veneno": "poco",
+    "Volador": "poco",
+    "Psíquico": "poco",
+    "Bicho": "poco",
+    "Roca": "eficaz",
+    "Fantasma": "nulo",
+    "Siniestro": "eficaz",
+    "Acero": "eficaz",
+    "Hada": "poco"
+   },
+   "Veneno": {
+    "Planta": "eficaz",
+    "Veneno": "poco",
+    "Tierra": "poco",
+    "Roca": "poco",
+    "Fantasma": "poco",
+    "Acero": "nulo",
+    "Hada": "eficaz"
+   },
+   "Tierra": {
+    "Fuego": "eficaz",
+    "Planta": "poco",
+    "Eléctrico": "eficaz",
+    "Veneno": "eficaz",
+    "Volador": "nulo",
+    "Bicho": "poco",
+    "Roca": "eficaz",
+    "Acero": "eficaz"
+   },
+   "Volador": {
+    "Planta": "eficaz",
+    "Eléctrico": "poco",
+    "Lucha": "eficaz",
+    "Bicho": "eficaz",
+    "Roca": "poco",
+    "Acero": "poco"
+   },
+   "Psíquico": {
+    "Lucha": "eficaz",
+    "Veneno": "eficaz",
+    "Psíquico": "poco",
+    "Siniestro": "nulo",
+    "Acero": "poco"
+   },
+   "Bicho": {
+    "Fuego": "poco",
+    "Planta": "eficaz",
+    "Lucha": "poco",
+    "Veneno": "poco",
+    "Volador": "poco",
+    "Psíquico": "eficaz",
+    "Fantasma": "poco",
+    "Siniestro": "eficaz",
+    "Acero": "poco",
+    "Hada": "poco"
+   },
+   "Roca": {
+    "Fuego": "eficaz",
+    "Hielo": "eficaz",
+    "Lucha": "poco",
+    "Tierra": "poco",
+    "Volador": "eficaz",
+    "Bicho": "eficaz",
+    "Acero": "poco"
+   },
+   "Fantasma": {
+    "Normal": "nulo",
+    "Psíquico": "eficaz",
+    "Fantasma": "eficaz",
+    "Siniestro": "poco"
+   },
+   "Dragón": {
+    "Dragón": "eficaz",
+    "Acero": "poco",
+    "Hada": "nulo"
+   },
+   "Siniestro": {
+    "Lucha": "poco",
+    "Psíquico": "eficaz",
+    "Fantasma": "eficaz",
+    "Siniestro": "poco",
+    "Hada": "poco"
+   },
+   "Acero": {
+    "Fuego": "poco",
+    "Agua": "poco",
+    "Eléctrico": "poco",
+    "Hielo": "eficaz",
+    "Roca": "eficaz",
+    "Acero": "poco",
+    "Hada": "eficaz"
+   },
+   "Hada": {
+    "Fuego": "poco",
+    "Lucha": "eficaz",
+    "Veneno": "poco",
+    "Dragón": "eficaz",
+    "Siniestro": "eficaz",
+    "Acero": "poco"
+   }
+  }
+ },
+ "estados": {
+  "quemado": {
+   "nombre": "Quemado",
+   "color": "#ff7a2e",
+   "duracion": 4,
+   "descanso": 4,
+   "dañoPorSegundo": 1.5,
+   "golpes": 0.8,
+   "inmunes": [
+    "Fuego"
+   ]
+  },
+  "envenenado": {
+   "nombre": "Envenenado",
+   "color": "#c05cff",
+   "duracion": 6,
+   "descanso": 4,
+   "dañoPorSegundo": 1.3,
+   "inmunes": [
+    "Veneno",
+    "Acero"
+   ]
+  },
+  "paralizado": {
+   "nombre": "Paralizado",
+   "color": "#ffe14a",
+   "duracion": 3.5,
+   "descanso": 5,
+   "velocidad": 0.5,
+   "inmunes": [
+    "Eléctrico"
+   ]
+  },
+  "congelado": {
+   "nombre": "Congelado",
+   "color": "#8fe9ff",
+   "duracion": 1.4,
+   "descanso": 7,
+   "quieto": true,
+   "inmunes": [
+    "Hielo"
+   ]
+  }
  }
 }

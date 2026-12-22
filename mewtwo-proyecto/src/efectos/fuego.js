@@ -72,7 +72,7 @@ function salamanderSkin(){
 // own: de quién es el fuego (jugador por defecto o el rival): posición, dirección, a dónde apunta,
 // golpes cuerpo a cuerpo, voz, luz, sonido en bucle y a quién hace daño (foe).
 const PYRO_JUGADOR={pos:()=>pos,fwd:()=>fwd,aim:()=>null,melee:(a,pt,dt)=>kinetic(a,pt,dt),voice:()=>voz.say(['corto1','corto2'],{chance:.65,vol:.6}),loop:'fire',shake:1,
- foe:{hitSphere:(p,r)=>rival.hitSphere(p,r),damage:(...x)=>rival.damage(...x),ray:(o,d,m)=>rival.ray(o,d,m),beamTick:(p,d,dps)=>rival.beamTick(p,d,dps,'jetT'),ringHit:(c,r,top)=>rival.ringHit(c,r,top),target:()=>rival.target()}};
+ foe:{hitSphere:(p,r)=>rival.hitSphere(p,r),damage:(...x)=>rival.damage(...x),ray:(o,d,m)=>rival.ray(o,d,m),beamTick:(p,d,dps,q)=>rival.beamTick(p,d,dps,'jetT',q),ringHit:(c,r,top)=>rival.ringHit(c,r,top),target:()=>rival.target()}};
 function makePyro(dragon,own=PYRO_JUGADOR){
  const L=own.light||flash;
 // Franja continua en el eje del chorro. La turbulencia viaja desde la boca.
@@ -291,7 +291,7 @@ function makePyro(dragon,own=PYRO_JUGADOR){
       smoke(mouth.x+shot.x*d+.12*Math.sin(theta),mouth.y+shot.y*d+.1+.3*q,mouth.z+shot.z*d+.12*Math.cos(theta),(.09+.16*q)*power,.42*(1-q)*power,.25)
      }
      if(t>(a.sparkAt||0)){a.sparkAt=t+.04;const d=span*Math.random();burst(mouth.clone().addScaledVector(shot,d),hot,2,.6)}
-     if(wall.rival&&span>=wall.dist-.05)own.foe.beamTick(wall.point,shot,FICHA('charmander').ataques.ray.dps);
+     if(wall.rival&&span>=wall.dist-.05)own.foe.beamTick(wall.point,shot,FICHA('charmander').ataques.ray.dps,FICHA('charmander').ataques.ray);
      if(span>=wall.dist-.01&&t>next){
       next=t+.076;burst(wall.point,hot,8,1.06,wall.n);flare(wall.point,heatColor,1.26,.18);if(!a.charred){a.charred=true;contact(wall.point,wall.n,.64)}
      }
@@ -318,7 +318,7 @@ function makePyro(dragon,own=PYRO_JUGADOR){
     puff(b.pt.x-d*b.d.x+w*b.d.z,b.pt.y-b.d.y*d+.008*k,b.pt.z-d*b.d.z-w*b.d.x,r,r*1.5,.6-.03*k,.8)
    }
    for(let k=1;k<4;k++){const d=.3+k*.07;smoke(b.pt.x-d*b.d.x,b.pt.y-b.d.y*d+.02*k,b.pt.z-d*b.d.z,b.r*(.7+.4*k),.35-.08*k,.15)}
-   if(own.foe.hitSphere(b.pt,b.r+.04)&&own.foe.damage(FICHA('charmander').ataques.orb.daño+FICHA('charmander').ataques.orb.dañoCarga*b.c,'ranged',b.pt.clone(),b.d,1.1+b.c)){contact(b.pt.clone(),b.d.clone().negate(),.4+.2*b.c);ballList.splice(j,1);continue}
+   if(own.foe.hitSphere(b.pt,b.r+.04)&&own.foe.damage(FICHA('charmander').ataques.orb.daño+FICHA('charmander').ataques.orb.dañoCarga*b.c,'ranged',b.pt.clone(),b.d,1.1+b.c,false,FICHA('charmander').ataques.orb)){contact(b.pt.clone(),b.d.clone().negate(),.4+.2*b.c);ballList.splice(j,1);continue}
    ball(b.pt,b.r,t);L.position.copy(b.pt);L.intensity=1.6+b.c;
    if(t>b.sparkAt){b.sparkAt=t+.045;burst(b.pt,hot,1,.35)}
    if(b.remain<.001){contact(b.end,b.n,.38+b.c*.32);ballList.splice(j,1)}
@@ -342,7 +342,7 @@ function makePyro(dragon,own=PYRO_JUGADOR){
     const az=j*TAU/18-u*9,d=r*1.02,y=b.center.y+.45+.8*grow+.25*((j*.37+u*2)%1);
     smoke(b.center.x+Math.cos(az)*d,y,b.center.z+Math.sin(az)*d,.16+.12*u,.4*w,.3)
    }
-   if(!b.rivalHit&&own.foe.ringHit(b.center,r*(1.05),1.3)){b.rivalHit=true;const tg=own.foe.target();if(tg){const d=tg.clone().sub(b.center).setY(0).normalize();own.foe.damage(FICHA('charmander').ataques.wave.daño,'ranged',tg,d,3.5)}}
+   if(!b.rivalHit&&own.foe.ringHit(b.center,r*(1.05),1.3)){b.rivalHit=true;const tg=own.foe.target();if(tg){const d=tg.clone().sub(b.center).setY(0).normalize();own.foe.damage(FICHA('charmander').ataques.wave.daño,'ranged',tg,d,3.5,false,FICHA('charmander').ataques.wave)}}
    power=Math.max(power,w*.8);
    if(u>=1)storms.splice(k,1)
   }

@@ -59,6 +59,32 @@ function validaDatos(D, existe) {
       num(d, 'velocidad', r, {min: .1, max: 5}); num(d, 'seguimiento', r, {min: .01, max: 20});
     }
   }
+  // ---- ventajas entre tipos y estados (opcionales) ----
+  const T = validaDatos.tipos, EST = C?.estados;
+  if (C?.tipos !== undefined) {
+    for (const k of ['eficaz', 'poco', 'nulo']) num(C.tipos?.fuerza, k, 'combate.tipos.fuerza', {max: 10});
+    if (!esObj(C.tipos?.tabla)) mal('combate.tipos.tabla', 'falta');
+    else for (const [t, fila] of Object.entries(C.tipos.tabla)) {
+      if (!T.includes(t)) mal('combate.tipos.tabla.' + t, 'no es un tipo');
+      if (!esObj(fila)) { mal('combate.tipos.tabla.' + t, 'debe ser un objeto'); continue; }
+      for (const [d, v] of Object.entries(fila)) if (!T.includes(d) || !['eficaz', 'poco', 'nulo'].includes(v)) mal(`combate.tipos.tabla.${t}.${d}`, 'debe ser un tipo con eficaz, poco o nulo');
+    }
+  }
+  if (EST !== undefined && !esObj(EST)) mal('combate.estados', 'debe ser un objeto con un estado por nombre');
+  else for (const [k, e] of Object.entries(EST || {})) {
+    const r = 'combate.estados.' + k;
+    if (!esObj(e)) { mal(r, 'debe ser un objeto'); continue; }
+    txt(e, 'nombre', r); color(e, 'color', r); num(e, 'duracion', r, {min: .1, max: 60});
+    num(e, 'descanso', r, {max: 60, opcional: true}); num(e, 'dañoPorSegundo', r, {max: 1000, opcional: true});
+    num(e, 'velocidad', r, {max: 3, opcional: true}); num(e, 'golpes', r, {max: 5, opcional: true});
+    if (e.quieto !== undefined && typeof e.quieto !== 'boolean') mal(r + '.quieto', 'debe ser sí o no');
+    if (e.inmunes !== undefined && !(Array.isArray(e.inmunes) && e.inmunes.every(t => T.includes(t)))) mal(r + '.inmunes', 'debe ser una lista de tipos');
+  }
+  const estado = (a, r) => {
+    if (a.estado === undefined || a.estado === null) return;
+    if (!esObj(EST?.[a.estado])) mal(r + '.estado', `no existe el estado «${a.estado}»`);
+    num(a, 'probabilidad', r, {max: 1});
+  };
   // ---- catálogo de ataques especiales (los juegos anteriores no lo llevan) ----
   const L = D.ataques || {}, CLASES = {orb: 'proyectil', ray: 'rayo', wave: 'area'};
   const COLORES = {proyectil: ['interior', 'exterior', 'carga', 'estela', 'impacto', 'halo', 'salida', 'destello'], rayo: ['nucleo', 'centro', 'halo', 'anillo', 'impacto', 'particulas', 'carga'], area: ['centro', 'borde', 'impacto', 'destello']};
@@ -69,6 +95,7 @@ function validaDatos(D, existe) {
     if (clase === 'area') { num(a, 'daño', r, {max: 1000}); num(a, 'radio', r, {min: .1, max: 50}); num(a, 'radioIA', r, {min: .1, max: 50, opcional: true}); }
     for (const k of ['dañoIA', 'dañoCargaIA', 'dpsIA']) num(a, k, r, {max: 1000, opcional: true});
     num(a, 'tamaño', r, {min: .1, max: 4, opcional: true}); num(a, 'empuje', r, {max: 5, opcional: true}); num(a, 'drena', r, {max: 1, opcional: true});
+    estado(a, r);
     if (a.cantidad !== undefined && !Number.isInteger(a.cantidad)) mal(r + '.cantidad', 'debe ser un número entero');
   };
   if (!esObj(L)) mal('ataques', 'debe ser un objeto con un ataque por nombre');
@@ -98,6 +125,7 @@ function validaDatos(D, existe) {
   const ficha = (f, r, forma) => {
     txt(f, 'nombre', r); num(f, 'altura', r, {min: .05, max: 50}); num(f, 'velocidad', r, {min: .1, max: 50});
     num(f, 'velocidadAire', r, {min: .1, max: 50, opcional: true}); num(f, 'vida', r, {min: 1, max: 100000});
+    if (C?.tipos && f.tipo !== undefined && !String(f.tipo).split('/').every(t => T.includes(t.trim()))) mal(r + '.tipo', 'debe ser un tipo, o dos separados por «/», de: ' + T.join(', '));
     txt(f, 'energia', r); color(f, 'color', r); txt(f, 'saludo', r, true);
     if (forma) { txt(f, 'nombreForma', r); txt(f, 'etiqueta', r); }
     // Opcionales: textos, encuadre y fuerza de los golpes
@@ -184,7 +212,7 @@ function validaDatos(D, existe) {
       const partes = f.modelo?.formato === 'piezas' ? ['Cuerpo', 'Cabeza', 'BrazoD', 'BrazoI', 'PiernaD', 'PiernaI', 'Cola'] : ['manoD', 'manoI', 'pieD', 'pieI', 'palmas', 'pecho', 'cabeza'];
       if (a.origen !== undefined && !partes.includes(a.origen)) mal(ra + '.origen', 'debe ser una de estas partes del cuerpo: ' + partes.join(', '));
       if (RANURAS.includes(id)) { txt(a, 'boton', ra); num(a, 'coste', ra, {max: 100}); num(a, 'recarga', ra, {max: 60}); }
-      if (FISICOS.includes(id)) { num(a, 'daño', ra, {max: 1000}); num(a, 'dañoIA', ra, {max: 1000, opcional: true}); num(a, 'alcance', ra, {min: .05, max: 20}); }
+      if (FISICOS.includes(id)) { estado(a, ra); if (a.tipo !== undefined && a.tipo !== 'fisico' && !T.includes(a.tipo)) mal(ra + '.tipo', 'debe ser fisico o un tipo'); num(a, 'daño', ra, {max: 1000}); num(a, 'dañoIA', ra, {max: 1000, opcional: true}); num(a, 'alcance', ra, {min: .05, max: 20}); }
     }
     if (esObj(A.orb)) { num(A.orb, 'daño', r + '.ataques.orb', {max: 1000}); num(A.orb, 'dañoCarga', r + '.ataques.orb', {max: 1000}); }
     if (esObj(A.ray)) num(A.ray, 'dps', r + '.ataques.ray', {max: 1000});

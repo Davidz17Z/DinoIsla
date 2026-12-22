@@ -47,6 +47,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
    - sus especiales (Q, E y R) se eligen del catálogo `datos/ataques.json`: `"ray": {"catalogo": "rayo-hielo"}`. Un ataque nuevo se añade
      ahí, con `clase` (`proyectil`, `rayo` o `area`), `tipo`, valores y `aspecto.color`. Si un personaje lo dibuja a su manera, el ataque
      lleva `efecto` y el módulo lo pone en `sabe`.
+   - las ventajas entre tipos y los estados están en `datos/combate.json` (`tipos`, `estados`); un ataque deja un estado con `estado` y
+     `probabilidad`.
 5. Compila (`node herramientas/compilar.mjs`; valida la base de datos) y prueba los HTML de `dist/`.
    - Al subir a GitHub, **GitHub Actions** vuelve a compilar, comprueba que `separar` da los mismos archivos y pasa
      `herramientas/probar.mjs` en un navegador.

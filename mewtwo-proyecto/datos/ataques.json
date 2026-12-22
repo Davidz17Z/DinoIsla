@@ -11,6 +11,8 @@
   "recarga": 1.19,
   "cantidad": 3,
   "tamaño": 0.6,
+  "estado": "quemado",
+  "probabilidad": 0.2,
   "aspecto": {
    "color": "#ff6a19"
   }
@@ -159,6 +161,8 @@
   "velocidad": 1.6,
   "coste": 18,
   "recarga": 1.19,
+  "estado": "paralizado",
+  "probabilidad": 0.25,
   "aspecto": {
    "color": "#ffe14a"
   }
@@ -176,6 +180,8 @@
   "tamaño": 1.2,
   "coste": 18,
   "recarga": 1.19,
+  "estado": "envenenado",
+  "probabilidad": 0.4,
   "aspecto": {
    "color": "#a64fc4"
   }
@@ -222,6 +228,8 @@
   "dps": 18,
   "coste": 12,
   "recarga": 0.15,
+  "estado": "quemado",
+  "probabilidad": 0.25,
   "aspecto": {
    "color": "#ff6a19"
   }
@@ -294,6 +302,8 @@
   "tamaño": 0.8,
   "coste": 12,
   "recarga": 0.15,
+  "estado": "paralizado",
+  "probabilidad": 0.2,
   "aspecto": {
    "color": "#ffe14a"
   }
@@ -307,6 +317,8 @@
   "dpsIA": 16,
   "coste": 12,
   "recarga": 0.15,
+  "estado": "congelado",
+  "probabilidad": 0.15,
   "aspecto": {
    "color": "#35c8ff"
   }
@@ -380,6 +392,8 @@
   "coste": 35,
   "recarga": 3.56,
   "radio": 2.6,
+  "estado": "quemado",
+  "probabilidad": 0.35,
   "aspecto": {
    "color": "#ff6a19"
   }
@@ -450,6 +464,8 @@
   "radioIA": 3.6,
   "coste": 35,
   "recarga": 3.56,
+  "estado": "paralizado",
+  "probabilidad": 0.35,
   "aspecto": {
    "color": "#ffe14a"
   }
@@ -480,6 +496,8 @@
   "radioIA": 4.1,
   "coste": 42,
   "recarga": 4.4,
+  "estado": "congelado",
+  "probabilidad": 0.25,
   "aspecto": {
    "color": "#6fd8ff"
   }

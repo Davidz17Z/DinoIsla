@@ -18,7 +18,7 @@ const rival=(()=>{
  const MELEE=['jab','cross','upper','kick','tail'];
  function perfil(id,forma){
   const f=FICHA(id,forma),ia=f.ia||{},at=f.ataques,por=k=>Object.fromEntries(MELEE.map(m=>[m,at[m][k]]));
-  return {fx:efectosDe(f),limite:ia.limiteSala??f.cuerpo.limiteSala,sombra:f.cuerpo.sombra.rival,pid:id,forma:forma||null,name:(ia.nombre||f.nombre).toUpperCase(),label:ia.nombre||f.nombre,ataques:at,vidaContra:ia.vidaContra||{},cap:{...f.capacidades,...ia.capacidades},distanciaBajo:ia.distanciaBajo??ia.distanciaCuerpo,
+  return {tipo:f.tipo,fx:efectosDe(f),limite:ia.limiteSala??f.cuerpo.limiteSala,sombra:f.cuerpo.sombra.rival,pid:id,forma:forma||null,name:(ia.nombre||f.nombre).toUpperCase(),label:ia.nombre||f.nombre,ataques:at,vidaContra:ia.vidaContra||{},cap:{...f.capacidades,...ia.capacidades},distanciaBajo:ia.distanciaBajo??ia.distanciaCuerpo,
    rad:f.cuerpo.radio,tall:f.cuerpo.alto,chest:f.cuerpo.pecho,hp:(ia.vida??100)/100,speed:ia.velocidad??f.velocidad,speedAir:(ia.velocidad??f.velocidad)+(f.velocidadAire??f.velocidad)-f.velocidad,speedRef:f.velocidad,engage:ia.distanciaCuerpo,band:ia.distanciaLejos,
    waveR:at.wave.radioIA??at.wave.radio,reach:por('alcance'),hurt:Object.fromEntries(MELEE.map(m=>[m,at[m].dañoIA??at[m].daño])),col:colorDatos(ia.color||f.color),
    orb:[at.orb.dañoIA??at.orb.daño,at.orb.dañoCargaIA??at.orb.dañoCarga],ray:at.ray.dpsIA??at.ray.dps,wave:at.wave.dañoIA??at.wave.daño,height:f.altura}
@@ -35,9 +35,10 @@ const rival=(()=>{
  const S={pos:vec(4.5,0,4.5),vel:vec(),knock:vec(),fwdV:vec(0,0,1),face:0,yawRate:0,turn:0,phase:0,run:0,flight:0,vy:0,land:0,landT:10,altGoal:0,altT:0,bankX:0,bankZ:0,
   hp:100,max:100,energy:100,a:null,cd:{orb:0,ray:0,wave:0,dash:0,tele:0,block:0,act:0,jump:0},flinch:0,ko:false,koT:0,hidden:0,tele:null,block:0,charging:false,chargeMix:0,pitch:0,
   plan:'neutral',think:0,strafe:1,strafeT:0,comboLeft:0,comboIdx:0,react:null,seen:null,pressure:0,lastHitT:-9,wins:0,losses:0};
- const P={hp:100,max:100,knock:vec(),ko:false,koT:0,hurtT:-9,inv:0,combo:0,comboT:-9,beamT:-1,jetT:-1,tickT:-1,golpes:{melee:0,distancia:0}};
+ const P={hp:100,max:100,knock:vec(),ko:false,koT:0,hurtT:-9,inv:0,combo:0,comboT:-9,beamT:-1,jetT:-1,tickT:-1,golpes:{melee:0,distancia:0},estado:estadoNuevo()};S.estado=estadoNuevo();
  const mem={mDealt:0,mTaken:0,rDealt:0,rTaken:0};
  const shots=[],tmp=vec(),tmp2=vec(),tmp3=vec(),tangV=vec(),vt=vec();
+ const hielos=[],hieloG=new T.IcosahedronGeometry(1,1);   // bloque de hielo de cada uno: jugador y rival
  let held=null,beamG=null,shield=null,blob=null,prevTip=null;
 
  // ---------- utilidades ----------
@@ -81,7 +82,8 @@ const rival=(()=>{
    vertexShader:'varying vec3 N;varying vec3 P;void main(){N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'varying vec3 N;varying vec3 P;uniform float alpha,age;void main(){float f=pow(1.-abs(normalize(N).z),2.4);float h=pow(.5+.5*sin(P.y*30.+age*6.+sin(P.x*12.)*2.),10.);gl_FragColor=vec4(vec3(.62,.82,1.)*(f*.9+h*.25)+vec3(1.)*f*f*.4,alpha*(.05+f*.85+h*.12));}'}));
   shield.visible=false;
-  blob=mesh(new T.CircleGeometry(1,24),basic(0x0a0618,{transparent:true,opacity:.34,map:glowTex,depthWrite:false}));blob.rotation.x=-PI/2;blob.visible=false
+  blob=mesh(new T.CircleGeometry(1,24),basic(0x0a0618,{transparent:true,opacity:.34,map:glowTex,depthWrite:false}));blob.rotation.x=-PI/2;blob.visible=false;
+  for(let i=0;i<2;i++){const g=new T.Group();g.visible=false;scene.add(g);mesh(hieloG,shine(white,.42),g);mesh(hieloG,shine(white,.5,{wireframe:true}),g);hielos.push(g)}
  }
  function ensure(){
   const nuevo=!held||!actores[C.pid];
@@ -97,9 +99,9 @@ const rival=(()=>{
  // ---------- a quién daña el fuego del Charmander rival: al jugador ----------
  const playerFoe={
   hitSphere:(p,r)=>active&&!P.ko&&inCapsule(p,r,pos,pR(),pH()),
-  damage:(dmg,kind,pt,dir,kb)=>hurtPlayer(dmg,dir,kb,pt,kind,C.fx.sonidos.pared),
+  damage:(dmg,kind,pt,dir,kb,tick,q)=>hurtPlayer(dmg,dir,kb,pt,kind,C.fx.sonidos.pared,q),
   ray:(o,d,m)=>active&&!P.ko?rayCyl(o,d,pos,pR(),pH(),m):Infinity,
-  beamTick:(pt,d,dps)=>playerTick(pt,d,dps),
+  beamTick:(pt,d,dps,q)=>playerTick(pt,d,dps,q),
   ringHit:(c,r,top)=>active&&!P.ko&&pos.y<top&&Math.abs(flat(c,pos)-r)<.45,
   target:()=>vec(pos.x,pChest(),pos.z)
  };
@@ -117,14 +119,23 @@ const rival=(()=>{
  #hpMeter{height:6px;width:190px;box-shadow:none;background:#383e60}#hpFill{background:linear-gradient(90deg,#2fd27b,#c4ffd9)}#hpMeter.low #hpFill{background:linear-gradient(90deg,#ff2f4f,#ffb2a6)}
  #hpBox[hidden],#rivalHud[hidden]{display:none}#hpBox .micro{margin-top:6px}#hpAmount{float:right;letter-spacing:.5px;color:white}
  .touch #hpMeter{width:139px;height:4px}.touch #rivalHud{width:min(40vw,300px)}.touch #rivalHud .rvName{font-size:11px}
+ .avisos{position:absolute;display:flex;gap:6px;height:15px;font:bold 10px/15px Arial;letter-spacing:1px;text-transform:uppercase;white-space:nowrap}.avisos b{padding:0 6px;border-radius:3px;color:#14101f}.avisos i{font-style:normal;color:#fff;text-shadow:0 1px 4px #000}
+ .avisos b:empty{display:none}#rivalHud .avisos{left:0;right:0;top:100%;margin-top:3px;justify-content:center}#hpBox{position:relative}#hpBox .avisos{left:0;top:100%;margin-top:10px}
  #hurtFx{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,#ff1f3f99);opacity:0;transition:opacity .4s}
  #rivalBox{margin:10px 0 14px}#rivalBox .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#rivalBox button{padding:7px 12px;font:bold 12px Arial;letter-spacing:.5px}
  #rivalBox button.on{background:#c23a5c;color:#fff}#rivalBtn.on{background:#a3304e}`;
  document.head.appendChild(css);
- $('hud').insertAdjacentHTML('beforeend','<div id="rivalHud" hidden><div class="rvName"><b id="rvName"></b> <span id="rvLv"></span></div><div class="rvBar"><div id="rvChip"></div><div id="rvFill"></div></div><div id="rvScore"></div></div><div id="hurtFx"></div>');
- $('meter').insertAdjacentHTML('afterend','<div id="hpBox" hidden><div class="micro">VIDA <span id="hpAmount">100 / 100</span></div><div id="hpMeter"><div id="hpChip"></div><div id="hpFill"></div></div></div>');
+ $('hud').insertAdjacentHTML('beforeend','<div id="rivalHud" hidden><div class="rvName"><b id="rvName"></b> <span id="rvLv"></span></div><div class="rvBar"><div id="rvChip"></div><div id="rvFill"></div></div><div id="rvScore"></div><div class="avisos" id="rvAvisos"><b></b><i></i></div></div><div id="hurtFx"></div>');
+ $('meter').insertAdjacentHTML('afterend','<div id="hpBox" hidden><div class="micro">VIDA <span id="hpAmount">100 / 100</span></div><div id="hpMeter"><div id="hpChip"></div><div id="hpFill"></div></div><div class="avisos" id="hpAvisos"><b></b><i></i></div></div>');
  $('help').insertAdjacentHTML('beforebegin','<button id="rivalBtn" title="Rival (T)" aria-label="Rival"><svg viewBox="0 0 24 24"><path d="M4 4l10 10M20 4L10 14M6 15l-2 2 3 3 2-2M18 15l2 2-3 3-2-2M3 3l2 0 0 2M21 3l-2 0 0 2"/></svg></button>');
  $('swap').insertAdjacentHTML('afterend','<div id="rivalBox"><div class="micro">COMBATE CONTRA UN RIVAL</div><div class="row"><button id="rivalToggle" type="button"></button></div><div class="row" id="rivalChars">'+Object.keys(CHARS).map(k=>'<button type="button" data-c="'+k+'">'+CHARS[k].label+'</button>').join('')+'</div><div class="row" id="rivalLevels">'+Object.keys(DIFF).map(k=>'<button type="button" data-l="'+k+'">'+DIFF[k].name+'</button>').join('')+'</div></div>');
+ // Junto a cada barra de vida: el estado y si el último ataque fue muy o poco eficaz
+ function avisos(caja,x){
+  const d=datosEstado(x.estado),estado=d?d.nombre:'',txt=simTime<(x.avisoT??-1)?x.aviso:'',clave=estado+'|'+txt;
+  if(caja.dataset.v===clave)return;caja.dataset.v=clave;
+  const [b,i]=caja.children;b.textContent=estado;if(d)b.style.background=d.color;i.textContent=txt
+ }
+ const avisaEficacia=(x,m)=>{const t=textoEficacia(m);if(t){x.aviso=t;x.avisoT=simTime+.9}};
  let shown={rv:-1,rc:-1,hp:-1,hc:-1,low:null,plow:null};const chips={rv:100,hp:100};
  function save(){try{localStorage.setItem('mewtwoRival',JSON.stringify({level,char:charKey}))}catch{}}
  function refreshMenu(){
@@ -146,6 +157,7 @@ const rival=(()=>{
   if((rv<.25)!==shown.low){shown.low=rv<.25;$('rivalHud').classList.toggle('low',shown.low)}
   if((hp<.25)!==shown.plow){shown.plow=hp<.25;$('hpMeter').classList.toggle('low',shown.plow)}
   const score='VICTORIAS '+S.wins+'  ·  DERROTAS '+S.losses;if($('rvScore').textContent!==score)$('rvScore').textContent=score;
+  avisos($('rvAvisos'),S);avisos($('hpAvisos'),P);
   const hurt=simTime-P.hurtT<.12?'1':'0';if($('hurtFx').style.opacity!==hurt)$('hurtFx').style.opacity=hurt
  }
 
@@ -171,6 +183,7 @@ const rival=(()=>{
  function teleFx(p){const c=vec(p.x,p.y+C.chest,p.z),col=C.col;flare(c,col,C.cap.levita?3.2:1.6,.32);flare(c,white,1.4,.2);ring(vec(p.x,.03,p.z),UP,col,C.cap.levita?1.3:.7,.4);burst(c,col,16,.9);play(C.fx.sonidos.impulso,.55,1.35,c)}
  function maxHp(){return Math.round(100*D.hp*C.hp*(C.vidaContra[idJugador()]??1))}
  function spawn(){
+  limpiaEstado(S.estado);S.avisoT=-1;
   S.max=maxHp();S.hp=S.max;S.energy=100;S.a=null;S.ko=false;S.koT=0;S.hidden=0;S.block=0;S.flinch=0;S.vel.set(0,0,0);S.knock.set(0,0,0);S.vy=0;S.chargeMix=0;S.charging=false;
   for(const k in S.cd)S.cd[k]=0;S.cd.act=.9;S.plan='neutral';S.comboLeft=0;S.react=null;S.seen=action;S.pressure=0;S.altT=0;
   S.pos.copy(spawnPoint());S.pos.y=rFloor();S.altGoal=S.pos.y;S.face=yawTo(S.pos,pos);
@@ -182,7 +195,7 @@ const rival=(()=>{
  function setActive(v){
   if(v===active)return;
   if(v)ensure();
-  active=v;
+  active=v;limpiaEstado(P.estado);P.avisoT=-1;
   if(v){P.max=fichaJugador().vida??100;P.hp=P.max;P.ko=false;chips.hp=1;spawn();say('¡Aparece '+C.label+'! · '+D.name,1.6)}
   else{showModel();if(blob)blob.visible=false;clearShots();P.hp=P.max;P.ko=false;player.rotation.x=0;say('Rival retirado',1)}
   refreshMenu();hud()
@@ -199,6 +212,32 @@ const rival=(()=>{
  addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyT'&&!e.ctrlKey&&!e.metaKey){unlock();setActive(!active)}});
  refreshMenu();
 
+ // ---------- estados ----------
+ function infecta(jugador,id){
+  const x=jugador?P:S,d=ponEstado(x.estado,id,jugador?fichaJugador():C);if(!d)return;
+  const c=jugador?vec(pos.x,pChest(),pos.z):chest(vec()),col=colorDatos(d.color);
+  say((jugador?fichaJugador().nombre:C.label)+' · '+d.nombre,1);ring(c,UP,col,1.1,.4);burst(c,col,16,.9);tone(d.quieto?900:420,d.quieto?1500:210,.25,.08,'triangle');
+  if(!d.quieto)return;
+  if(jugador){action=null;queue=null}
+  else{S.a=null;S.react=null;S.block=0;S.charging=false;S.comboLeft=0;held.visible=beamG.visible=false}
+ }
+ const quieto=x=>!!datosEstado(x.estado)?.quieto,ritmo=x=>datosEstado(x.estado)?.velocidad??1,golpes=x=>datosEstado(x.estado)?.golpes??1;
+ function estados(dt){
+  if(!P.ko&&!S.ko){const d=pasaEstado(P.estado,dt)*D.dmg;if(d){P.hp=Math.max(0,P.hp-d);if(P.hp<=0)playerKO()}}
+  if(!S.ko&&S.hidden<=0){const d=pasaEstado(S.estado,dt);if(d){S.hp=Math.max(0,S.hp-d);if(S.hp<=0)rivalKO()}}
+  adornaEstado(P,hielos[0],pos,pR(),pH(),dt,!P.ko);adornaEstado(S,hielos[1],S.pos,C.rad,C.tall,dt,!S.ko&&S.hidden<=0)
+ }
+ // Lo que se ve: motas del color del estado que suben por el cuerpo y, si no puede moverse, un bloque de hielo.
+ function adornaEstado(x,hielo,base,rad,alto,dt,vivo){
+  const d=vivo?datosEstado(x.estado):null;hielo.visible=!!d?.quieto;if(!d)return;
+  const col=colorDatos(d.color);
+  if(d.quieto){hielo.position.set(base.x,base.y+alto*.5,base.z);hielo.scale.set(rad*1.9+.1,alto*.68,rad*1.9+.1);hielo.children.forEach((o,i)=>{o.material.color.setHex(i?white:col)})}
+  x.estado.pulso-=dt;if(x.estado.pulso>0)return;x.estado.pulso=.11;
+  const a=Math.random()*TAU,s=sprite(col,.09+alto*.09),y=base.y+alto*(.15+Math.random()*.65);s.position.set(base.x+Math.sin(a)*rad,y,base.z+Math.cos(a)*rad);
+  fade(s,.55,(t,q)=>{s.position.y+=q*alto*.7;s.material.opacity=1-t});
+  if(d.velocidad<1&&Math.random()<.5)burst(vec(base.x,y,base.z),col,3,.45)
+ }
+
  // ---------- daño al jugador ----------
  // Ataques que drenan (Gigadrenado): quien pega recupera una parte del daño hecho.
  let curaT=0;
@@ -207,10 +246,11 @@ const rival=(()=>{
   if(simTime<curaT)return;curaT=simTime+.12;
   const c=jugador?vec(pos.x,pChest(),pos.z):chest(vec());flare(c,0x7dffa0,.8,.3);burst(c,0x9dffb8,3,.5)
  }
- function hurtPlayer(dmg,dir,kb,point,kind,snd,drena=0){
+ function hurtPlayer(dmg,dir,kb,point,kind,snd,q){
   if(P.ko||!active)return false;
   if(playerDodging()||P.inv>0){if(playerDodging()&&simTime-P.hurtT>.4){say('¡Esquivado!',.45);P.hurtT=simTime-1}return false}
-  dmg*=D.dmg*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);if(drena)cura(false,dmg*drena);P.golpes[kind==='melee'?'melee':'distancia']++;P.hurtT=simTime;P.inv=.1;
+  const ef=eficacia(q?.tipo,fichaJugador());avisaEficacia(P,ef);
+  dmg*=ef*(kind==='melee'?golpes(S):1)*D.dmg*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);if(q?.drena)cura(false,dmg*q.drena);P.golpes[kind==='melee'?'melee':'distancia']++;P.hurtT=simTime;P.inv=.1;
   tmp.copy(dir).setY(0);if(tmp.lengthSq()<1e-6)tmp.set(Math.sin(S.face),0,Math.cos(S.face));tmp.normalize();P.knock.addScaledVector(tmp,kb*(fichaJugador().capacidades?.retroceso??1));
   actorJugador().hit?.({daño:dmg,dir:tmp,punto:point,tipo:kind,empuje:kb});
   if(kind==='melee'&&actor().impacto){actor().impacto(vec(pos.x,.008,pos.z));hitStop=Math.max(hitStop,.06)}
@@ -220,30 +260,32 @@ const rival=(()=>{
   actorJugador().playVoice('dolor');
   if(dmg>=7.5&&!fichaJugador().capacidades?.resisteInterrupciones&&action&&action.i>=0&&action.p<action.hit){action=null;queue=null}
   if(kind==='melee')mem.mDealt+=dmg;else mem.rDealt+=dmg;
-  if(P.hp<=0)playerKO();
+  if(P.hp<=0)playerKO();else if(dejaEstado(q))infecta(true,q.estado);
   return true
  }
- function playerTick(point,dir,dps,drena=0){
+ function playerTick(point,dir,dps,q){
   if(!active||P.ko||playerDodging())return;
   const last=P.tickT;P.tickT=simTime;const dt=last>0?Math.min(.05,simTime-last):0;if(dt<=0)return;
-  const d=dps*D.dmg*dt*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-d);if(drena)cura(false,d*drena);P.hurtT=simTime;tmp.copy(dir).setY(0);if(tmp.lengthSq()>1e-6)P.knock.addScaledVector(tmp.normalize(),dt*3);mem.rDealt+=d;
+  const ef=eficacia(q?.tipo,fichaJugador());avisaEficacia(P,ef);
+  const d=dps*ef*D.dmg*dt*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-d);if(q?.drena)cura(false,d*q.drena);P.hurtT=simTime;tmp.copy(dir).setY(0);if(tmp.lengthSq()>1e-6)P.knock.addScaledVector(tmp.normalize(),dt*3);mem.rDealt+=d;
   camKick=Math.max(camKick,.15);if(Math.random()<dt*12)burst(point,white,3,.6);
-  if(P.hp<=0)playerKO()
+  if(P.hp<=0)playerKO();else if(dejaEstado(q,dt))infecta(true,q.estado)
  }
  function playerKO(){
-  P.ko=true;P.koT=0;action=queue=null;S.losses++;S.a=null;S.block=0;levitate=false;
+  limpiaEstado(P.estado);P.ko=true;P.koT=0;action=queue=null;S.losses++;S.a=null;S.block=0;levitate=false;
   say('K.O. · Te ganó '+C.label,2.6);play('wave',.6,.62);voice('grito',.5);
   shake=.1;hitStop=.12;slowMo=1.4;camKick=1
  }
 
  // ---------- daño al rival ----------
- function damage(dmg,kind,point,dir,kb=1.5,tick=false,drena=0){
+ function damage(dmg,kind,point,dir,kb=1.5,tick=false,q,dt){
   if(!active||S.ko||S.hidden>0)return false;
   if(S.a&&S.a.id==='dash'&&S.a.p<.55){if(!tick&&simTime-S.lastHitT>.3){say('¡Lo esquivó!',.45);S.lastHitT=simTime}return false}
   if(kind!=='melee')dmg*=fichaJugador().capacidades?.multiplicadorEspeciales??1;
+  const ef=eficacia(q?.tipo,C);avisaEficacia(S,ef);dmg*=ef*(kind==='melee'?golpes(P):1);
   let m=1;
   if(S.block>0){m=.22;S.energy=Math.max(0,S.energy-dmg*.7);if(!tick||Math.random()<.2){ring(point,dir.clone().negate(),0x9fd0ff,.6,.25);play('wall',.35,1.5,point)}}
-  const d=dmg*m;S.hp=Math.max(0,S.hp-d);if(drena)cura(true,d*drena);S.pressure+=d;
+  const d=dmg*m;S.hp=Math.max(0,S.hp-d);if(q?.drena)cura(true,d*q.drena);S.pressure+=d;
   if(kind==='melee')mem.mTaken+=d;else mem.rTaken+=d;
   if(!tick){
   actor().hit?.({daño:d,dir,punto:point,tipo:kind,empuje:kb});
@@ -252,11 +294,11 @@ const rival=(()=>{
    voice('hm',.42,.55);camKick=Math.max(camKick,.2+d*.035);if(d>=5)hitStop=Math.max(hitStop,.03+Math.min(.05,d*.004));
    if(simTime-P.comboT<1.3)P.combo++;else P.combo=1;P.comboT=simTime;if(P.combo>=2)say('Combo ×'+P.combo,.8)
   }else S.flinch=Math.min(.5,S.flinch+.04);
-  if(S.hp<=0)rivalKO();
+  if(S.hp<=0)rivalKO();else if(S.block<=0&&dejaEstado(q,dt))infecta(false,q.estado);   // la barrera también protege de los estados
   return true
  }
  function rivalKO(){
-  S.ko=true;S.koT=0;S.a=null;S.block=0;S.wins++;if(held)held.visible=false;if(beamG)beamG.visible=false;
+  limpiaEstado(S.estado);S.ko=true;S.koT=0;S.a=null;S.block=0;S.wins++;if(held)held.visible=false;if(beamG)beamG.visible=false;
   say('¡K.O.! · ¡Ganaste!',2.4);voice('grito',.55);play('wave',.5,.7);shake=.1;hitStop=.12;slowMo=1.4;camKick=1
  }
  // golpes cuerpo a cuerpo del jugador (se llama desde kinetic)
@@ -271,7 +313,7 @@ const rival=(()=>{
   const at=chest(vec());at.y=clamp(point.y,S.pos.y+C.tall*.15,S.pos.y+C.tall*.85);at.lerp(point,.35);
   const dir=vec(S.pos.x-pos.x,0,S.pos.z-pos.z);if(dir.lengthSq()<1e-6)dir.set(Math.sin(face),0,Math.cos(face));dir.normalize();
   const dmg=ATQ(a.id).daño??0;
-  if(damage(dmg,'melee',at,dir,1.3+dmg*.2)){
+  if(damage(dmg,'melee',at,dir,1.3+dmg*.2,false,ATQ(a.id))){
   if(actorJugador().impacto){actorJugador().impacto(vec(S.pos.x,.008,S.pos.z));hitStop=Math.max(hitStop,.07+dmg*.002)}
    burst(at,efectosJugador().golpe,14+dmg,.85);flare(at,efectosJugador().destello,1+dmg*.08,.2);ring(at,dir.clone().negate(),white,.3+dmg*.03,.22);
    play(efectosJugador().sonidos[a.id],efectosJugador().impacto.volumen,(efectosJugador().impacto.tono[0]+efectosJugador().impacto.tono[1])/2,at);
@@ -281,14 +323,14 @@ const rival=(()=>{
  const alive=()=>active&&!S.ko&&S.hidden<=0;
  const hitSphere=(p,r)=>alive()&&inCapsule(p,r,S.pos,C.rad,C.tall);
  const ray=(o,d,max)=>alive()?rayCyl(o,d,S.pos,C.rad,C.tall,max):Infinity;
- function beamTick(point,dir,dps,key,drena){
+ function beamTick(point,dir,dps,key,q){
   const last=P[key];P[key]=simTime;const dt=last>0?Math.min(.05,simTime-last):0;
-  if(dt>0&&damage(dps*dt,'ranged',point,dir,0,true,drena)&&Math.random()<dt*14)burst(point,efectosJugador().chispa,3,.6)
+  if(dt>0&&damage(dps*dt,'ranged',point,dir,0,true,q,dt)&&Math.random()<dt*14)burst(point,efectosJugador().chispa,3,.6)
  }
- function blast(center,range,dmg,empuje=1,drena=0){
+ function blast(center,range,dmg,q){
   if(!alive())return;const d=flat(center,S.pos);if(d>range||S.pos.y>center.y+2.5)return;
   const dir=vec(S.pos.x-center.x,0,S.pos.z-center.z);if(dir.lengthSq()<1e-4)dir.set(0,0,1);dir.normalize();
-  damage(dmg*(1-.55*d/range),'ranged',chest(vec()),dir,(3+4*(1-d/range))*empuje,false,drena)
+  damage(dmg*(1-.55*d/range),'ranged',chest(vec()),dir,(3+4*(1-d/range))*(q?.empuje??1),false,q)
  }
  function ringHit(center,r,top){if(!alive()||S.pos.y>top)return false;return Math.abs(flat(center,S.pos)-r)<.45}
  function target(){if(!alive()||P.ko)return null;const t=chest(vec());return flat(t,pos)<15?t:null}
@@ -451,10 +493,12 @@ const rival=(()=>{
    const [lo,hi]=C.band,radial=dist<lo?-1:dist>hi?1:0;
    want.copy(dirP).multiplyScalar(radial).addScaledVector(tang,.9);speed=dist<2.6?1:.75;
    if(!busy&&S.cd.act<=0){
+    // cuenta con las ventajas de tipo: usa más el especial que más daño te hace
+    const gana=id=>clamp(eficacia(C.ataques[id].tipo,fichaJugador()),.3,1.5);
     const r=Math.random(),waveOk=C.cap.levita?Math.abs(pos.y-S.pos.y)<2.5:pos.y<1.2;
-    if(dist<C.waveR*.85&&S.energy>=coste('wave')&&S.cd.wave<=0&&r<.55&&waveOk){start('wave');S.cd.wave=5}
-    else if(S.energy>=coste('orb')&&S.cd.orb<=0&&r<.6){start('orb',{hold:clamp(.15+Math.random()*.6+(dist>6?.3:0))*(1.2-D.aim)});S.cd.orb=1+Math.random()*1}
-    else if(S.energy>=coste('ray')&&S.cd.ray<=0&&dist>2&&dist<9.5&&r<.85){start('ray',{rayLeft:.3+Math.random()*1.1*D.aggr});S.cd.ray=2.6+Math.random()*2}
+    if(dist<C.waveR*.85&&S.energy>=coste('wave')&&S.cd.wave<=0&&r<.55*gana('wave')&&waveOk){start('wave');S.cd.wave=5}
+    else if(S.energy>=coste('orb')&&S.cd.orb<=0&&r<.6*gana('orb')){start('orb',{hold:clamp(.15+Math.random()*.6+(dist>6?.3:0))*(1.2-D.aim)});S.cd.orb=1+Math.random()*1}
+    else if(S.energy>=coste('ray')&&S.cd.ray<=0&&dist>2&&dist<9.5&&r<.85*gana('ray')){start('ray',{rayLeft:.3+Math.random()*1.1*D.aggr});S.cd.ray=2.6+Math.random()*2}
     S.cd.act=.22+Math.random()*.4
    }
   }
@@ -488,7 +532,7 @@ const rival=(()=>{
    const ds=Math.min(b.distance,b.v*(8+8*b.c)*1.2*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime,C.fx.esfera);
    if(b.life>.035){flare(o.position,C.fx.esfera.estela,.9+.6*b.c,.22);b.life=0}
    if(!P.ko&&inCapsule(o.position,o.scale.x*.85,pos,pR(),pH())){
-    if(hurtPlayer(C.orb[0]+C.orb[1]*b.c,b.d,(2.5+3*b.c)*(b.q.empuje??1),o.position.clone(),'ranged',C.fx.sonidos.pared,b.q.drena)){impact(o.position.clone(),b.d.clone().negate(),C.fx.esfera.impacto,.8+b.c*.7,C.fx);remove(o);shots.splice(j,1);continue}
+    if(hurtPlayer(C.orb[0]+C.orb[1]*b.c,b.d,(2.5+3*b.c)*(b.q.empuje??1),o.position.clone(),'ranged',C.fx.sonidos.pared,b.q)){impact(o.position.clone(),b.d.clone().negate(),C.fx.esfera.impacto,.8+b.c*.7,C.fx);remove(o);shots.splice(j,1);continue}
    }
    if(b.distance<.001){impact(b.wall,b.n,C.fx.esfera.impacto,.9+b.c,C.fx);remove(o);shots.splice(j,1)}
   }
@@ -498,12 +542,13 @@ const rival=(()=>{
  function update(dt){
   if(!held)return;
   updateShots(dt);
-  if(!active)return;
+  if(!active){hielos.forEach(h=>h.visible=false);return}
+  estados(dt);
   P.inv=Math.max(0,P.inv-dt);
   empujaFisica(pos,P.knock,dt);enSala(pos,fichaJugador().cuerpo.limiteSala,P.knock);
   if(P.ko){
    P.koT+=dt;player.rotation.x=-1.25*Math.pow(ramp(P.koT,0,.6),2)*(1-ramp(P.koT,2.6,3));
-   if(P.koT>3){P.ko=false;player.rotation.x=0;P.hp=P.max;chips.hp=1;S.hp=S.max;S.energy=100;teleFx(S.pos);S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;say('¡Otra ronda!',1.2)}
+   if(P.koT>3){P.ko=false;player.rotation.x=0;P.hp=P.max;chips.hp=1;limpiaEstado(P.estado);limpiaEstado(S.estado);S.hp=S.max;S.energy=100;teleFx(S.pos);S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;say('¡Otra ronda!',1.2)}
   }
   for(const k in S.cd)S.cd[k]=Math.max(0,S.cd[k]-dt);S.altT=Math.max(0,S.altT-dt);
   S.pressure*=Math.exp(-dt/1.6);for(const k in mem)mem[k]*=Math.exp(-dt/30);
@@ -511,8 +556,9 @@ const rival=(()=>{
   if(S.ko)return koUpdate(dt);
   if(S.hidden>0){S.hidden-=dt;showModel();if(blob)blob.visible=false;if(S.hidden<=0){S.pos.copy(S.tele);S.face=yawTo(S.pos,pos);S.vy=0;teleFx(S.pos);showModel();S.vel.set(0,0,0)}else return}
   const toP=tmp2.set(pos.x-S.pos.x,0,pos.z-S.pos.z),dist=Math.max(.001,toP.length()),dirP=toP.clone().divideScalar(dist);
-  perceive(dist);
-  S.think-=dt;if(S.think<=0){S.think=D.think*(.75+.5*Math.random());choosePlan(dist)}
+  const helado=quieto(S);
+  if(!helado)perceive(dist);
+  S.think-=dt;if(S.think<=0&&!helado){S.think=D.think*(.75+.5*Math.random());choosePlan(dist)}
   const a=S.a;
   if(a){
    a.age+=dt;
@@ -526,12 +572,12 @@ const rival=(()=>{
     else{const w=vec(pos.x,pChest(),pos.z).sub(mouth).normalize();if(!a.dir)a.dir=w.clone();a.dir.lerp(w,1-Math.exp(-dt*D.track*.9)).normalize();a.goal=mouth.clone().addScaledVector(a.dir,10)}
    }
   }
-  let speed=act(dt,dist,dirP);
+  let speed=helado?0:act(dt,dist,dirP);
   if(S.block>0){S.block-=dt;S.energy=Math.max(0,S.energy-dt*14);speed*=.3;if(S.energy<=0)S.block=0}
   // movimiento (mismas velocidades que el jugador)
   const slow=a?pulse(a.p,0,a.i===-1?.084:.235,a.i===-1?.75:.82,1):0;
   const fl=rFloor(),alt=clamp((S.pos.y-fl)*1.2);
-  let top=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(C.cap.levita?lerp(C.speed,C.speedAir,alt):C.speed)*D.speed*(speed>.95&&dist>4?1.25:1);
+  let top=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(C.cap.levita?lerp(C.speed,C.speedAir,alt):C.speed)*D.speed*ritmo(S)*(speed>.95&&dist>4?1.25:1);
   if(S.charging)top=0;
   S.vel.lerp(tmp.copy(want).multiplyScalar(top*speed),1-Math.exp(-dt*(want.lengthSq()>.01?C.cap.aceleracion:C.cap.frenado)));
   S.pos.addScaledVector(S.vel,dt);
@@ -549,7 +595,7 @@ const rival=(()=>{
   S.flight=C.cap.levita?1:lerp(S.flight,clamp(S.pos.y*2.8),1-Math.exp(-10*dt));S.landT+=dt;S.land=pulse(S.landT,0,.086,.093,.36);
   // orientación
   const fleeing=S.plan==='retreat'&&speed>.75&&dist>3&&!a;
-  const goalYaw=fleeing?Math.atan2(want.x,want.z):a&&a.i===-1?S.face:yawTo(S.pos,pos);
+  const goalYaw=helado?S.face:fleeing?Math.atan2(want.x,want.z):a&&a.i===-1?S.face:yawTo(S.pos,pos);
   const diff=angDiff(goalYaw,S.face),rate=a&&a.i===4?D.track:13;
   const giro=C.cap.velocidadGiro??13.5,acel=(C.cap.aceleracionGiro??110)*dt,des=clamp(diff*rate,-giro,giro);S.yawRate+=clamp(des-S.yawRate,-acel,acel);if(S.yawRate*diff>=0&&Math.abs(S.yawRate*dt)>Math.abs(diff))S.yawRate=diff/dt;
   S.face+=S.yawRate*dt;S.turn=lerp(S.turn,clamp(S.yawRate*.112,-1,1),1-Math.exp(-9*dt));
@@ -590,7 +636,7 @@ const rival=(()=>{
    if(dist<C.reach[id]+pR()&&(id==='tail'||ang<(propios?1.1:1.05))&&vertOk(propios?.08:.05)){
     const pt=vec(pos.x,clamp(tip.y,pos.y+margen,pos.y+pH()-margen),pos.z).lerp(tip,.4);
     const fuerza=propios?1.1+C.hurt[id]*.17:1.4+C.hurt[id]*.2;
-    hurtPlayer(C.hurt[id],dirP,fuerza,pt,'melee',C.fx.sonidos[id])
+    hurtPlayer(C.hurt[id],dirP,fuerza,pt,'melee',C.fx.sonidos[id],C.ataques[id])
    }else if(!propios)play(C.fx.sonidos.aire,.35,[1.32,.82,.71][i],tip);
    return
   }
@@ -616,7 +662,7 @@ const rival=(()=>{
    a.dir.lerp(w0,1-Math.exp(-dt*D.track*.9)).normalize();
    const w=wallHit(from,a.dir);let len=w.dist,end=w.point;
    const hitP=rayCyl(from,a.dir,pos,pR(),pH(),len);
-   if(hitP<len&&!P.ko){len=hitP;end=from.clone().addScaledVector(a.dir,len);playerTick(end,a.dir,C.ray,C.ataques.ray.drena)}
+   if(hitP<len&&!P.ko){len=hitP;end=from.clone().addScaledVector(a.dir,len);playerTick(end,a.dir,C.ray,C.ataques.ray)}
    const v=Math.min(1,(p-hit)*30,a.rayLeft>0?1:(.82-p)*25)*(.98+.12*Math.sin(simTime*76));
    beamG.visible=v>.02;beamG.position.lerpVectors(from,end,.5);beamG.quaternion.setFromUnitVectors(UP,a.dir);beamG.scale.set(v*C.fx.rayo.ancho,len,v*C.fx.rayo.ancho);
    if(Math.random()<dt*12){burst(end,white,3,.6);flare(end,C.fx.rayo.impacto,1.1,.15)}
@@ -626,7 +672,7 @@ const rival=(()=>{
    for(let j=0;j<3;j++)ring(vec(c.x,Math.max(.06,S.pos.y),c.z),UP,j%2?white:tono,C.waveR-j*.4,.7+j*.08);
    const shell=mesh(orbG,shine(tono,.35));shell.position.copy(c);fade(shell,.55,t=>{shell.scale.setScalar(.2+C.waveR*(1-(1-t)**2));shell.material.opacity=.35*(1-t)});
    burst(c,tono,40,1.5);flare(c,white,4,.4);play(C.fx.sonidos.wave,.8,.95,c);voice('grito',.55);shake=Math.max(shake,.08);camKick=Math.max(camKick,.5);
-   const pc=vec(pos.x,pChest(),pos.z),d=c.distanceTo(pc);if(d<C.waveR)hurtPlayer(C.wave*(1-.5*d/C.waveR),dirP,5.5*(1-.4*d/C.waveR)*(q.empuje??1),pc,'ranged',C.fx.sonidos.pared,q.drena)
+   const pc=vec(pos.x,pChest(),pos.z),d=c.distanceTo(pc);if(d<C.waveR)hurtPlayer(C.wave*(1-.5*d/C.waveR),dirP,5.5*(1-.4*d/C.waveR)*(q.empuje??1),pc,'ranged',C.fx.sonidos.pared,q)
   }
   if(i===5&&p<hit&&Math.random()<.5){const c=chest(vec()),s=sprite(C.fx.onda?.impacto??C.col,.12),st=c.clone().add(vec(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(2.2));s.position.copy(st);fade(s,.25,t=>{s.position.lerpVectors(st,c,t);s.material.opacity=Math.sin(PI*t)})}
  }
@@ -648,10 +694,10 @@ const rival=(()=>{
   return null
  }
  return {update,hud,melee,damage,hitSphere,ray,beamTick,blast,ringHit,target,assist,lock,koView,
-  down:()=>active&&P.ko,active:()=>active,toggle:()=>setActive(!active),
+  down:()=>active&&(P.ko||quieto(P)),ritmo:()=>active?ritmo(P):1,active:()=>active,toggle:()=>setActive(!active),
   // Para las pruebas automáticas (herramientas/probar.mjs): ver el estado del combate y hacer daño al jugador.
-  estado:()=>({activo:active,personaje:charKey,nivel:level,hp:S.hp,max:S.max,ko:S.ko,pos:S.pos.toArray(),accion:S.a?.id||null,jugador:{hp:P.hp,max:P.max,ko:P.ko,golpes:{...P.golpes}}}),
+  estado:()=>({activo:active,personaje:charKey,nivel:level,hp:S.hp,max:S.max,ko:S.ko,pos:S.pos.toArray(),accion:S.a?.id||null,estado:S.estado.id,jugador:{estado:P.estado.id,hp:P.hp,max:P.max,ko:P.ko,golpes:{...P.golpes}}}),
   actor:()=>actor()||null,
-  golpeaJugador:d=>hurtPlayer(d,vec(0,0,1),1,vec(pos.x,pChest(),pos.z),'ranged',C.fx.sonidos.pared),
-  reset(){if(active&&!S.ko&&!P.ko){S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;S.vel.set(0,0,0);cuerpo.bajo=0;cuerpo.objetivo=null;actor().reset();clearShots()}}}
+  golpeaJugador:(d,q)=>hurtPlayer(d,vec(0,0,1),1,vec(pos.x,pChest(),pos.z),'ranged',C.fx.sonidos.pared,q),
+  reset(){if(active&&!S.ko&&!P.ko){limpiaEstado(P.estado);limpiaEstado(S.estado);S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;S.vel.set(0,0,0);cuerpo.bajo=0;cuerpo.objetivo=null;actor().reset();clearShots()}}}
 })();

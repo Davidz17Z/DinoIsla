@@ -54,6 +54,7 @@ $('abrir').onchange=async e=>{
  for(const f of e.target.files){
   try{
    const texto=await f.text(),m=texto.match(RE.DATOS);
+   if(/<title>Editor de datos/.test(texto.slice(0,2000)))throw Error('ese archivo es el editor. Elige el del juego (por ejemplo, Juego-PC)');
    if(!m)throw Error('no tiene base de datos (¿es un HTML del juego compilado con la versión nueva?)');
    const datos=JSON.parse(m[2]),recursos={};
    const movil=/const mobile=true,/.test(texto),bloque=texto.match(RE.RECURSOS);
@@ -136,7 +137,8 @@ const NOMBRES={
  golpesSueltos:'Patada y cola con su propia tecla (K, L)',cuentaCombo:'Muestra el número del combo',ventanaCombo:'Tiempo para seguir el combo (s)',cargaEnAire:'Puede cargar energía en el aire',aterrizajeMinimo:'Caída mínima para notar el aterrizaje (m/s)',
  anilloSalto:'Tamaño del anillo al saltar (m)',estelaEsquiva:'Estela al esquivar',flotar:'Brillo al flotar',luminosa:'Esfera de luz (blanca por dentro)',flota:'Altura a la que flota (m)',
  catalogo:'Ataque',aspecto:'Colores y sonido',sonido:'Sonido al lanzarlo',hilo:'Hilos de energía',cantidad:'Cuántos lanza',abertura:'Apertura del abanico (0 a 1)',guiado:'Persigue al rival (giro, rad/s)',gasto:'Energía por segundo al mantenerlo',empuje:'Empuje (×)',drena:'Vida que recupera (parte del daño, 0 a 1)',
- combo:'Golpes seguidos',teleporte:'Probabilidad de teletransporte',castigo:'Castiga tus fallos (0 a 1)',seguimiento:'Seguimiento al apuntar'
+ combo:'Golpes seguidos',
+ tipos:'Ventajas entre tipos',estados:'Estados',estado:'Estado que deja',probabilidad:'Probabilidad (0 a 1; en los rayos, por segundo)',dañoPorSegundo:'Vida que quita por segundo',golpes:'Fuerza de sus golpes (×)',quieto:'No puede moverse ni atacar',inmunes:'Tipos a los que no afecta',descanso:'Tiempo hasta poder tener otro estado (s)',eficaz:'Muy eficaz (×)',poco:'Poco eficaz (×)',nulo:'Casi no afecta (×)',teleporte:'Probabilidad de teletransporte',castigo:'Castiga tus fallos (0 a 1)',seguimiento:'Seguimiento al apuntar'
 };
 const ATAQUES={jab:'Combo · golpe 1 (J)',cross:'Combo · golpe 2',upper:'Combo · golpe 3',kick:'Patada / combo 4 (K)',tail:'Cola / combo 5 (L)',orb:'Especial Q (cargar)',ray:'Especial E (mantener)',wave:'Especial R (área)',dash:'Esquiva'};
 const nombreDe=(k,v,ruta)=>{
@@ -145,7 +147,8 @@ const nombreDe=(k,v,ruta)=>{
  if(ruta.endsWith('.efectos')&&k==='salto')return 'Anillo al saltar';
  if(ruta.endsWith('.sombra')&&k==='rival')return 'Radio del rival (m)';
  if(ATAQUES[k]&&/(ataques|movimientos)$/.test(ruta))return ATAQUES[k];
- if(ruta.endsWith('dificultades')||ruta.endsWith('formas'))return v.nombre||v.nombreForma||k;
+ if(ruta.startsWith('combate.estados.')&&k==='velocidad')return 'Velocidad al moverse (×)';
+ if(ruta.endsWith('dificultades')||ruta.endsWith('formas')||ruta==='combate.estados')return v.nombre||v.nombreForma||k;
  if(k==='esquiva'&&typeof v==='number')return 'Probabilidad de esquivar';
  if(ruta.startsWith('ataques.')&&k==='velocidad')return 'Velocidad (×)';
  if(ruta.startsWith('ataques.')&&k==='tamaño')return 'Tamaño (×)';
@@ -157,7 +160,21 @@ const nombreDe=(k,v,ruta)=>{
 function campo(obj,k,ruta){
  const v=obj[k],fila=el('label',{className:'campo'},el('span',{},nombreDe(k,v,ruta),el('code',{textContent:k})));
  const pon=x=>{obj[k]=x;marca()};
- if(k==='tipo'&&ruta.startsWith('ataques.')){
+ const lista=(ops,val)=>{const s=el('select',{},...ops.map(([x,t])=>el('option',{value:x,textContent:t})));s.value=val;return s},TIPOS=validaDatos.tipos.map(t=>[t,t]);
+ if(k==='tipo'&&/^pokemon\.[^.]+(\.formas\.[^.]+)?$/.test(ruta)){
+  // tipo del Pokémon: uno o dos
+  const [a,b='']=String(v).split('/').map(t=>t.trim()),x=lista(TIPOS,a),y=lista([['','(solo uno)'],...TIPOS],b);
+  x.onchange=y.onchange=()=>pon(x.value+(y.value&&y.value!==x.value?' / '+y.value:''));fila.append(el('div',{className:'fila'},x,y))
+ }else if(k==='tipo'&&/\.ataques\.(jab|cross|upper|kick|tail)$/.test(ruta)){
+  const s=lista([['fisico','(sin tipo: daño normal)'],...TIPOS],validaDatos.tipos.includes(v)?v:'fisico');s.onchange=()=>pon(s.value);fila.append(s)
+ }else if(k==='estado'){
+  const s=lista([['','(ninguno)'],...Object.entries(D.combate.estados||{}).map(([x,e])=>[x,e.nombre])],v||'');
+  s.onchange=()=>{obj.estado=s.value||null;if(s.value&&obj.probabilidad===undefined)obj.probabilidad=.3;marca();pinta()};fila.append(s)
+ }else if(k==='inmunes'){
+  const caja=el('div',{className:'fila'});
+  for(const t of validaDatos.tipos){const c=el('input',{type:'checkbox',checked:v.includes(t)});c.onchange=()=>pon(validaDatos.tipos.filter(x=>x===t?c.checked:obj[k].includes(x)));caja.append(el('label',{},c,' '+t))}
+  fila.append(caja)
+ }else if(k==='tipo'&&ruta.startsWith('ataques.')){
   const sel=el('select',{},...validaDatos.tipos.map(t=>el('option',{value:t,textContent:t})));sel.value=v;sel.onchange=()=>pon(sel.value);fila.append(sel)
  }else if((ruta.endsWith('.sonidos')||k==='sonido')&&typeof v==='string'){
   const sel=el('select');
@@ -191,9 +208,26 @@ function bloque(obj,ruta,titulo,abierto=false,resumen=''){
  for(const k of Object.keys(obj)){
   if(k==='nota'||(k==='catalogo'&&CLASE_RANURA[ruta.split('.').pop()])||(ruta.startsWith('ataques.')&&['clase','efecto'].includes(k)))continue;
   const v=obj[k];
+  if(ruta==='combate'&&k==='tipos'){d.append(bloqueTipos(v));continue}
   if(v&&typeof v==='object'&&!Array.isArray(v)){
    const r=ruta+'.'+k;d.append(bloque(v,r,nombreDe(k,v,ruta),false,resumenDe(v)))
   }else d.append(campo(obj,k,ruta))
+ }
+ if(/^pokemon\..*\.ataques\.(jab|cross|upper|kick|tail)$/.test(ruta)){const x=añade(obj,{tipo:'fisico',...(D.combate.estados?{estado:Object.keys(D.combate.estados)[0]}:{})},'Añadir:');if(x)d.append(x)}
+ return d
+}
+// Tabla de tipos: por cada tipo de ataque, qué tal le va contra cada tipo de Pokémon
+function bloqueTipos(v){
+ const d=el('details',{id:'tablaTipos'},el('summary',{},'Ventajas entre tipos'));
+ d.append(bloque(v.fuerza,'combate.tipos.fuerza','Cuánto cambia el daño'));
+ const NIVEL={'':'Normal',eficaz:'Muy eficaz',poco:'Poco eficaz',nulo:'Casi no afecta'};
+ for(const t of validaDatos.tipos){
+  const f=()=>v.tabla[t]||{},buenos=()=>Object.keys(f()).filter(x=>f()[x]==='eficaz').join(', '),res=el('small',{textContent:buenos()&&'muy eficaz contra '+buenos()}),x=el('details',{},el('summary',{},'Ataques de '+t,res));x.dataset.tipo=t;let hecho=false;
+  x.addEventListener('toggle',()=>{if(hecho||!x.open)return;hecho=true;
+   for(const c of validaDatos.tipos){const s=el('select',{},...Object.entries(NIVEL).map(([k,n])=>el('option',{value:k,textContent:n})));s.value=f()[c]||'';
+    s.onchange=()=>{const y=v.tabla[t]||(v.tabla[t]={});if(s.value)y[c]=s.value;else delete y[c];res.textContent=buenos()&&'muy eficaz contra '+buenos();marca()};
+    x.append(el('label',{className:'campo'},el('span',{textContent:'contra '+c}),s))}});
+  d.append(x)
  }
  return d
 }
@@ -201,14 +235,15 @@ function bloque(obj,ruta,titulo,abierto=false,resumen=''){
 const CLASE_RANURA={orb:'proyectil',ray:'rayo',wave:'area'},CLASES={proyectil:'Proyectil (Q)',rayo:'Rayo (E)',area:'Onda (R)'};
 // Campos que no todos los ataques llevan, con el valor con el que empiezan al añadirlos
 const EXTRAS={
- proyectil:{cantidad:3,abertura:.12,velocidad:1.3,guiado:2.5,tamaño:1.2,empuje:1.5,drena:.3,dañoIA:8,dañoCargaIA:9},
- rayo:{gasto:16,tamaño:1.2,drena:.3,dpsIA:15},
- area:{empuje:1.5,drena:.3,dañoIA:15,radioIA:3.8}
+ proyectil:{cantidad:3,abertura:.12,velocidad:1.3,guiado:2.5,tamaño:1.2,empuje:1.5,drena:.3,estado:'quemado',dañoIA:8,dañoCargaIA:9},
+ rayo:{gasto:16,tamaño:1.2,drena:.3,estado:'quemado',dpsIA:15},
+ area:{empuje:1.5,drena:.3,estado:'quemado',dañoIA:15,radioIA:3.8}
 };
 function añade(obj,campos,texto){
+ if(!D.combate.estados){const {estado,probabilidad,...resto}=campos;campos=resto}
  const libres=Object.keys(campos).filter(k=>obj[k]===undefined);if(!libres.length)return null;
  const sel=el('select',{},...libres.map(k=>el('option',{value:k,textContent:NOMBRES[k]||k})));
- return el('div',{className:'fila'},el('span',{textContent:texto}),sel,el('button',{textContent:'Añadir',onclick:()=>{obj[sel.value]=campos[sel.value];marca();pinta()}}))
+ return el('div',{className:'fila'},el('span',{textContent:texto}),sel,el('button',{textContent:'Añadir',onclick:()=>{obj[sel.value]=campos[sel.value];if(sel.value==='estado'&&obj.probabilidad===undefined)obj.probabilidad=campos.probabilidad??.3;marca();pinta()}}))
 }
 const quienUsa=id=>Object.values(D.pokemon).filter(f=>Object.keys(CLASE_RANURA).some(r=>f.ataques?.[r]?.catalogo===id||Object.values(f.formas||{}).some(o=>o.ataques?.[r]?.catalogo===id))).map(f=>f.nombre);
 // En la ficha: elegir el ataque y, si se quiere, cambiarle algo solo a ese Pokémon

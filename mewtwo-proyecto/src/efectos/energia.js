@@ -70,5 +70,5 @@ function pressureWave(center){
     play('wall',.53*(1-t),.88);shake=Math.max(shake,.055*(1-t))
   }
  });
- burst(center,onda.impacto,36,1.59);flare(center,onda.destello,4,.327);shake=.072;play(efectosJugador().sonidos.wave);rival.blast(center,q.radio,q.daño,q.empuje,q.drena)
+ burst(center,onda.impacto,36,1.59);flare(center,onda.destello,4,.327);shake=.072;play(efectosJugador().sonidos.wave);rival.blast(center,q.radio,q.daño,q)
 }

@@ -2,6 +2,20 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Paso 11 (ventajas entre tipos y estados)
+- **Ventajas entre tipos** (`tipos` en `datos/combate.json`): la tabla de los juegos, con daño ×1,5 si es muy eficaz, ×0,65 si es poco
+  eficaz y ×0,3 donde en los juegos no afecta. Con dos tipos se multiplican. Vale para ti y para el rival.
+- **Estados** (`estados` en `datos/combate.json`): quemado, envenenado, paralizado y congelado. Uno a la vez, con descanso al terminar.
+  - Un ataque lo deja con `estado` y `probabilidad` (en los rayos, por cada segundo). Lo llevan 9 ataques del catálogo.
+  - Los tipos de `inmunes` no lo reciben. Bloquear y esquivar también protegen.
+- **Golpes:** pueden llevar `tipo` y `estado`. Tienen tipo Mordisco (Siniestro), Cola de fuego (Fuego) y los tres primeros de Gardevoir (Psíquico).
+- **Rival:** a distancia usa más el especial que te hace más daño.
+- **Pantalla:** el estado y «¡Muy eficaz!» salen junto a cada barra de vida; motas de color y bloque de hielo sobre el cuerpo.
+- **Código:** reglas en `src/combate/tipos.js`; daño, estados y dibujo en `src/combate/rival.js`.
+- **Editor:** tabla de tipos y estados en «Combate y rival», uno o dos tipos por Pokémon y estado en cada ataque. Si se abre el propio editor en vez del juego, lo dice.
+- **Compatibilidad:** sin `tipos` ni `estados` (juegos anteriores) el daño no cambia.
+- **Para Astra:** el hielo y las motas son sencillos (`adornaEstado`); se pueden mejorar.
+
 ## 2026-12-22 · Claude · Paso 10 (catálogo de ataques)
 - **`datos/ataques.json`:** cada ataque especial está una sola vez, con su tipo, sus valores y sus colores. La ficha solo dice cuál usa:
   `"orb": {"catalogo": "bola-sombra"}`. Lo que la ficha añada ahí (daño, `origen`, `duracion`…) vale solo para ese Pokémon.
@@ -18,7 +32,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 - **Pokémon nuevos:** salen con ataques de su tipo; si no hay, con los normales.
 - **Compatibilidad:** los juegos y fichas anteriores, con el ataque entero en la ficha, siguen funcionando.
 - **Pruebas:** partes `pc-ataques` y `movil-ataques`: se lanzan los 32 y todos tienen que hacer daño.
-- **Límites:** los proyectiles comunes son esferas; todavía no hay ventajas entre tipos ni estados (quemado, paralizado…).
+- **Límites:** los proyectiles comunes son esferas.
 
 ## 2026-12-22 · Claude · Gardevoir
 - **Modelo provisional:** al usuario no le gusta cómo se ve. Astra hará el modelo y las animaciones (`Claude-para-Astra-Paso-7.md`).

@@ -55,6 +55,9 @@ function juegoAtaques(archivo) {
   Object.assign(D.pokemon.charmander.ataques, {orb: {catalogo: 'rapidez'}, ray: {catalogo: 'rayo-hielo'}, wave: {catalogo: 'surf'}});
   D.pokemon.charmander.ia.vida = 100000; D.pokemon.charmander.capacidades.resisteInterrupciones = true;
   Object.assign(D.combate.rival.dificultades.facil, {esquiva: 0, bloqueo: 0, teleporte: 0, castigo: 0, agresividad: 0, error: 0, daño: 0, velocidad: .1});
+  // los estados salen siempre y duran mucho, para poder mirarlos
+  for (const a of Object.values(D.ataques)) if (a.estado) a.probabilidad = 1;
+  for (const e of Object.values(D.combate.estados)) Object.assign(e, {duracion: 30, descanso: 0});
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ataques-')), archivo);
   fs.writeFileSync(f, texto.replace(re, (m, a, b, c) => a + JSON.stringify(D).replace(/</g, '\\u003c') + c));
   return {f, equipos, D};
@@ -129,10 +132,10 @@ async function probar(cual, parte) {
     const lanza = async (ranura, foto) => {
       const [tecla, n, cuadros, sep] = {orb: ['KeyQ', 0, 30, 3], ray: ['KeyE', 1, 60, 3], wave: ['KeyR', 2, 4, 1.5]}[ranura]; let r = {bolas: 0, rayo: 0, quita: 0, ids: []};
       for (let k = 0; k < 4 && !r.quita; k++) {
-        await frente(sep); const antes = (await rv()).hp, a = await pulsa(tecla, `#pad .slot.psi >> nth=${n}`, cuadros);
+        await p.evaluate(() => rival.reset()); await frente(sep); const antes = (await rv()).hp, a = await pulsa(tecla, `#pad .slot.psi >> nth=${n}`, cuadros);
         if (foto && !k) { if (ranura === 'wave') await avanza(36); await mini(foto); }
         const b = await avanza(ranura === 'orb' ? 95 : 75);
-        r = {ids: [...a.ids, ...b.ids], bolas: Math.max(r.bolas, a.bolas, b.bolas), rayo: Math.max(r.rayo, a.rayo + b.rayo), quita: antes - (await rv()).hp};
+        r = {ids: [...a.ids, ...b.ids], bolas: Math.max(r.bolas, a.bolas, b.bolas), rayo: Math.max(r.rayo, a.rayo + b.rayo), quita: antes - (await rv()).hp, estado: (await rv()).estado};
       }
       return r;
     };
@@ -145,8 +148,8 @@ async function probar(cual, parte) {
         let vida = 0;
         if (a.drena) { await contra('charmander', 'maestro'); await p.evaluate(() => rival.golpeaJugador(200)); await contra('charmander'); vida = (await rv()).jugador.hp; }
         const r = await lanza(ranura, !movil && fotos[id] ? id : ''), cura = a.drena ? (await rv()).jugador.hp - vida : 0;
-        const bien = r.ids.includes(ranura) && r.quita > 0 && (ranura !== 'orb' || r.bolas === (a.cantidad || 1)) && (ranura !== 'ray' || r.rayo > 25) && (!a.drena || cura > 0);
-        comprueba(bien, `${a.nombre}: quita ${r.quita.toFixed(1)}${ranura === 'orb' ? ` con ${r.bolas} proyectil(es)` : ''}${a.drena ? ` y recupera ${cura.toFixed(1)}` : ''}`);
+        const bien = r.ids.includes(ranura) && r.quita > 0 && (ranura !== 'orb' || r.bolas === (a.cantidad || 1)) && (ranura !== 'ray' || r.rayo > 25) && (!a.drena || cura > 0) && r.estado === (a.estado && a.tipo !== 'Fuego' ? a.estado : null);
+        comprueba(bien, `${a.nombre}: quita ${r.quita.toFixed(1)}${ranura === 'orb' ? ` con ${r.bolas} proyectil(es)` : ''}${a.drena ? ` y recupera ${cura.toFixed(1)}` : ''}${a.estado ? ` · ${r.estado || 'no le afecta ' + a.estado}` : ''}`);
       }
     }
     console.log(`${cual} · Charmander con ataques que no son de fuego`);
@@ -158,6 +161,36 @@ async function probar(cual, parte) {
       for (let k = 0; k < 90 && x.jugador.golpes.distancia === g0; k++) { if (k % 8 === 0) await p.evaluate(() => { const [x, , z] = rival.estado().pos, l = Math.hypot(x, z) || 1; pos.set(x - x / l * 5, floorY(), z - z / l * 5); }); await avanza(15); x = await rv(); if (x.accion) vio.add(x.accion); }
       comprueba(x.jugador.golpes.distancia > g0, `${otro} rival te da con un especial (${[...vio].join(', ') || 'nada'})`);
     }
+    console.log(`${cual} · ventajas entre tipos y estados`);
+    await soy('t0'); await contra('charmander'); await avanza(10);
+    const golpe = (q, d = 10) => p.evaluate(([q, d]) => { rival.reset(); const a = rival.estado().hp, y = vec(...rival.estado().pos); rival.damage(d, 'ranged', y, vec(0, 0, 1), 0, false, q); return a - rival.estado().hp; }, [q, d]);
+    const normal = await golpe({}), agua = await golpe({tipo: 'Agua'}), planta = await golpe({tipo: 'Planta'});
+    comprueba(Math.abs(agua / normal - 1.5) < .01 && Math.abs(planta / normal - .65) < .01, `contra Charmander: normal ${normal.toFixed(1)}, Agua ${agua.toFixed(1)}, Planta ${planta.toFixed(1)}`);
+    await golpe({tipo: 'Agua'}); await avanza(3);
+    comprueba(await p.evaluate(() => $('rvAvisos').textContent) === '¡Muy eficaz!', 'avisa de que es muy eficaz');
+    const dobles = await p.evaluate(() => [eficacia('Dragón', FICHA('gardevoir')), eficacia('Fantasma', FICHA('regigigas')), eficacia('Siniestro', FICHA('mewtwo', 'clasico')), eficacia('fisico', FICHA('mewtwo', 'clasico'))]);
+    comprueba(dobles[0] === .3 && dobles[1] === .3 && dobles[2] === 1.5 && dobles[3] === 1, `Dragón→Gardevoir, Fantasma→Regigigas, Siniestro→Mewtwo, sin tipo: ${dobles.join(', ')}`);
+    // rival quemado, congelado y paralizado
+    await contra('t1'); await avanza(20); await golpe({estado: 'quemado'}); let v0 = (await rv()).hp; await avanza(60);
+    comprueba(Math.abs(v0 - (await rv()).hp - 1.5) < .2 && await p.evaluate(() => $('rvAvisos').textContent) === 'Quemado', `rival quemado: pierde ${(v0 - (await rv()).hp).toFixed(1)} por segundo`);
+    await contra('t1', 'maestro'); const prog = await programas(); await golpe({estado: 'congelado'}); await frente(2.2); await avanza(6); const antes = await rv(); let hizo = 0;
+    for (let k = 0; k < 8; k++) { await avanza(12); if ((await rv()).accion) hizo++; }
+    const luego = await rv(), corrido = Math.hypot(luego.pos[0] - antes.pos[0], luego.pos[2] - antes.pos[2]);
+    comprueba(luego.estado === 'congelado' && !hizo && corrido < .15, `rival congelado: no ataca ni se mueve (${corrido.toFixed(2)} m)`);
+    await avanza(2, 1); if (!movil) await mini('congelado');
+    comprueba(await programas() === prog, 'el hielo no compila nada en pleno combate');
+    // y a ti (en Fácil, que no hace daño)
+    await contra('charmander'); const sufre = async q => { await p.evaluate(() => rival.reset()); await avanza(12); await p.evaluate(q => rival.golpeaJugador(1, q), q); await avanza(3); return (await rv()).jugador.estado; };
+    const corre = async () => { await p.evaluate(() => { pos.set(0, floorY(), 0); vel.set(0, 0, 0); action = queue = null; }); await p.evaluate(() => { keys.KeyW = true; }); await avanza(40); const v = await p.evaluate(() => { keys.KeyW = false; return vel.length(); }); await avanza(20); return v; };
+    await p.evaluate(() => rival.reset()); const libre = await corre(), par = await sufre({estado: 'paralizado'}), lento = await corre();
+    comprueba(par === 'paralizado' && Math.abs(lento / libre - .5) < .08, `paralizado vas a la mitad (${libre.toFixed(2)} → ${lento.toFixed(2)} m/s)`);
+    const hielo = await sufre({estado: 'congelado'}), quietoV = await corre(), nada = await pulsa('KeyQ', '#pad .slot.psi >> nth=0', 15);
+    comprueba(hielo === 'congelado' && quietoV < .05 && !nada.ids.length, 'congelado no te mueves ni atacas');
+    await p.evaluate(() => { rival.reset(); energy = 100; cd.fill(0); }); const otra = await pulsa('KeyQ', '#pad .slot.psi >> nth=0', 15);
+    comprueba(otra.ids.includes('orb'), 'al pasar el hielo vuelves a atacar');
+    await avanza(80); await soy('charmander'); comprueba(await sufre({estado: 'quemado'}) === null, 'Charmander no se quema');
+    // un estado que termina solo
+    comprueba(await p.evaluate(() => { const e = estadoNuevo(); ponEstado(e, 'envenenado', FICHA('mewtwo', 'clasico')); e.t = 1; let d = 0; for (let k = 0; k < 90; k++) d += pasaEstado(e, 1 / 60); return e.id === null && Math.abs(d - 1.3) < .01; }), 'el estado termina solo y quita lo justo');
     await p.evaluate(() => rival.toggle()); await avanza(20);
     comprueba(await p.evaluate(() => [...pos.toArray(), ...cam.position.toArray(), energy].every(Number.isFinite)), 'posición, cámara y energía sin valores rotos');
   }
@@ -452,17 +485,28 @@ async function probarEditor() {
   await p.waitForSelector('#pestanas button', {timeout: 60000});
   comprueba(await p.locator('#pestanas button').count() === 9, 'abre el juego con las cuatro fichas, Ataques, Combate, Modelos, JSON y ＋ Pokémon');
   comprueba(await p.evaluate(() => { const a = D.ataques, antes = !!$('juegoAntiguo'); delete D.ataques; pinta(); const sale = !!$('juegoAntiguo'); D.ataques = a; pinta(); return !antes && sale && !$('juegoAntiguo'); }), 'avisa solo si el juego es anterior al catálogo');
+  await p.setInputFiles('#abrir', path.join(raiz, 'dist', 'Editor-Datos.html')); await p.waitForTimeout(300);
+  comprueba(/es el editor/.test(await p.locator('#nota').textContent()), 'si eliges el editor en vez del juego, lo dice claro');
   // cambiar un dato
   await p.locator('label.campo:has(code:text-is("velocidad")) input').first().fill('3.1');
   await p.locator('#pestanas button',{hasText:'Regigigas'}).click();
   await p.locator('label.campo:has(code:text-is("masa")) input').first().evaluate(i=>{i.value='421';i.dispatchEvent(new Event('input'))});
   await p.locator('label.campo:has(code:text-is("jab")) select').first().evaluate(i=>{i.value='kick';i.dispatchEvent(new Event('change'))});
+  // ventajas entre tipos, estados y tipo del Pokémon
+  await p.locator('#pestanas button', {hasText: 'Combate'}).click();
+  await p.evaluate(() => { $('tablaTipos').open = true; document.querySelector('#tablaTipos [data-tipo="Agua"]').open = true; }); await p.waitForTimeout(100);
+  await p.locator('#tablaTipos [data-tipo="Agua"] label:has-text("contra Hada") select').evaluate(s => { s.value = 'eficaz'; s.dispatchEvent(new Event('change')); });
+  comprueba(await p.evaluate(() => D.combate.tipos.tabla.Agua.Hada === 'eficaz' && D.combate.tipos.tabla.Agua.Fuego === 'eficaz' && !validaDatos(D).length), 'cambia una ventaja entre tipos');
+  comprueba(await p.evaluate(() => { const e = JSON.parse(JSON.stringify(D)); e.pokemon.charmander.tipo = 'Lava'; e.ataques.surf.estado = 'mojado'; const m = validaDatos(e).join(); return m.includes('charmander.tipo') && m.includes('surf.estado'); }), 'avisa de un tipo o un estado que no existen');
   // catálogo de ataques: cambiar un color, crear un ataque y dar ataques a un Pokémon
   await p.locator('#pestanas button',{hasText:'Ataques'}).click();
   comprueba(await p.locator('[data-ataque]').count() === await p.evaluate(() => Object.keys(D.ataques).length), 'pestaña Ataques con todo el catálogo');
   await p.locator('[data-ataque="hiperrayo"] label.campo:has(code:text-is("centro")) input[type=color]').first().evaluate(i=>{i.value='#2fc481';i.dispatchEvent(new Event('input'))});
   await p.fill('#ataqueNombre', 'Hoja Mágica'); await p.selectOption('#ataqueTipo', 'Planta'); await p.selectOption('#ataqueClase', 'proyectil');
   await p.locator('button', {hasText: 'Crear ataque'}).click();
+  await p.locator('[data-ataque="hoja-magica"] .fila:has-text("Añadir:") select').evaluate(s => { s.value = 'estado'; }); await p.locator('[data-ataque="hoja-magica"] .fila:has-text("Añadir:") button').click();
+  await p.locator('[data-ataque="hoja-magica"] label.campo:has(code:text-is("estado")) select').evaluate(s => { s.value = 'envenenado'; s.dispatchEvent(new Event('change')); });
+  comprueba(await p.evaluate(() => { const a = D.ataques['hoja-magica']; return a.estado === 'envenenado' && a.probabilidad === .3 && !validaDatos(D).length; }), 'un ataque puede envenenar');
   await p.locator('#pestanas button',{hasText:'Gardevoir'}).click();
   for (const [n, id] of [[0, 'hoja-magica'], [2, 'surf']]) await p.locator('.eligeAtaque').nth(n).evaluate((s, id) => { s.value = id; s.dispatchEvent(new Event('change')); }, id);
   comprueba(await p.evaluate(() => JSON.stringify([D.pokemon.gardevoir.ataques.orb, D.pokemon.gardevoir.ataques.wave]) === '[{"catalogo":"hoja-magica"},{"catalogo":"surf"}]' && !validaDatos(D).length), 'crea un ataque y se lo da a Gardevoir');
