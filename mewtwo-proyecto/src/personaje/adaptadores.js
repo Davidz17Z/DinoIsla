@@ -18,6 +18,8 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
   mirada=crearParpadeo(rig.geo,mobile);geoClasica=rig.geo
  }else{rig=hero;combate=fight;mirada=actualizarMirada}
  const mundo=b=>()=>b.getWorldPosition(vec());
+ const VOZ_ATAQUE=rival?{jab:['hm',.3,.4],cross:['hm',.32,.45],upper:['ha',.4,.75],kick:['ha',.42,.75],tail:['hah',.45,.85],wave:['carga',.35,.6]}
+  :{jab:['hm',.3,.45],cross:['hm',.32,.5],upper:['ha',.4,.8],kick:['ha',.42,.8],tail:['hah',.45,.9],dash:['hm',.26,.35]};
  // Golpes bajos (capacidades.golpesBajos): contra un objetivo pequeño cerca, cuerpo.bajo (0..1, ya suavizado por quien lo
  // rellena) inclina el torso, y durante el golpe el brazo o la pierna que golpea se orienta hacia cuerpo.objetivo.
  const ultimo=vec(),v1=vec(),v2=vec(),v3=vec(),q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),Q0=new T.Quaternion();
@@ -66,6 +68,16 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
    if(opc.aura)opc.aura.pose(c.carga,c.tiempo);
    mirada(c.tiempo,dt,a,forma==='clasico')
   },
+  // Voz al empezar un ataque: [tipo, volumen, probabilidad]. decir() lo da quien controla al actor (probabilidad, espaciado
+  // y salida de sonido) y acaba llamando a playVoice.
+  attack(ranura,a,decir){const v=VOZ_ATAQUE[ranura];if(v&&decir)decir(...v)},
+  // tipo: hm, ha, hah, grito, carga o dolor. salida: nodo de audio con el paneo del rival; sin salida suena como el jugador.
+  playVoice(tipo,vol=.5,salida){
+   if(tipo==='dolor')return mewVoz('hm',.4,.65);
+   if(!salida)return mewVoz(tipo,vol);
+   const buf=mewVoiceSample(tipo),rate=(forma==='clasico'?.9:.8)+.05*Math.random();
+   for(const [r,g] of [[rate,vol],[rate*.5,vol*.25]]){const o=audio.createBufferSource(),gn=audio.createGain();o.buffer=buf;o.playbackRate.value=r;gn.gain.value=g;o.connect(gn);gn.connect(salida);o.start()}
+  },
   updateAttack(){},stopEffects(){},
   getContact(ranura,a){return a&&a.i>=0&&a.i<3?[{punto:combate.contact(a),radio:.12,parte:a.i===1?'pie':a.i===2?'cola':'mano'}]:[]},
   getAttachments:()=>({pecho:mundo(rig.body),cabeza:mundo(rig.neck),manoD:mundo(rig.paw[0]),manoI:mundo(rig.paw[1]),pieD:mundo(rig.ankle[0]),pieI:mundo(rig.ankle[1])}),
@@ -90,6 +102,18 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   animate(c,dt){
    if(rival){raiz.position.copy(c.pos);raiz.rotation.set(c.aturdido>0?-.3*c.aturdido:0,c.cara,0)}
    d.animate(c.tiempo,c.fasePaso,c.correr,c.vuelo,c.aterrizaje,c.accion,c.viraje,dt,c.inclinacion,c.saludo,{charge:c.carga,yawRate:c.giro,step:opc.alPaso,voice:c.vozNivel,vy:c.velocidadVertical})
+  },
+  // Voz y siseo al empezar un ataque (el jugador usa su voz con prioridades; el rival, voces sueltas con paneo).
+  attack(ranura,a,decir){
+   if(!rival)return voz.ataque(ranura,a);
+   if(a.i>=3){hiss(.312,622,1911,.1);tone(132,292,.22,.04);if(a.i===4)decir(['ataque'],.55);else if(a.i===5)decir(['curioso','jugueton'],.5,.8)}
+   else{const v={jab:['hm',.3,.4],cross:['hm',.32,.45],upper:['ha',.4,.75],kick:['ha',.42,.75],tail:['hah',.45,.85]}[ranura];if(v)decir(...v)}
+  },
+  // tipo: hm, ha, hah, grito, carga, dolor o una lista de clips de la voz de Charmander.
+  playVoice(tipo,vol=.5,salida){
+   if(tipo==='dolor')return voz.say(['corto3','fuerte'],{prio:1,chance:.55,vol:.6});
+   const n=Array.isArray(tipo)?tipo:{hm:['corto1','corto2','corto3'],ha:['corto3','fuerte'],hah:['fuerte'],grito:['ataque','fuerte'],carga:['carga']}[tipo]||['corto1'];
+   if(salida)voz.free(n,{vol,chance:1,out:salida,rate:.97});else voz.say(n,{prio:1,vol})
   },
   // brasas, lanzallamas y Giro Fuego del ataque en curso
   updateAttack(dt,c){fuego.update(dt,c.accion,c.carga)},

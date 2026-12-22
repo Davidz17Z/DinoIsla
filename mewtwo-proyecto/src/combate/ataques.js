@@ -15,9 +15,8 @@ function attack(i){
  if(i===-1)dashCD=DATOS.combate.esquiva.recarga;
  energy-=cost;if(i>=0)cd[i]=delay;
  action={i:mi,btn:i,id,p:0,age:0,fired:false,c:0,dur:ATQ(id).duracion??moves[id][0]/quick,hit:moves[id][1],yaw:face,elev:aim?-pitch+.125:0,prev:null};
- if(isTitan)actorJugador().attack(id,action);
- else if(isCharm)voz.ataque(id,action);
- else{const v={jab:['hm',.3,.45],cross:['hm',.32,.5],upper:['ha',.4,.8],kick:['ha',.42,.8],tail:['hah',.45,.9],dash:['hm',.26,.35]}[id];if(v)mewVoz(...v)}
+ // voz y sonidos propios del personaje al empezar el ataque; la probabilidad la aplica quien lo controla
+ actorJugador().attack(id,action,(tipo,vol,prob=1)=>{if(Math.random()<=prob)actorJugador().playVoice(tipo,vol)});
  if(i===3||i===4){const d=aimVector();action.goal=wallHit(cam.position,d).point;action.gyaw=Math.atan2(d.x,d.z)}
  rival.assist(action);
  say(title,.5);if(isCharm&&i>=3){hiss(.312,622,1911,.13);tone(132,292,.22,.054)}else if(i>=3)play(efectosJugador().sonidos.carga,.78,1.04-i*.025);else if(i>=0){play(efectosJugador().sonidos.aire,.84,{jab:1.43,cross:1.3,upper:1,kick:.88,tail:.74}[id]);if(mi>0||id==='upper')play(efectosJugador().sonidos.impulso,.5,{upper:1.15,kick:1,tail:.82}[id])}

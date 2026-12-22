@@ -2,6 +2,36 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Claude · Interfaz común, paso 5 (golpes bajos de Mewtwo, attack() y playVoice())
+- **Paso 4 de Astra:** se superpuso tal cual (misma base) y pasó las cinco partes de GitHub.
+- **Golpes bajos de Mewtwo** (solución b, acordada con Astra):
+  - `mewtwo.json`: `capacidades.golpesBajos: true` e `ia.distanciaBajo: 1.2`. Vale para las dos formas, porque la blindada hereda
+    de la ficha base;
+  - adaptador (`golpeBajo`): con `cuerpo.bajo` (0..1, ya suavizado) inclina el torso. Durante el golpe orienta hacia
+    `cuerpo.objetivo` el brazo que golpea (hombro → mano; jab y upper con la derecha, cross con la izquierda) o la pierna de la
+    patada (cadera → pie);
+  - el giro se aplica en parte, según una curva alrededor del momento del impacto, así que no hay saltos al entrar ni al salir;
+    si el objetivo desaparece, se usa el último punto mientras `bajo` vuelve a 0;
+  - se conservan la altura visual de Charmander (0,60 m), su cápsula (0,62 m) y el rechazo fuera de alcance: volando a 2,05 m no
+    se golpea a un objetivo en el suelo.
+- **`attack(ranura, accion, decir)` y `playVoice(tipo, volumen, salida)` en las tres instancias:**
+  - quien controla al actor decide cuándo y con qué probabilidad, espaciado y paneo;
+  - el personaje elige el clip;
+  - se quitaron del controlador del jugador (`ataques.js`) y del rival (`rival.js`) las tablas de voces por personaje, así que
+    ningún sonido se reproduce dos veces;
+  - tipos de voz: `hm`, `ha`, `hah`, `grito`, `carga` y `dolor`; Charmander acepta además una lista de clips;
+  - Regigigas: `hah` suena como la llamada (antes lo traducía el rival) y `carga` ya no tiene voz (antes tampoco sonaba en el rival).
+- **`rival.estado().jugador.golpes`:** `{melee, distancia}`, para comprobar golpes sin especiales.
+- **Pruebas:** con las dos formas de Mewtwo contra Charmander:
+  - el Mewtwo rival da un golpe cuerpo a cuerpo a tu Charmander;
+  - tu Mewtwo golpea al Charmander rival a ras de suelo;
+  - volando no lo golpea.
+- **Diferencia pequeña en el sonido:** las voces de Ascuas y Giro Fuego del Charmander rival pasan por el espaciado de 0,45 s
+  del rival, que antes se saltaban.
+- **Sigue pendiente:**
+  - las voces de carga y disparo del jugador en `simulacion.js` (`mewVoz`) todavía no pasan por `playVoice`;
+  - la conversión titan ↔ GLB.
+
 ## 2026-12-22 · Astra · Paso 4, efectos y selección desde las fichas
 
 - Partí del ZIP completo de Claude con el paso 3. Se mantienen sus pruebas divididas, los nombres de las cuatro opciones, el orden de los ataques y los valores de daño y vida.

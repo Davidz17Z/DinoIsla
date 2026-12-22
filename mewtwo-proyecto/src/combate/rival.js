@@ -157,10 +157,7 @@ const rival=(()=>{
  function cvoice(names,vol=.5,chance=1){if(!audio||muted)return;initMix();voz.free(names,{vol,chance,out:panOut(),rate:.97})}
  function voice(kind,vol=.5,chance=1){
   if(!audio||muted||Math.random()>chance)return;const now=audio.currentTime;if(now-voiceAt<.45)return;voiceAt=now;initMix();
-  if(giant()){if(kind==='grito'||kind==='hah')actor().playVoice(kind==='grito'?'grito':'saludo',vol);return}
-  if(!isMew()){const map={hm:['corto1','corto2','corto3'],ha:['corto3','fuerte'],hah:['fuerte'],grito:['ataque','fuerte'],carga:['carga']};cvoice(map[kind]||['corto1'],vol);return}
-  const buf=mewVoiceSample(kind),rate=(C.classic?.9:.8)+.05*Math.random(),out=panOut();
-  for(const [r,g] of [[rate,vol],[rate*.5,vol*.25]]){const o=audio.createBufferSource(),gn=audio.createGain();o.buffer=buf;o.playbackRate.value=r;gn.gain.value=g;o.connect(gn);gn.connect(out);o.start()}
+  actor().playVoice(kind,vol,panOut())   // el personaje elige el clip; aquí solo la probabilidad, el espaciado y el paneo
  }
 
  // ---------- aparecer / desaparecer ----------
@@ -211,7 +208,7 @@ const rival=(()=>{
   burst(point,C.col,12+dmg,.75+dmg*.03);flare(point,C.col,.9+dmg*.08,.2);ring(point,tmp.clone().negate(),white,.35+dmg*.03,.22);
   play(snd||'jab',.8,.95+.1*Math.random(),point);tone(110,46,.16,.1+dmg*.006);
   shake=Math.max(shake,.035+dmg*.0045);camKick=Math.max(camKick,.35+dmg*.05);if(dmg>=6)hitStop=Math.max(hitStop,.035+Math.min(.04,dmg*.003));
-  if(isCharm)voz.say(['corto3','fuerte'],{prio:1,chance:.55,vol:.6});else mewVoz('hm',.4,.65);
+  actorJugador().playVoice('dolor');
   if(dmg>=7.5&&!fichaJugador().capacidades?.resisteInterrupciones&&action&&action.i>=0&&action.p<action.hit){action=null;queue=null}
   if(kind==='melee')mem.mDealt+=dmg;else mem.rDealt+=dmg;
   if(P.hp<=0)playerKO();
@@ -302,10 +299,9 @@ const rival=(()=>{
   const i=IDX[id];
   S.a=Object.assign({i,id,p:0,age:0,c:0,dur:C.ataques[id].duracion??moves[id][0]/QUICK[id],hit:moves[id][1],fired:false,struck:false,hold:0,rayLeft:0,sustain:0,dir:null,err:vec(Math.random()-.5,(Math.random()-.5)*.4,Math.random()-.5)},extra);
   S.block=0;S.charging=false;prevTip=null;
-  actor().attack?.(id,S.a);
-  if(actor().efectosPropios&&i>=3){hiss(.312,622,1911,.1);tone(132,292,.22,.04);if(i===4)cvoice(['ataque'],.55);else if(i===5)cvoice(['curioso','jugueton'],.5,.8)}
-  else if(i>=3){play(C.fx.sonidos.carga,.5,1.02-i*.025,chest(vt));if(i===5)voice('carga',.35,.6)}
-  else if(i>=0){play(C.fx.sonidos.aire,.7,{jab:1.43,cross:1.3,upper:1,kick:.88,tail:.74}[id]*(isMew()?1:1.2),chest(vt));const v={jab:['hm',.3,.4],cross:['hm',.32,.45],upper:['ha',.4,.75],kick:['ha',.42,.75],tail:['hah',.45,.85]}[id];if(v)voice(...v)}
+  actor().attack(id,S.a,voice);   // voz y sonidos propios del personaje al empezar el ataque
+  if(i>=3){if(!actor().efectosPropios)play(C.fx.sonidos.carga,.5,1.02-i*.025,chest(vt))}
+  else if(i>=0)play(C.fx.sonidos.aire,.7,{jab:1.43,cross:1.3,upper:1,kick:.88,tail:.74}[id]*(isMew()?1:1.2),chest(vt));
   else play(C.fx.sonidos.impulso,.45,1.2,chest(vt));
   return true
  }

@@ -128,8 +128,9 @@ registraPersonaje('regigigas',(ficha,opc={})=>{
   sonidos.add(s);s.onended=()=>{sonidos.delete(s);s.disconnect();level.disconnect()};s.start();
   if(voice)voiceAt=audio.currentTime+s.buffer.duration/rate+1.15
  }
+ // tipo: saludo o hah (llamada), grito u wave (golpe), ray. Los demás tipos (hm, ha, carga, dolor) no tienen voz.
  function playVoice(tipo,vol=1){
-  const id={saludo:'call',grito:'slam',carga:'ray',wave:'slam',ray:'ray'}[tipo];
+  const id={saludo:'call',hah:'call',grito:'slam',wave:'slam',ray:'ray'}[tipo];
   if(id)playClip(id,vol*(rival?.21:.38),.91+.04*Math.random(),true)
  }
  function titanStep(k,weight,pace,landing=0){
@@ -177,8 +178,9 @@ function titanFocus(at,hands,a){
  function hit(g){
   titan.hit(g.dir,1.85+g.daño*.39)
  }
- function ataque(ranura,a){
+ function ataque(ranura,a,decir){
   if(ranura==='ray'||ranura==='wave')playVoice(ranura,.9);
+  else if(rival&&decir&&ranura==='tail')decir('hah',.45,.85);
   return true
  }
  function animate(c,dt){

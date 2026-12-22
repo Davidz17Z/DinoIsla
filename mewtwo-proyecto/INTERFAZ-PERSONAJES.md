@@ -41,6 +41,12 @@
 - `updateAttack(dt, cuerpo)`: efectos del ataque en curso (por ejemplo, el fuego de Charmander). La simulación lo llama en el
   mismo momento que antes.
 - `stopEffects()`: corta los efectos de ataque (al cambiar de rival o quitarlo).
+- `attack(ranura, accion, decir)`: voz y sonidos propios del personaje al empezar un ataque.
+  - `decir(tipo, volumen, probabilidad)` lo da el controlador, que aplica la probabilidad, el espaciado y el paneo y llama a
+    `playVoice`.
+- `playVoice(tipo, volumen, salida)`: el personaje elige el clip.
+  - Tipos: `hm`, `ha`, `hah`, `grito`, `carga`, `dolor`.
+  - `salida`: el nodo de audio con el paneo del rival. Sin `salida` suena como el jugador.
 - `getMesh()`: la malla con esqueleto de la instancia, para pruebas y herramientas (no cambiarla desde fuera).
   Sustituye a `interno`, que se retiró en el paso 3.
 - **Todavía no pasan por la interfaz** (paso 3):
