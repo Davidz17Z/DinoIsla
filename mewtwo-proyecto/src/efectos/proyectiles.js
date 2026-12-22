@@ -1,8 +1,8 @@
 function beam(from,d,v){
  let {dist,n,point}=wallHit(from,d);
- const rh=rival.ray(from,d,dist);if(rh<dist){dist=rh;point=from.clone().addScaledVector(d,rh);n=d.clone().negate();rival.beamTick(point,d,FICHA('mewtwo').ataques.ray.dps,'beamT')}
- beamPulse(from,d,dist);beamGroup.visible=true;beamGroup.position.lerpVectors(from,point,.5);beamGroup.quaternion.setFromUnitVectors(UP,d);beamGroup.scale.set(v,dist,v);
- if(simTime>nextBeam){burst(point,white,3,.64,n);nextBeam=simTime+.088;ring(point.clone().addScaledVector(n,.055),n,purple,.71,.32);flare(point,0xbc56ff,2,.19);burst(point,purple,4,.65);ring(from,d,white,.45,.19);shake=Math.max(shake,.019)}
+ const rh=rival.ray(from,d,dist);if(rh<dist){dist=rh;point=from.clone().addScaledVector(d,rh);n=d.clone().negate();rival.beamTick(point,d,ATQ('ray').dps,'beamT')}
+ if(rh>dist&&v>.32)fractures.hit(point,n,.72,1);beamPulse(from,d,dist);beamGroup.visible=true;beamGroup.position.lerpVectors(from,point,.5);beamGroup.quaternion.setFromUnitVectors(UP,d);beamGroup.scale.set(isTitan?v*2:v,dist,isTitan?v*2:v);
+ if(simTime>nextBeam){burst(point,white,3,.64,n);nextBeam=simTime+.088;ring(point.clone().addScaledVector(n,.055),n,isTitan?0xffba31:purple,isTitan?1.2:.71,.32);flare(point,isTitan?0xffd75a:0xbc56ff,2,.19);burst(point,isTitan?0xffc634:purple,4,.65);ring(from,d,white,.45,.19);shake=Math.max(shake,.019)}
 }
 function launch(p,d,c){
  let o=held;o.visible=true;let hit=wallHit(p,d);ring(p,d,0xe5bcff,.42+c*.35,.23,.7);
@@ -17,9 +17,9 @@ function updateFX(dt){
  for(let j=fx.length-1;j>=0;j--){let e=fx[j];e.t+=dt;if(e.t>=e.dur){remove(e.o);fx.splice(j,1)}else e.fn(e.t/e.dur,dt)}
  for(let j=balls.length-1;j>=0;j--){
   let b=balls[j],o=b.o,ds=Math.min(b.distance,(8+8*b.c)*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime);
-  if(b.life>.032){flare(o.position,purple,1.02+.75*b.c,.24);smoke(o.position,o.scale.x*3.2,.34);b.life=0}
-  if(rival.hitSphere(o.position,o.scale.x*.9)){const at=o.position.clone();if(rival.damage(FICHA('mewtwo').ataques.orb.daño+FICHA('mewtwo').ataques.orb.dañoCarga*b.c,'ranged',at,b.d,2.5+3*b.c)){impact(at,b.d.clone().negate(),purple,.8+.8*b.c);burst(at,white,14,1+b.c);remove(o);balls.splice(j,1);continue}}
-  if(b.distance<.001){impact(b.wall,b.n,purple,1+1.13*b.c);smoke(b.wall.clone().addScaledVector(b.n,.15),1.6+1.4*b.c,.7);flare(b.wall,0xe07cff,1.8+b.c,.3);burst(b.wall,white,17,1.02+b.c,b.n);remove(o);balls.splice(j,1)}
+  if(b.life>.032){flare(o.position,isTitan?0xffcc4a:purple,1.02+.75*b.c,.24);smoke(o.position,o.scale.x*3.2,.34);b.life=0}
+  if(rival.hitSphere(o.position,o.scale.x*.9)){const at=o.position.clone();if(rival.damage(ATQ('orb').daño+ATQ('orb').dañoCarga*b.c,'ranged',at,b.d,2.5+3*b.c)){impact(at,b.d.clone().negate(),purple,.8+.8*b.c);burst(at,white,14,1+b.c);remove(o);balls.splice(j,1);continue}}
+  if(b.distance<.001){fractures.hit(b.wall,b.n,1.1+1.02*b.c);impact(b.wall,b.n,isTitan?0xffb52a:purple,1+1.13*b.c);smoke(b.wall.clone().addScaledVector(b.n,.15),1.6+1.4*b.c,.7);flare(b.wall,0xe07cff,1.8+b.c,.3);burst(b.wall,white,17,1.02+b.c,b.n);remove(o);balls.splice(j,1)}
  }
 }
 function trail(a,b,col,size=.085){
@@ -56,4 +56,3 @@ function expandingWave(p){
  play('wave')
  for(let k of ['x','z']){let d=vec();d[k]=Math.sign(p[k])||1;let h=wallHit(p,d);if(h.dist<5.35)impact(h.point,h.n,purple,1)}
 }
-

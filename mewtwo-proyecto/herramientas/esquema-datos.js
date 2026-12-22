@@ -72,6 +72,12 @@ function validaDatos(D, existe) {
     num(f, 'velocidadAire', r, {min: .1, max: 50, opcional: true}); num(f, 'vida', r, {min: 1, max: 100000});
     txt(f, 'energia', r); color(f, 'color', r); txt(f, 'saludo', r, true);
     if (forma) { txt(f, 'nombreForma', r); txt(f, 'etiqueta', r); }
+    if(r==='pokemon.regigigas'){
+      if(f.modelo?.formato!=='titan')mal(r+'.modelo.formato','se necesita el formato titan');
+      if(!f.voz)mal(r+'.voz','falta el banco de sonidos');
+      num(f.ia||{},'distanciaBajo',r+'.ia',{min:.1,max:20});
+      num(f.ia?.capacidades||{},'tambaleo',r+'.ia.capacidades',{max:5});
+    }
     modelo(f.modelo, r + '.modelo');
     if (f.voz !== undefined) archivo(f.voz, r + '.voz');
     if (f.sonidoCarga !== undefined) archivo(f.sonidoCarga, r + '.sonidoCarga');
@@ -99,6 +105,10 @@ function validaDatos(D, existe) {
       const a = A[id], ra = r + '.ataques.' + id;
       if (!esObj(a)) { mal(ra, 'falta'); continue; }
       txt(a, 'nombre', ra);
+      if(r==='pokemon.regigigas'){
+        num(a,'duracion',ra,{min:.08,max:15});
+        if(!['manoD','manoI','pieD','pieI','palmas','pecho','cabeza'].includes(a.origen))mal(ra+'.origen','punto del cuerpo desconocido');
+      }
       if (RANURAS.includes(id)) { txt(a, 'boton', ra); num(a, 'coste', ra, {max: 100}); num(a, 'recarga', ra, {max: 60}); }
       if (FISICOS.includes(id)) { num(a, 'daño', ra, {max: 1000}); num(a, 'dañoIA', ra, {max: 1000, opcional: true}); num(a, 'alcance', ra, {min: .05, max: 20}); }
     }
@@ -118,6 +128,7 @@ function validaDatos(D, existe) {
     if (typeof P.mewtwo.ataques?.wave?.radio !== 'number') mal('pokemon.mewtwo.ataques.wave.radio', 'el juego lo necesita (alcance de la Onda psi)');
     if (P.mewtwo.formas?.blindado && typeof P.mewtwo.formas.blindado.modelo !== 'string') mal('pokemon.mewtwo.formas.blindado.modelo', 'debe ser un solo archivo (el mismo en PC y móvil)');
   }
+  if (existe && !P.regigigas) mal('pokemon.regigigas','el juego necesita la ficha de Regigigas');
   if (P.charmander && typeof P.charmander.voz !== 'string') mal('pokemon.charmander.voz', 'falta');
   if (P.mewtwo && typeof P.mewtwo.sonidoCarga !== 'string') mal('pokemon.mewtwo.sonidoCarga', 'falta');
   return errores;

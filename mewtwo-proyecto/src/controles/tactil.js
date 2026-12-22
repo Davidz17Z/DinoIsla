@@ -35,7 +35,7 @@ if(mobile){
  pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===stickId)drop()};
  const press=new Map();
  // Girar la cámara con un dedo (sobre la sala o arrastrando desde un botón de ataque)
- const turnCam=(dx,dy)=>{camYaw-=dx*.0085*camCfg.sens;pitch=clamp(pitch+dy*.0053*camCfg.sens*(camCfg.invert?-1:1),-.46,1.04);camTouchAt=performance.now();camTarget=null};
+ const turnCam=(dx,dy)=>steerCamera(dx,dy,.0085,.0053);
  // look: al arrastrar el dedo desde el botón (pasada una zona muerta pequeña) también se gira la cámara, sin soltar el ataque
  function bind(btn,begin,end,look=false){
   let lx=0,ly=0,moved=false;
@@ -83,4 +83,3 @@ if(mobile){
  layoutPad();addEventListener('resize',layoutPad);new ResizeObserver(layoutPad).observe(H);
 
 }
-

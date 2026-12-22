@@ -46,8 +46,8 @@ function impact(p,n,col,power=1){
 const crackG=new T.PlaneGeometry(2,2);
 function orbModel(){
  let g=new T.Group();scene.add(g);
- let core=mesh(orbG,new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:'varying vec3 N;varying vec3 P;void main(){N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
- varying vec3 N;varying vec3 P;uniform float time;
+ let core=mesh(orbG,new T.ShaderMaterial({uniforms:{time:{value:0},sun:{value:0}},vertexShader:'varying vec3 N;varying vec3 P;void main(){N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
+ varying vec3 N;varying vec3 P;uniform float time,sun;
  void main(){vec3 n=normalize(N);float r=min(1.,length(n.xy)),a=atan(n.y,n.x);
  float sw=sin(a*3.-r*9.+time*2.4+sin(P.y*7.+time*1.3)*1.2);
  float rings=pow(abs(sin(r*22.-time*3.)),12.);
@@ -58,7 +58,7 @@ function orbModel(){
  c+=vec3(.78,.42,1.)*exp(-r*r*7.)*(.5+.2*sin(time*4.6))+vec3(1.,.9,1.)*exp(-r*r*34.)*.55;
  c*=1.-.8*smoothstep(.68,.9,r);
  c+=vec3(.9,.32,1.)*pow(smoothstep(.84,1.,r),2.2)*1.25;
- gl_FragColor=vec4(c,1.);}`}),g);
+ gl_FragColor=vec4(mix(c,vec3(c.b*1.5,c.r*.93,c.g*.4),sun),1.);}`}),g);
  let rings=[];
  for(let j=0;j<4;j++){let o=mesh(torus,j<3?basic(0x14002a,{transparent:true,opacity:.82,depthWrite:false}):shine(0xe08cff,.5),g);o.scale.setScalar(1.1+j*.075);o.rotation.set(j*.83,j*1.32,j*.53);rings.push(o)}
  let crackle=mesh(crackG,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
@@ -81,8 +81,9 @@ function orbModel(){
  sprite(0xb03cff,5.8,g,.82);
  g.userData={core,rings,crackle};g.visible=false;return g
 }
-function spin(g,t){
+function spin(g,t,solar=isTitan){
  const u=g.userData;u.core.material.uniforms.time.value=t;u.crackle.material.uniforms.time.value=t;
+u.core.material.uniforms.sun.value=solar?1:0;u.rings.forEach((o,i)=>o.material.color.setHex(solar?(i<3?0x8a3c05:0xffc038):(i<3?0x14002a:0xe08cff)));
  u.rings.forEach((o,i)=>{o.rotation.y=t*(2+i);o.rotation.z=t*3+i});
  u.crackle.position.copy(cam.position).sub(g.position).normalize();u.crackle.quaternion.copy(cam.quaternion)
 }

@@ -13,6 +13,8 @@ function FICHA(id,forma){
  return fichas[k]||(fichas[k]=mezclaDatos(p,forma&&p.formas?.[forma]||{}))
 }
 // Ficha del personaje que lleva el jugador (isCharm y classic viven en estado.js; solo se usa una vez arrancado).
-const fichaJugador=()=>FICHA(isCharm?'charmander':'mewtwo',isCharm?null:classic?'clasico':'blindado');
+let isTitan=false;
+const idJugador=()=>isTitan?'regigigas':isCharm?'charmander':'mewtwo';
+const fichaJugador=()=>FICHA(idJugador(),isCharm||isTitan?null:classic?'clasico':'blindado');
 const ATQ=(id,f=fichaJugador())=>f.ataques?.[id]||{};
 const colorDatos=c=>parseInt(String(c).replace('#',''),16);

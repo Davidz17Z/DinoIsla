@@ -2,6 +2,45 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-22 · Astra · Regigigas en la interfaz común, paso 2
+- Integrado como cuarto personaje seleccionable y rival. Se mantiene Charmander al inicio. El selector incluye las dos formas de Mewtwo.
+- El modelo y los sonidos se extraen de las referencias de otros/. La ficha contiene los tiempos, nombres, daños y ajustes de movilidad. Hay una geometría de lectura compartida, esqueletos y materiales separados y control de audio por instancia.
+- Se conservan los golpes bajos, la defensa y los multiplicadores distintos de jugador y rival. La velocidad de caída llega al animador una sola vez por aterrizaje. El combate tolera listas vacías de contactos.
+- Cámara y ocultación de paredes de la versión con el coloso, clic izquierdo para el combo, derecho para el rayo sostenido, fracturas, selector táctil y vista vertical.
+- Compilación, separación, validación y pruebas ampliadas. La ficha se puede editar. El adaptador de vista 3D y recoloreado del formato titan sigue asignado a Claude en el paso 3.
+- Archivos de este turno, además de CAMBIOS.md
+  - `src/combate/ataques.js`
+  - `src/combate/contacto.js`
+  - `src/combate/rival.js`
+  - `src/controles/tactil.js`
+  - `src/controles/teclado-raton.js`
+  - `src/efectos/energia.js`
+  - `src/efectos/fracturas.js`
+  - `src/efectos/particulas.js`
+  - `src/efectos/proyectiles.js`
+  - `src/escena/camara.js`
+  - `src/escena/sala.js`
+  - `src/nucleo/datos.js`
+  - `src/nucleo/estado.js`
+  - `src/nucleo/reinicio.js`
+  - `src/nucleo/simulacion.js`
+  - `src/orden.json`
+  - `src/personaje/adaptadores.js`
+  - `src/personaje/regigigas.js`
+  - `src/sonido/sintesis.js`
+  - `src/ui/estilos.css`
+  - `src/ui/hud.js`
+  - `src/ui/interfaz.js`
+  - `src/ui/selector-personaje.js`
+  - `datos/modelos/regigigas-movil.titan`
+  - `datos/modelos/regigigas-pc.titan`
+  - `datos/pokemon/regigigas.json`
+  - `datos/sonidos/regigigas.pcm`
+  - `herramientas/datos.mjs`
+  - `herramientas/esquema-datos.js`
+  - `herramientas/probar.mjs`
+  - `herramientas/separar.mjs`
+
 ## 2026-12-22 · Claude · Interfaz común, paso 1 (Charmander y Mewtwo)
 - **Interfaz v0 acordada con Astra:** la respuesta de Astra está resumida en `INTERFAZ-PERSONAJES.md`, en «Acordado con Astra».
 - `src/personaje/registro.js` (nuevo, va después de `nucleo/datos.js`):

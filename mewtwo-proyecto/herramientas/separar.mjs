@@ -43,6 +43,7 @@ export const MODULOS = [
   ['sonido/voz-charmander.js', '// Voz de Charmander: frases'],
   ['efectos/particulas.js', 'const fx=[],balls=[],'],
   ['escena/colision.js', 'function wallHit(p,d){'],
+  ['efectos/fracturas.js', '// Daño visual de la sala.'],
   ['efectos/proyectiles.js', 'function beam(from,d,v){'],
   ['efectos/energia.js', '// Wind travelling from each palm'],
   ['personaje/mirada.js', '// Malla clásica. Los datos corresponden'],
@@ -50,6 +51,7 @@ export const MODULOS = [
   ['efectos/fuego.js', 'function salamanderSkin(){'],
   ['efectos/aura.js', '// Aura de energía de Mewtwo'],
   ['personaje/heroe.js', 'let isCharm=true,'],
+  ['personaje/regigigas.js', '// Regigigas | interfaz v0'],
   ['personaje/adaptadores.js', '// Charmander y Mewtwo con la interfaz común'],
   ['combate/habilidades.js', 'const skills=['],
   ['nucleo/estado.js', 'const stick={x:0,z:0};'],
@@ -124,6 +126,8 @@ function trocear(file) {
   if (!movil) falla('no encuentro const mobile=true|false');
   modulos['nucleo/plataforma.js'] = modulos['nucleo/plataforma.js'].replace(/^const mobile=(true|false),/, 'const mobile=__MOVIL__,');
   saca('nucleo/plataforma.js', /(baked=Uint8Array\.from\(atob\(")([A-Za-z0-9+/=]+)("\))/, 'AO_BLINDADA');
+  saca('personaje/regigigas.js', /(const modeloTitan64=')([A-Za-z0-9+/=]+)(';)/, 'TITAN_MODELO');
+  saca('personaje/regigigas.js', /(const sonidosTitan64=')([A-Za-z0-9+/=]+)(';)/, 'TITAN_SONIDOS');
   saca('personaje/heroe.js', /(function originalHero\(\)\{return makeRig\(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_BLINDADA');
   saca('personaje/heroe.js', /(const mallaClasica=Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\))/, 'MALLA_CLASICA');
   saca('efectos/aura.js', /(Uint8Array\.from\(atob\(')([A-Za-z0-9+/=]+)('\),c=>)/, 'AURA_MEWTWO');
@@ -147,7 +151,7 @@ const distintos = [];
 for (const k of ['plantilla']) if (pc[k] !== mv[k]) distintos.push(k);
 for (const k in pc.piezas) if (pc.piezas[k] !== mv.piezas[k]) distintos.push(k);
 for (const k in pc.modulos) if (pc.modulos[k] !== mv.modulos[k]) distintos.push('src/' + k);
-for (const k of ['AO_BLINDADA', 'MALLA_BLINDADA', 'VOZ_CHARMANDER', 'AURA_MEWTWO']) if (pc.recursos[k] !== mv.recursos[k]) distintos.push(k);
+for (const k of ['AO_BLINDADA', 'MALLA_BLINDADA', 'VOZ_CHARMANDER', 'AURA_MEWTWO', 'TITAN_SONIDOS']) if (pc.recursos[k] !== mv.recursos[k]) distintos.push(k);
 if (JSON.stringify(pc.datos) !== JSON.stringify(mv.datos)) distintos.push('la base de datos (guarda los dos HTML con los mismos datos en el editor)');
 if (distintos.length) falla('PC y móvil difieren en algo más que las mallas por plataforma: ' + distintos.join(', '));
 

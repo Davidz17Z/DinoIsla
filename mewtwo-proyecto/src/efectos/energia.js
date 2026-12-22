@@ -42,8 +42,9 @@ function pressureWave(center){
     gl_FragColor=vec4(col,alpha*(.024+.46*rim+.07*stria+.23*edge));
    }`
  }));
+if(isTitan)shell.material.fragmentShader=shell.material.fragmentShader.replace('vec3(.34,.09,.87),vec3(.63,.91,1.)','vec3(.84,.32,.03),vec3(1.,.82,.43)');
  shell.position.copy(center);shell.scale.setScalar(.158);
- const fronts=[white,0xb564ff,0x7f79ff].map((c,i)=>{
+ const fronts=(isTitan?[white,0xffdc81,0xea7b2b]:[white,0xb564ff,0x7f79ff]).map((c,i)=>{
   let o=mesh(torus,shine(c,.71));o.quaternion.setFromUnitVectors(Z,UP);o.position.copy(center);o.position.y=.036+.012*i;o.visible=false;return o
  });
  shell.addEventListener('removed',()=>fronts.forEach(o=>remove(o)));
@@ -56,18 +57,17 @@ function pressureWave(center){
  fade(shell,dur,t=>{
   const r=.158+(range-.158)*(1-(1-t)**1.6);
   shell.scale.setScalar(r);shell.material.uniforms.alpha.value=(1-t)**.74;shell.material.uniforms.age.value=t;
-  if(!floor&&r>=center.y){floor=true;burst(vec(center.x,.056,center.z),purple,13,.84,UP)}
+  if(!floor&&r>=center.y){floor=true;fractures.hit(vec(center.x,.008,center.z),UP,1.86);burst(vec(center.x,.056,center.z),isTitan?0xffc252:purple,13,.84,UP)}
   for(let j=0;j<fronts.length;j++){
    const o=fronts[j],R=r-.217*j;
    if(R>center.y){o.visible=true;o.scale.setScalar(Math.sqrt(R*R-center.y*center.y));o.material.opacity=(1-t)*(.88-j*.2)}
   }
   for(let q of walls)if(!q.struck&&r>=q.dist){
     q.struck=true;
-    const hit=q.point.clone().addScaledVector(q.n,.056);
-    ring(hit,q.n,purple,1.49,.42);burst(hit,0xd3a3ff,15,.96,q.n);flare(hit,purple,2.2);
+    fractures.hit(q.point,q.n,1.16);const hit=q.point.clone().addScaledVector(q.n,.056);
+    ring(hit,q.n,isTitan?0xffc252:purple,1.49,.42);burst(hit,0xd3a3ff,15,.96,q.n);flare(hit,isTitan?0xffc252:purple,2.2);
     play('wall',.53*(1-t),.88);shake=Math.max(shake,.055*(1-t))
   }
  });
- burst(center,purple,36,1.59);flare(center,0xcca1ff,4,.327);shake=.072;play('wave');rival.blast(center,FICHA('mewtwo').ataques.wave.radio,FICHA('mewtwo').ataques.wave.daño)
+ burst(center,isTitan?0xffc252:purple,36,1.59);flare(center,isTitan?0xffe392:0xcca1ff,4,.327);shake=.072;play('wave');rival.blast(center,ATQ('wave').radio,ATQ('wave').daño)
 }
-

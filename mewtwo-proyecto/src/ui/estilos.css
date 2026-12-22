@@ -145,3 +145,14 @@ body.touch{--btn:clamp(54px,min(8.6vw,16.1dvh),83px);--gap:clamp(6px,1vw,12px);-
 .fire-mode #hint{background:#0b1325bb;border-radius:7px;padding:8px 12px}
 @media(max-height:480px) and (orientation:landscape){.fire-mode .touch #overlay #grid{grid-template-columns:repeat(3,1fr);gap:6px 13px}.fire-mode .touch #overlay #grid div{font-size:11px}}
 
+
+.titan-mode .id{border-color:#ffc557;background:linear-gradient(115deg,#141922f7,#342c20e8)}.titan-mode #formName{color:#ffda88;font-size:11px;letter-spacing:.5px}.titan-mode .slot{border-color:#f4c97378}.titan-mode .slot svg{stroke:#ffe190}.titan-mode #hint b{color:#ffda85}.titan-mode #fill{background:linear-gradient(90deg,#cf8528,#ffde80)}
+@media (orientation:portrait) and (max-width:520px){
+ .touch .top{align-items:flex-start}
+ .touch .top nav{display:grid;grid-template-columns:repeat(3,40px);gap:5px}
+ .touch .top nav button{width:40px;height:40px;padding:0;justify-content:center}
+ .titan-mode .touch .id #formName,.touch.titan-mode .id #formName{display:block;font-size:9px;line-height:1.6;letter-spacing:.25px}
+ .touch #label{top:calc(max(12px,env(safe-area-inset-top)) + 92px)}
+ .touch .id{max-width:calc(100vw - 162px)}
+ .touch .id #meter{max-width:33vw}
+}

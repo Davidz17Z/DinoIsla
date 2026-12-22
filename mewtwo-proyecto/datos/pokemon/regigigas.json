@@ -1,0 +1,154 @@
+{
+ "nombre": "Regigigas",
+ "tipo": "Normal",
+ "nota": "Unidades: metros, segundos y puntos. «daño» es el del golpe cuando lo usa el jugador y «dañoIA» cuando lo usa el rival (sin contar la dificultad). «dps» = daño por segundo. «coste» = energía. «recarga» = segundos de espera. «boton» = texto del botón táctil. Lo que pongas dentro de una forma reemplaza al valor general.",
+ "altura": 3.7,
+ "velocidad": 2.05,
+ "vida": 100,
+ "energia": "ENERGÍA",
+ "color": "#ffbf45",
+ "cuerpo": {
+  "radio": 0.97,
+  "alto": 3.7,
+  "pecho": 2.24
+ },
+ "capacidades": {
+  "levita": false,
+  "vuela": false,
+  "salto": 4.27,
+  "cola": false,
+  "golpesBajos": true,
+  "resisteInterrupciones": true,
+  "masa": 420,
+  "aceleracion": 4.1,
+  "frenado": 5.9,
+  "velocidadGiro": 5.4,
+  "retroceso": 0.3,
+  "dañoRecibido": 0.55,
+  "multiplicadorEspeciales": 1.6
+ },
+ "ia": {
+  "nombre": "Regigigas",
+  "vida": 175,
+  "velocidad": 2.05,
+  "distanciaCuerpo": 2.23,
+  "distanciaBajo": 1.55,
+  "distanciaLejos": [
+   4.4,
+   7.5
+  ],
+  "color": "#ffc64d",
+  "capacidades": {
+   "retroceso": 0.35,
+   "dañoRecibido": 1,
+   "multiplicadorEspeciales": 1,
+   "tambaleo": 0.4
+  }
+ },
+ "ataques": {
+  "jab": {
+   "nombre": "Directo",
+   "boton": "Puño",
+   "daño": 10,
+   "dañoIA": 8.5,
+   "alcance": 2.53,
+   "coste": 0,
+   "recarga": 0.03,
+   "duracion": 0.68,
+   "tipo": "fisico",
+   "origen": "manoD"
+  },
+  "cross": {
+   "nombre": "Cruzado",
+   "daño": 12,
+   "dañoIA": 10,
+   "alcance": 2.53,
+   "duracion": 0.75,
+   "tipo": "fisico",
+   "origen": "manoI"
+  },
+  "upper": {
+   "nombre": "Gancho",
+   "daño": 17,
+   "dañoIA": 15,
+   "alcance": 2.53,
+   "duracion": 0.91,
+   "tipo": "fisico",
+   "origen": "manoD"
+  },
+  "kick": {
+   "nombre": "Patada",
+   "boton": "Patada",
+   "daño": 19,
+   "dañoIA": 17,
+   "alcance": 1.74,
+   "coste": 0,
+   "recarga": 1.13,
+   "duracion": 1.16,
+   "tipo": "fisico",
+   "origen": "pieD"
+  },
+  "tail": {
+   "nombre": "Brazo martillo",
+   "boton": "Martillo",
+   "daño": 24,
+   "dañoIA": 19,
+   "alcance": 2.53,
+   "coste": 0,
+   "recarga": 1.73,
+   "duracion": 1.27,
+   "tipo": "fisico",
+   "origen": "manoI"
+  },
+  "orb": {
+   "nombre": "Onda Certera",
+   "boton": "Onda",
+   "daño": 10,
+   "dañoCarga": 14,
+   "dañoIA": 9,
+   "dañoCargaIA": 11,
+   "coste": 18,
+   "recarga": 1.19,
+   "duracion": 1.54,
+   "tipo": "proyectil",
+   "origen": "palmas"
+  },
+  "ray": {
+   "nombre": "Hiperrayo",
+   "boton": "Rayo",
+   "dps": 20,
+   "dpsIA": 16,
+   "coste": 12,
+   "recarga": 0.15,
+   "duracion": 1.78,
+   "tipo": "rayo",
+   "origen": "palmas"
+  },
+  "wave": {
+   "nombre": "Terremoto",
+   "boton": "Sismo",
+   "daño": 18,
+   "radio": 4.8,
+   "dañoIA": 15,
+   "radioIA": 4.8,
+   "coste": 35,
+   "recarga": 3.56,
+   "duracion": 1.64,
+   "tipo": "area",
+   "origen": "pieD"
+  },
+  "dash": {
+   "nombre": "Esquiva",
+   "duracion": 0.65,
+   "tipo": "esquiva",
+   "origen": "pecho"
+  }
+ },
+ "saludo": "Regigigas",
+ "modelo": {
+  "formato": "titan",
+  "pc": "modelos/regigigas-pc.titan",
+  "movil": "modelos/regigigas-movil.titan"
+ },
+ "voz": "sonidos/regigigas.pcm"
+}

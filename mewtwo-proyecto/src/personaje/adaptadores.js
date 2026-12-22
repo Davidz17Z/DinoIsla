@@ -83,5 +83,6 @@ registraPersonaje('charmander',(ficha,opc={})=>{
 
 // Instancias del jugador: envuelven las piezas de heroe.js. El selector cambia de forma con setForma.
 const actoresJugador={charmander:creaPersonaje('charmander',null,{dueño:'jugador',alPaso:charmStep}),mewtwo:creaPersonaje('mewtwo','clasico',{dueño:'jugador',aura})};
-const actorJugador=()=>isCharm?actoresJugador.charmander:actoresJugador.mewtwo;
+// El coloso se construye solo cuando se selecciona por primera vez.
+const actorJugador=()=>actoresJugador[idJugador()]??(actoresJugador[idJugador()]=creaPersonaje(idJugador(),null,{dueño:'jugador'}));
 const cuerpoJugador=cuerpoNuevo();

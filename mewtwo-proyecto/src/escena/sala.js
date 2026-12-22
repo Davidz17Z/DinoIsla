@@ -9,22 +9,39 @@ function batchRoom(){
  });
  for(let [kind,objects] of batches){
   if(objects.length<2)continue;
-  const xyz=[],uv=[],rgb=[],ix=[],v=vec();
+  const xyz=[],uv=[],rgb=[],ix=[],v=vec(),parts=[];
   for(let o of objects){
    let g=o.geometry,a=g.attributes.position,b=g.attributes.uv,c=o.material.color,k=xyz.length/3;
    for(let j=0;j<a.count;j++){
     v.fromBufferAttribute(a,j).applyMatrix4(o.matrixWorld);xyz.push(v.x,v.y,v.z);uv.push(b.getX(j),b.getY(j));rgb.push(c.r,c.g,c.b,o.material.opacity)
    }
+   const from=ix.length;
    for(let j of g.index.array)ix.push(k+j);
+   parts.push({side:o.parent.userData.roomSide||0,from,to:ix.length});
    o.removeFromParent()
   }
   let g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(rgb,4));g.setIndex(ix);
+  roomChunks.push({g,indices:g.index.array.slice(),parts});
   let mat=objects[0].material.clone();mat.vertexColors=true;mat.color.set(0xffffff);mat.opacity=1;
   mesh(g,mat)
  }
 }
-
+const roomChunks=[];
+let prevMask=-1;
+function updateRoomView(p){
+ const mask=(p.z< -8.43?1:0)|(p.x< -8.43?2:0)|(p.z>8.43?4:0)|(p.x>8.43?8:0);
+ if(mask===prevMask)return;
+ prevMask=mask;
+ for(const {g,indices,parts} of roomChunks){
+  let start=0;
+  for(const {side,from,to} of parts){
+   if(mask&side)continue;
+   g.index.array.set(indices.subarray(from,to),start);start+=to-from
+  }
+  g.setDrawRange(0,start);g.index.needsUpdate=true
+ }
+}
 const basic=(col,opts={})=>new T.MeshBasicMaterial({color:col,...opts}),mesh=(g,m,parent=scene)=>{let o=new T.Mesh(g,m);parent.add(o);return o};
 function texture(w,h,draw){
  let c=document.createElement('canvas'),k=gfx.tex<1&&w>1024?gfx.tex:1;c.width=w*k;c.height=h*k;let ctx=c.getContext('2d');ctx.scale(k,k);draw(ctx,w,h);
@@ -65,7 +82,11 @@ const deck=texture(2048,2048,(c,w,h)=>{
  }
  for(let i=0;i<60000;i++){c.fillStyle=i%2?'#fff1':'#0001';c.fillRect(Math.random()*2048-1024,Math.random()*2048-1024,1,1)}
 });
-const ground=mesh(new T.PlaneGeometry(18,18),basic(0xffffff,{map:deck}));ground.rotation.x=-PI/2;
+// Continuación del suelo bajo la cámara cuando se oculta la pared más cercana.
+deck.wrapS=deck.wrapT=T.MirroredRepeatWrapping;
+const deckPlane=new T.PlaneGeometry(54,54),deckUV=deckPlane.attributes.uv;
+for(let j=0;j<deckUV.count;j++)deckUV.setXY(j,deckUV.getX(j)*3-1,deckUV.getY(j)*3-1);
+const ground=mesh(deckPlane,basic(0xffffff,{map:deck}));ground.rotation.x=-PI/2;
 const wallmap=texture(2048,800,(c,w,h)=>{
  let g=c.createLinearGradient(0,0,0,h);['#0a1021','#1e2e42','#3a526d','#344967','#24344c','#11192b','#0b1020'].forEach((s,i)=>g.addColorStop([0,.21,.4,.54,.76,.83,1][i],s));c.fillStyle=g;c.fillRect(0,0,w,h);
  for(let j=0;j<8;j++){
@@ -114,7 +135,7 @@ function glow(x,y,z,w,h,col,opacity,root=scene){
  let o=mesh(new T.PlaneGeometry(w,h),basic(col,{map:glowTex,transparent:true,opacity,blending:T.AdditiveBlending,depthWrite:false}),root);o.position.set(x,y,z);return o
 }
 for(let j=0;j<4;j++){
- let w=new T.Group();scene.add(w);w.rotation.y=PI*j/2;
+ let w=new T.Group();scene.add(w);w.rotation.y=PI*j/2;w.userData.roomSide=1<<j;
  mesh(wallGeo,wallmat,w).position.set(0,3.5,-room);
  box(w,0,.23,-8.932,18,.46,.135,0x17243e);box(w,0,.5,-8.94,18,.045,.13,0x93bde3);
  box(w,0,.111,-8.852,18,.042,.04,0x85deff);
@@ -142,11 +163,7 @@ for(let j=0;j<4;j++){
 box(scene,0,7.1,0,18,.21,18,0x28344f);
 for(let i=-6;i<=6;i+=3){box(scene,i,6.95,0,.12,.04,17,0x52647f);box(scene,0,6.93,i,17,.055,.083,0x4a5873)}
 for(let r of [3.18,3.35,6.65]){let o=mesh(new T.RingGeometry(r,r+.099,96),basic(0xe3f7ff,{side:T.DoubleSide}));o.rotation.x=PI/2;o.position.y=6.852}
-
 function sun(x,y,z,color,power){let o=new T.DirectionalLight(color,power);o.position.set(x,y,z);scene.add(o);return o}
-
 const flash=new T.PointLight(0xba71ff,0,5,1.7);scene.add(flash);
 const pools=[0,1,2].map((v,i)=>{let o=mesh(new T.PlaneGeometry(1,1),basic(0x060b29,{transparent:true,opacity:i?.92:.65,map:glowTex,depthWrite:false}));o.rotation.x=-PI/2;o.position.y=.006;return o})
-
 batchRoom();
-

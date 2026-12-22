@@ -28,8 +28,8 @@ function kinetic(a,point,dt){
  const h=a.touch||touchWall(a,point,prev);
  if(h){
   a.contact=true;a.rebound=1;a.normal=h.n;
-  let strength=(isCharm?.55:1)*[.73,1.04,1.13][i]*(id==='upper'?1.16:1);
-  impact(h.p,h.n,isCharm?0xffa334:mint,strength);burst(h.p.clone().addScaledVector(h.n,.045),0xffb763,10,.74,h.n);
+  let strength=(isTitan?1.42:isCharm?.55:1)*[.73,1.04,1.13][i]*(id==='upper'?1.16:1);
+  if(!isCharm)fractures.hit(h.p,h.n,strength);impact(h.p,h.n,isCharm?0xffa334:mint,strength);burst(h.p.clone().addScaledVector(h.n,.045),0xffb763,10,.74,h.n);
   contactDust(h.p,h.n,strength);
   if(isCharm)play({jab:'zarpa',cross:'zarpa',upper:'chomp',kick:'golpeS',tail:'golpeS'}[id]||'golpeS',.9,.96+.08*Math.random(),h.p);else play(id,.82,1.02,h.p);tone(95,42,.16,.16*strength*(isCharm?.6:1),'sine')
  }else if(!a.air&&p>=hit){
@@ -56,12 +56,11 @@ function drawIn(center,rad,col){
  fade(dot,.22,t=>{dot.position.lerpVectors(start,center,smooth(t));dot.position.y+=.059*Math.sin(t*PI);dot.material.opacity=Math.sin(PI*t)})
 }
 function chargeSurface(a,at,d){
- const size=(.151+.204*a.c)*ramp(a.p,0,.21),origin=castOrigin(null,at,d,a.c);
+ const size=(isTitan?.265+.216*a.c:.151+.204*a.c)*ramp(a.p,0,.21),origin=castOrigin(null,at,d,a.c);
  held.visible=true;held.position.copy(origin);held.scale.setScalar(size*(1+.026*Math.sin(simTime*13)));
- spin(held,simTime);drawIn(origin,size+.36,0xd689ff);
+ spin(held,simTime);drawIn(origin,size+.36,isTitan?0xffdf73:0xd689ff);
  flash.position.copy(origin);flash.intensity=(1.18+a.c*2.1)*ramp(a.p,0,.2)
 }
 function peel(a){
  return {jab:.655,cross:.678,upper:.765,kick:.791,tail:.884,ray:.865,orb:.758,wave:.809,dash:.803}[a.id]||.9
 }
-
