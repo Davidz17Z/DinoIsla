@@ -304,6 +304,7 @@ async function probar(cual) {
     comprueba(libre && cabe.every(Boolean), 'con el móvil de pie cabe todo: ' + JSON.stringify([libre, ...cabe]));
     await responde(2); await hasta(c => !c.con); await p.setViewportSize({width: 915, height: 412}); await p.waitForTimeout(700); await avanza(30);
   }
+  await p.evaluate(() => gente.lista.forEach(v => { v.x = v.x0; v.z = v.z0; v.destino = null; v.quieto = 99; }));   // cada uno en su sitio: paseando pueden estar más cerca o más lejos
   await ve(0, 0, 2.9);   // mirando hacia ellos desde el centro del claro
   const gasto = await p.evaluate(() => { const mide = () => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return [renderer.info.render.triangles, renderer.info.render.calls]; }, con = mide(); const t = gente.lista.map(v => v.sitio.parent); gente.lista.forEach(v => v.sitio.removeFromParent()); const sin = mide(); gente.lista.forEach((v, i) => t[i].add(v.sitio)); return {con, sin}; });
   comprueba(gasto.con[0] - gasto.sin[0] < (movil ? 50000 : 85000), 'los personajes y objetos no pesan mucho: ' + (gasto.con[0] - gasto.sin[0]) + ' triángulos de ' + gasto.con[0] + ', ' + (gasto.con[1] - gasto.sin[1]) + ' llamadas');
