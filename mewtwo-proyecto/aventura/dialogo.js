@@ -45,9 +45,9 @@ const dialogo=(()=>{
   if(paused||!partida.activa||action||descanso>0||pos.y>floorY()+.3)return null;
   let mejor=null,nota=1e9;const f=fichaJugador().cuerpo.radio;
   for(const v of gente.lista){
-   if(!v.esta||v.talla<.9||v.lejos>v.radio+f+1.3||Math.abs(v.y-bosque.base)>1.3+v.alto*.3)continue;
+   if(!v.esta||v.talla<.9||v.lejos>v.alcance+f+1.3||Math.abs(v.y-bosque.base)>1.3+v.alto*.3)continue;
    const frente=((v.x-pos.x)*fwd.x+(v.z-pos.z)*fwd.z)/(v.lejos||1);if(frente<-.35)continue;
-   const n=v.lejos-v.radio-.9*frente;if(n<nota){nota=n;mejor=v}
+   const n=v.lejos-v.alcance-.9*frente;if(n<nota){nota=n;mejor=v}
   }
   return mejor
  }

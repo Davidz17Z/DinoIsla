@@ -70,7 +70,9 @@ const gente=(()=>{
   const ficha=d.pokemon?FICHA(d.pokemon,d.forma??undefined):null,cap=ficha?.capacidades;
   const alto=ficha?ficha.altura:d.aspecto==='cartel'?.9:d.aspecto==='piedra'?.65:.5,radio=ficha?ficha.cuerpo.radio:d.aspecto==='cartel'?.36:d.aspecto==='piedra'?.4:.1;
   const [x,z]=!ficha&&d.aspecto==='nada'?[d.x,d.z]:hueco(d.x,d.z,radio,!!cap?.levita),y=Math.max(terreno.suelo(x,z,1e9,!!cap?.levita),-.05),cara=d.mira??Math.atan2(-x,-z);
-  const v={d,nombre:d.nombre,x,z,y,ficha,alto,radio,flota:cap?.levita?flotaDe(cap):0,cara,casa:cara,giro:0,lejos:1e9,esta:false,talla:0,espera:0,pendiente:0,actor:null,cuerpo:null,voz:0,sitio:new T.Group(),
+  // Algo invisible puesto en un árbol o una roca se alcanza desde fuera
+  const dentro=d.aspecto==='nada'&&!ficha?Math.max(0,...terreno.cerca(x,z).map(s=>{const c=terreno.contacto(s,x,z);return s.r>0&&c.d<s.r?s.r+c.d:0})):0;
+  const v={d,alcance:Math.max(radio,dentro),nombre:d.nombre,x,z,y,ficha,alto,radio,flota:cap?.levita?flotaDe(cap):0,cara,casa:cara,giro:0,lejos:1e9,esta:false,talla:0,espera:0,pendiente:0,actor:null,cuerpo:null,voz:0,sitio:new T.Group(),
    choca:{x,z,r:-9,tope:y+alto}};   // r negativo: mientras no está, no estorba
   v.sitio.position.set(x,y,z);v.sitio.visible=false;bosque.grupo.add(v.sitio);
   terreno.solido(Object.assign(v.choca,{r:radio}));v.choca.r=-9;

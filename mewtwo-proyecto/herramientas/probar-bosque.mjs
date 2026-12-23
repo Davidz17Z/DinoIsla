@@ -218,6 +218,10 @@ async function probar(cual) {
   const pasa = async () => { await avanza(3); await (movil ? toca('#dialogoTexto') : tecla('KeyE')); };
   const hasta = async (cond, n = 24) => { let c = await charla(); while (n-- && !cond(c) && c.con) { await pasa(); await avanza(4); c = await charla(); } return c; };
   const responde = async k => { await avanza(20); await (movil ? toca('#dialogoOpciones button', k) : tecla('Digit' + (k + 1))); await avanza(2); };
+  const viejo = await p.evaluate(() => {   // un objeto invisible en el árbol viejo se alcanza desde fuera del tronco
+    const g = leeGuion('OBJETO x\nsitio: -36, 38\nhabla: y\nESCENA y\n(a)'); const s = terreno.cerca(-36, 38).find(s => s.r > 1.5); return [g.errores.length, s.r, terreno.contacto(s, -36, 38).d];
+  });
+  comprueba(!viejo[0] && viejo[2] < viejo[1], 'el árbol viejo está donde dice el mapa: ' + JSON.stringify(viejo));
   const sitios = await p.evaluate(() => gente.lista.map(v => { const mal = []; if (terreno.altura(v.x, v.z) < .1) mal.push('agua'); for (const s of terreno.cerca(v.x, v.z)) if (s !== v.choca && s.r > 0 && terreno.contacto(s, v.x, v.z).d < s.r + v.radio + .2) mal.push('choca'); if (terreno.dCamino(v.x, v.z) < .9) mal.push('camino'); return [v.d.id, mal.join(' ')]; }));
   comprueba(sitios.length > 0 && sitios.every(s => !s[1]), 'los personajes y objetos caben donde están: ' + JSON.stringify(sitios));
   for (const quien of ['astraver', 'astreo']) {
