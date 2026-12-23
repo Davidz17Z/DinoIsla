@@ -58,7 +58,7 @@ const terreno=(()=>{
  const gradiente=(x,z,e=.6)=>({x:(altura(x+e,z)-altura(x-e,z))/(2*e),z:(altura(x,z+e)-altura(x,z-e))/(2*e)});
 
  // ---- cosas sólidas: troncos, rocas y árboles ----
- // {x,z,r,alto?}: círculo; con «alto» se puede subir encima. {a,b,r,altoA,altoB}: tronco caído.
+ // {x,z,r,alto?,tope?}: círculo; con «alto» se puede subir encima; volando por encima de «tope» no estorba. {a,b,r,altoA,altoB}: tronco caído.
  const casillas=new Map(),clave=(i,j)=>i*1000+j,TAM=4;
  function solido(s){
   const x0=(s.a?Math.min(s.a[0],s.b[0]):s.x)-s.r-1.2,x1=(s.a?Math.max(s.a[0],s.b[0]):s.x)+s.r+1.2,z0=(s.a?Math.min(s.a[1],s.b[1]):s.z)-s.r-1.2,z1=(s.a?Math.max(s.a[1],s.b[1]):s.z)+s.r+1.2;
@@ -149,7 +149,7 @@ const terreno=(()=>{
     if(i<tr&&j<tr){const a=j*(tr+1)+i;ix.push(a,a+tr+1,a+1,a+1,a+tr+1,a+tr+2)}
    }
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setIndex(ix);
-   mesh(g,mat,grupo).receiveShadow=true
+   const o=mesh(g,mat,grupo);o.receiveShadow=true;o.renderOrder=2
   }
  }
  return {LADO,N,PASO,RADIO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,gradiente,suelo,solido,cerca,contacto,dCamino,dRio,rioX,eLaguna,pinta,construye,detalle,alturas,mapaColor}

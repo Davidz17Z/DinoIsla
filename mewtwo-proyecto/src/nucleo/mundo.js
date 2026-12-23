@@ -4,6 +4,8 @@
 const mundo={
  abierto:false,
  limita:enSala,           // (posición, límite, ...velocidades): no deja salir ni atravesar cosas
+ vuelo:null,              // (dt, volando) → altura a la que tiende quien vuela; sin ella, 2,05 m
+ alivia:null,             // (1 menos detalle, −1 más) → true si cambió algo; lo pide bucle.js cuando el equipo no llega
  paso:null,               // (dt): después de mover al jugador
  ritmo:1,                 // multiplica la velocidad al moverse
  cuesta:{x:0,z:0},        // inclinación del cuerpo en las pendientes

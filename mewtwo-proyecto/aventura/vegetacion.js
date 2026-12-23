@@ -1,9 +1,17 @@
 // Vegetación del bosque: árboles, arbustos, helechos, rocas, troncos caídos y hierba. Todo se genera al cargar, sin archivos.
-// Cada planta tiene una malla de cerca y otra sencilla de lejos; «refresca» decide cuál se dibuja según dónde esté el jugador.
+// Cada árbol tiene tres versiones: completa, sencilla y, lejos, una imagen plana. «refresca» decide cuál se dibuja, de cerca a lejos,
+// y deja fuera lo que la cámara no ve. «alivia» baja el detalle si el equipo no llega.
 const vegetacion=(()=>{
  const {azar,ruido,fbm,altura,gradiente,solido,dCamino,dRio,eLaguna,LADO,N,PASO}=terreno;
  const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},haciaSol:{value:vec(0,1,0)},detalle:{value:terreno.detalle}};
  const entre=(a,b)=>a+(b-a)*azar(),tono=h=>new T.Color(h),mezclaC=(a,b,t)=>a.clone().lerp(b,clamp(t));
+
+ // ---- calidad: c = hasta dónde llega la malla completa, m = la sencilla; h = matas de hierba por m²; r = radio de la hierba ----
+ const preset=gfx.presets[gfx.preset]?gfx.preset:gfx.shadows?gfx.base:'baja';
+ const CAL=(mobile?{baja:{c:9,m:17,h:2.5,r:9},media:{c:12,m:24,h:4.5,r:11},alta:{c:16,m:31,h:6.5,r:13},ultra:{c:20,m:38,h:8,r:14}}
+  :{baja:{c:13,m:25,h:4,r:14},media:{c:22,m:40,h:9,r:18},alta:{c:34,m:56,h:13,r:21},ultra:{c:44,m:74,h:15,r:23}})[preset];
+ const NIVELES=[[1,1],[.78,.65],[.6,.4],[.42,.2]],GUARDA='aventura-detalle';   // [distancias, hierba]
+ let nivel=0;try{const g=JSON.parse(localStorage.getItem(GUARDA));if(g?.preset===gfx.preset)nivel=clamp(g.nivel|0,0,3)}catch{}
 
  // ---- atlas: hojas, rama de pino, helecho y corteza (en grises: el color lo pone cada planta) ----
  const atlas=(()=>{
@@ -138,7 +146,7 @@ const vegetacion=(()=>{
   for(let i=0;i<nb;i++){const a=g0+i/nb*TAU+entre(-.25,.25),r=entre(1.8,2.5),b=vec(dx+Math.cos(a)*r,alto+entre(.5,1.9),dz+Math.sin(a)*r);b.r=entre(1.45,1.95);bolas.push(b)}
   t.tubo([{x:0,y:-.4,z:0,r:.36},{x:0,y:.25,z:0,r:.32},{x:dx*.12,y:1,z:dz*.12,r:.28},{x:dx*.6,y:alto*.65,z:dz*.6,r:.235},{x:dx,y:alto+.7,z:dz,r:.15}].filter((o,i)=>!lejos||i!==2),lejos?5:10,corteza,lejos?0:.8);
   if(!lejos)for(const b of bolas.slice(1,5))t.tubo([{x:dx*.6,y:alto*.6,z:dz*.6,r:.12},{x:lerp(dx*.7,b.x,.5),y:lerp(alto*.7,b.y,.42),z:lerp(dz*.7,b.z,.5),r:.085},{x:b.x,y:b.y,z:b.z,r:.03}],5,corteza);
-  t.copa(bolas,lejos?11:mobile?30:44,lejos?2.35:1.28,tono(0x2f5a28),tono(0x9fc552));return t.fin()
+  t.copa(bolas,lejos?11:mobile||preset==='baja'?30:44,lejos?2.35:1.28,tono(0x2f5a28),tono(0x9fc552));return t.fin()
  }
  function pino(lejos){
   const t=taller(),alto=11,pisos=lejos?8:mobile?12:15,o=vec(),R=vec(),A=vec(),nor=vec(),f=vec(),osc=tono(0x3d6b4c),cla=tono(0x9cc472);
@@ -159,7 +167,7 @@ const vegetacion=(()=>{
   const t=taller(),dx=entre(-.7,.7),dz=entre(-.4,.4),bolas=[];
   for(let i=0;i<6;i++){const k=i/5,b=vec(dx*(.5+k*.5)+entre(-.8,.8)*(1-k*.6),4+k*3.6,dz+entre(-.8,.8)*(1-k*.6));b.r=lerp(1.25,.8,k);bolas.push(b)}
   t.tubo([0,.25,.9,2.4,4.6,7.4].filter((y,i)=>!lejos||i!==2).map((y,i,l)=>({x:dx*(y/7.4)**1.5,y:i?y:-.4,z:dz*(y/7.4)**1.5,r:lerp(.17,.03,i/(l.length-1)),col:i<2?tono(0x8d857a):abedul})),lejos?5:8,abedul,lejos?0:.5,1.3);
-  t.copa(bolas,lejos?8:mobile?22:32,lejos?1.75:.98,tono(0x4f8436),tono(0xbfd968),1.25);return t.fin()
+  t.copa(bolas,lejos?8:mobile||preset==='baja'?22:32,lejos?1.75:.98,tono(0x4f8436),tono(0xbfd968),1.25);return t.fin()
  }
  function arbolViejo(){
   const t=taller(),bolas=[],col=tono(0x7f6a55);
@@ -207,14 +215,13 @@ const vegetacion=(()=>{
 
  // ---- capas: cada una dibuja de golpe todas sus plantas ----
  const grupo=new T.Group(),capas=[],PO=new T.Object3D();
- function capa(cerca,lejos,mat,{corte,max=1e9,sombra=true}){
-  const k={cerca,lejos,mat,corte,max,sombra,items:[]};capas.push(k);
+ function capa(cerca,lejos,mat,{corte=0,arbol=false,sombra=true}){
+  const k={cerca,lejos,mat,corte,arbol,sombra,items:[]};capas.push(k);
   k.pon=(x,y,z,giro,esc,tinte,rx=0,rz=0,ey=esc)=>{PO.position.set(x,y,z);PO.rotation.set(rx,giro,rz,'YXZ');PO.scale.set(esc,ey,esc);PO.updateMatrix();k.items.push({x,z,m:PO.matrix.clone(),c:tinte||new T.Color(1,1,1)})};
   return k
  }
- const corte=mobile?19:34,ultra=gfx.preset==='ultra'||gfx.preset==='alta'?1.3:gfx.preset==='baja'?.7:1;
- const robles=[0,1,2].map(()=>capa(roble(false),roble(true),follaje,{corte:corte*ultra})),pinos=[0,1].map(()=>capa(pino(false),pino(true),follaje,{corte:corte*ultra})),abedules=[0,1].map(()=>capa(abedulAlto(false),abedulAlto(true),follaje,{corte:corte*ultra}));
- const viejo=capa(arbolViejo(),null,follaje,{corte:1e9}),arbustos=capa(arbusto(),null,follaje,{corte:mobile?34:60}),helechos=capa(helecho(),null,follaje,{corte:mobile?22:40,sombra:false});
+ const robles=[0,1,2].map(()=>capa(roble(false),roble(true),follaje,{arbol:true})),pinos=[0,1].map(()=>capa(pino(false),pino(true),follaje,{arbol:true})),abedules=[0,1].map(()=>capa(abedulAlto(false),abedulAlto(true),follaje,{arbol:true}));
+ const viejo=capa(arbolViejo(),null,follaje,{corte:1e9}),arbustos=capa(arbusto(),null,follaje,{corte:Math.min(60,CAL.m*1.15)}),helechos=capa(helecho(),null,follaje,{corte:Math.min(40,CAL.c*1.3),sombra:false});
  const troncos=capa(tronco(4.2,.34),null,follaje,{corte:80}),puente=capa(tronco(13,.52),null,follaje,{corte:1e9});
  const rocas=[1,2,3].map(i=>capa(piedra(2,i*7.3,1,.8,.9,.6),piedra(1,i*7.3,1,.8,.9,.6),roca,{corte:26})),menhires=[1,2].map(i=>capa(piedra(3,i*3.9+20,.52,1.55,.36),null,roca,{corte:1e9}));
 
@@ -233,11 +240,11 @@ const vegetacion=(()=>{
    let tipo,esc;
    if(mezcla>.56){tipo=pinos[azar()*2|0];esc=entre(.78,1.32)}else if(mezcla<.36){tipo=abedules[azar()*2|0];esc=entre(.85,1.25)}else{tipo=robles[azar()*3|0];esc=entre(.82,1.4)}
    tipo.pon(x,h-.05,z,azar()*TAU,esc,hue(.8,1.12),entre(-.04,.04),entre(-.04,.04),esc*entre(.92,1.12));
-   if(r<84)solido({x,z,r:.36*esc});
+   if(r<84)solido({x,z,r:.36*esc,tope:h+(pinos.includes(tipo)?9.5:abedules.includes(tipo)?6.5:4.6)*esc});
    sombras.push({x:x+.3,z:z+.5,r:(pinos.includes(tipo)?2.7:3.5)*esc,f:.5})
   }
  }
- {const l=terreno.LUGARES[4],h=altura(l.x-2,l.z+2);viejo.pon(l.x-2,h,l.z+2,1.1,1,new T.Color(1,1,1));solido({x:l.x-2,z:l.z+2,r:1.85});sombras.push({x:l.x-2,z:l.z+2,r:9.5,f:.55})}
+ {const l=terreno.LUGARES[4],h=altura(l.x-2,l.z+2);viejo.pon(l.x-2,h,l.z+2,1.1,1,new T.Color(1,1,1));solido({x:l.x-2,z:l.z+2,r:1.85,tope:h+9});sombras.push({x:l.x-2,z:l.z+2,r:9.5,f:.55})}
  for(let i=0;i<(mobile?230:420);i++){const x=entre(-80,80),z=entre(-80,80),h=altura(x,z);if(h<.6||!libre(x,z,.2)||fbm(x/9,z/9+30,2)<.47)continue;const e=entre(.65,1.35);arbustos.pon(x,h-.06,z,azar()*TAU,e,hue(.8,1.15));sombras.push({x,z,r:1.2*e,f:.42})}
  for(let i=0;i<(mobile?900:1900);i++){const x=entre(-80,80),z=entre(-80,80),h=altura(x,z);if(h<.35||dCamino(x,z)<1.1||Math.hypot(x,z)<5||fbm(x/7+80,z/7,2)<.5)continue;const g=gradiente(x,z);helechos.pon(x,h-.03,z,azar()*TAU,entre(.6,1.35),hue(.8,1.1),clamp(g.z,-.7,.7)*.7,clamp(-g.x,-.7,.7)*.7)}
  // Rocas: sueltas por el bosque, en la orilla, en el vado y en las cuestas
@@ -256,7 +263,7 @@ const vegetacion=(()=>{
   const l=terreno.LUGARES[5];
   for(let i=0;i<9;i++){
    if(i===4)continue;const a=i/9*TAU+.3,x=l.x+Math.cos(a)*6.4,z=l.z+Math.sin(a)*6.4,h=altura(x,z),e=entre(.9,1.35);if(dCamino(x,z)<1.1)continue;
-   menhires[i%2].pon(x,h+e*1.05,z,-a+PI/2+entre(-.2,.2),e,new T.Color(1,1,1.03),entre(-.09,.09),entre(-.09,.09));solido({x,z,r:.52*e});sombras.push({x,z,r:1.4*e,f:.45})
+   menhires[i%2].pon(x,h+e*1.05,z,-a+PI/2+entre(-.2,.2),e,new T.Color(1,1,1.03),entre(-.09,.09),entre(-.09,.09));solido({x,z,r:.52*e,tope:h+2.6*e});sombras.push({x,z,r:1.4*e,f:.45})
   }
   const a=4/9*TAU+.3,x=l.x+Math.cos(a)*6.2,z=l.z+Math.sin(a)*6.2;menhires[0].pon(x,altura(x,z)+.2,z,.4,1.15,new T.Color(1,1,1),0,PI/2-.06);solido({a:[x-1.5*Math.cos(.4),z+1.5*Math.sin(.4)],b:[x+1.5*Math.cos(.4),z-1.5*Math.sin(.4)],r:.5,altoA:altura(x,z)+.62,altoB:altura(x,z)+.62});
   unaRoca(l.x,l.z,1.25,.3)
@@ -273,69 +280,162 @@ const vegetacion=(()=>{
  }
  terreno.pinta(sombras);
 
+ // ---- árboles lejanos: cada tipo se retrata una vez y de lejos se dibuja como una sola tarjeta que mira a la cámara ----
+ const tarjetas=(()=>{
+  const lista=capas.filter(k=>k.arbol),n=1024,rt=new T.WebGLRenderTarget(n,n,{samples:4,generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter});
+  const foto=new T.Scene(),ojo=new T.OrthographicCamera(0,4,2,0,-60,60),tinta=new T.MeshBasicMaterial({map:atlas,vertexColors:true,alphaTest:.42,side:T.DoubleSide});
+  lista.forEach((k,i)=>{
+   k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,w=Math.max(-b.min.x,b.max.x)*1.03,y0=b.min.y,y1=b.max.y+.1,u=i%4,v=i>>2,o=new T.Mesh(k.cerca,tinta);
+   o.scale.set(.47/w,.96/(y1-y0),1);o.position.set(u+.5,v+.02-y0*o.scale.y,0);foto.add(o);
+   const g=new T.BufferGeometry(),p=[],nn=[],uv=[];
+   for(const [a,c] of [[-1,0],[1,0],[1,1],[-1,1]]){p.push(a*w,c?y1:y0,0);nn.push(a,c,0);uv.push((u+.5+a*.47)/4,(v+.02+c*.96)/2)}
+   g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(nn,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex([0,1,2,0,2,3]);k.tarjeta=g
+  });
+  const fondo=renderer.getClearColor(new T.Color()),alfa=renderer.getClearAlpha();
+  renderer.setClearColor(0,0);renderer.setRenderTarget(rt);renderer.render(foto,ojo);renderer.setRenderTarget(null);renderer.setClearColor(fondo,alfa);tinta.dispose();
+  const m=new T.MeshLambertMaterial({map:rt.texture,alphaTest:.4,side:T.DoubleSide});
+  m.onBeforeCompile=s=>{
+   Object.assign(s.uniforms,U);
+   s.vertexShader='varying vec3 vMundo;\n'+s.vertexShader.replace('#include <beginnormal_vertex>',`
+    vec3 pie=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,alOjo=normalize(cameraPosition-pie),der=normalize(cross(vec3(0.,1.,0.),alOjo)),arr=normalize(mix(vec3(0.,1.,0.),cross(alOjo,der),.5));
+    float espejo=fract(instanceMatrix[3].x*3.7)>.5?1.:-1.;
+    vec3 objectNormal=normalize(der*normal.x*espejo*.75+arr*mix(-.1,.8,normal.y)+alOjo*.6);`)
+    .replace('#include <defaultnormal_vertex>','vec3 transformedNormal=(viewMatrix*vec4(objectNormal,0.)).xyz;')
+    .replace('#include <project_vertex>',`vMundo=pie+der*position.x*espejo*length(instanceMatrix[0].xyz)+arr*position.y*length(instanceMatrix[1].xyz);
+    vec4 mvPosition=viewMatrix*vec4(vMundo,1.);gl_Position=projectionMatrix*mvPosition;`);
+   s.fragmentShader='varying vec3 vMundo;uniform vec3 haciaSol;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    {vec4 f=texture2D(map,vMapUv);vec2 tx=dFdx(vMapUv)*${n}.,ty=dFdy(vMapUv)*${n}.;
+    diffuseColor.rgb*=f.rgb/max(f.a,.04);diffuseColor.a=f.a*(1.+max(0.,.5*log2(max(dot(tx,tx),dot(ty,ty))))*.25);}`)
+    .replace('#include <normal_fragment_begin>',NORMAL)
+    .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
+    #include <opaque_fragment>`)
+  };
+  return m
+ })();
+
+ // ---- mallas repetidas ----
+ const conSombra=gfx.shadows>0,sombraFina=!mobile&&(preset==='alta'||preset==='ultra'),LARGO_SOMBRA=mobile?20:32;
  for(const k of capas){
-  const hace=g=>{const o=new T.InstancedMesh(g,k.mat,Math.max(1,k.items.length));o.frustumCulled=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.receiveShadow=true;if(k.mat===follaje)o.customDepthMaterial=sombraHojas;grupo.add(o);return o};
-  k.a=hace(k.cerca);k.a.castShadow=k.sombra;if(k.lejos)k.b=hace(k.lejos)
- }
- // Reparte cada planta entre la malla de cerca y la de lejos. Lo que queda a la espalda no se dibuja.
- let ux=1e9,uz=1e9,uy=1e9;
- function refresca(fuerza=false){
-  const dx=-Math.sin(camYaw),dz=-Math.cos(camYaw),giro=Math.abs(Math.atan2(Math.sin(camYaw-uy),Math.cos(camYaw-uy)));
-  if(!fuerza&&giro<.12&&Math.hypot(pos.x-ux,pos.z-uz)<1.5)return;ux=pos.x;uz=pos.z;uy=camYaw;
-  for(const k of capas){
-   let a=0,b=0;
-   for(const q of k.items){
-    const x=q.x-ux,z=q.z-uz,d=Math.hypot(x,z);
-    if(d>16&&(x*dx+z*dz)/d<-.05)continue;
-    if(d<k.corte){k.a.setMatrixAt(a,q.m);k.a.setColorAt(a++,q.c)}else if(k.b){k.b.setMatrixAt(b,q.m);k.b.setColorAt(b++,q.c)}
-   }
-   for(const [o,n] of [[k.a,a],[k.b,b]])if(o){o.count=n;o.visible=n>0;o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true}
+  k.n=k.items.length;k.mat4=new Float32Array(k.n*16);k.col=new Float32Array(k.n*3);k.items.forEach((q,i)=>{k.mat4.set(q.m.elements,i*16);q.c.toArray(k.col,i*3)});
+  const hace=(g,mat,orden)=>{const o=new T.InstancedMesh(g,mat,Math.max(1,k.n));o.frustumCulled=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.receiveShadow=mat!==tarjetas;o.renderOrder=orden;grupo.add(o);return o};
+  k.a=hace(k.cerca,k.mat,0);if(k.lejos)k.b=hace(k.lejos,k.mat,3);if(k.tarjeta)k.t=hace(k.tarjeta,tarjetas,4);
+  // Malla que solo existe para el mapa de sombras: así lo que está fuera de la vista también da sombra, y con menos triángulos
+  if(k.sombra&&conSombra){
+   const o=k.s=hace(!sombraFina&&k.lejos||k.cerca,k.mat,0);o.castShadow=true;if(k.mat===follaje)o.customDepthMaterial=sombraHojas;o.cuantas=0;
+   o.onBeforeShadow=()=>{o.count=o.cuantas};o.onAfterShadow=()=>{o.count=0}
   }
+ }
+ function sube(o,n){
+  for(const [at,t] of [[o.instanceMatrix,16],[o.instanceColor,3]]){at.clearUpdateRanges();if(n){at.addUpdateRange(0,n*t);at.needsUpdate=true}}
+ }
+ // Copia la planta i de la capa k al sitio j de la malla o
+ function copia(k,i,o,j,esc=1){
+  const m=o.instanceMatrix.array,c=o.instanceColor.array,a=i*16,b=j*16;for(let q=0;q<16;q++)m[b+q]=q<12?k.mat4[a+q]*esc:k.mat4[a+q];
+  c[j*3]=k.col[i*3];c[j*3+1]=k.col[i*3+1];c[j*3+2]=k.col[i*3+2]
  }
 
- // ---- hierba: un cuadrado de matas que acompaña al jugador; la tarjeta gráfica las coloca sobre el terreno ----
- const hierba=(()=>{
-  const lado=(mobile?25:38)*(ultra>1?1.12:1),matas=Math.round((mobile?3900:17000)*ultra*Math.min(1.3,gfx.fx/112)),p=[],dato=[],ix=[];
-  for(let b=0;b<6;b++){
-   const a=b/6*TAU+entre(-.4,.4),r=entre(.02,.13),x=Math.cos(a)*r,z=Math.sin(a)*r,g=azar()*TAU,cx=Math.cos(g),cz=Math.sin(g),an=entre(.011,.019),al=entre(.15,.31),cu=entre(.05,.15),k=p.length/3;
-   for(const [t,q] of [[0,-1],[0,1],[.55,-.8],[.55,.8],[1,0]]){p.push(x+cx*an*q-cz*cu*t*t,al*t,z+cz*an*q+cx*cu*t*t);dato.push(t,0)}
-   ix.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)
+ // ---- qué se ve ----
+ const orden=new Float64Array(4096),MIRA=vec(),V={x:1e9,z:1e9,giro:9,ancho:0,alto:0,dx:0,dz:1,cos:0,sin:1};
+ let sx=1e9,sz=1e9;
+ // ¿Entra en la vista un círculo de radio r? (visto desde arriba, con margen para no tener que mirarlo en cada fotograma)
+ function seVe(x,z,r){const a=x-V.x,b=z-V.z;return Math.abs(a*V.dz-b*V.dx)*V.cos-(a*V.dx+b*V.dz)*V.sin<=r}
+ function refresca(fuerza=false){
+  cam.getWorldDirection(MIRA);
+  const seno=Math.min(1,Math.abs(MIRA.y)),tv=Math.tan(cam.fov*PI/360),giro=Math.atan2(MIRA.x,MIRA.z),ancho=Math.atan2(tv*cam.aspect,Math.sqrt(1-seno*seno)-seno*tv),alto=pos.y;
+  const dg=Math.abs(Math.atan2(Math.sin(giro-V.giro),Math.cos(giro-V.giro)));
+  if(fuerza||Math.hypot(pos.x-sx,pos.z-sz)>1.5){
+   sx=pos.x;sz=pos.z;
+   for(const k of capas)if(k.s){let n=0;for(let i=0;i<k.n;i++)if(Math.hypot(k.mat4[i*16+12]-sx,k.mat4[i*16+14]-sz)<LARGO_SOMBRA)copia(k,i,k.s,n++);k.s.cuantas=n;sube(k.s,n)}
   }
-  // una flor por mata; solo se ve en algunas
-  {const k=p.length/3,y=.29;for(let i=0;i<10;i++){const a=i/10*TAU,r=i%2?.009:.024;p.push(Math.cos(a)*r,y+(i%2?0:.008),Math.sin(a)*r);dato.push(1,1)}p.push(0,y-.003,0);dato.push(.4,1);for(let i=0;i<10;i++)ix.push(k+10,k+(i+1)%10,k+i);
-   for(const [x,t] of [[-.005,0],[.005,0],[.003,1],[-.003,1]]){p.push(x,t*y,0);dato.push(t,2)}ix.push(k+11,k+12,k+13,k+11,k+13,k+14)}   // con su tallo
-  const g=new T.InstancedBufferGeometry(),s=new Float32Array(matas*4);for(let i=0;i<s.length;i++)s[i]=azar();
-  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));g.setAttribute('dato',new T.Float32BufferAttribute(dato,2));g.setAttribute('semilla',new T.InstancedBufferAttribute(s,4));g.setIndex(ix);g.instanceCount=matas;
-  const m=new T.MeshLambertMaterial({side:T.DoubleSide}),centro={value:new T.Vector2()};
+  if(!fuerza&&dg<.2&&Math.abs(ancho-V.ancho)<.12&&Math.abs(alto-V.alto)<2&&Math.hypot(cam.position.x-V.x,cam.position.z-V.z)<1.5)return;
+  const a=Math.min(PI,ancho+.24);Object.assign(V,{x:cam.position.x,z:cam.position.z,giro,ancho,alto,dx:Math.sin(giro),dz:Math.cos(giro),cos:Math.cos(a),sin:Math.sin(a)});
+  const f=NIVELES[nivel][0],C=CAL.c*f,M=CAL.m*f,sobre=Math.max(0,alto-4);
+  for(const k of capas){
+   let n=0,na=0,nb=0,nt=0;
+   for(let i=0;i<k.n;i++){
+    const x=k.mat4[i*16+12],z=k.mat4[i*16+14];if(!seVe(x,z,k.arbol?8:k.corte>1e8?16:4))continue;
+    if(!k.lejos&&Math.hypot(x-pos.x,z-pos.z)>k.corte*f)continue;
+    orden[n++]=Math.floor(Math.hypot(x-V.x,z-V.z)*10)*4096+i
+   }
+   orden.subarray(0,n).sort();
+   for(let j=0;j<n;j++){
+    const i=orden[j]%4096,d=Math.hypot(k.mat4[i*16+12]-pos.x,k.mat4[i*16+14]-pos.z);
+    if(!k.lejos)copia(k,i,k.a,na++,k.corte>1e8?1:1-ramp(d,k.corte*f*.8,k.corte*f)*.98);   // encoge antes de desaparecer
+    else if(Math.hypot(d,sobre)<(k.arbol?C:k.corte*f))copia(k,i,k.a,na++);
+    else if(!k.t||d<M)copia(k,i,k.b,nb++);
+    else copia(k,i,k.t,nt++)
+   }
+   for(const [o,c] of [[k.a,na],[k.b,nb],[k.t,nt]])if(o){o.count=c;o.visible=c>0;sube(o,c)}
+  }
+  hierba.reparte()
+ }
+
+ // ---- hierba: casillas de matas alrededor del jugador; la tarjeta gráfica las coloca sobre el terreno ----
+ const hierba=(()=>{
+  const C=4,R=CAL.r,CERCA=mobile?5.5:8,porCasilla=Math.max(12,Math.round(CAL.h*C*C)),MAX=(2*Math.ceil(R/C)+3)**2;
+  const matas=Array.from({length:porCasilla},()=>({s:[azar(),azar(),azar(),azar()],hojas:Array.from({length:6},(_,b)=>({a:b/6*TAU+entre(-.4,.4),r:entre(.02,.13),g:azar()*TAU,an:entre(.011,.019),al:entre(.15,.31),cu:entre(.05,.15)}))}));
+  const centro={value:new T.Vector2()},alto={value:0};
+  // De cerca, seis hojas curvas por mata; de lejos, cuatro triángulos más anchos
+  function malla(lejos){
+   const p=[],dato=[],sem=[],ix=[],pon=(x,y,z,t,q,s)=>{p.push(x,y,z);dato.push(t,q);sem.push(...s)};
+   matas.forEach(({s,hojas},i)=>{
+    for(const h of lejos?hojas.slice(0,4):hojas){
+     const x=Math.cos(h.a)*h.r,z=Math.sin(h.a)*h.r,cx=Math.cos(h.g),cz=Math.sin(h.g),an=h.an*(lejos?1.7:1),k=p.length/3;
+     for(const [t,q] of lejos?[[0,-1],[0,1],[1,0]]:[[0,-1],[0,1],[.55,-.8],[.55,.8],[1,0]])pon(x+cx*an*q-cz*h.cu*t*t,h.al*t,z+cz*an*q+cx*h.cu*t*t,t,0,s);
+     if(lejos)ix.push(k,k+1,k+2);else ix.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)
+    }
+    if(i%15)return;
+    const k=p.length/3,y=.29;for(let j=0;j<10;j++){const a=j/10*TAU,r=j%2?.009:.024;pon(Math.cos(a)*r,y+(j%2?0:.008),Math.sin(a)*r,1,1,s)}   // una flor, con su tallo
+    pon(0,y-.003,0,.4,1,s);for(let j=0;j<10;j++)ix.push(k+10,k+(j+1)%10,k+j);
+    for(const [x,t] of [[-.005,0],[.005,0],[.003,1],[-.003,1]])pon(x,t*y,0,t,2,s);ix.push(k+11,k+12,k+13,k+11,k+13,k+14)
+   });
+   const g=new T.InstancedBufferGeometry(),c=new T.InstancedBufferAttribute(new Float32Array(MAX*2),2);c.setUsage(T.DynamicDrawUsage);
+   g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('dato',new T.Float32BufferAttribute(dato,2));g.setAttribute('semilla',new T.Float32BufferAttribute(sem,4));g.setAttribute('casilla',c);g.setIndex(ix);g.instanceCount=0;
+   const o=new T.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=true;o.renderOrder=1;grupo.add(o);return {o,g,c,total:ix.length,n:0}
+  }
+  const m=new T.MeshLambertMaterial({side:T.DoubleSide});
   m.onBeforeCompile=q=>{
-   Object.assign(q.uniforms,U,{centro,alturas:{value:terreno.alturas},mapaColor:{value:terreno.mapaColor}});
-   q.vertexShader=`attribute vec2 dato;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla;varying vec3 vCol;\n`+q.vertexShader
+   Object.assign(q.uniforms,U,{centro,alto,alturas:{value:terreno.alturas},mapaColor:{value:terreno.mapaColor}});
+   q.vertexShader=`attribute vec2 dato,casilla;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla,alto;varying vec3 vCol;\n`+q.vertexShader
     .replace('#include <beginnormal_vertex>',`
-     const float L=${lado.toFixed(2)};vec2 rel=mod(semilla.xy*L-centro+.5*L,L)-.5*L,w=centro+rel,g=clamp((w/${LADO.toFixed(1)}+.5)*${N.toFixed(1)},0.,${(N-.01).toFixed(2)}),fr=fract(g);
+     const float R=${R.toFixed(2)};float az=fract(sin(dot(casilla,vec2(12.9898,78.233)))*43758.5453),gz=floor(az*4.)*1.570796,sw=fract(semilla.w+az*7.);
+     vec2 w=(casilla+.5+mat2(cos(gz),sin(gz),-sin(gz),cos(gz))*(semilla.xy-.5))*${C.toFixed(1)},rel=w-centro,g=clamp((w/${LADO.toFixed(1)}+.5)*${N.toFixed(1)},0.,${(N-.01).toFixed(2)}),fr=fract(g);
      ivec2 i0=ivec2(floor(g));float a=texelFetch(alturas,i0,0).r,b=texelFetch(alturas,i0+ivec2(1,0),0).r,c=texelFetch(alturas,i0+ivec2(0,1),0).r,d=texelFetch(alturas,i0+ivec2(1,1),0).r;
      float h=fr.x+fr.y<=1.?a+fr.x*(b-a)+fr.y*(c-a):d+(1.-fr.x)*(c-d)+(1.-fr.y)*(b-d);
      vec4 suelo=textureLod(mapaColor,w/${LADO.toFixed(1)}+.5,0.);float dl=length(rel);
-     float flor=step(.5,dato.y)*step(.93,semilla.w)*step(.55,suelo.a);
-     float e=(.62+.75*semilla.w)*smoothstep(.12,.6,suelo.a)*step(fract(semilla.w*7.3+.13),suelo.a*1.25)*(1.-smoothstep(.36*L,.49*L,dl))*(dato.y>.5?flor:1.);
+     float e=(.62+.75*sw)*smoothstep(.12,.6,suelo.a)*step(fract(sw*7.3+.13),suelo.a*1.25)*(1.-smoothstep(.72*R,.98*R,dl))*(1.-smoothstep(8.,15.,alto))*(dato.y>.5?step(.55,suelo.a):1.);
      e*=smoothstep(.35,1.4,length(vec3(w.x,h+.15+modelMatrix[3].y,w.y)-cameraPosition));   // que no tape la cámara
      float t=dato.x,co=cos(semilla.z*6.283),si=sin(semilla.z*6.283);vec3 q=position;q.xz=mat2(co,si,-si,co)*q.xz;q*=vec3(1.15,1.,1.15)*e;
      float racha=sin(hora*1.3+w.x*.35+w.y*.22)*.5+.5;
-     q.xz+=t*t*e*(vec2(.05,.03)*racha*1.6+vec2(sin(hora*4.1+w.x*3.+semilla.w*9.),cos(hora*3.7+w.y*3.))*.012);
+     q.xz+=t*t*e*(vec2(.05,.03)*racha*1.6+vec2(sin(hora*4.1+w.x*3.+sw*9.),cos(hora*3.7+w.y*3.))*.012);
      // se aparta y se aplasta al pasar
-     float pisa=1.-smoothstep(.12,.62*max(.7,talla),dl);q.xz+=normalize(rel+.0001)*pisa*.13*t;q.y*=1.-.62*pisa;
+     float pisa=(1.-smoothstep(.12,.62*max(.7,talla),dl))*(1.-smoothstep(.5,1.5,alto));q.xz+=normalize(rel+.0001)*pisa*.13*t;q.y*=1.-.62*pisa;
      vec3 objectNormal=normalize(vec3(a-b,${PASO.toFixed(3)},a-c)+vec3(q.x,0.,q.z)*.9);
-     vCol=suelo.rgb*mix(.5,1.62,t)*(.86+.3*fract(semilla.w*13.7));
-     if(dato.y>.5&&dato.y<1.5){float f=fract(semilla.w*91.);vCol=mix(vec3(1.,.78,.2),f<.4?vec3(.95,.93,.88):f<.7?vec3(.98,.83,.25):vec3(.6,.46,.92),smoothstep(.5,.9,t));}
+     vCol=suelo.rgb*mix(.5,1.62,t)*(.86+.3*fract(sw*13.7));
+     if(dato.y>.5&&dato.y<1.5){float f=fract(sw*91.);vCol=mix(vec3(1.,.78,.2),f<.4?vec3(.95,.93,.88):f<.7?vec3(.98,.83,.25):vec3(.6,.46,.92),smoothstep(.5,.9,t));}
      vec3 lugar=vec3(w.x,h-.01,w.y)+q;`)
     .replace('#include <begin_vertex>','vec3 transformed=lugar;');
    q.fragmentShader='varying vec3 vCol;\n'+q.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=vCol;').replace('#include <normal_fragment_begin>',NORMAL)
   };
-  const o=new T.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=true;grupo.add(o);
-  return {o,centro,matas}
+  const mallas=[malla(false),malla(true)];
+  function reparte(){
+   const i0=Math.floor((pos.x-R)/C)-1,i1=Math.floor((pos.x+R)/C)+1,j0=Math.floor((pos.z-R)/C)-1,j1=Math.floor((pos.z+R)/C)+1,parte=NIVELES[nivel][1];let n=0;for(const q of mallas)q.n=0;
+   if(pos.y<17)for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=(i+.5)*C,z=(j+.5)*C,d=Math.hypot(x-pos.x,z-pos.z);if(d<R+4&&seVe(x,z,4.6))orden[n++]=Math.floor(d*10)*4096+(i-i0)*64+j-j0}
+   orden.subarray(0,n).sort();
+   for(let k=0;k<n;k++){const v=orden[k]%4096,q=mallas[orden[k]/40960<CERCA?0:1];if(q.n<MAX)q.c.setXY(q.n++,(v>>6)+i0,(v&63)+j0)}
+   for(const q of mallas){q.g.instanceCount=q.n;q.o.visible=q.n>0;q.g.setDrawRange(0,Math.ceil(q.total*parte/3)*3);q.c.needsUpdate=true}
+  }
+  return {centro,alto,reparte,get matas(){return Math.round((mallas[0].n+mallas[1].n)*porCasilla*NIVELES[nivel][1])}}
  })();
+ // El equipo no llega (d = 1) o va sobrado (d = −1). Se recuerda para la próxima vez.
+ function alivia(d){
+  const n=clamp(nivel+d,0,NIVELES.length-1);if(n===nivel)return false;nivel=n;
+  try{localStorage.setItem(GUARDA,JSON.stringify({preset:gfx.preset,nivel}))}catch{}
+  refresca(true);return true
+ }
  function actualiza(){
   U.hora.value=simTime%3600;U.talla.value=Math.max(.6,fichaJugador().altura*.62);U.jugador.value.copy(pos);U.jugador.value.y+=fichaJugador().altura*.6;
-  hierba.centro.value.set(pos.x,pos.z);refresca()
+  hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;refresca()
  }
- return {grupo,U,actualiza,refresca,capas,hierba}
+ return {grupo,U,actualiza,refresca,alivia,capas,hierba,get nivel(){return nivel}}
 })();

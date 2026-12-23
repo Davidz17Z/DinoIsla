@@ -65,7 +65,7 @@ function advance(dt){
  if(jumpHold&&(vy<=0||!keys.Space)){if(vy>0&&!keys.Space)vy*=.45;jumpHold=false}
  if(levitate&&pos.y<fl+.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}
  const hover=cap.vuela&&(keys.Space||levitate)&&!rival.down()&&airTime>.261&&(pos.y>fl+.05||vy>0);
- const caida=hover?muelleFisica(pos.y,vy,2.05,27,8.3,dt):caeFisica(pos.y,vy,dt);pos.y=caida.y;vy=caida.vy;
+ const metaVuelo=mundo.vuelo?mundo.vuelo(dt,hover):2.05,caida=hover?muelleFisica(pos.y,vy,metaVuelo,27,8.3,dt):caeFisica(pos.y,vy,dt);pos.y=caida.y;vy=caida.vy;
  const impacto=pos.y<=fl&&vy<-(cap.aterrizajeMinimo??2.1)?-vy:0;
  if(pos.y<=fl){
   if(impacto){landingTime=0;if(actor.aterriza()!==false){ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}}

@@ -12,20 +12,21 @@ function measure(raw){
 }
 function govern(missed,now){
  frames++;if(missed)misses++;
- if(now-windowStart<2000)return;
+ if(now-windowStart<(mundo.abierto?1200:2000))return;
  const rate=misses/Math.max(1,frames);
  diagnostico.fps=frames*1000/(now-windowStart);if(!paused&&now>transitionUntil&&now-windowStart<4000)diagnostico.peor=Math.min(diagnostico.peor,diagnostico.fps);
  frames=misses=0;windowStart=now;
- if(now<transitionUntil||paused||now-lastChange<2500)return;
+ if(now<transitionUntil||paused||now-lastChange<(mundo.abierto?1200:2500))return;
  if(rate>.12){
   if(now-upgradedAt<5000)need=Math.min(48,need*2);
-  if(renderScale>minScale+.01){renderScale=Math.max(minScale,renderScale*.88);resize()}
-  else if((kStep+1)*vsync<=.035)kStep++;
+  const menos=mundo.alivia?.(1),minimo=mundo.abierto?minScale-.12:minScale;   // en una zona abierta se quita detalle antes que nitidez
+  if(renderScale>minimo+.01&&(!menos||rate>.5)){renderScale=Math.max(minimo,renderScale*.88);resize()}
+  else if(!menos&&(kStep+1)*vsync<=.035)kStep++;
   lastChange=now;goodTime=0
  }else if(rate<.03){
   goodTime+=2;
   if(goodTime>=need){
-   if(kStep>kBase)kStep--;else if(renderScale<1){renderScale=Math.min(1,renderScale/.88);resize()}else return;
+   if(kStep>kBase)kStep--;else if(renderScale<1){renderScale=Math.min(1,renderScale/.88);resize()}else if(!mundo.alivia?.(-1))return;
    lastChange=upgradedAt=now;goodTime=0
   }
  }else goodTime=0

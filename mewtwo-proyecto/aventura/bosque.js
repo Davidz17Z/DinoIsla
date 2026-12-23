@@ -10,7 +10,7 @@ const bosque=(()=>{
  scene.background=ambiente.COL.niebla.clone();scene.fog=new T.FogExp2(ambiente.COL.niebla,ambiente.DENSIDAD);
  cam.near=.07;cam.far=420;cam.updateProjectionMatrix();
  // Luz: sol de la mañana, muy inclinado, y la del cielo
- for(const o of scene.children)if(o.isDirectionalLight&&o!==keyLight)o.intensity=.25;else if(o.isHemisphereLight){o.color.set(0xcfe4ee);o.groundColor.set(0x6d7a45);o.intensity=1.9}
+ for(const o of scene.children)if(o.isDirectionalLight&&o!==keyLight)o.visible=false;else if(o.isHemisphereLight){o.color.set(0xcfe4ee);o.groundColor.set(0x6d7a45);o.intensity=2.05}
  keyLight.color.set(0xffdfae);keyLight.intensity=4.3;
  const SOL=ambiente.SOL,LEJOS=45;
  if(gfx.shadows>0){
@@ -35,7 +35,7 @@ const bosque=(()=>{
    }
   }
   for(const s of cerca(p.x,p.z)){
-   const c=contacto(s,p.x,p.z);if(c.alto!==undefined&&y>=c.alto-SUBE||c.d>=s.r+radio)continue;
+   const c=contacto(s,p.x,p.z);if(c.alto!==undefined&&y>=c.alto-SUBE||y>=s.tope||c.d>=s.r+radio)continue;
    p.x+=c.nx*(s.r+radio-c.d);p.z+=c.nz*(s.r+radio-c.d);quita(-c.nx,-c.nz,vs)
   }
   const r=Math.hypot(p.x,p.z);if(r>RADIO){p.x*=RADIO/r;p.z*=RADIO/r;quita(p.x/RADIO,p.z/RADIO,vs)}
@@ -46,9 +46,25 @@ const bosque=(()=>{
   base+=d;grupo.position.y=-base;look.y-=d;for(const q of fx)q.o.position.y-=d;for(const q of embers)q.pos.y-=d;
   if(conJugador)pos.y-=d
  }
+ // ---- volar: mantener Espacio sube, Q (o su botón) baja; por encima de 2,6 m se queda flotando al soltar ----
+ const TECHO=38;   // metros sobre el agua
+ let meta=null,sube=0,bajando=false;
+ function vuelo(dt,volando){
+  if(!volando){meta=null;sube=0;return 2.05}
+  const fl=floorY();if(meta===null)meta=base+Math.max(2.05,pos.y);
+  if(keys.Space&&pos.y>2.6&&!levitate){levitate=true;$('levitate')?.classList.add('on')}
+  sube=lerp(sube,(keys.Space&&pos.y>1.7?7.5:0)-(bajando?8:0),1-Math.exp(-dt*5));
+  meta=Math.min(TECHO,meta+sube*dt);
+  if(!bajando)meta=Math.max(meta,base+1.3);
+  else if(pos.y<fl+.45){levitate=false;$('levitate')?.classList.remove('on')}   // llegó al suelo
+  meta=Math.max(meta,base+fl);return meta-base
+ }
+ const baja=v=>{bajando=v&&!paused};
+ addEventListener('keydown',e=>{if(e.code==='KeyQ')baja(true)},true);addEventListener('keyup',e=>{if(e.code==='KeyQ')baja(false)},true);addEventListener('blur',()=>baja(false));
  let ultimo=vec();
  function paso(dt){
   const f=fichaJugador(),lev=levita(),fl=floorY(),enPie=pos.y<=fl+.005&&vy<=0,salto=Math.hypot(pos.x-ultimo.x,pos.z-ultimo.z)>2;ultimo.copy(pos);aparece=false;
+  mundo.ritmo=1.35*(lev?lerp(1,1.5,clamp((pos.y-2)/8)):1);   // en lo alto se va más deprisa
   const d=suelo(pos.x,pos.z,salto?1e9:base+pos.y,lev)-base;
   if(salto){mueveMundo(d,false);snapCamera=true}
   else if(d<0)mueveMundo(d,!enPie||-d>Math.max(.03,vel.length()*dt*1.25+.012));   // borde de una roca: se cae; cuesta abajo: se pisa
@@ -70,7 +86,7 @@ const bosque=(()=>{
  // ---- lugares por descubrir ----
  const vistos=new Set((()=>{try{return JSON.parse(localStorage.getItem(LUGARES_VISTOS))||[]}catch{return []}})().filter(i=>LUGARES.some(l=>l.id===i)));
  function visita(){
-  const l=LUGARES.find(l=>Math.hypot(pos.x-l.x,pos.z-l.z)<l.r);
+  const l=LUGARES.find(l=>pos.y<14&&Math.hypot(pos.x-l.x,pos.z-l.z)<l.r);
   if(!l){if(aqui&&Math.hypot(pos.x-aqui.x,pos.z-aqui.z)>aqui.r+3)aqui=null;return}
   if(l===aqui)return;aqui=l;const nuevo=!vistos.has(l.id);
   if(nuevo){vistos.add(l.id);try{localStorage.setItem(LUGARES_VISTOS,JSON.stringify([...vistos]))}catch{}[523.25,783.99,1046.5].forEach((q,i)=>tone(q,q,.7,.045,'sine',i*.13))}
@@ -88,15 +104,15 @@ const bosque=(()=>{
   m=Math.min(m,r*.92);bajo=ya?m:Math.max(Math.min(tope,m),lerp(bajo,m,1-Math.exp(-dt*(m>bajo?14:5))));   // suave, pero nunca bajo tierra
   return look.y+bajo
  }
- Object.assign(mundo,{abierto:true,limita,paso,ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro'});
+ Object.assign(mundo,{abierto:true,limita,paso,vuelo,alivia:vegetacion.alivia,ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro'});
  // Las teclas del combate no hacen nada aquí
  const SIN_USO=new Set(['KeyT','KeyI','KeyQ','KeyE','KeyR','KeyX','KeyJ','KeyK','KeyL','KeyN','KeyO']);
  addEventListener('keydown',e=>{if(SIN_USO.has(e.code)&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
  addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation()}},true);
 
  function actualiza(dt){vegetacion.actualiza();ambiente.actualiza(dt)}
- look.y=.6;resetOrbit();vegetacion.refresca(true);renderer.compile(scene,cam);
- return {grupo,actualiza,limita,vistos,get base(){return base},total:LUGARES.length}
+ look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
+ return {grupo,actualiza,limita,vistos,baja,TECHO,get base(){return base},total:LUGARES.length}
 })();
 // El juego trata al bosque como su escenario (en la sala, este papel lo hace src/escena/santuario.js)
 const santuario={actualiza:bosque.actualiza,reinicia(){},impacto(){},cambiar(){},activo:false,rotas:()=>0};

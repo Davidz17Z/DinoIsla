@@ -40,11 +40,18 @@ async function probar(cual) {
   const mio = () => p.evaluate(() => ({x: pos.x, z: pos.z, y: pos.y, base: bosque.base, h: terreno.altura(pos.x, pos.z), ok: [pos.x, pos.y, pos.z, bosque.base, cam.position.y].every(Number.isFinite), cam: cam.position.y - (terreno.altura(cam.position.x, cam.position.z) - bosque.base)}));
   const anda = (n, giro) => p.evaluate(([n, giro]) => { camYaw = giro; keys.KeyW = true; __step(n); keys.KeyW = false; __step(10); }, [n, giro]);
 
+  comprueba(await p.evaluate(() => { const c = document.getElementById('sinGpu'); if (!c) return false; c.querySelector('button').click(); return !document.getElementById('sinGpu'); }), 'avisa si el navegador dibuja sin tarjeta gráfica');
   await foto('inicio');
   if (!movil || errores.length) console.log('  errores hasta aquí: ' + (errores.join(' | ') || 'ninguno'));
   const datos = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return {tri: renderer.info.render.triangles, llamadas: renderer.info.render.calls, arboles: vegetacion.capas.slice(0, 7).reduce((a, k) => a + k.items.length, 0), hierba: vegetacion.hierba.matas}; });
   console.log(`  medidas: ${datos.tri} triángulos, ${datos.llamadas} llamadas, ${datos.arboles} árboles, ${datos.hierba} matas de hierba`);
 
+  // El detalle automático quita trabajo de verdad, y vuelve
+  const mide = () => p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
+  const niveles = []; for (let i = 0; i < 3; i++) { await p.evaluate(() => mundo.alivia(1)); niveles.push(await mide()); }
+  await foto('detalle3');
+  const vuelve = await p.evaluate(() => { while (mundo.alivia(-1)); return vegetacion.nivel; });
+  comprueba(vuelve === 0 && niveles[2] < datos.tri * .65, `el detalle automático baja los triángulos: ${niveles.join(', ')}`);
   // Andar, chocar, saltar
   const a = await mio(); await anda(90, .19); const b = await mio();
   comprueba(Math.hypot(b.x - a.x, b.z - a.z) > 3, `camina ${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)} m en 1,5 s`);
@@ -105,6 +112,20 @@ async function probar(cual) {
     comprueba(e.ok, `${await p.evaluate(() => idJugador())} funciona en el bosque`);
     if (i === 0 || i === 2) await foto('otro' + i);
   }
+  // Volar: subir hasta el techo, quedarse, cruzar por encima de los árboles y bajar
+  for (let i = 0; i < 6 && !await p.evaluate(() => fichaJugador().capacidades.vuela); i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
+  await ve(0, 0, .19, .3);
+  const vuelo = await p.evaluate(() => {
+    const alto = () => bosque.base + pos.y, r = {quien: idJugador()};
+    keys.Space = true; jumpNow(); __step(420); r.techo = alto(); keys.Space = waitSpace = false; __step(120); r.queda = alto();
+    keys.KeyW = true; const x = pos.x, z = pos.z; camYaw = 2.2; __step(240); keys.KeyW = false; __step(30); r.cruza = Math.hypot(pos.x - x, pos.z - z); r.sigue = alto(); return r;
+  });
+  comprueba(vuelo.techo > 34 && vuelo.techo < 39 && Math.abs(vuelo.queda - vuelo.techo) < 1.5 && vuelo.cruza > 15 && Math.abs(vuelo.sigue - vuelo.queda) < 1, 'vuela: ' + JSON.stringify(vuelo));
+  await foto('alto');
+  await p.evaluate(() => { pos.set(0, pos.y, 0); __step(4); camYaw = 2.4; pitch = .5; bosque.baja(true); __step(140); bosque.baja(false); __step(40); }); await foto('vuelo');
+  const tri = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
+  const baja = await p.evaluate(() => { const a = bosque.base + pos.y; bosque.baja(true); __step(500); bosque.baja(false); __step(60); return [a, pos.y - floorY(), levitate]; });
+  comprueba(baja[0] > 8 && baja[1] < .1 && !baja[2], `baja volando desde ${baja[0].toFixed(1)} m y se posa (${baja[1].toFixed(2)}); desde el aire, ${tri} triángulos`);
   await p.evaluate(() => togglePause(true)); await foto('pausa');
   comprueba(!errores.length, 'sin errores en la consola' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 3).join(' | ') : ''));
   await navegador.close();

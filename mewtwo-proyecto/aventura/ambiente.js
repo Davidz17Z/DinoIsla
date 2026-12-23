@@ -17,7 +17,7 @@ const ambiente=(()=>{
     c=mix(niebla,c,smoothstep(-.03,.09,v.y));
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
-   }`}),grupo);cielo.renderOrder=-20;cielo.frustumCulled=false;
+   }`}),grupo);cielo.renderOrder=6;cielo.frustumCulled=false;
 
  // ---- montañas: tres cordilleras cada vez más claras ----
  for(const [r,alto,col,s] of [[175,30,0x9fbcae,3],[215,46,0xb9cdbf,11],[260,66,0xd2dccb,23]]){
@@ -28,7 +28,7 @@ const ambiente=(()=>{
    if(i<n){const b=i*3;ix.push(b,b+1,b+3,b+1,b+4,b+3,b+1,b+2,b+4,b+2,b+5,b+4)}
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);
-  mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),grupo)
+  mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),grupo).renderOrder=5
  }
 
  // ---- agua ----
