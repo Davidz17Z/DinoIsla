@@ -659,7 +659,7 @@ function importaEsqueleto(u,actual){
  const g=leeGLB(u),ref=leeGLB(actual),J=g.json,R=ref.json,huesos=R.skins[0].joints.map(i=>R.nodes[i].name),limpio=n=>(n||'').replace(/\.\d{3}$/,'');
  if(!J.skins?.length)return mal('El archivo no lleva esqueleto. En Blender exporta la malla junto con «Esqueleto» y con la opción «Skinning» activada.');
  if(J.extensionsRequired?.length)return mal('El archivo usa una compresión que el editor no lee ('+J.extensionsRequired.join(', ')+'). Exporta sin comprimir.');
- if(R.meshes.length>1)return mal('Este modelo lleva piel y pelaje (el largo y el peinado del pelo van en la malla). Se cambia con herramientas/esculpe-astreo.mjs, no cargando otro archivo.');
+ if(R.extras?.ojo)return mal('Este modelo lleva los ojos dibujados por el juego (sus medidas van dentro del archivo). Se cambia con herramientas/arma-astreo.mjs, no cargando otro archivo.');
  // transformación de cada nodo en el mundo
  const mundo=[],visita=(i,m)=>{mundo[i]=m.clone().multiply(matrizNodo(J.nodes[i]));for(const h of J.nodes[i].children||[])visita(h,mundo[i])};
  for(const i of J.scenes[J.scene||0].nodes)visita(i,new THREE.Matrix4());

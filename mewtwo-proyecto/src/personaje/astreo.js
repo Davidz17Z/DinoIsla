@@ -1,6 +1,6 @@
-// Astreo y su evolución, Astraver: el protagonista. Los dos salen de herramientas/esculpe-astreo.mjs y comparten este módulo.
-// Piel con esqueleto, pelaje de verdad por capas (cada capa dibuja una rebanada de los mechones), ojos dibujados por el material
-// (iris, brillo, párpados, hacia dónde miran) y animación con rodillas y codos: los pies pisan y se quedan donde pisaron.
+// Astreo y su evolución, Astraver: el protagonista. La forma viene de Meshy; herramientas/arma-astreo.mjs le pone esqueleto y colores.
+// Piel lisa con un acabado suave de terciopelo, ojos dibujados por el material (iris, brillo, párpados, hacia dónde miran) y animación
+// con rodillas y codos: los pies pisan y se quedan donde pisaron.
 // Medidas del cuerpo en unidades de lámina; raiz.scale las pasa a metros. +X es su izquierda y +Z el frente.
 const patronesAstro=new Map();
 function patronAstro(modelo){
@@ -13,36 +13,28 @@ function patronAstro(modelo){
  const junta=malla=>{
   const partes=malla.primitives,n=partes.reduce((s,p)=>s+g.accessors[p.attributes.POSITION].count,0),idx=[],r={};
   const pon=(k,C,d)=>r[k]={d,v:new C(n*d)};pon('position',Float32Array,3);pon('normal',Float32Array,3);pon('color',Float32Array,3);pon('skinIndex',Uint16Array,4);pon('skinWeight',Float32Array,4);pon('zona',Float32Array,1);
-  if(partes[0].attributes._PEINE!=null)pon('peine',Float32Array,4);
   let o=0;for(const p of partes){
    const a=p.attributes,c=g.materials[p.material].pbrMetallicRoughness.baseColorFactor,m=g.accessors[a.POSITION].count;
-   for(const [k,b] of [['position','POSITION'],['normal','NORMAL'],['color','COLOR_0'],['skinIndex','JOINTS_0'],['skinWeight','WEIGHTS_0'],['peine','_PEINE']])if(r[k]&&a[b]!=null)r[k].v.set(lee(a[b]),o*r[k].d);
+   for(const [k,b] of [['position','POSITION'],['normal','NORMAL'],['color','COLOR_0'],['skinIndex','JOINTS_0'],['skinWeight','WEIGHTS_0']])if(r[k]&&a[b]!=null)r[k].v.set(lee(a[b]),o*r[k].d);
    for(let i=0;i<m;i++){for(let j=0;j<3;j++)r.color.v[(o+i)*3+j]*=c[j];r.zona.v[o+i]=p.material}
    for(const i of lee(p.indices))idx.push(o+i);o+=m
   }
   return {idx,atr:Object.fromEntries(Object.entries(r).map(([k,x])=>[k,new T.BufferAttribute(x.v,x.d)]))}
  };
  const arma=(m,geo)=>{geo.setIndex(m.idx);for(const k in m.atr)geo.setAttribute(k,m.atr[k]);return geo};
- const pelaje=g.meshes[1]&&junta(g.meshes[1]),patron={
+ const patron={
   piel:arma(junta(g.meshes[0]),new T.BufferGeometry()),
-  pelo:()=>pelaje?.atr.peine?arma(pelaje,new T.InstancedBufferGeometry()):null,
   nodos:g.nodes.slice(0,g.skins[0].joints.length),ojo:g.extras.ojo,alto:g.extras.alto};
  patronesAstro.set(clave,patron);return patron
 }
-// Mechones vistos desde arriba, en una textura que se repite: R = hasta dónde llega el pelo en ese punto, G = tono de cada pelo, B = manojos
+// Grano muy fino de terciopelo, en una textura que se repite
 let texturaPelo=null;
 function pelusa(){
  if(texturaPelo)return texturaPelo;
- const n=512,M=58,d=new Uint8Array(n*n*4),alto=new Float32Array(n*n);let s=7;const azar=()=>(s=(s*16807)%2147483647)/2147483647;
- for(let j=0;j<M;j++)for(let i=0;i<M;i++){
-  const x=(i+.5+(azar()-.5)*.95)*n/M,y=(j+.5+(azar()-.5)*.95)*n/M,l=.42+.58*azar()**.7,g=azar()*255,r=n/M*(.5+.34*azar()),R=Math.ceil(r);
-  for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){
-   const X=Math.floor(x)+a,Y=Math.floor(y)+b,q=Math.hypot(X+.5-x,Y+.5-y)/r;if(q>=1)continue;
-   const k=(Y+n)%n*n+(X+n)%n,h=l*(1-q**1.4);if(h>alto[k]){alto[k]=h;d[k*4+1]=g}
-  }
- }
- const w=TAU/n;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=y*n+x;d[k*4]=255*alto[k];d[k*4+2]=127+42*(Math.sin(3*w*x+2*Math.sin(2*w*y))+Math.sin(4*w*y+2*Math.sin(3*w*x+1))+Math.sin(5*w*(x+y)));d[k*4+3]=255}
- const t=texturaPelo=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=mobile?2:4;t.needsUpdate=true;return t
+ const n=128,d=new Uint8Array(n*n*4),alto=new Float32Array(n*n);let s=7;const azar=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let i=0;i<n*n;i++)alto[i]=azar();
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=0;for(let j=0;j<5;j++)v+=alto[(y+j)%n*n+x]*.14+alto[(y+j)%n*n+(x+1)%n]*.06;const k=y*n+x;d[k*4]=d[k*4+1]=d[k*4+2]=clamp((v-.5)*2.2+.5)*255;d[k*4+3]=255}
+ const t=texturaPelo=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=mobile?1:4;t.needsUpdate=true;return t
 }
 let destelloOjo=null;
 function haloOjo(){
@@ -50,9 +42,6 @@ function haloOjo(){
  for(let i=0;i<n*n;i++){const r=Math.hypot(i%n-15.5,Math.floor(i/n)-15.5)/16;d.set([255,255,255,255*Math.max(0,1-r)**2.2],i*4)}
  const t=destelloOjo=new T.DataTexture(d,n,n);t.magFilter=T.LinearFilter;t.needsUpdate=true;return t
 }
-// Cuántas capas de pelo se dibujan de cerca según la calidad; de lejos van bajando solas
-const CAPAS_PELO=mobile?{baja:4,media:6,alta:9,ultra:12}:{baja:5,media:9,alta:14,ultra:18};
-
 function creaAstro(ficha,opc={}){
  const rival=opc.dueño==='rival',grande=ficha.altura>1.2,patron=patronAstro(ficha.modelo),E=ficha.altura/patron.alto;
  const raiz=new T.Group(),giro=new T.Group();raiz.rotation.order='YXZ';raiz.scale.setScalar(E);raiz.add(giro);raiz.visible=false;(rival?scene:player).add(raiz);
@@ -61,17 +50,18 @@ function creaAstro(ficha,opc={}){
  patron.nodos.forEach((n,i)=>{for(const j of n.children||[])huesos[i].add(huesos[j])});
  const mide=(b,p)=>{const s=sitio[b.name]=p.clone().add(b.position);for(const x of b.children)mide(x,s)};mide(h.Cadera,vec());
  // ---- piel: ojos, párpados y marcas que brillan ----
- const U={energia:{value:0},cierre:{value:0},mira:{value:new T.Vector2()},conPelo:{value:0},fuerza:{value:vec()},erizo:{value:0},capas:{value:8},trama:{value:grande?1/.92:1/1.02},pelusa:{value:pelusa()}};
+ const U={energia:{value:0},cierre:{value:0},mira:{value:new T.Vector2()},pelusa:{value:pelusa()}};
  const ojo=patron.ojo,co=Math.cos(ojo.g),so=Math.sin(ojo.g),lidos=ojo.contorno.map(([x,y])=>-(x-ojo.x)*so+(y-ojo.y)*co);
  Object.assign(U,{iris:{value:new T.Vector4(ojo.iris[0],ojo.iris[1],ojo.iris[3],ojo.iris[4])},irisGiro:{value:ojo.iris[2]},parpado:{value:new T.Vector4(ojo.x,ojo.y,Math.min(...lidos),Math.max(...lidos))},parpadoGiro:{value:ojo.g}});
  const mat=new T.MeshLambertMaterial({vertexColors:true});
  mat.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,U);
-  sh.vertexShader='attribute float zona;varying float zonaA;varying vec3 sitioA;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nzonaA=zona;sitioA=position;');
-  sh.fragmentShader=`varying float zonaA;varying vec3 sitioA;uniform float energia,cierre,conPelo,irisGiro,parpadoGiro;uniform vec2 mira;uniform vec4 iris,parpado;
+  sh.vertexShader='attribute float zona;varying float zonaA;varying vec3 sitioA,rectaA;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nzonaA=zona;sitioA=position;rectaA=normal;');
+  sh.fragmentShader=`varying float zonaA;varying vec3 sitioA,rectaA;uniform sampler2D pelusa;uniform float energia,cierre,irisGiro,parpadoGiro;uniform vec2 mira;uniform vec4 iris,parpado;
 `+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    bool ojoA=zonaA>2.5&&zonaA<3.5;vec3 colorOjo=vec3(0.);
-   if(zonaA<2.5)diffuseColor.rgb*=mix(zonaA<.5?1.55:1.95,1.1,conPelo);
+   if(zonaA<2.5)diffuseColor.rgb*=zonaA<.5?vec3(1.85,1.72,1.42):vec3(1.95);
+   if(zonaA<1.5){vec3 wA=rectaA*rectaA;wA*=wA;wA/=wA.x+wA.y+wA.z;diffuseColor.rgb*=.93+.14*(texture2D(pelusa,sitioA.zy*1.3).r*wA.x+texture2D(pelusa,sitioA.xz*1.3).r*wA.y+texture2D(pelusa,sitioA.xy*1.3).r*wA.z);}
    if(ojoA){
     float ladoA=sitioA.x<0.?-1.:1.;vec2 pA=vec2(abs(sitioA.x),sitioA.y),lA=pA-parpado.xy;
     float vA=-lA.x*sin(parpadoGiro)+lA.y*cos(parpadoGiro),uA=lA.x*cos(parpadoGiro)+lA.y*sin(parpadoGiro),junta=mix(parpado.z,parpado.w,.3);
@@ -97,51 +87,14 @@ function creaAstro(ficha,opc={}){
     diffuseColor.rgb=vec3(1.,.87,.68)*(1.7-1.45*filo*step(.02,cierre));ojoA=tapa<.5;}`).replace('#include <opaque_fragment>',`
    vec3 luzA=outgoingLight/max(diffuseColor.rgb,vec3(.002));outgoingLight=diffuseColor.rgb*mix(luzA,vec3(dot(luzA,vec3(.4,.4,.2))),.78);if(zonaA>=.5&&zonaA<1.5){float lA=max(dot(outgoingLight,vec3(.3,.59,.11)),.0001);outgoingLight=mix(outgoingLight/lA,diffuseColor.rgb/max(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.0001),.85)*.9*(1.-exp(-2.7*lA));}   // las luces de color de la escena tiñen menos: su crema sigue siendo crema
    if(ojoA)outgoingLight=colorOjo;
-   if(zonaA>1.5&&zonaA<2.5)outgoingLight+=vec3(1.,.55,.05)*(.05+.9*energia);
+   if(zonaA<1.5){float cantoA=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));outgoingLight+=(outgoingLight+.02)*cantoA*cantoA*(zonaA<.5?.85:.3);}   // terciopelo: el borde coge un poco más de luz
+   if(zonaA>1.5&&zonaA<2.5)outgoingLight+=vec3(1.,.55,.05)*(.14+.9*energia);
    #include <opaque_fragment>`)
  };
  const piel=new T.SkinnedMesh(patron.piel,mat);piel.name=ficha.nombre;piel.castShadow=piel.receiveShadow=true;piel.frustumCulled=false;
  giro.add(piel);piel.add(h.Cadera);raiz.updateMatrixWorld(true);piel.bind(new T.Skeleton(huesos));
- // ---- pelaje: la misma malla repetida en capas, cada una un poco más afuera ----
- const geoPelo=patron.pelo(),tope=CAPAS_PELO[gfx.preset]??(gfx.res>1.5?10:7);let pelo=null,matPelo=null;
- if(geoPelo){
-  matPelo=new T.MeshLambertMaterial({vertexColors:true,transparent:true});U.conPelo.value=1;
-  matPelo.onBeforeCompile=sh=>{
-   Object.assign(sh.uniforms,U);
-   sh.vertexShader=`attribute vec4 peine;attribute float zona;uniform float capas,erizo;uniform vec3 fuerza;varying vec3 sitioA,rectaA,hebraA;varying float capaA,zonaA;
-`+sh.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
-    sitioA=position;rectaA=normal;zonaA=zona;capaA=(float(gl_InstanceID)+.6)/capas;
-    vec3 peA=(bindMatrixInverse*skinMatrix*(bindMatrix*vec4(peine.xyz,0.))).xyz,nA=normalize(objectNormal);
-    vec3 cae=peA*(.95-.75*erizo)+fuerza;cae-=nA*dot(cae,nA);cae/=max(1.,length(cae)*.85);
-    transformed+=peine.w*(1.+.35*erizo)*(nA*capaA*(1.-.28*capaA*min(1.,length(cae)))+cae*capaA*capaA);
-    hebraA=normalMatrix*(nA*.55+cae*(.3+1.4*capaA));`);
-   sh.fragmentShader=`uniform sampler2D pelusa;uniform float trama,capas,energia;varying vec3 sitioA,rectaA,hebraA;varying float capaA,zonaA;
-`+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    vec3 aA=abs(rectaA),dxA=dFdx(sitioA)*trama,dyA=dFdy(sitioA)*trama,qA=sitioA*trama;vec2 uvA,gxA,gyA;
-    if(aA.x>aA.y&&aA.x>aA.z){uvA=qA.zy;gxA=dxA.zy;gyA=dyA.zy;}else if(aA.y>aA.z){uvA=qA.xz;gxA=dxA.xz;gyA=dyA.xz;}else{uvA=qA.xy;gxA=dxA.xy;gyA=dyA.xy;}
-    vec4 pA=textureGrad(pelusa,uvA,gxA,gyA);
-    float lejos=smoothstep(1.5,9.,max(length(gxA),length(gyA))*512.),manojo=textureGrad(pelusa,uvA*.37,gxA*.37,gyA*.37).b*1.4-.2;
-    float filoA=(capaA-.45/capas)*mix(1.,.62,lejos),alfa=smoothstep(0.,mix(.09,.4,lejos),pA.r*(.74+.32*manojo)-filoA*.92);
-    if(alfa<.08)discard;
-    diffuseColor.a*=alfa;
-    float raizA=mix(.66,1.12,smoothstep(0.,.8,capaA));
-    diffuseColor.rgb*=(zonaA<.5?vec3(1.95,1.62,1.36):vec3(2.4,2.32,2.2))*raizA*mix(.86+.32*pA.g,1.,lejos*.7)*(.95+.12*manojo);
-    diffuseColor.rgb+=diffuseColor.rgb*capaA*capaA*.3;`).replace('#include <opaque_fragment>',`
-    vec3 luzA=outgoingLight/max(diffuseColor.rgb,vec3(.002));outgoingLight=diffuseColor.rgb*mix(luzA,vec3(dot(luzA,vec3(.4,.4,.2))),.78);if(zonaA>=.5&&zonaA<1.5){float lA=max(dot(outgoingLight,vec3(.3,.59,.11)),.0001);outgoingLight=mix(outgoingLight/lA,diffuseColor.rgb/max(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.0001),.85)*.9*(1.-exp(-2.7*lA));}
-    vec3 veA=normalize(vViewPosition),teA=normalize(hebraA);float canto=1.-abs(dot(normalize(vNormal),veA));
-    #if NUM_DIR_LIGHTS > 0
-     vec3 medioA=normalize(directionalLights[0].direction+veA);float luA=dot(teA,medioA);
-     float sedaA=pow(sqrt(max(0.,1.-luA*luA)),46.)*smoothstep(-.1,.45,dot(normalize(vNormal),directionalLights[0].direction));
-     outgoingLight+=(diffuseColor.rgb*.55+.045)*directionalLights[0].color*sedaA*capaA*.42;
-    #endif
-    outgoingLight+=outgoingLight*canto*canto*canto*capaA*.95;
-    if(zonaA>1.5)outgoingLight+=vec3(1.,.55,.05)*(.05+.9*energia);
-    #include <opaque_fragment>`)
-  };
-  pelo=new T.SkinnedMesh(geoPelo,matPelo);pelo.name='Pelaje';pelo.frustumCulled=false;pelo.receiveShadow=true;pelo.bind(piel.skeleton,piel.bindMatrix);giro.add(pelo)
- }
  // resplandor delante de cada ojo
- const halos=[1,-1].map(s=>{const o=new T.Sprite(new T.SpriteMaterial({map:haloOjo(),color:0xffb21a,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));o.scale.setScalar(ojo.iris[3]*5.4);o.position.set(s*(ojo.iris[0]+.02),ojo.iris[1],grande?.86:1.12).sub(sitio.Cabeza);h.Cabeza.add(o);return o});
+ const halos=[1,-1].map(s=>{const o=new T.Sprite(new T.SpriteMaterial({map:haloOjo(),color:0xffb21a,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));o.scale.setScalar(ojo.iris[3]*5.4);o.position.set(s*(ojo.iris[0]+.02),ojo.iris[1],ojo.z+.04).sub(sitio.Cabeza);h.Cabeza.add(o);return o});
 
  // ---- herramientas de animación ----
  const Q=()=>new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),m4=new T.Matrix4(),q1=Q(),q2=Q(),q3=Q(),X=vec(),Y=vec(),Z=vec(),v1=vec(),v2=vec(),v3=vec(),v4=vec(),frente=vec(0,0,1);
@@ -155,7 +108,7 @@ function creaAstro(ficha,opc={}){
  });
  const L=LADO[0].Lm+LADO[0].Lp,A=LADO[0].La+LADO[0].Lb,ALTO=sitio.Cadera.y,PIERNA=L*E,talonZ=grande?-.24:-.2,HOMBROS=sitio.BrazoI.y-sitio.Pecho.y;
  const P={c:vec(),t:vec(),p:vec(),n:vec()},R={c:Q(),t:Q(),p:Q(),n:Q(),cab:Q()};
- const empuje=muelle(9.5,.5),ladeo=muelle(8,.62),hunde=muelle(grande?11:14,.55),caeV=muelle(9,.6),fz=muelle(7,.42),fx=muelle(7,.42),fy=muelle(9,.42);
+ const empuje=muelle(9.5,.5),ladeo=muelle(8,.62),hunde=muelle(grande?11:14,.55),caeV=muelle(9,.6);
  // Zancada: pasos por segundo, cuánto dura el apoyo y cuánto alcanza el pie, según la rapidez y el largo de la pierna
  function zancada(v){
   const x=v/Math.sqrt(9.8*PIERNA),f=.3*Math.sqrt(9.8/PIERNA)*(grande?1:.6)*Math.max(x,.08)**.4,d=clamp(2*PIERNA*lerp(.4,.56,clamp(x/1.5))*f/Math.max(v,.01),.17,.62);
@@ -165,7 +118,7 @@ function creaAstro(ficha,opc={}){
  // ---- lo que cuelga (cuernos, antenas, aleta): cada punta es una masa con muelle que tira del hueso ----
  const flecos=[['Cuerno',grande?31:27,.34,.2],['Punta',grande?22:20,.26,.42],...(grande?[['Antena',26,.2,.42]]:[])].flatMap(([n,k,z,max])=>['I','D'].map(l=>{
    const b=h[n+l],hija=b.children.find(x=>x.isBone);
-   return {b,k,z,max,d:hija?hija.position.clone():n==='Punta'?(grande?vec(l==='I'?.6:-.6,.15,1.2):vec(l==='I'?-.75:.75,.35,-.9)):vec(l==='I'?.3:-.3,.55,.9),pos:vec(),vel:vec(),nuevo:true}
+   return {b,k,z,max,d:hija?hija.position.clone():n==='Punta'?(grande?vec(l==='I'?.62:-.62,.03,-.34):vec(l==='I'?-.52:.52,.6,-.66)):vec(l==='I'?.33:-.33,.65,-.52),pos:vec(),vel:vec(),nuevo:true}
   })).concat([{b:h.Aleta,k:grande?24:26,z:.24,max:.5,d:vec(0,.25,-.75),pos:vec(),vel:vec(),nuevo:true}]);
  function cuelga(dt,t,erizo){
   for(const f of flecos){
@@ -339,16 +292,8 @@ function creaAstro(ficha,opc={}){
   // la cabeza acompaña un poco tarde el bote del cuerpo
   h.Cabeza.position.copy(casa.Cabeza);h.Cabeza.position.y-=caeV(rebota*.35-.05*L*sorbe,dt)*.5;
   raiz.updateMatrixWorld(true);cuelga(dt,t,carga);
-  // ---- pelo: viento, inercia y erizado ----
-  const dl=v1.copy(c.vel);dl.applyAxisAngle(Y.set(0,1,0),-c.cara);const azr=.05*Math.sin(t*1.7)+.03*Math.sin(t*3.1+1),k=grande?.13:.2;
-  U.fuerza.value.set(clamp(fx(-dl.x*k,dt)-c.giro*.03,-.8,.8)+azr,clamp(fy(-c.velocidadVertical*k,dt),-.9,.9)-.16,clamp(fz(-dl.z*k,dt),-1,1)+.04*Math.sin(t*2.3));
-  U.erizo.value=lerp(U.erizo.value,Math.max(carga,.7*abre,.4*fuerza),1-Math.exp(-dt*9));
   U.energia.value=lerp(U.energia.value,Math.max(carga*(.75+.2*Math.sin(t*9)),junta,lanza,abre,.45*pega,.05+.05*Math.sin(t*1.4)),1-Math.exp(-dt*10));
   mirada(c,dt,!!a||c.correr>.8,Math.max(fuerza>.3?.72:0,ko,grande?.0:.0),Math.max(.28*pega,.3*carga,.24*lanza,grande?.06:0,gesto*(grande?.25:.5)));
-  if(pelo){
-   const lejos=v2.setFromMatrixPosition(h.Pecho.matrixWorld).distanceTo(cam.position)/ficha.altura,n=Math.max(3,Math.round(tope*clamp(1.25-lejos*.055,.3,1)));
-   geoPelo.instanceCount=n;U.capas.value=n
-  }
   h.Cabeza.getWorldQuaternion(q1);v1.set(0,0,1).applyQuaternion(q1);
   for(const o of halos){o.getWorldPosition(v2);v3.copy(cam.position).sub(v2).normalize();o.material.opacity=(.1+.6*U.energia.value)*smoothstepA(v3.dot(v1))*(1-U.cierre.value)}
   fresco=false
@@ -361,7 +306,7 @@ function creaAstro(ficha,opc={}){
  function reset(){
   for(const b of huesos){b.position.copy(casa[b.name]);b.quaternion.identity();b.scale.setScalar(1)}
   for(const m of muelles)m.x=m.v=0;for(const f of flecos)f.nuevo=true;for(const g of LADO){g.fijo=false;g.dx=g.dz=0}
-  fresco=true;snap=calma=vAntes=0;giro.rotation.y=0;U.energia.value=U.erizo.value=0
+  fresco=true;snap=calma=vAntes=0;giro.rotation.y=0;U.energia.value=0
  }
  const yo={id:opc.id,raiz,animate,reset,cadence,getMesh:()=>piel,getAttachments:()=>ap,
   getContact(ranura,a){const q=ficha.ataques[ranura]?.origen||parte[ranura];return a&&a.i>=0&&a.i<3&&ap[q]?[{punto:ap[q](),radio:(q==='cabeza'?.9:grande?.42:.4)*E,parte:q}]:[]},
@@ -376,7 +321,7 @@ function creaAstro(ficha,opc={}){
   },
   saludo:{nombre:'Saludo',ayuda:'Saluda mientras estás quieto.',duracion:2.1,espera:1.2,curva:.45,hace(){yo.playVoice('saludo',.7)},
    icono:'<svg viewBox="0 0 24 24"><path d="M7 13V7a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-5a1.5 1.5 0 0 1 3 0v7q0 7-5 7-3 0-5-3l-3-5q1-2 4 1"/></svg>'},
-  dispose(){raiz.removeFromParent();piel.skeleton.dispose();mat.dispose();matPelo?.dispose();halos.forEach(o=>o.material.dispose())}
+  dispose(){raiz.removeFromParent();piel.skeleton.dispose();mat.dispose();halos.forEach(o=>o.material.dispose())}
  };
  return yo
 }

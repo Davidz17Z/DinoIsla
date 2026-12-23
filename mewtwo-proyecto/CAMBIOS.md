@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Astreo y Astraver, con los modelos de Meshy
+
+- **Forma nueva**: el usuario generó los dos cuerpos con Meshy («Moonhorn Mascot» para Astreo). Llevan licencia **CC BY 4.0**: si el juego se publica,
+  hay que citar a Meshy en los créditos. Los originales (30–40 MB) no están en el proyecto.
+- **Cómo se montan**: `herramientas/base-meshy.py` (Blender) aligera la malla, limpia los colores y separa los brazos de Astreo de la barriga;
+  `herramientas/arma-astreo.mjs` corta por el borde de cada color, pone el esqueleto y escribe `datos/modelos/{astreo,astraver}-{pc,movil}.glb`.
+  Las medidas de los ojos están en `herramientas/ojos-astreo.json`. Se retira `esculpe-astreo.mjs`.
+- **Sin pelo por mechones** (lo pidió el usuario): una sola malla `Piel`, lisa, con un grano muy suave de terciopelo. Pesa menos y dibuja mucho menos.
+- Los movimientos son los mismos, con las puntas de cuernos y antenas ajustadas al cuerpo nuevo.
+
 ## 2026-12-23 · Claude · El protagonista: Astreo y Astraver
 
 - **Dos personajes nuevos** a partir de las hojas del usuario: Astreo (forma inicial, 0,70 m) y Astraver (evolución, 1,80 m). La aventura empieza

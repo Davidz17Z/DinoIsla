@@ -603,13 +603,13 @@ async function probarEditor() {
   // cambiar un color de material
   await p.locator('#pestanas button', {hasText: 'Modelos 3D'}).click();
   await p.waitForSelector('#visor canvas');
-  // El protagonista (piel y pelaje): se le puede cambiar un color sin perder el pelo, y avisa si se intenta cargar otra malla
+  // El protagonista (ojos dibujados por el juego): se le puede cambiar un color sin perder las medidas de los ojos, y avisa si se intenta cargar otra malla
   const pinta1 = () => p.locator('.material input[type=color]').first().evaluate(i => { i.value = '#123456'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
   await p.locator('.fila select').nth(1).selectOption({label: 'Astreo'}); await p.waitForSelector('#visor canvas'); await pinta1();
   comprueba(await p.evaluate(() => {
     const k = 'modelos/astreo-pc.glb', a = archivos[0], antes = leeGLB(a.recursos[k]), b = leeGLB(a.cambios[k]), c = j => j.materials.map(m => m.pbrMetallicRoughness.baseColorFactor.join());
-    return b.json.meshes.length === 2 && b.json.meshes[1].primitives[0].attributes._PEINE != null && b.bin.length === antes.bin.length && c(b.json).filter((x, i) => x !== c(antes.json)[i]).length === 1 && FORMATOS.esqueleto.importa(a.recursos[k], a.recursos[k]).bloquea;
-  }), 'Astreo: se recolorea sin perder el pelaje');
+    return b.json.extras.ojo.iris.length === 5 && b.bin.length === antes.bin.length && c(b.json).filter((x, i) => x !== c(antes.json)[i]).length === 1 && FORMATOS.esqueleto.importa(a.recursos[k], a.recursos[k]).bloquea;
+  }), 'Astreo: se recolorea sin perder los ojos');
   await p.locator('.fila select').nth(1).selectOption({label: 'Charmander'}); await p.waitForSelector('#visor canvas');
   const mats = await p.locator('.material input[type=color]').count();
   comprueba(mats > 3, `visor 3D y ${mats} materiales de Charmander`);
