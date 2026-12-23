@@ -2,7 +2,7 @@
 // Lo que se dice sale del guion (guion.txt); la caja de texto está en interfaz-dialogo.js.
 const dialogo=(()=>{
  const LETRAS=46,lugar=vec(),mira=vec();
- let con=null,cerca=null,escena=null,i=0,linea=null,letras=0,avance=0,pausa=0,opciones=null,elegida=0,listo=0,descanso=0,mezcla=0,lado=1,haciaQuien=.5;
+ let con=null,cerca=null,escena=null,i=0,linea=null,letras=0,avance=0,pausa=0,opciones=null,elegida=0,listo=0,descanso=0,mezcla=0,lado=1,haciaQuien=.5,hueco=.68;
  const prota=()=>fichaJugador().nombre,texto=s=>s.replace(/\{prota\}/gi,prota()),aProta=()=>Math.atan2(con.x-pos.x,con.z-pos.z);
  const di=(quien,s)=>{linea={quien:quien&&(/^prota$/i.test(quien)?prota():texto(quien)),texto:texto(s)};letras=avance=pausa=0};
  // Avanza por la escena hasta algo que enseñar
@@ -64,6 +64,7 @@ const dialogo=(()=>{
    }
   }else if(!opciones&&GUION.escenas[escena].pasos[i]?.t==='opciones')sigue();   // las respuestas salen solas al acabar la frase
   const suyo=linea?.quien===con.nombre;con.voz=lerp(con.voz,habla&&suyo&&pausa<=0?.35+.3*Math.sin(simTime*23)*Math.sin(simTime*9.7):0,1-Math.exp(-dt*22));
+  hueco=lerp(hueco,clamp(api.hueco,.4,.8),1-Math.exp(-dt*5));
   haciaQuien=lerp(haciaQuien,!linea?.quien?.5:suyo?.7:.3,1-Math.exp(-dt*2.4))
  }
 
@@ -78,11 +79,12 @@ const dialogo=(()=>{
  }
  function plano(l){
   const f=fichaJugador(),alto=Math.max(f.altura,con.alto),dx=con.x-pos.x,dz=con.z-pos.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,mx=pos.x+dx*.5,mz=pos.z+dz*.5;
-  const tan=Math.tan(cam.fov*PI/360),estrecho=cam.aspect<1,a=estrecho?.5:.8,b=Math.sqrt(1-a*a),porAlto=Math.max(1.5,alto/(2*tan*.43)),porAncho=(L*.5*a+f.cuerpo.radio+.25)/(tan*cam.aspect*.78);
+  // «hueco»: parte de la pantalla que deja libre la caja de texto. Los dos van en medio de ese hueco
+  const tan=Math.tan(cam.fov*PI/360),estrecho=cam.aspect<1,a=estrecho?.5:.8,b=Math.sqrt(1-a*a),porAlto=Math.max(1.5,alto/(2*tan*hueco*.68)),porAncho=(L*.5*a+f.cuerpo.radio+.25)/(tan*cam.aspect*.78);
   const D=Math.max(porAlto,Math.min(porAncho,porAlto*2)),cx=uz*l*a-ux*b,cz=-ux*l*a-uz*b,suelo=(pos.y+con.y-bosque.base)/2,y=suelo+alto*.72+.1*D;
   const t=alcance(mx,mz,mx+cx*D,mz+cz*D,y+bosque.base);
   lugar.set(mx+cx*D*t,y,mz+cz*D*t);lugar.y=Math.max(lugar.y,Math.max(terreno.altura(lugar.x,lugar.z),0)-bosque.base+.4);
-  mira.set(pos.x+dx*lerp(.38,.62,haciaQuien),suelo+alto*.3,pos.z+dz*lerp(.38,.62,haciaQuien));return t
+  mira.set(pos.x+dx*lerp(.38,.62,haciaQuien),suelo+alto*.5-D*t*tan*(1-hueco)*.96,pos.z+dz*lerp(.38,.62,haciaQuien));return t
  }
  function eligeLado(){   // el lado con más sitio; si dan igual, el que ya mira la cámara
   const ya=((cam.position.x-pos.x)*(con.z-pos.z)-(cam.position.z-pos.z)*(con.x-pos.x))>0?1:-1,t=plano(ya);
@@ -119,6 +121,7 @@ const dialogo=(()=>{
  const api={
   abre,cierra,pulsa,elige,señala:k=>{if(opciones&&k<opciones.length)elegida=k},
   get con(){return con},get cerca(){return cerca},get escena(){return con&&escena},get linea(){return linea},get letras(){return letras},get opciones(){return opciones},get elegida(){return elegida},
+  hueco:.68,          // lo pone la caja de texto: parte de la pantalla que deja libre por arriba
   alPintar:null,      // la caja de texto (interfaz-dialogo.js)
   alTerminar:null     // (con quién, última escena, si llegó al final): para lo que venga después
  };

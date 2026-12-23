@@ -255,8 +255,10 @@ async function probar(cual) {
   await junto('prueba-gardevoir', 1.3); await foto('hablar-gardevoir'); await (movil ? toca('#hablar') : tecla('KeyE')); await avanza(90); await foto('dialogo-gardevoir'); await pasa(); await pasa(); const cambia = await charla();
   comprueba(cambia.escena === 'prueba-gardevoir-piedra', 'lo que se hace en un sitio cambia lo que dicen en otro: ' + JSON.stringify([cambia.escena, cambia.dice])); await hasta(c => !c.con); await avanza(30);
   await junto('prueba-cartel', .9); await foto('cartel');
-  const gasto = await p.evaluate(() => { const mide = () => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return [renderer.info.render.triangles, renderer.info.render.calls]; }, con = mide(); gente.lista.forEach(v => v.sitio.scale.setScalar(1)); const t = gente.lista.map(v => v.sitio.parent); gente.lista.forEach(v => v.sitio.removeFromParent()); const sin = mide(); gente.lista.forEach((v, i) => t[i].add(v.sitio)); return {con, sin}; });
-  console.log('  medidas: personajes y objetos cuestan ' + (gasto.con[0] - gasto.sin[0]) + ' triángulos y ' + (gasto.con[1] - gasto.sin[1]) + ' llamadas');
+  await ve(0, 0, 2.9);   // mirando hacia ellos desde el centro del claro
+  const gasto = await p.evaluate(() => { const mide = () => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return [renderer.info.render.triangles, renderer.info.render.calls]; }, con = mide(); const t = gente.lista.map(v => v.sitio.parent); gente.lista.forEach(v => v.sitio.removeFromParent()); const sin = mide(); gente.lista.forEach((v, i) => t[i].add(v.sitio)); return {con, sin}; });
+  comprueba(gasto.con[0] - gasto.sin[0] < (movil ? 50000 : 85000), 'los personajes y objetos no pesan mucho: ' + (gasto.con[0] - gasto.sin[0]) + ' triángulos de ' + gasto.con[0] + ', ' + (gasto.con[1] - gasto.sin[1]) + ' llamadas');
+  await foto('gente');
   await p.evaluate(() => togglePause(true));
   // Guardar la partida: se recarga la página y todo sigue como estaba; nada se escribe hasta que el jugador elige
   await p.evaluate(() => { togglePause(false); eligePersonaje('astraver', null); pos.set(-8, floorY(), 9); vel.set(0, 0, 0); vy = 0; __step(40); camYaw = 1.1; dist = 3.7; __step(3); partida.anota('prueba', {a: 1}); });

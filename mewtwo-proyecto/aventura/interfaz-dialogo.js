@@ -21,13 +21,13 @@
  $('hud').insertAdjacentHTML('beforeend','<button id="hablar" type="button" hidden></button><section id="dialogo" hidden aria-label="Conversación"><h3 id="dialogoQuien"></h3><p id="dialogoTexto" aria-live="polite"></p><div id="dialogoOpciones"></div><div id="dialogoPie" aria-hidden="true"></div></section>');
  const boton=$('hablar'),caja=$('dialogo'),quien=$('dialogoQuien'),frase=$('dialogoTexto'),lista=$('dialogoOpciones'),pie=$('dialogoPie'),sale=document.createElement('span'),falta=document.createElement('i');frase.append(sale,falta);
  boton.onclick=()=>{if(!paused&&dialogo.cerca){unlock();dialogo.abre(dialogo.cerca)}};boton.onpointerdown=e=>e.stopPropagation();
- let cerca,linea,letras,opciones,elegida,estado;
+ let cerca,linea,letras,opciones,elegida,estado,medidas,medida;
  dialogo.alPintar=()=>{
   if(dialogo.cerca!==cerca){
    cerca=dialogo.cerca;boton.hidden=!cerca;
    if(cerca){const k=document.createElement('kbd'),s=document.createElement('small');k.textContent='E';s.textContent=cerca.nombre;boton.replaceChildren(...(mobile?[]:[k]),cerca.d.accion,s)}
   }
-  if(caja.hidden!==!dialogo.con){caja.hidden=!dialogo.con;linea=opciones=estado=undefined}
+  if(caja.hidden!==!dialogo.con){caja.hidden=!dialogo.con;linea=opciones=estado=medida=undefined}
   if(!dialogo.con)return;
   if(dialogo.linea!==linea){linea=dialogo.linea;letras=-1;quien.textContent=linea?.quien||'';quien.hidden=!linea?.quien;frase.hidden=!linea;frase.className=linea?.quien?'':'narra'}
   if(linea&&dialogo.letras!==letras){letras=dialogo.letras;sale.textContent=linea.texto.slice(0,letras);falta.textContent=linea.texto.slice(letras)}   // el resto ocupa su sitio sin verse: las palabras no saltan de línea
@@ -36,6 +36,7 @@
    lista.replaceChildren(...(opciones||[]).map((o,k)=>{const b=document.createElement('button');b.type='button';b.textContent=o.texto;b.onclick=()=>dialogo.elige(k);b.onfocus=b.onpointerenter=()=>dialogo.señala(k);return b}))
   }
   if(opciones&&!mobile&&dialogo.elegida!==elegida){elegida=dialogo.elegida;[...lista.children].forEach((b,k)=>b.classList.toggle('on',k===elegida))}
+  if(opciones!==medidas||linea!==medida){medidas=opciones;medida=linea;dialogo.hueco=(caja.offsetTop-8)/innerHeight}
   const ahora=opciones?'elige':letras<(linea?.texto.length||0)?'escribe':'sigue';
   if(ahora!==estado){estado=ahora;pie.innerHTML=ahora==='escribe'?'':mobile?(ahora==='elige'?'':'Toca para seguir ▸'):ahora==='elige'?'<kbd>↑</kbd> <kbd>↓</kbd> elegir &nbsp; <kbd>E</kbd> aceptar':'<kbd>E</kbd> seguir';pie.hidden=mobile&&ahora==='elige'}
  }
