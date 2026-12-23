@@ -143,7 +143,8 @@ const gente=(()=>{
    const se=v.talla>0&&v.lejos<VE&&(!v.ficha||!!v.actor);
    if(se!==v.puesto){v.puesto=se;if(!se)v.actor?.stopEffects()}
    // Si la cámara no lo ve, ni se dibuja ni se mueven sus huesos; solo sigue con su paseo
-   v.sitio.visible=se&&!mundo.cine&&(habla===v||vegetacion.enVista(v.x,v.z,v.radio+.15+v.alto*.2,v.y,v.alto*1.2,v.lejos<12));
+   // Si la cámara se le mete dentro no se dibuja: taparía toda la pantalla
+   v.sitio.visible=se&&!mundo.cine&&(habla===v||Math.hypot(cam.position.x-v.x,cam.position.z-v.z)>v.radio+.42||cam.position.y+bosque.base>v.y+v.alto*1.15)&&(habla===v||vegetacion.enVista(v.x,v.z,v.radio+.15+v.alto*.2,v.y,v.alto*1.2,v.lejos<12));
    if(!se)continue;
    v.sitio.scale.setScalar(Math.max(.001,v.talla*v.talla*(3-2*v.talla)));
    if(!v.actor)continue;

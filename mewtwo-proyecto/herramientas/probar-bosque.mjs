@@ -76,10 +76,11 @@ async function probar(cual) {
   comprueba(ritmos.every(r => Math.abs(r[1] - r[0]) <= 2) && !ritmos[1][2] && ritmos[1][3] === 1 && ritmos[2][2] > 0, 'sin límite de FPS [Hz, FPS, detalle reducido, escala]: ' + JSON.stringify(ritmos));
   // El detalle automático quita trabajo de verdad, y vuelve
   const mide = () => p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
+  await ve(0, 0, .19, .12); await avanza(160); const entero = await mide();   // con la cámara quieta: si no, se comparan dos vistas distintas
   const niveles = []; for (let i = 0; i < 3; i++) { await p.evaluate(() => mundo.alivia(1)); niveles.push(await mide()); }
   await foto('detalle3');
   const vuelve = await p.evaluate(() => { while (mundo.alivia(-1)); return vegetacion.nivel; });
-  comprueba(vuelve === 0 && niveles[2] < datos.tri * .75, `el detalle automático baja los triángulos: ${niveles.join(', ')}`);
+  comprueba(vuelve === 0 && niveles[2] < entero * .75, `el detalle automático baja los triángulos: ${entero}, ${niveles.join(', ')}`);
   // Andar, chocar, saltar
   const a = await mio(); await anda(90, .19); const b = await mio();
   comprueba(Math.hypot(b.x - a.x, b.z - a.z) > 3, `camina ${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)} m en 1,5 s`);
@@ -323,8 +324,8 @@ async function probar(cual) {
   // Las páginas del menú: cada una abre, cabe en la pantalla, nada tapa sus botones y no asoma nada de lo de jugar
   const paginas = {};
   for (const [pagina, como] of [['Pausa', 'PAUSA'], ['Personaje', 'PERSONAJE'], ['Controles', 'CONTROLES'], ['Ajustes', 'GRÁFICOS']]) {
-    paginas[pagina] = await p.evaluate(([pagina, como]) => {
-      togglePause(false); togglePause(true); if (como !== 'PAUSA') [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === pagina).click();
+    paginas[pagina] = await p.evaluate(async ([pagina, como]) => {
+      const pinta = () => new Promise(r => setTimeout(r, 30)); togglePause(false); await pinta(); togglePause(true); await pinta(); if (como !== 'PAUSA') [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === pagina).click();
       return new Promise(ya => setTimeout(() => {
         const cabe = e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1; }, libre = b => { const r = b.getBoundingClientRect(); return cabe(b) && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; };
         const botones = [...document.querySelectorAll('#menu button')].filter(b => b.checkVisibility() && !b.closest('#gfxBox'));
