@@ -3,7 +3,8 @@
 // · Juego (PC y móvil): las cuatro opciones de personaje, todos los ataques, cambio de personaje durante una carga, y combate contra
 //   cada rival: que ataque, que reciba daño, K.O. del rival y del jugador con nueva ronda, sin valores rotos (NaN).
 // · Editor: abre el juego, cambia un dato y un color, guarda, y el juego guardado arranca con el cambio y se puede separar.
-// Uso: node herramientas/probar.mjs [pc|movil|editor|pc-personajes|pc-rivales|pc-nuevo|movil-personajes|movil-rivales|movil-nuevo|pc-gardevoir|movil-gardevoir|pc-ataques|movil-ataques|pc-arena|movil-arena]   (sin argumento, todo)
+// Uso: node herramientas/probar.mjs [pc|movil|editor|pc-PARTE|movil-PARTE], con PARTE: personajes, rivales, nuevo, gardevoir, ataques o arena.
+// Las partes largas tienen trozos (pc-personajes-1); varias seguidas se separan con + (movil-ataques+editor).
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -18,7 +19,7 @@ const require = createRequire(import.meta.url);
 let playwright;
 try { playwright = require('playwright'); } catch { console.error('Falta Playwright: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
 const {chromium} = playwright;
-const cuales = process.argv[2] ? [process.argv[2]] : ['pc', 'movil', 'editor'];
+const cuales = process.argv[2] ? process.argv[2].split('+') : ['pc', 'movil', 'editor'];
 // En GitHub se usa el Chrome que ya trae la máquina (PROBAR_CANAL=chrome) y así no hay que instalar ningún navegador.
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
 const CANAL = process.env.PROBAR_CANAL || process.env.CANAL_CHROMIUM;
@@ -67,7 +68,9 @@ function juegoAtaques(archivo) {
 }
 
 // parte: 'nuevo' (un Pokémon añadido con la plantilla), 'personajes' (ataques y cambios de personaje), 'rivales' (combate) o nada para las dos.
-async function probar(cual, parte) {
+// trozo: en GitHub, las partes largas se dan en trozos que corren a la vez (pc-personajes-1, pc-personajes-2…). Sin trozo, la parte entera.
+async function probar(cual, parte, trozo) {
+  const tramo = n => !trozo || +trozo === n;
   const hacer = s => ['nuevo', 'gardevoir', 'ataques', 'arena'].includes(s) ? parte === s : !parte || parte === s, nuevo = hacer('nuevo') ? proyectoNuevo() : null;
   const movil = cual === 'movil', catalogo = hacer('ataques') ? juegoAtaques(movil ? 'Charmander-Movil.html' : 'Charmander-PC.html') : null;
   const navegador = await lanza();
@@ -144,7 +147,8 @@ async function probar(cual, parte) {
     };
     const fotos = {energibola: 1, rapidez: 1, hidrobomba: 1, 'rayo-hielo': 1, ventisca: 1, 'tormenta-floral': 1};
     console.log(`${cual} · los ${Object.keys(D.ataques).length} ataques del catálogo, contra un Charmander que no esquiva`);
-    for (const eq of equipos) {
+    const corte = Math.round(equipos.length * .65);
+    for (const eq of trozo ? equipos.filter((e, i) => tramo(i < corte ? 1 : 2)) : equipos) {
       await soy(eq.id); await contra('charmander');
       for (const ranura of ['orb', 'ray', 'wave']) {
         const id = eq[ranura], a = D.ataques[id]; if (!id) continue;
@@ -155,6 +159,7 @@ async function probar(cual, parte) {
         comprueba(bien, `${a.nombre}: quita ${r.quita.toFixed(1)}${ranura === 'orb' ? ` con ${r.bolas} proyectil(es)` : ''}${a.drena ? ` y recupera ${cura.toFixed(1)}` : ''}${a.estado ? ` · ${r.estado || 'no le afecta ' + a.estado}` : ''}`);
       }
     }
+    if (tramo(2)) {
     console.log(`${cual} · Charmander con ataques que no son de fuego`);
     await soy('charmander'); await contra('t0');
     const q = await lanza('orb'), e = await lanza('ray', movil ? '' : 'charmander-hielo', 'congelado'), w = await lanza('wave');
@@ -196,11 +201,14 @@ async function probar(cual, parte) {
     comprueba(await p.evaluate(() => { const e = estadoNuevo(); ponEstado(e, 'envenenado', FICHA('mewtwo', 'clasico')); e.t = 1; let d = 0; for (let k = 0; k < 90; k++) d += pasaEstado(e, 1 / 60); return e.id === null && Math.abs(d - 1.3) < .01; }), 'el estado termina solo y quita lo justo');
     await p.evaluate(() => rival.toggle()); await avanza(20);
     comprueba(await p.evaluate(() => [...pos.toArray(), ...cam.position.toArray(), energy].every(Number.isFinite)), 'posición, cámara y energía sin valores rotos');
+    }
   }
   if (hacer('personajes')) {
   console.log(`${cual} · medidas: el juego arranca en ${await p.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd))} ms; programas de la GPU: ${antesDeEmpezar} al cargar y ${await programas()} tras el primer dibujo`);
-  for (const forma of ['CHARMANDER', 'CLÁSICO', 'BLINDADO', 'REGIGIGAS']) {
-    if (forma !== 'CHARMANDER') await cambia();
+  const formas = ['CHARMANDER', 'CLÁSICO', 'BLINDADO', 'REGIGIGAS'], mias = trozo ? formas.filter((f, i) => tramo((movil ? [1, 1, 2, 2] : [1, 1, 2, 3])[i])) : formas;
+  if (trozo) for (let k = 0; k < formas.indexOf(mias[0]); k++) await cambia();
+  for (const forma of mias) {
+    if (forma !== mias[0]) await cambia();
     const programasAntes = await programas();
     const nombre = await quien(), charm = forma === 'CHARMANDER', titan = forma === 'REGIGIGAS';
     console.log(`${cual} · ${nombre}`);
@@ -262,6 +270,7 @@ async function probar(cual, parte) {
     await avanza(120);
     await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${{CHARMANDER: 'charmander', 'CLÁSICO': 'clasico', BLINDADO: 'blindado', REGIGIGAS:'regigigas'}[forma]}.png`)});
   }
+  if (tramo(2)) {
   // Aviso de errores y diagnóstico
   const diag = await p.evaluate(() => {
     dispatchEvent(new ErrorEvent('error', {message: 'error de prueba'}));
@@ -289,18 +298,20 @@ async function probar(cual, parte) {
   }
   comprueba(await quien() === inicial, `tras dos vueltas completas vuelve al personaje del principio (${inicial})`);
   }
+  }
 
   if (nuevo || hacer('gardevoir')) {
     // Una sala recién abierta usa los ataques de las fichas
     comprueba(await p.evaluate(() => !DATOS.ataques || (fichaJugador() === FICHA(idJugador()) && !Object.keys(elegidos.jugador).length)), 'sin elegir nada, cada uno lleva los suyos');
-    const yo0 = nuevo ? 'prueba' : 'gardevoir', alto = nuevo ? .9 : 1.6;
+    let r; const yo0 = nuevo ? 'prueba' : 'gardevoir', alto = nuevo ? .9 : 1.6;
     console.log(`${cual} · ${nuevo ? 'Pokémon nuevo' : 'Gardevoir'}`);
     if (nuevo) comprueba(nuevo.igual, 'se compila sin Regigigas y separar devuelve los mismos archivos');
     for (let k = 0; k < 20 && await quien() !== yo0; k++) await cambia();
     comprueba(await quien() === yo0 && await p.evaluate(alto => { const a = actorJugador(), b = new T.Box3().setFromObject(a.raiz); return a.raiz.visible && !hero.obj.visible && Math.abs(b.max.y - b.min.y - alto) < .07 * alto && b.min.y > -.05; }, alto), 'se elige con el botón de cambiar y mide lo que dice su ficha');
     await p.screenshot({path: path.join(raiz, 'dist', `prueba-${cual}-${yo0}.png`)}); await mini('quieta');
+    if (tramo(1)) {
     if (!nuevo) { await p.evaluate(() => { camYaw = face; }); await avanza(40); await mini('frente'); await p.evaluate(() => { camYaw = face - PI; }); await avanza(20); }
-    const vistos = []; let r;
+    const vistos = [];
     for (let k = 0; k < 5; k++) { vistos.push(...(await pulsa('KeyJ', '#pad .slot.main', 3)).ids, ...(await avanza(12)).ids); if (k === 3) await mini('patada'); vistos.push(...(await avanza(12)).ids); }
     comprueba(['jab', 'cross', 'upper', 'kick', 'tail'].every(m => vistos.includes(m)), 'combo de cinco golpes');
     await avanza(70);
@@ -313,8 +324,9 @@ async function probar(cual, parte) {
     if (movil) { const [x, y] = await centro('#levitate'); await p.mouse.click(x, y); } else await p.keyboard.press('KeyF');
     await avanza(20); comprueba(await p.evaluate(() => cuerpoJugador.saludo > .3), 'saludo'); await avanza(100);
     }
+    }
     // Contra Mewtwo y Mewtwo contra él; Gardevoir, además, contra Charmander (más bajo)
-    for (const [yo, otro] of nuevo ? [['prueba', 'clasico'], ['CLÁSICO', 'prueba']] : [['gardevoir', 'charmander'], ['CLÁSICO', 'gardevoir'], ['CHARMANDER', 'gardevoir']]) {
+    for (const [yo, otro] of nuevo ? [['prueba', 'clasico'], ['CLÁSICO', 'prueba']] : [['gardevoir', 'charmander'], ['CLÁSICO', 'gardevoir'], ['CHARMANDER', 'gardevoir']].filter((x, i) => tramo(i ? 2 : 1))) {
       for (let k = 0; k < 20 && await quien() !== yo; k++) await cambia();
       await p.evaluate(o => { document.querySelector(`#rivalChars [data-c="${o}"]`).click(); document.querySelector('#rivalLevels [data-l="maestro"]').click(); if (!rival.active()) rival.toggle(); }, otro);
       let e, vio = new Set();
@@ -336,7 +348,7 @@ async function probar(cual, parte) {
       comprueba(!e.ko && e.hp === e.max, 'K.O. y nueva ronda');
       await p.evaluate(() => rival.toggle()); await avanza(20);
     }
-    if (!nuevo) {
+    if (!nuevo && tramo(1)) {
       console.log(`${cual} · elegir ataques dentro del juego`);
       for (let k = 0; k < 20 && await quien() !== 'CHARMANDER'; k++) await cambia();
       await p.evaluate(() => { document.querySelector('#rivalChars [data-c="clasico"]').click(); document.querySelector('#rivalLevels [data-l="facil"]').click(); if (!rival.active()) rival.toggle(); });
@@ -429,7 +441,7 @@ async function probar(cual, parte) {
   if (hacer('rivales')) {
   // Se juega con Mewtwo blindado. Los Mewtwo rivales todavía no alcanzan con golpes a un Charmander (pendiente: golpes bajos).
   for (let k = 0; k < 20 && await quien() !== 'BLINDADO'; k++) await cambia();
-  for (const personaje of ['charmander', 'clasico', 'blindado', 'regigigas']) {
+  for (const personaje of ['charmander', 'clasico', 'blindado', 'regigigas'].filter(q => tramo(q === 'regigigas' ? 2 : 1))) {
     console.log(`${cual} · rival ${personaje}`);
     await elige(`#rivalChars [data-c="${personaje}"]`); await elige('#rivalLevels [data-l="maestro"]');
     if (!(await rv()).activo) await p.evaluate(() => rival.toggle());
@@ -470,6 +482,7 @@ async function probar(cual, parte) {
     comprueba(!(await rv()).activo, 'quitar el rival');
     await avanza(30);
   }
+  if (tramo(2)) {
   // Regigigas contra Charmander, en los dos sentidos (golpes bajos del gigante contra un objetivo pequeño, y al revés)
   const duelo = async (jugador, rivalId) => {
     console.log(`${cual} · ${jugador} contra ${rivalId} rival`);
@@ -555,6 +568,7 @@ async function probar(cual, parte) {
     'jugador y rival Mewtwo: instancias independientes (esqueleto y material propios)');
   await p.evaluate(() => rival.toggle());
   await avanza(10);
+  }
   }
   comprueba(errores.length === 0, 'sin errores en la consola' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await navegador.close();

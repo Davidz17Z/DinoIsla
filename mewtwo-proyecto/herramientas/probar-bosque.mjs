@@ -1,17 +1,19 @@
 // Prueba en navegador del juego de aventura (dist/Aventura-*.html). La lanza GitHub Actions (partes pc-bosque y movil-bosque).
-// Uso: node herramientas/probar-bosque.mjs [pc-bosque|movil-bosque]
+// Uso: node herramientas/probar-bosque.mjs [pc-bosque|movil-bosque]. En GitHub la de PC va en dos trozos a la vez: pc-bosque-1 (escena, ritmo,
+// mapa, partida y menús) y pc-bosque-2 (personajes, agua, vuelo y diálogos)
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const {chromium} = createRequire(import.meta.url)('playwright');
-const cuales = process.argv[2] ? [process.argv[2].split('-')[0]] : ['pc', 'movil'];
+const cuales = process.argv[2] ? [process.argv[2]] : ['pc', 'movil'];
 const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
 let fallos = 0;
 const comprueba = (ok, texto) => { console.log(`  ${ok ? 'OK ' : 'MAL'} ${texto}`); if (!ok) fallos++; };
 
-async function probar(cual) {
+async function probar(parte) {
+  const [cual, , trozo] = parte.split('-'), tramo = n => !trozo || +trozo === n;
   const movil = cual === 'movil', navegador = await chromium.launch({args, ...(process.env.PROBAR_CANAL ? {channel: process.env.PROBAR_CANAL} : {})});
   const p = await navegador.newPage(movil ? {viewport: {width: 915, height: 412}, isMobile: true, hasTouch: true} : {viewport: {width: 1120, height: 630}});
   const errores = [];
@@ -41,9 +43,11 @@ async function probar(cual) {
   const mio = () => p.evaluate(() => ({x: pos.x, z: pos.z, y: pos.y, base: bosque.base, h: terreno.altura(pos.x, pos.z), ok: [pos.x, pos.y, pos.z, bosque.base, cam.position.y].every(Number.isFinite), cam: cam.position.y - (terreno.altura(cam.position.x, cam.position.z) - bosque.base)}));
   const anda = (n, giro) => p.evaluate(([n, giro]) => { camYaw = giro; keys.KeyW = true; __step(n); keys.KeyW = false; __step(10); }, [n, giro]);
 
+  const espera = () => p.waitForFunction(() => cine.activa, null, {polling: 50});
+  if (tramo(1)) {
   comprueba(await p.evaluate(() => { const c = document.getElementById('sinGpu'); if (!c) return false; c.querySelector('button').click(); return !document.getElementById('sinGpu'); }), 'avisa si el navegador dibuja sin tarjeta gráfica');
   // La primera vez: portada, y la escena de la caída entera, con una foto de cada plano. No se guarda nada mientras tanto
-  const espera = () => p.waitForFunction(() => cine.activa, null, {polling: 50}), guardado = () => p.evaluate(() => localStorage.getItem('aventura-partida'));
+  const guardado = () => p.evaluate(() => localStorage.getItem('aventura-partida'));
   await avanza(600); const portada = await p.evaluate(() => [document.getElementById('partidaTitulo').textContent, !document.getElementById('partida').hidden, partida.activa]), nadaAntes = await guardado(); await foto('portada');
   comprueba(portada[1] && !portada[2] && !nadaAntes, 'la primera vez sale la portada y no se guarda nada: ' + JSON.stringify(portada));
   await p.evaluate(() => [...document.querySelectorAll('#partida button')].find(b => b.textContent === 'Empezar').click()); await espera(); await avanza(2);
@@ -167,6 +171,12 @@ async function probar(cual) {
   await p.evaluate(() => { dist = 4.14; });
   await ve(-18, -22, .4, .1); await foto('espesura');
   if (movil) { await p.setViewportSize({width: 412, height: 915}); await p.waitForTimeout(400); await ve(0, 0, .19); await foto('vertical'); await p.setViewportSize({width: 915, height: 412}); await p.waitForTimeout(400); }
+  }
+  if (trozo === '2') await p.evaluate(() => {   // sin la escena, y en el mismo sitio donde la deja el primer trozo
+    document.querySelector('#sinGpu button')?.click(); __step(60); [...document.querySelectorAll('#partida button')].find(b => /sin la/.test(b.textContent)).click(); __step(120);
+    pos.set(0, floorY(), 0); vel.set(0, 0, 0); camYaw = .19; face = camYaw + PI; pitch = camPitch = .12; dist = 4.14; __step(60);
+  });
+  if (tramo(2)) {
   // El protagonista: empieza siendo Astreo; quieto de frente, corriendo, saltando y de cerca, y lo mismo Astraver
   for (const quien of ['astreo', 'astraver']) {
     if (quien === 'astraver') await p.evaluate(() => document.querySelector('.id').click());
@@ -334,6 +344,8 @@ async function probar(cual) {
   comprueba(gasto.con[0] - gasto.sin[0] < (movil ? 50000 : 85000), 'los personajes y objetos no pesan mucho: ' + (gasto.con[0] - gasto.sin[0]) + ' triángulos de ' + gasto.con[0] + ', ' + (gasto.con[1] - gasto.sin[1]) + ' llamadas');
   await foto('gente');
   await p.evaluate(() => togglePause(true));
+  }
+  if (tramo(1)) {
   // Guardar la partida: se recarga la página y todo sigue como estaba; nada se escribe hasta que el jugador elige
   await p.evaluate(() => { togglePause(false); eligePersonaje('astraver', null); pos.set(-8, floorY(), 9); vel.set(0, 0, 0); vy = 0; __step(40); camYaw = 1.1; dist = 3.7; __step(3); partida.anota('prueba', {a: 1}); });
   const lee = () => p.evaluate(() => ({quien: idJugador(), x: +pos.x.toFixed(1), z: +pos.z.toFixed(1), giro: +camYaw.toFixed(2), lejos: +dist.toFixed(2), lugares: bosque.vistos.size, texto: document.getElementById('lugares').textContent, tiempo: Math.round(partida.tiempo), nota: partida.recuerda('prueba')?.a, panel: !document.getElementById('partida').hidden, titulo: document.getElementById('partidaTitulo').textContent}));
@@ -395,6 +407,7 @@ async function probar(cual) {
     const pon = v => p.evaluate(v => { const s = document.getElementById('verLlena'); s.value = v; s.onchange(); }, v), pulsa = () => p.touchscreen.tap(450, 150), r = [];
     await p.evaluate(() => togglePause(false)); r.push(await llena(false, pulsa)); await pon('1'); r.push(await llena(true, pulsa)); r.push(await llena(false, () => p.evaluate(() => document.exitFullscreen()))); r.push(await llena(true, pulsa)); r.push(await llena(false, () => pon('0')));
     comprueba(r.every(Boolean), 'pantalla completa: entra al tocar, vuelve si se sale y se puede quitar: ' + JSON.stringify(r));
+  }
   }
   comprueba(!errores.length, 'sin errores en la consola' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 3).join(' | ') : ''));
   await navegador.close();

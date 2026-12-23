@@ -2,6 +2,13 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Pruebas automáticas más rápidas
+
+- **19 partes a la vez** en lugar de 15, con las mismas comprobaciones: las largas van en trozos (`pc-personajes-1`…, `tramo()` en `probar.mjs` y
+  `probar-bosque.mjs`) y las cortas, juntas con `+` (`movil-ataques+editor`).
+- **No se repite lo que ya pasó**: cada parte anota la huella de lo que probó (juego compilado, pruebas y navegador). Si se toca solo `aventura/`, la arena no
+  se vuelve a probar. Para forzarlo todo basta con cambiar `juego.yml`.
+
 ## 2026-12-23 · Claude · Movimiento parejo en pantallas rápidas, y menús con animación y sonido
 
 - **Personajes «a saltitos»** en pantallas de 90 y 120 Hz, al andar y al volar: las sombras se rehacían 60 veces por segundo, y en los cuadros de en medio el

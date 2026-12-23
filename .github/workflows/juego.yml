@@ -13,11 +13,31 @@ jobs:
   probar:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Las pruebas se reparten en 15 máquinas que trabajan a la vez
+    # Las pruebas se reparten en 19 máquinas que trabajan a la vez (GitHub deja 20 y otra compila la app). Las partes largas van en trozos y
+    # las cortas, juntas con +, para que todas tarden parecido. Si añades o quitas trozos, mira tramo() en probar.mjs y probar-bosque.mjs
     strategy:
       fail-fast: false
       matrix:
-        parte: [pc-personajes, pc-rivales, pc-nuevo, pc-gardevoir, pc-ataques, pc-arena, movil-personajes, movil-rivales, movil-nuevo, movil-gardevoir, movil-ataques, movil-arena, pc-bosque, movil-bosque, editor]
+        parte:
+          - pc-personajes-1
+          - pc-personajes-2
+          - pc-personajes-3
+          - pc-rivales-1
+          - pc-rivales-2
+          - pc-ataques-1
+          - pc-ataques-2
+          - pc-gardevoir-1
+          - pc-gardevoir-2
+          - pc-arena
+          - pc-bosque-1
+          - pc-bosque-2
+          - movil-personajes-1
+          - movil-personajes-2
+          - movil-rivales
+          - movil-bosque
+          - movil-ataques+editor
+          - movil-arena+pc-nuevo
+          - movil-gardevoir+movil-nuevo
     defaults:
       run:
         working-directory: mewtwo-proyecto
@@ -34,12 +54,30 @@ jobs:
           node herramientas/separar.mjs dist/Charmander-PC.html dist/Charmander-Movil.html --destino "$RUNNER_TEMP/rt"
           diff -r src "$RUNNER_TEMP/rt/src"
           diff -r datos "$RUNNER_TEMP/rt/datos"
+      # Cada parte que pasa deja anotada la huella de lo que probó: el juego compilado, las pruebas y el navegador. Si no ha cambiado nada de eso,
+      # no se repite. La aventura y la arena llevan huellas distintas: tocar solo aventura/ no vuelve a probar la arena.
+      - name: Huella de lo que se prueba
+        id: huella
+        run: |
+          if [[ "${{ matrix.parte }}" == *bosque* ]]; then LISTA="dist/Aventura-*.html herramientas/probar-bosque.mjs"
+          else LISTA="dist/Charmander-*.html dist/Editor-Datos.html $(ls herramientas/* | grep -v probar-bosque)"; fi
+          { cat $LISTA ../.github/workflows/juego.yml; google-chrome --version; node --version; } | sha256sum | sed 's/^\(.\{24\}\).*/h=\1/' | tee -a "$GITHUB_OUTPUT"
+      - name: ¿Ya se probó esto mismo?
+        id: hecha
+        uses: actions/cache@v4
+        with:
+          path: .prueba-hecha
+          key: hecha-${{ matrix.parte }}-${{ steps.huella.outputs.h }}
       # Se usa el Chrome que ya trae la máquina de GitHub: solo hace falta la librería Playwright
       - name: Preparar Playwright
+        if: steps.hecha.outputs.cache-hit != 'true'
         run: npm i --no-save playwright
       - name: Probar en el navegador
+        if: steps.hecha.outputs.cache-hit != 'true'
         run: node herramientas/${{ contains(matrix.parte, 'bosque') && 'probar-bosque' || 'probar' }}.mjs ${{ matrix.parte }}
         env: { PROBAR_CANAL: chrome }
+      - name: Anotar que ha pasado
+        run: mkdir -p ../.prueba-hecha && echo '${{ matrix.parte }}' > ../.prueba-hecha/parte
       - name: Guardar los HTML y las capturas
         if: always()
         uses: actions/upload-artifact@v4
