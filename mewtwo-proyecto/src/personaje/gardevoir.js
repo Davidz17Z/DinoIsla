@@ -543,11 +543,13 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
     const dx=radio*Math.sin(a+giroLocal)+k*vx*.35-p.x,dz=radio*Math.cos(a+giroLocal)+k*vz*.35-p.z;
     const alto=k*(ondula+.15*vuelo+.41*(1-.7*recta)*lerp(lev,aireG,k)+.112*salir*cola+.036*centrifuga+.065*lerp(soplo,borde,k)*(.75-.44*cos))+.19*Math.max(0,radio-b.r);
     const abrir=patada*frente;
+    // Con el cuerpo tumbado, la cola larga del vestido no apunta al cielo: gira hasta seguir la línea de las piernas
+    const cae=cola*clamp(1.05*planeo.cabeceo,0,.8),cc=Math.cos(cae)-1,sc=Math.sin(cae),caeY=p.y*cc+p.z*sc,caeZ=p.z*cc-p.y*sc;
 
     b.b.position.set(p.x+b.x(dx,w,.75,dt)+b.s*abrir*(.074+.114*nivel),
-     p.y+b.y(alto,w,.7,dt)+encoge*(.21+.79*nivel)+abrir*.051,
-     p.z+b.z(dz,w,.75,dt)-abrir*.035);
-    b.b.rotation.set(-.41*(b.b.position.z-p.z),giroLocal*.69,.41*(b.b.position.x-p.x))
+     p.y+b.y(alto+caeY,w,.7,dt)+encoge*(.21+.79*nivel)+abrir*.051,
+     p.z+b.z(dz+caeZ,w,.75,dt)-abrir*.035);
+    b.b.rotation.set(-.41*(b.b.position.z-p.z-caeZ)-.8*cae,giroLocal*.69,.41*(b.b.position.x-p.x))
    }
   }
   tension(suelo,patada,vuelo);
