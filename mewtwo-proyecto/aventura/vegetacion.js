@@ -317,7 +317,7 @@ const vegetacion=(()=>{
      vec4 suelo=textureLod(mapaColor,w/${LADO.toFixed(1)}+.5,0.);float dl=length(rel);
      float flor=step(.5,dato.y)*step(.93,semilla.w)*step(.55,suelo.a);
      float e=(.62+.75*semilla.w)*smoothstep(.12,.6,suelo.a)*step(fract(semilla.w*7.3+.13),suelo.a*1.25)*(1.-smoothstep(.36*L,.49*L,dl))*(dato.y>.5?flor:1.);
-     e*=smoothstep(.45,1.9,length(vec3(w.x,h+.15+modelMatrix[3].y,w.y)-cameraPosition));   // que no tape la cámara
+     e*=smoothstep(.35,1.4,length(vec3(w.x,h+.15+modelMatrix[3].y,w.y)-cameraPosition));   // que no tape la cámara
      float t=dato.x,co=cos(semilla.z*6.283),si=sin(semilla.z*6.283);vec3 q=position;q.xz=mat2(co,si,-si,co)*q.xz;q*=vec3(1.15,1.,1.15)*e;
      float racha=sin(hora*1.3+w.x*.35+w.y*.22)*.5+.5;
      q.xz+=t*t*e*(vec2(.05,.03)*racha*1.6+vec2(sin(hora*4.1+w.x*3.+semilla.w*9.),cos(hora*3.7+w.y*3.))*.012);

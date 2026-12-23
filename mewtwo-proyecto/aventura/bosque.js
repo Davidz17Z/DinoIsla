@@ -20,13 +20,13 @@ const bosque=(()=>{
 
  // ---- el suelo bajo el jugador está siempre a 0: lo que se mueve es el bosque ----
  const levita=()=>fichaJugador().capacidades.levita,previo=vec(),seco=vec();
- let base=suelo(pos.x,pos.z,1e9,levita()),chapoteo=0,bajo=.2,aqui=null;
+ let base=suelo(pos.x,pos.z,1e9,levita()),chapoteo=0,bajo=.2,aqui=null,aparece=false;
  grupo.position.y=-base;
  const frena=(nx,nz,p,vs)=>{const c=(p.x-previo.x)*nx+(p.z-previo.z)*nz;if(c>0){p.x-=nx*c;p.z-=nz*c}quita(nx,nz,vs)};
  const quita=(nx,nz,vs)=>{for(const v of vs){const c=v.x*nx+v.z*nz;if(c>0){v.x-=nx*c;v.z-=nz*c}}};
  function limita(p,_,...vs){
   const f=fichaJugador(),radio=f.cuerpo.radio*.8,y=base+p.y,dx=p.x-previo.x,dz=p.z-previo.z;
-  if(dx*dx+dz*dz>4&&p===pos){previo.copy(p);return}   // apareció en otro sitio: «paso» lo pone sobre lo que haya allí
+  if(p===pos&&(aparece||dx*dx+dz*dz>4)){previo.copy(p);aparece=true;return}   // apareció en otro sitio: «paso» lo pone sobre lo que haya allí
   if(dx*dx+dz*dz<4&&(dx||dz)){
    const h=altura(p.x,p.z),g=gradiente(p.x,p.z),m=Math.hypot(g.x,g.z);
    if(y<h+.3){
@@ -48,7 +48,7 @@ const bosque=(()=>{
  }
  let ultimo=vec();
  function paso(dt){
-  const f=fichaJugador(),lev=levita(),fl=floorY(),enPie=pos.y<=fl+.005&&vy<=0,salto=Math.hypot(pos.x-ultimo.x,pos.z-ultimo.z)>2;ultimo.copy(pos);
+  const f=fichaJugador(),lev=levita(),fl=floorY(),enPie=pos.y<=fl+.005&&vy<=0,salto=Math.hypot(pos.x-ultimo.x,pos.z-ultimo.z)>2;ultimo.copy(pos);aparece=false;
   const d=suelo(pos.x,pos.z,salto?1e9:base+pos.y,lev)-base;
   if(salto){mueveMundo(d,false);snapCamera=true}
   else if(d<0)mueveMundo(d,!enPie||-d>Math.max(.03,vel.length()*dt*1.25+.012));   // borde de una roca: se cae; cuesta abajo: se pisa
