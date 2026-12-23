@@ -100,7 +100,7 @@ const bosque=(()=>{
   return encuadres.get(v)
  }
  function bajoCamara(s,c,r,dt,ya){
-  let m=-r,tope=-r;for(let i=1;i<=7;i++){const t=i/7,x=look.x+s*r*t,z=look.z+c*r*t;h=Math.max(altura(x,z),0)-base-look.y;m=Math.max(m,(h+.1+.2*t)/t);tope=Math.max(tope,(h+.05)/t)}
+  let m=-r,tope=-r;for(let i=1;i<=7;i++){const t=i/7,x=look.x+s*r*t,z=look.z+c*r*t,h=Math.max(altura(x,z),0)-base-look.y;m=Math.max(m,(h+.1+.2*t)/t);tope=Math.max(tope,(h+.05)/t)}
   m=Math.min(m,r*.92);bajo=ya?m:Math.max(Math.min(tope,m),lerp(bajo,m,1-Math.exp(-dt*(m>bajo?14:5))));   // suave, pero nunca bajo tierra
   return look.y+bajo
  }
