@@ -9,6 +9,9 @@ const mundo={
  paso:null,               // (dt): después de mover al jugador
  pisada:null,             // (fuerza, pie) → true si el lugar pone su propio sonido de pasos
  caida:null,              // (m/s): al tocar el suelo
+ sueloEn:null,            // (x, z) → altura del suelo en ese punto (m, 0 bajo el jugador) o null: para que cada pata pise donde toca
+ sacude:null,             // (): se está sacudiendo el agua
+ nado:0,agua:0,           // cuánto está nadando (0 a 1) y a qué altura de los pies le llega el agua (m)
  ritmo:1,                 // multiplica la velocidad al moverse
  agarre:{acelera:1,frena:1,gira:1},   // cuánto responde el cuerpo: menos de 1, más inercia (en el aire, volando deprisa…)
  cuesta:{x:0,z:0},        // inclinación del cuerpo en las pendientes

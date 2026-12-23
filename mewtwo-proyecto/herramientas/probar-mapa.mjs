@@ -101,6 +101,22 @@ async function probar(cual) {
   // El agua de cada altura es la suya, y el que no levita no entra donde cubre
   const agua = await p.evaluate(() => MAPA.AGUA.map((nv, i) => { const [x, z] = [[-3, 40], [26, -20]][i] || [0, 0]; return i > 1 ? 'x' : +(terreno.nivel(x, z) - nv).toFixed(2); }).filter(q => q !== 'x'));
   comprueba(agua.every(d => d === 0), 'el agua está a su altura: ' + agua);
+  // Nadar, piñas que ruedan y choque contra un árbol
+  const fisica = await p.evaluate(() => {
+    const r = {}, para = () => { for (const k in keys) keys[k] = false; vel.set(0, 0, 0); }, pon = (x, z) => { para(); pos.set(x, floorY(), z); __step(20); };
+    pon(-14, 36); __step(40); r.flota = [mundo.nado, terreno.hondo(pos.x, pos.z), bosque.base]; camYaw = Math.PI; keys.KeyW = true; __step(60); r.nada = [vel.length(), mundo.nado]; para();
+    pos.set(-14, 4, 36); vy = 0; let abajo = 0; for (let i = 0; i < 110; i++) { __step(1); abajo = Math.min(abajo, bosque.base + pos.y); } __step(120); r.cae = [abajo, bosque.base + pos.y];
+    pon(-14, 44); camYaw = Math.PI; keys.KeyW = true; let sale = 0; for (let i = 0; i < 700 && !sale; i++) { __step(1); if (terreno.hondo(pos.x, pos.z) < -.1) sale = i; } r.sale = sale; para();
+    pon(-24, -54); const q = [...sueltos.vivas.values()].filter(Boolean).sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z))[0], x0 = q.x, z0 = q.z;
+    pon(q.x, q.z - 1.6); camYaw = Math.PI; keys.KeyW = true; __step(45); para(); __step(240); r.rueda = [Math.hypot(q.x - x0, q.z - z0), q.y - terreno.altura(q.x, q.z), q.quieta];
+    let a = null; for (let x = -34; x < -14 && !a; x += 2) for (let z = -64; z < -44 && !a; z += 2) a = terreno.cerca(x, z).find(s => !s.a && s.alto === undefined && s.r > .2 && s.r < .6) || null;
+    pon(a.x, a.z - 2.6); camYaw = Math.PI; keys.KeyW = true; let cerca = 9, rebota = 0; for (let i = 0; i < 70; i++) { __step(1); cerca = Math.min(cerca, Math.hypot(pos.x - a.x, pos.z - a.z)); rebota = Math.min(rebota, vel.z); } para();
+    r.arbol = [cerca - a.r, rebota, sueltos.caidas.length]; return JSON.parse(JSON.stringify(r, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v));
+  });
+  comprueba(fisica.flota[0] > .9 && fisica.flota[1] > 1 && Math.abs(fisica.flota[2] + .25) < .06 && fisica.nada[0] > .9 && fisica.nada[0] < 2.2 && fisica.cae[0] < -.35 && Math.abs(fisica.cae[1] + .25) < .06 && fisica.sale > 0, 'nada, se hunde al caer, vuelve a flote y sale a la orilla: ' + JSON.stringify(fisica));
+  comprueba(fisica.rueda[0] > .3 && fisica.rueda[1] < .1 && fisica.arbol[0] > .1 && fisica.arbol[1] < -.2 && fisica.arbol[2] > 3, 'las piñas ruedan y los árboles paran a quien choca');
+  await p.evaluate(() => { for (const k in keys) keys[k] = false; pos.set(-14, floorY(), 36); vel.set(0, 0, 0); camYaw = 2.2; pitch = camPitch = .16; dist = 2.6; __step(60); keys.KeyW = true; __step(70); }); await foto('nadando');
+  await p.evaluate(() => { for (const k in keys) keys[k] = false; pos.set(-26, floorY(), -50); vel.set(0, 0, 0); camYaw = .5; pitch = camPitch = .1; dist = 4.14; __step(90); }); await foto('corteza');
   const gasto = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return [renderer.info.render.triangles, renderer.info.render.calls]; });
   console.log(`  ${cual}: dibuja ${Math.round(gasto[0] / 1000)} mil triángulos en ${gasto[1]} llamadas`);
 

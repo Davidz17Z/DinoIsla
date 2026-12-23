@@ -88,7 +88,7 @@ function advance(dt){
  cj.bajo=lerp(cj.bajo,tg&&tg.y<1.1&&Math.hypot(tg.x-pos.x,tg.z-pos.z)<4.6?1:0,1-Math.exp(-dt*5));
  cj.tiempo=simTime;cj.pos.copy(pos);cj.vel.copy(vel);cj.adelante.copy(fwd);cj.cara=face;cj.giro=yawRate;cj.viraje=turn;cj.rapidez=pace;
  cj.correr=run;cj.vuelo=flight;cj.aterrizaje=land;cj.velocidadVertical=vy;cj.enSuelo=pos.y<=fl+.005;cj.fasePaso=phase;cj.cadencia=cadence;
- cj.inclinacion=fightPitch;cj.accion=a;cj.carga=chargeMix;cj.saludo=saludo;cj.vozNivel=actor.vozNivel();cj.aturdido=0;
+ cj.inclinacion=fightPitch;cj.accion=a;cj.carga=chargeMix;cj.saludo=saludo;cj.vozNivel=actor.vozNivel();cj.aturdido=0;cj.nado=mundo.nado;cj.agua=mundo.agua;
  actor.animate(cj,dt);
  const center=pos.clone().add(vec(0,medidas.pecho,0));
  const ap=actor.getAttachments(),propios=actor.efectosPropios&&(!a||a.propio),hands=propios||!ap.manoD?null:[ap.manoD(),ap.manoI()],boots=[ap.pieD(),ap.pieI()];

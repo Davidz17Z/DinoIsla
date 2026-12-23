@@ -193,6 +193,8 @@ El jugador y el rival usan las mismas funciones; los personajes no calculan fís
 - `separaCuerpos(a, b, dt)`: choque; el más ligero se aparta más.
 - Valores de la ficha, en `capacidades`:
   - `masa` (kg) y `salto` (m/s);
+  - `calado` (m, opcional): sabe nadar, y flota con los pies a esa profundidad; el personaje lo ve en `c.nado` (0..1) y `c.agua`
+    (a qué altura de sus pies está el agua). Sin este campo, el agua honda le corta el paso;
   - `preparaSalto` (s, opcional): lo que tarda en despegar mientras se agacha; el personaje lo ve en `c.prepara` (0..1);
   - `velocidadEsquiva` (m/s);
   - `avanceGolpe`: `[puños, patada, cola]`, multiplica el avance al golpear.

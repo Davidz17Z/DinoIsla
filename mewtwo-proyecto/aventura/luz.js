@@ -41,10 +41,11 @@ const luz=(()=>{
   #endif`
  }
  // La niebla se mezcla con la luz de verdad (lineal) y antes del ajuste de color, igual que en el cielo
- C.colorspace_fragment=`#if defined(USE_FOG)&&defined(FOG_EXP2)
+ C.colorspace_fragment=`gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,64.);
+  #if defined(USE_FOG)&&defined(FOG_EXP2)
   {float fd=length(vFogVista);vec3 fv=vFogVista/fd,fl=(viewMatrix*vec4(${n(S.x)},${n(S.y)},${n(S.z)},0.)).xyz;
    #if defined(LAMBERT)||defined(STANDARD)
-   if(vPiel>.5){float rb=pow(1.-abs(dot(fv,normal)),3.);gl_FragColor.rgb+=(gl_FragColor.rgb*1.4+.03)*rb*(.2+.8*vAire.x)*(vec3(.30,.40,.50)*(.5+.5*dot(normal,viewMatrix[1].xyz))+vec3(1.5,1.15,.72)*vAire.y*max(dot(normal,fl)+.25,0.));}   // borde de luz de los personajes
+   if(vPiel>.5){float rb=pow(clamp(1.-abs(dot(fv,normal)),0.,1.),3.);gl_FragColor.rgb+=(gl_FragColor.rgb*1.4+.03)*rb*(.2+.8*vAire.x)*(vec3(.30,.40,.50)*(.5+.5*dot(normal,viewMatrix[1].xyz))+vec3(1.5,1.15,.72)*vAire.y*max(dot(normal,fl)+.25,0.));}   // borde de luz de los personajes
    #endif
    float fs=max(dot(fv,fl),0.),fy=dot(viewMatrix[1].xyz,vFogVista)+cameraPosition.y;
    vec3 fc=fogColor;
@@ -100,6 +101,27 @@ const luz=(()=>{
  const det=terreno.detalle.image,mancha=(u,v)=>{const w=det.width,x=(u-Math.floor(u))*w-.5,y=(v-Math.floor(v))*w-.5,i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,g=(p,q)=>det.data[(((q%w+w)%w)*w+(p%w+w)%w)*4+3]/255;return lerp(lerp(g(i,j),g(i+1,j),a),lerp(g(i,j+1),g(i+1,j+1),a),b)};
  function sol(x,z,y){const h=L.luzHora.value,a=x-S.x/S.y*y-1.9*h,b=z-S.z/S.y*y-.7*h;return 1-L.luzNubes.value*.62*ramp(mancha(a*.0052,b*.0052)*.72+mancha(a*.017+.3,b*.017+.3)*.28,.57,.72)}
 
+ // ---- los personajes con su propia manera de pintarse (todos menos Astreo) no saben nada de las luces del bosque: se les da hecha la del sitio donde están ----
+ const vestidos=new WeakMap(),BLANCO=vec(1,1,1);
+ function viste(raiz){
+  const u={value:vec(1,1,1)},pon=(s,llama)=>{const LINEA=(llama?'if(type<.94)':'')+'gl_FragColor.rgb*=luzActor;\n#include <colorspace_fragment>';s.uniforms.luzActor=u;if(!s.fragmentShader.includes('luzActor'))s.fragmentShader='uniform vec3 luzActor;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',LINEA)};
+  raiz.traverse(o=>{
+   if(!o.isMesh)return;for(const m of [o.material].flat()){
+    if(!m||m.transparent||m.blending!==T.NormalBlending||m.userData.luzActor)continue;
+    if(m.isShaderMaterial){m.userData.luzActor=1;pon(m,o.name==='Charmander');m.needsUpdate=true}
+    else if(o.name==='Gardevoir'){m.userData.luzActor=1;const antes=m.onBeforeCompile,clave='luz/'+antes.toString();m.onBeforeCompile=(s,r)=>{antes(s,r);pon(s)};m.customProgramCacheKey=()=>clave;m.needsUpdate=true}
+   }
+  });
+  vestidos.set(raiz,u);return u
+ }
+ // y: altura en el mapa. Se llama en cada fotograma con cada personaje que se ve
+ const tono=vec();
+ function alumbra(raiz,x,y,z,dt){
+  const nuevo=!vestidos.has(raiz),u=vestidos.get(raiz)||viste(raiz);if(mundo.cine){u.value.copy(BLANCO);return}
+  const c=cielo(x,z,y+.6),d=ramp(c,.35,.85)*ramp(sol(x,z,y),.38,1),b=brillo(x,z)*Math.exp(-Math.max(0,y-altura(x,z))*.42);
+  tono.set(lerp(.15,.5,c)+.5*d+.05*b,lerp(.2,.56,c)+.44*d+.3*b,lerp(.23,.62,c)+.37*d+.4*b);u.value.lerp(tono,nuevo||snapCamera?1:1-Math.exp(-dt*5))
+ }
+
  // ---- el viento: un solo valor (0 a 1) para los árboles, la hierba, las hojas que vuelan y el sonido. A ratos viene una racha ----
  const golpe=t=>{const i=Math.floor(t),f=t-i,a=k=>{const s=Math.sin(k*127.1+31.7)*43758.5453;return s-Math.floor(s)};return lerp(a(i),a(i+1),f*f*(3-2*f))};
  let racha=.3,ojo=1,aqui=1,suSol=1;
@@ -108,10 +130,11 @@ const luz=(()=>{
  function actualiza(dt,base){
   if(desfase===null)despeja();const t=simTime;L.luzBase.value=base;L.luzHora.value=(t+desfase)%5400;
   racha=.16+.24*golpe(t*.31)+.6*ramp(golpe(t*.085+7),.52,.95)*(.75+.25*golpe(t*.9+3));
+  {const a=actorJugador();if(a)alumbra(a.raiz,pos.x,base+pos.y,pos.z,dt)}
   aqui=cielo(pos.x,pos.z,base+pos.y+.4);suSol=sol(pos.x,pos.z,base+pos.y);
   // el ojo: se abre despacio en lo oscuro y se cierra deprisa al salir a la luz
   const quiere=mundo.cine?1:lerp(1.75,1,ramp(aqui,.02,.42))*lerp(1.1,1,ramp(aqui,.3,.85))*lerp(1.07,1,suSol),k=snapCamera||dt>=1?1:1-Math.exp(-dt*(quiere>ojo?.75:1.5));
   ojo=lerp(ojo,quiere,mundo.cine?1:k);renderer.toneMappingExposure=ojo
  }
- return {cesped,traza,cielo,brillo,sol,actualiza,L,NUBES,get racha(){return racha},get aqui(){return aqui},get suSol(){return suSol}}
+ return {cesped,traza,alumbra,cielo,brillo,sol,actualiza,L,NUBES,get racha(){return racha},get aqui(){return aqui},get suSol(){return suSol}}
 })();

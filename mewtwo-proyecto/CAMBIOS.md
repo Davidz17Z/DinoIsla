@@ -2,6 +2,21 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Astreo se mueve como un animal, nadar, árboles nuevos y física
+
+- **Astreo a cuatro patas** (`astreo.js`): trote, medio galope y galope que se funden según la velocidad. Cada pata se clava en el suelo mientras apoya y se adapta a la
+  cuesta; la espalda se encoge antes de pisar con las de atrás y se estira al soltarlas; se tumba en las curvas y mantiene la cabeza quieta. La cadera y los hombros son
+  dos masas con su propio rebote. De pie, los pies también se adaptan a la cuesta. Al salir del agua se sacude.
+- **Nadar**: Astreo a lo perrito y Astraver a braza. El agua empuja como un muelle: al caer se hunde y vuelve a subir. Lo da el campo `calado` de la ficha; quien no lo
+  tiene (Charmander, Regigigas) sigue sin poder entrar en lo hondo.
+- **Árboles** (`vegetacion.js`): corteza con relieve (placas, grietas y musgo), troncos irregulares con raíces, abedules con sus rayas, abetos sin escalones, hojas más
+  pequeñas y rocas con grano y liquen. Ningún árbol ha cambiado de sitio.
+- **Cosas sueltas** (`sueltos.js`, nuevo): piñas y piedras que ruedan al darles, bajan cuestas, rebotan y flotan o se hunden. Chocar corriendo contra un árbol hace
+  rebotar y caer hojas.
+- **Arreglos**: Gardevoir, Mewtwo, Charmander y Regigigas reciben la luz de cada sitio (antes brillaban en la sombra y parecían de metal); el rojo de Gardevoir al
+  cargar energía es mucho más suave; volar, caer y aterrizar suenan más graves y bajos.
+- La arena no cambia, salvo la forma de galopar de Astreo, que allí no se usa.
+
 ## 2026-12-23 · Claude · Luz, ambiente, sonido con sitio y sensaciones
 
 - **Luz de cada sitio** (`luz.js`, la «carta»): bajo los árboles, al pie de las paredes y en la cueva llega menos cielo; los hongos alumbran el suelo, los troncos y a

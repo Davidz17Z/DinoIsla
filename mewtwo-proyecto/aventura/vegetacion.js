@@ -18,28 +18,35 @@ const vegetacion=(()=>{
   const n=1024,q=512,lienzo=document.createElement('canvas');lienzo.width=lienzo.height=n;const c=lienzo.getContext('2d',{willReadFrequently:true});
   const gris=v=>`rgb(${v},${v},${v})`;
   c.lineCap='round';
-  // hojas
+  // Estos dibujos usan sus propios números al azar; los del bosque se gastan igual que siempre, para que ningún árbol cambie de sitio
+  for(let i=0;i<370+3315;i++)azar();
+  let sa=20117;const az=()=>(sa=sa*16807%2147483647)/2147483647,en=(a,b)=>a+(b-a)*az();
+  // hojas: ramitas que salen del centro, con hojas pequeñas a los lados; las de debajo, en sombra
   c.save();c.translate(256,256);
-  for(let i=0;i<74;i++){
-   const a=azar()*TAU,r=Math.sqrt(azar())*172,l=entre(52,82),v=Math.round(lerp(120,252,i/74)*entre(.9,1));
-   c.save();c.translate(Math.cos(a)*r,Math.sin(a)*r);c.rotate(a+entre(-1,1));
-   c.fillStyle=gris(Math.min(255,v));c.beginPath();c.moveTo(-l*.5,0);c.quadraticCurveTo(-l*.05,-l*.42,l*.5,0);c.quadraticCurveTo(-l*.05,l*.42,-l*.5,0);c.fill();
-   c.strokeStyle=gris(Math.round(v*.78));c.lineWidth=2.4;c.beginPath();c.moveTo(-l*.5,0);c.lineTo(l*.4,0);c.stroke();c.restore()
+  const hoja=(x,y,a,l,v)=>{
+   c.save();c.translate(x,y);c.rotate(a);const g=c.createLinearGradient(0,-l*.3,0,l*.3);g.addColorStop(0,gris(Math.min(255,Math.round(v*1.08))));g.addColorStop(.5,gris(Math.round(v*.96)));g.addColorStop(.52,gris(Math.round(v*.84)));g.addColorStop(1,gris(Math.round(v*.76)));
+   c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.bezierCurveTo(l*.22,-l*.38,l*.66,-l*.34,l,0);c.bezierCurveTo(l*.66,l*.34,l*.22,l*.38,0,0);c.fill();
+   c.strokeStyle=gris(Math.round(v*.7));c.lineWidth=1.8;c.beginPath();c.moveTo(0,0);c.lineTo(l*.9,0);c.stroke();c.restore()};
+  for(let i=0;i<96;i++){const a=az()*TAU,r=Math.sqrt(az())*176;hoja(Math.cos(a)*r,Math.sin(a)*r,a+en(-1.1,1.1),en(36,58),Math.round(en(104,150)))}
+  for(let i=0;i<13;i++){
+   const a=i/13*TAU+en(-.2,.2),l=en(150,205),cu=en(-.5,.5);
+   for(let k=1;k<=7;k++){const f=k/7,g=a+cu*f,x=Math.cos(g)*l*f,y=Math.sin(g)*l*f,v=Math.round(lerp(158,250,f)*en(.9,1.02));for(const q of k<7?[-1,1]:[0])hoja(x,y,g+q*en(.6,1.05),en(34,54)*(1-.18*f),v)}
   }
   c.restore();
-  // rama de pino: nace abajo y termina arriba
+  // rama de abeto: nace abajo y termina arriba. Ramitas desiguales, cada una cubierta de agujas cortas
   c.save();c.translate(q+256,506);
-  const aguja=(x,y,a,l,v)=>{c.strokeStyle=gris(v);c.lineWidth=3.4;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l);c.stroke()};
-  for(let i=0;i<17;i++){
-   const y=-20-i*27,l=lerp(222,34,i/16);
-   for(const s of [-1,1]){
-    const a=s*entre(.86,1.08);
-    for(let k=0;k<=15;k++){const f=k/15,x=Math.sin(a)*l*f,yy=y-Math.cos(a)*l*f*.72;for(const t of [-1,1])aguja(x,yy,a+t*entre(.5,.95),entre(20,36)*(1-.4*f),Math.round(entre(165,255)))}
-    c.strokeStyle=gris(140);c.lineWidth=3;c.beginPath();c.moveTo(0,y);c.lineTo(Math.sin(a)*l,y-Math.cos(a)*l*.72);c.stroke();
-   }
-   aguja(0,y,entre(-.2,.2),36,215)
+  const aguja=(x,y,a,l,v,w=2.6)=>{c.strokeStyle=gris(v);c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l);c.stroke()};
+  const ramita=(x,y,a,l,claro,curva)=>{
+   const n=Math.max(4,Math.round(l/6.5));let px=x,py=y;
+   for(let k=0;k<=n;k++){const f=k/n,g=a-curva*f;px+=Math.sin(g)*l/n;py-=Math.cos(g)*l/n;for(const t of [-1,1])aguja(px,py,g+t*en(.55,1),en(11,19)*(1-.3*f),Math.round(lerp(118,248,claro*(.35+.65*f))*en(.88,1.02)));if(k%3===0)aguja(px,py,g+en(-.3,.3),18,Math.round(lerp(150,255,claro)),2.2)}
+  };
+  for(const capa of [0,1])for(let i=0;i<(capa?11:9);i++){
+   const y=-14-i*(capa?39:46)-(capa?0:22),l=(lerp(212,46,(i/(capa?10:8))**.9))*en(.7,1.1)*(capa?1:.8);
+   for(const s of [-1,1]){const a=s*en(.8,1.12),m=l*en(.88,1.08);ramita(0,y+en(-6,6),a,m,capa?1:.42,s*en(.1,.42));
+    if(capa&&m>90)for(const f of [.45,.7]){const g=a-s*.12;ramita(Math.sin(g)*m*f,y-Math.cos(g)*m*f,a+s*(f>.5?-.62:.5),m*.3,.85,0)}}
   }
-  c.strokeStyle=gris(96);c.lineWidth=9;c.beginPath();c.moveTo(0,0);c.lineTo(0,-440);c.stroke();c.restore();
+  ramita(0,-430,0,58,1,0);
+  c.strokeStyle=gris(92);c.lineWidth=7;c.beginPath();c.moveTo(0,0);c.lineTo(0,-430);c.stroke();c.restore();
   // helecho
   c.save();c.translate(256,q+506);
   for(let i=0;i<24;i++){
@@ -58,12 +65,55 @@ const vegetacion=(()=>{
   t.anisotropy=Math.min(gfx.aniso,4);t.needsUpdate=true;return t
  })();
 
+ // ---- corteza de verdad: placas alargadas con grietas hondas entre ellas, y vetas finas encima. R y G, hacia dónde mira cada punto (relieve);
+ // B, altura (1 placa, 0 fondo de la grieta); A, manchas suaves (para el musgo). Se repite sin costuras ----
+ const RELIEVE=preset!=='baja';
+ const cortezaTex=(()=>{
+  const n=mobile?256:512,al=new Float32Array(n*n),man=new Float32Array(n*n),px=new Uint8Array(n*n*4);
+  const h=(i,j,k)=>{let t=Math.imul(i*374761393+j*668265263+k*974634533^0x5bf03635,1274126177);t^=t>>>15;t=Math.imul(t,2246822519);return ((t^t>>>13)>>>0)/4294967296};
+  const mod=(a,b)=>(a%b+b)%b,val=(x,y,px,py,k)=>{const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j),i0=mod(i,px),i1=mod(i+1,px),j0=mod(j,py),j1=mod(j+1,py);return lerp(lerp(h(i0,j0,k),h(i1,j0,k),u),lerp(h(i0,j1,k),h(i1,j1,k),u),v)};
+  const CX=11,CY=4;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const u=x/n,v=y/n,X=u*CX+(val(u*6,v*5,6,5,1)-.5)*.6+(val(u*31,v*23,31,23,2)-.5)*.42,Y=v*CY+(val(u*13,v*5,13,5,3)-.5)*.6,i=Math.floor(X),j=Math.floor(Y);
+   let d1=9,d2=9,cual=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const ci=mod(i+a,CX),cj=mod(j+b,CY),dx=i+a+.15+.7*h(ci,cj,4)-X,dy=(j+b+.1+.8*h(ci,cj,5)-Y)*.62,d=Math.sqrt(dx*dx+dy*dy);if(d<d1){d2=d1;d1=d;cual=ci*7+cj}else if(d<d2)d2=d}
+   const grieta=smooth(clamp((d2-d1)/.2)),veta=val(u*42,v*7,42,7,6)*.6+val(u*88,v*15,88,15,7)*.4,escama=val(u*20,v*26,20,26,8);
+   al[y*n+x]=clamp(grieta*(.6+.2*h(cual,1,9)+.42*(veta-.4)+.26*(escama-.5))+.14*veta);man[y*n+x]=val(u*4,v*4,4,4,10)*.55+val(u*11,v*11,11,11,11)*.3+val(u*37,v*37,37,37,12)*.15
+  }
+  const F=n/512*5.2;for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const k=y*n+x,dx=(al[y*n+(x+1)%n]-al[y*n+(x+n-1)%n])*F,dy=(al[(y+1)%n*n+x]-al[(y+n-1)%n*n+x])*F,l=1/Math.hypot(dx,dy,1);px[k*4]=127.5-127*dx*l;px[k*4+1]=127.5-127*dy*l;px[k*4+2]=255*al[k];px[k*4+3]=255*man[k]
+  }
+  const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,mobile?2:8);t.needsUpdate=true;return t
+ })();
+ U.corteza={value:cortezaTex};
+
  // ---- materiales ----
  // Lo que se interpone entre la cámara y el personaje se deshace en puntos, para no perderlo de vista.
  const DESPEJA=`
   {vec3 rj=jugador-cameraPosition;float lj=length(rj);rj/=lj;vec3 ap=vMundo-cameraPosition;float tj=dot(ap,rj);
   float an=talla*clamp((lj-tj)*.6,0.,1.),tapa=an>.12*talla?1.-smoothstep(.6*an,1.25*an,length(ap-rj*tj)):0.;tapa=max(tapa,1.-smoothstep(.3,.8,length(ap)));
   if(tapa>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.004)discard;}`;
+ // Corteza en el árbol: los tubos llevan coordenadas mayores que 2, y el corte de la madera, mayores que 200 (radio en la segunda)
+ const MADERA=`
+   vec2 gU=dFdx(vMapUv),gV=dFdy(vMapUv);vec4 kor=vec4(.5,.5,1.,.5);bool madera=vMapUv.x>1.5;
+   if(madera){
+    if(vMapUv.y>150.){float rr=vMapUv.y-200.;kor.a=textureGrad(corteza,vec2(vMapUv.x*.3,rr*.4),gU*.3,gV*.3).a;float an=.5+.5*sin(rr*75.+kor.a*5.);diffuseColor.rgb*=mix(.62,1.08,an)*mix(1.05,.72,smoothstep(.0,.06,.05-rr))*(.85+.3*kor.a);}
+    else{
+     float blanca=smoothstep(.3,.45,vColor.b);
+     kor=textureGrad(corteza,vMapUv,gU,gV);
+     if(blanca>.5){   // abedul: lisa y blanca, con rayas oscuras de lado y parches negros
+      vec4 r2=textureGrad(corteza,vMapUv.yx*vec2(.8,.45),gU.yx*vec2(.8,.45),gV.yx*vec2(.8,.45));float raya=smoothstep(.34,.12,r2.b)*smoothstep(.42,.6,r2.a+.12),parche=smoothstep(.68,.76,kor.a);
+      diffuseColor.rgb*=mix(1.02,.17,max(raya*.85,parche*.8))*(.86+.24*kor.b);kor.rg=mix(vec2(.5),kor.rg,.3);
+     }else diffuseColor.rgb*=mix(vec3(.3,.26,.23),vec3(1.36,1.31,1.24),kor.b*kor.b*.5+kor.b*.5)*(.66+.68*kor.a);
+     // musgo: abajo, en lo que mira hacia arriba y a manchas; llena antes las placas que las grietas
+     vec3 nM=normalize((vec4(vNormal,0.)*viewMatrix).xyz);
+     float mus=smoothstep(.5,.72,kor.a*.62+.36*exp(-max(0.,vAlto)*1.35)+.3*max(0.,nM.y)+.1*nM.z+.1*kor.b+.05)*(1.-.8*blanca);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.18,.035)*(.55+.9*kor.b),mus*.85);
+     diffuseColor.rgb*=mix(.55,1.,smoothstep(-.05,.55,vAlto+vPlano));
+    }
+   }else{vec4 hj=textureGrad(map,vMapUv,gU,gV);diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*1048576.))*.3;}`;
+ const RUGOSA=RELIEVE?`
+   {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition);if(madera&&vMapUv.y<150.){vec3 qa=cross(pY,normal),qb=cross(normal,pX),tg=qa*gU.x+qb*gV.x,bt=qa*gU.y+qb*gV.y;float de=max(dot(tg,tg),dot(bt,bt));
+    vec2 nk=(kor.rg*2.-1.)*smoothstep(26.,8.,length(vViewPosition));if(de>0.)normal=normalize((tg*nk.x+bt*nk.y)*inversesqrt(de)+normal*max(.35,sqrt(max(0.,1.-dot(nk,nk)))));}}`:'';
  const NORMAL='vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;';
  // Paso de una versión a otra: se reparten los puntos de la pantalla, así que entre las dos siempre hacen un árbol entero. El reparto depende
  // de la distancia al jugador. pasos: hasta dónde llegan la completa y la sencilla, y en cuántos metros se funde cada una
@@ -81,16 +131,15 @@ const vegetacion=(()=>{
  const follaje=new T.MeshLambertMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,alphaTest:.42});follaje.customProgramCacheKey=()=>'follaje'+paso;
  follaje.onBeforeCompile=s=>{
   Object.assign(s.uniforms,U);
-  s.vertexShader='attribute float viento;varying vec3 vMundo;varying float vHoja;uniform float hora,racha;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   vHoja=step(.001,viento);
+  s.vertexShader='attribute float viento;varying vec3 vMundo;varying float vHoja,vAlto,vPlano;uniform float hora,racha;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vHoja=step(.001,viento);vAlto=position.y;vPlano=step(.6,abs(instanceMatrix[1].x)+abs(instanceMatrix[1].z))+step(1.,abs(position.x)*step(position.y,.9));
    {float f=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;
    transformed.xz+=viento*(vec2(sin(hora*1.1+f),cos(hora*.83+f*1.3))*.07+vec2(sin(hora*2.9+position.y*1.7+position.x*2.+f),cos(hora*2.5+position.z*2.3+f))*(.014+.062*racha))*(.62+1.3*racha);}`)
    .replace('#include <project_vertex>','#include <project_vertex>\nvMundo=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader='varying float vHoja;\n'+CABEZA+s.fragmentShader
+  s.fragmentShader='varying float vHoja,vAlto,vPlano;uniform sampler2D corteza;\n'+CABEZA+s.fragmentShader
    .replace('#include <map_fragment>',DESPEJA+`
-   #include <map_fragment>
-   {vec2 tx=dFdx(vMapUv)*1024.,ty=dFdy(vMapUv)*1024.;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(tx,tx),dot(ty,ty))))*.3;}`)
-   .replace('#include <normal_fragment_begin>',NORMAL)
+`+MADERA+``)
+   .replace('#include <normal_fragment_begin>',NORMAL+RUGOSA)
    .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*vHoja*vAire.y*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
    #include <opaque_fragment>`);
   conFundido(s,paso)
@@ -103,13 +152,17 @@ const vegetacion=(()=>{
   Object.assign(s.uniforms,U);
   s.vertexShader='varying vec3 vMundo;varying vec3 vPd;varying vec3 vNd;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    vMundo=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vPd=(instanceMatrix*vec4(transformed,1.)).xyz;vNd=normalize(mat3(instanceMatrix)*objectNormal);`);
-  s.fragmentShader='varying vec3 vPd;varying vec3 vNd;uniform sampler2D detalle;\n'+CABEZA+s.fragmentShader.replace('#include <map_fragment>',DESPEJA+`
+  s.fragmentShader='varying vec3 vPd;varying vec3 vNd;uniform sampler2D detalle;float bulto=.5;\n'+CABEZA+s.fragmentShader.replace('#include <map_fragment>',DESPEJA+`
    vec3 w3=pow(abs(vNd),vec3(3.));w3/=w3.x+w3.y+w3.z;
    float pr=texture2D(detalle,vPd.zy*.37).b*w3.x+texture2D(detalle,vPd.xz*.37).b*w3.y+texture2D(detalle,vPd.xy*.37).b*w3.z;
    pr=pr*.62+.38*(texture2D(detalle,vPd.zy*1.7).g*w3.x+texture2D(detalle,vPd.xz*1.7).g*w3.y+texture2D(detalle,vPd.xy*1.7).g*w3.z);
+   // grano fino, grietas y manchas de liquen
+   vec2 uf=w3.y>.5?vPd.xz:w3.x>.5?vPd.zy:vPd.xy;float fi=.5,lq=.5;if(length(vViewPosition)<20.){fi=texture2D(detalle,uf*4.3).g;lq=texture2D(detalle,uf*.83+.41).a;}
+   pr=clamp(pr*.8+.2*fi+.02,0.,1.);bulto=pr;
    float mu=smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9);
-   diffuseColor.rgb*=.5+.95*pr;
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*(.6+.9*texture2D(detalle,vPd.xz*.6).r),mu*.88);`);
+   diffuseColor.rgb*=.42+1.1*pr;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.2,.86)+.02,smoothstep(.62,.7,lq)*.75);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*(.6+.9*texture2D(detalle,vPd.xz*.6).r),mu*.88);`).replace('#include <normal_fragment_begin>',RELIEVE?`#include <normal_fragment_begin>
+   {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition),r1=cross(pY,normal),r2=cross(normal,pX);float dt=dot(pX,r1)*faceDirection,al=.055*smoothstep(22.,5.,length(vViewPosition));vec3 gr=sign(dt)*(dFdx(bulto)*r1+dFdy(bulto)*r2)*al;normal=normalize(abs(dt)*normal-gr);}`:'#include <normal_fragment_begin>');
   conFundido(s,paso,'vFunde=vec2(1.-smoothstep(corteRoca*.82,corteRoca,length((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz-jugador.xz)),1.);')
  };return roca};
  const roca=hazRoca(0);roca.versiones=[hazRoca(1),hazRoca(2)];
@@ -121,21 +174,27 @@ const vegetacion=(()=>{
   const punto=(x,y,z,nx,ny,nz,q,a,b,col,v=0)=>{p.push(x,y,z);n.push(nx,ny,nz);u.push(CUADRO[q][0]+.004+a*.492,CUADRO[q][1]+.004+b*.492);c.push(col.r,col.g,col.b);w.push(v);return w.length-1};
   // carta: centro, medio ancho (R), medio alto (A), normal para la luz
   const carta=(o,R,A,nor,q,col,v)=>{const k=w.length;for(const [a,b] of [[-1,1],[1,1],[1,-1],[-1,-1]])punto(o.x+R.x*a+A.x*b,o.y+R.y*a+A.y*b,o.z+R.z*a+A.z*b,nor.x,nor.y,nor.z,q,a*.5+.5,.5-b*.5,col,v);ix.push(k,k+1,k+2,k,k+2,k+3)};
-  // tubo de corteza por los puntos {x,y,z,r}; «raiz» ensancha la base en gajos
-  const tubo=(pts,lados,col,raiz=0,largo=2.6)=>{
-   const eje=vec(),X=vec(),Y=vec(),d=vec();let s=0;const base=w.length;
+  // tubo de corteza por los puntos {x,y,z,r}. «raiz» ensancha la base en gajos, como las raíces al entrar en la tierra; «fino», cuántos
+  // anillos se ponen entre punto y punto (y el tronco deja de ser un cilindro perfecto). Un punto «corte» es la madera cortada
+  const tubo=(pts,lados,col,raiz=0,largo=0,fino=1)=>{
+   if(fino>1){const q=[];pts.forEach((o,i)=>{if(!i){q.push(o);return}const a=pts[i-1],z=pts[Math.max(0,i-2)],w=pts[Math.min(pts.length-1,i+1)];for(let k=1;k<=fino;k++){const u=k/fino,u2=u*u,u3=u2*u,f=c=>u===1?o[c]:.5*(2*a[c]+(o[c]-z[c])*u+(2*z[c]-5*a[c]+4*o[c]-w[c])*u2+(3*a[c]-z[c]-3*o[c]+w[c])*u3);q.push({x:f('x'),y:f('y'),z:f('z'),r:Math.max(.004,f('r')),col:u>.5?o.col:a.col,corte:o.corte})}});pts=q}
+   const eje=vec(),X=vec(),Y=vec(),d=vec(),a1=vec(),a2=vec();let s=0;const base=w.length,gordo=Math.max(...pts.map(o=>o.r)),vueltas=Math.max(1,Math.round(TAU*gordo/.95)),pasoV=TAU*gordo/vueltas,sm=pts[0].x*3.1+pts[0].z*5.3+gordo*17;
    pts.forEach((o,i)=>{
     const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];eje.set(b.x-a.x,b.y-a.y,b.z-a.z).normalize();
     X.set(Math.abs(eje.x)>.9?0:1,0,Math.abs(eje.x)>.9?1:0);X.addScaledVector(eje,-X.dot(eje)).normalize();Y.crossVectors(eje,X);
     if(i)s+=Math.hypot(o.x-a.x,o.y-a.y,o.z-a.z);
-    const f=1-Math.abs(((s/largo)%2)-1);
     for(let k=0;k<=lados;k++){
-     const t=k/lados*TAU,g=raiz&&i<3?1+raiz*[1,.42,.12][i]*(.55+.75*Math.max(0,Math.cos(t*5+1))):1,r=o.r*g;
+     const t=k%lados/lados*TAU,al=Math.max(0,o.y),g=(raiz?1+raiz*Math.exp(-al/(gordo*1.15))*(.4+.95*Math.max(0,Math.cos(t*5+1+Math.sin(sm)))**1.4):1)*(fino>1?1+.055*Math.sin(2*t+al*1.6+sm)+.04*Math.sin(3*t-al*2.4+sm*2):1),r=o.r*g;
      d.copy(X).multiplyScalar(Math.cos(t)).addScaledVector(Y,Math.sin(t));
-     punto(o.x+d.x*r,o.y+d.y*r,o.z+d.z*r,d.x,d.y,d.z,'corteza',1-Math.abs(k/lados*2-1),f,o.col||col)
+     punto(o.x+d.x*r,o.y+d.y*r,o.z+d.z*r,d.x,d.y,d.z,'corteza',0,0,o.col||col);const j=w.length-1;u[j*2]=2+k/lados*vueltas;u[j*2+1]=o.corte?200+o.r:2+s/pasoV
     }
     if(i)for(let k=0;k<lados;k++){const q=base+(i-1)*(lados+1)+k,m=q+lados+1;ix.push(q,q+1,m,q+1,m+1,m)}
-   })
+   });
+   // hacia dónde mira cada punto, según la forma que ha quedado
+   if(raiz||fino>1)for(let i=0;i<pts.length;i++)for(let k=0;k<=lados;k++){
+    if(pts[i].corte)continue;const q=(i,k)=>(base+i*(lados+1)+(k+lados)%lados)*3,j=(base+i*(lados+1)+k)*3,A=q(i,k-1),B=q(i,k+1),C=q(Math.max(0,i-1),k),D=q(Math.min(pts.length-1,i+1),k);
+    a1.set(p[B]-p[A],p[B+1]-p[A+1],p[B+2]-p[A+2]);a2.set(p[D]-p[C],p[D+1]-p[C+1],p[D+2]-p[C+2]);d.crossVectors(a1,a2);if(d.x*n[j]+d.y*n[j+1]+d.z*n[j+2]<0)d.negate();if(d.lengthSq()<1e-12)continue;d.normalize();n[j]=d.x;n[j+1]=d.y;n[j+2]=d.z
+   }
   };
   // copa: bolas de hojas {x,y,z,r}
   const copa=(bolas,cartas,tam,oscuro,claro,v=1)=>{
@@ -152,10 +211,15 @@ const vegetacion=(()=>{
     carta(o,R,A,nor,'hojas',mezclaC(oscuro,claro,k*entre(.8,1.15)),v)
    }
   };
+  // rama de abeto en dos tramos: la punta cae por su peso y se levanta un poco al final
+  const rama=(y,f,l,R,nor,col,v,dobla)=>{const k=w.length;for(let i=0;i<3;i++){const q=i/2,b=-dobla*l*(i===1?.42:.75),m=col.clone().multiplyScalar(lerp(.72,1.12,q));for(const a of [-1,1])punto(f.x*l*q+R.x*a,y+f.y*l*q+b*q+R.y*a,f.z*l*q+R.z*a,nor.x+R.x*a*.25,nor.y,nor.z+R.z*a*.25,'pino',a*.5+.5,q,m,v*q*1.3);if(i)ix.push(k+i*2-2,k+i*2+1,k+i*2-1,k+i*2-2,k+i*2,k+i*2+1)}};
   const fin=()=>{const g=new T.BufferGeometry();for(const [k,a,t] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3],['viento',w,1]])g.setAttribute(k,new T.Float32BufferAttribute(a,t));g.setIndex(ix);return g};
-  return {carta,tubo,copa,fin}
+  return {carta,tubo,copa,rama,fin}
  }
- const corteza=tono(0x8a6f55),cortezaPino=tono(0x7b5a48),abedul=tono(0xe9e4d6);
+ // Raíces que asoman alrededor del tronco y se meten en la tierra
+ const raices=(t,n,r,l,col,lados=5)=>{for(let i=0;i<n;i++){const a=i/n*TAU+ge(-.3,.3),q=l*ge(.7,1.15),g=ge(-.45,.45),k=r*ge(.8,1.1);t.tubo([{x:Math.cos(a)*r*.7,y:r*1.05,z:Math.sin(a)*r*.7,r:k*.42},{x:Math.cos(a)*r*1.75,y:r*.24,z:Math.sin(a)*r*1.75,r:k*.34},{x:Math.cos(a+g*.5)*q*.72,y:.02,z:Math.sin(a+g*.5)*q*.72,r:k*.2},{x:Math.cos(a+g)*q,y:-.13,z:Math.sin(a+g)*q,r:k*.07}],lados,col)}};
+ const FINO=mobile||preset==='baja'?2:3,LADOS=mobile?10:preset==='baja'?10:14;let sg=4099;const gz=()=>(sg=sg*48271%2147483647)/2147483647,ge=(a,b)=>a+(b-a)*gz();   // al azar solo para adornos: no gasta los números del bosque
+ const corteza=tono(0x9c8064),cortezaPino=tono(0x94694f),abedul=tono(0xe9e4d6);
 
  // La versión sencilla recibe la forma de la completa. Aun así saca los mismos números al azar, para que el resto del bosque no cambie de sitio
  function roble(forma){
@@ -163,13 +227,15 @@ const vegetacion=(()=>{
   const nb=6,g0=azar()*TAU;
   for(let i=0;i<nb;i++){const a=g0+i/nb*TAU+entre(-.25,.25),r=entre(1.8,2.5),b=vec(dx+Math.cos(a)*r,alto+entre(.5,1.9),dz+Math.sin(a)*r);b.r=entre(1.45,1.95);bolas.push(b)}
   if(lejos)({alto,dx,dz,bolas}=forma);
-  t.tubo([{x:0,y:-.4,z:0,r:.36},{x:0,y:.25,z:0,r:.32},{x:dx*.12,y:1,z:dz*.12,r:.28},{x:dx*.6,y:alto*.65,z:dz*.6,r:.235},{x:dx,y:alto+.7,z:dz,r:.15}].filter((o,i)=>!lejos||i!==2),lejos?5:10,corteza,lejos?0:.8);
-  for(const b of bolas.slice(1,5))t.tubo([{x:dx*.6,y:alto*.6,z:dz*.6,r:.12},{x:lerp(dx*.7,b.x,.5),y:lerp(alto*.7,b.y,.42),z:lerp(dz*.7,b.z,.5),r:.085},{x:b.x,y:b.y,z:b.z,r:.03}],lejos?3:5,corteza);
+  t.tubo([{x:0,y:-.4,z:0,r:.36},{x:0,y:.25,z:0,r:.32},{x:dx*.12,y:1,z:dz*.12,r:.28},{x:dx*.6,y:alto*.65,z:dz*.6,r:.235},{x:dx,y:alto+.7,z:dz,r:.15}].filter((o,i)=>!lejos||i!==2),lejos?5:LADOS,corteza,lejos?0:.62,0,lejos?1:FINO);
+  if(!lejos)raices(t,5,.33,1.15,corteza);
+  for(const b of bolas.slice(1,lejos?5:7))t.tubo([{x:dx*.6,y:alto*.6,z:dz*.6,r:.12},{x:lerp(dx*.7,b.x,.5),y:lerp(alto*.7,b.y,.42),z:lerp(dz*.7,b.z,.5),r:.085},{x:b.x,y:b.y,z:b.z,r:.03}],lejos?3:6,corteza,0,0,lejos||mobile?1:2);
+  if(!lejos&&!mobile)for(const b of bolas.slice(1))for(let i=0;i<3;i++){const a=ge(0,TAU),k=ge(.45,.8);t.tubo([{x:lerp(dx*.7,b.x,k),y:lerp(alto*.75,b.y,k),z:lerp(dz*.7,b.z,k),r:.035},{x:b.x+Math.cos(a)*b.r*.7,y:b.y+ge(-.2,.6)*b.r,z:b.z+Math.sin(a)*b.r*.7,r:.01}],3,corteza)}
   t.copa(bolas,lejos?11:mobile||preset==='baja'?30:44,lejos?2.22:1.28,tono(0x2f5a28),tono(0x9fc552));return Object.assign(t.fin(),{forma:{alto,dx,dz,bolas}})
  }
  function pino(forma){
   const lejos=!!forma,t=taller(),alto=11,pisos=mobile?12:15,o=vec(),R=vec(),A=vec(),nor=vec(),f=vec(),osc=tono(0x3d6b4c),cla=tono(0x9cc472),ramas=forma?.ramas||[];
-  t.tubo([{x:0,y:-.4,z:0,r:.3},{x:0,y:.25,z:0,r:.26},{x:0,y:1,z:0,r:.23},{x:.05,y:5.5,z:0,r:.13,col:tono(0x5d5340)},{x:0,y:alto-.4,z:0,r:.015,col:tono(0x4d6f42)}].filter((q,i)=>!lejos||i!==2),lejos?5:8,cortezaPino,lejos?0:.6);
+  t.tubo([{x:0,y:-.4,z:0,r:.3},{x:0,y:.25,z:0,r:.26},{x:0,y:1,z:0,r:.23},{x:.05,y:5.5,z:0,r:.13,col:tono(0x5d5340)},{x:0,y:alto-.4,z:0,r:.015,col:tono(0x4d6f42)}].filter((q,i)=>!lejos||i!==2),lejos?5:LADOS,cortezaPino,lejos?0:.55,0,lejos?1:FINO);if(!lejos)raices(t,4,.25,.85,cortezaPino);
   // Relleno: siluetas de pino de arriba abajo, cruzadas y oscuras. Sin ellas, de lejos los pisos de ramas parecen una escalera
   for(let i=0;i<4;i++){
    const a=i/4*PI+.4,an=i%2?1.75:2.05,y0=2.15+.25*(i%2),y1=alto-.1;R.set(Math.cos(a)*an,0,Math.sin(a)*an);A.set(0,(y1-y0)/2,0);
@@ -178,14 +244,16 @@ const vegetacion=(()=>{
   if(lejos)for(let i=0;i<8;i++){azar();for(let j=Math.round(lerp(6,3,i/7))*4;j>0;j--)azar()}   // los números al azar que gastaba antes: el resto del bosque sigue en su sitio
   else for(let i=0;i<pisos;i++){
    const k=i/(pisos-1),y=lerp(2.7,alto-.35,k**.93),l=lerp(2.75,.86,k**.85)*entre(.9,1.08),n=Math.round(lerp(9,4,k)),g=i*1.31;
-   for(let j=0;j<n;j++)ramas.push({i,j,k,y,l,n,a:g+j/n*TAU+entre(-.14,.14),cae:lerp(.42,-.2,k)+entre(-.07,.07),claro:.15+.75*k*entre(.7,1.15)+.12*azar()})
+   for(let j=0;j<n;j++)ramas.push({i,j,k,y,l,n,a:g+j/n*TAU+entre(-.14,.14),cae:lerp(.46,-.24,k)+entre(-.07,.07),claro:.15+.75*k*entre(.7,1.15)+.12*azar()});
+   // cada rama, a su altura y con su largo: sin escalones
+   for(const r of ramas.slice(-n)){r.y+=ge(-.34,.34)*(1-.6*k);r.l*=ge(.78,1.14);r.dobla=ge(.12,.34)*(1-.5*k)}
   }
-  for(const {i,j,k,y,l,n,a,cae,claro} of ramas){
+  for(const {i,j,k,y,l,n,a,cae,claro,dobla} of ramas){
    f.set(Math.cos(a)*Math.cos(cae),-Math.sin(cae),Math.sin(a)*Math.cos(cae));
    A.copy(f).multiplyScalar(l*.5);o.set(0,y,0).addScaledVector(f,l*.5);nor.set(f.x*.7,.62,f.z*.7).normalize();
    // dos mitades en tejado: la rama tiene volumen vista desde cualquier lado. En la versión sencilla, una sola, inclinada a un lado o al otro
    const lado=vec(-Math.sin(a),0,Math.cos(a)),col=mezclaC(osc,cla,claro);
-   for(const s of lejos?[(i+j)%2?.8:-.8]:[-1,1]){R.copy(lado).multiplyScalar(l*(lejos?.45:.38));R.y+=s*l*.17;t.carta(o,R,A,nor,'pino',col,.35+.5*k)}
+   for(const s of lejos?[(i+j)%2?.8:-.8]:[-1,1]){R.copy(lado).multiplyScalar(l*(lejos?.45:.4));R.y+=s*l*.17;if(lejos||mobile||preset==='baja')t.carta(o,R,A,nor,'pino',col,.35+.5*k);else t.rama(y,f,l,R,nor,col,.35+.5*k,dobla)}
    // ramas cortas entre medias, más oscuras: tapan el tronco y dan cuerpo, también desde arriba (sin azar(): no cambia el resto del bosque)
    if(!lejos){
     const a2=a+PI/n,c2=cae+.13,l2=l*.72;f.set(Math.cos(a2)*Math.cos(c2),-Math.sin(c2),Math.sin(a2)*Math.cos(c2));
@@ -199,16 +267,16 @@ const vegetacion=(()=>{
   const lejos=!!forma,t=taller();let dx=entre(-.7,.7),dz=entre(-.4,.4),bolas=[];
   for(let i=0;i<6;i++){const k=i/5,b=vec(dx*(.5+k*.5)+entre(-.8,.8)*(1-k*.6),4+k*3.6,dz+entre(-.8,.8)*(1-k*.6));b.r=lerp(1.25,.8,k);bolas.push(b)}
   if(lejos)({dx,dz,bolas}=forma);
-  t.tubo([0,.25,.9,2.4,4.6,7.4].filter((y,i)=>!lejos||i!==2).map((y,i,l)=>({x:dx*(y/7.4)**1.5,y:i?y:-.4,z:dz*(y/7.4)**1.5,r:lerp(.17,.03,i/(l.length-1)),col:i<2?tono(0x8d857a):abedul})),lejos?5:8,abedul,lejos?0:.5,1.3);
+  t.tubo([0,.25,.9,2.4,4.6,7.4].filter((y,i)=>!lejos||i!==2).map((y,i,l)=>({x:dx*(y/7.4)**1.5,y:i?y:-.4,z:dz*(y/7.4)**1.5,r:lerp(.17,.03,i/(l.length-1)),col:i<1?tono(0x8d857a):abedul})),lejos?5:LADOS-2,abedul,lejos?0:.45,0,lejos?1:FINO);
   t.copa(bolas,lejos?8:mobile||preset==='baja'?22:32,lejos?1.64:.98,tono(0x4f8436),tono(0xbfd968),1.25);return Object.assign(t.fin(),{forma:{dx,dz,bolas}})
  }
  function arbolViejo(){
   const t=taller(),bolas=[],col=tono(0x7f6a55);
   const pts=[{x:0,y:-.8,z:0,r:1.75},{x:0,y:.5,z:0,r:1.55},{x:.1,y:1.9,z:0,r:1.3},{x:.35,y:4.4,z:.2,r:1.12},{x:.1,y:7.2,z:.5,r:.95},{x:-.5,y:10,z:.3,r:.6}];
-  t.tubo(pts,22,col,.95,3.4);
+  t.tubo(pts,mobile?20:30,col,.6,0,mobile?2:4);
   for(let i=0;i<9;i++){
    const a=i/9*TAU+entre(-.2,.2),y=lerp(5.2,9.4,(i*4%9)/9),l=entre(4.4,6.6),e=vec(Math.cos(a)*l,y+entre(2,3.6),Math.sin(a)*l);
-   t.tubo([{x:.1,y,z:.3,r:.44},{x:e.x*.42,y:y+.75,z:e.z*.42,r:.33},{x:e.x*.75,y:lerp(y,e.y,.62),z:e.z*.75,r:.2},{x:e.x,y:e.y,z:e.z,r:.07}],8,col,0,3);
+   t.tubo([{x:.1,y,z:.3,r:.44},{x:e.x*.42,y:y+.75,z:e.z*.42,r:.33},{x:e.x*.75,y:lerp(y,e.y,.62),z:e.z*.75,r:.2},{x:e.x,y:e.y,z:e.z,r:.07}],8,col,0,0,2);
    const b=e.clone();b.r=entre(2.1,2.9);bolas.push(b)
   }
   for(let i=0;i<5;i++){const a=i/5*TAU,b=vec(Math.cos(a)*2.4-.3,12.4+entre(-.4,1.1),Math.sin(a)*2.4);b.r=2.7;bolas.push(b)}
@@ -228,7 +296,7 @@ const vegetacion=(()=>{
  }
  function tronco(l,r){   // caído a lo largo de X
   const t=taller(),pts=[];for(let i=0;i<=8;i++)pts.push({x:(i/8-.5)*l,y:Math.sin(i*1.7)*r*.05,z:Math.sin(i*1.1)*r*.09,r:r*(1+.07*Math.sin(i*2.3))*(i%8?1:.94)});
-  t.tubo([{...pts[0],r:.01,col:tono(0xb99467)},{...pts[0],col:tono(0xb99467)},...pts,{...pts[8],col:tono(0xb99467)},{...pts[8],r:.01,col:tono(0xb99467)}],12,tono(0x7a624c),0,1.7);return t.fin()
+const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,corte:1}],LADOS,q);t.tubo(pts,LADOS,tono(0x8a7058),0,0,mobile?1:2);t.tubo([{...pts[8],col:q,corte:1},{...pts[8],r:.01,col:q,corte:1}],LADOS,q);return t.fin()
  }
  // piedra: icosaedro deformado; «plana» recorta la parte de arriba para poder subirse
  function piedra(det,sem,sx,sy,sz,plana=9){
@@ -257,7 +325,7 @@ const vegetacion=(()=>{
  const robles=[0,1,2].map(()=>par(roble)),pinos=[0,1].map(()=>par(pino)),abedules=[0,1].map(()=>par(abedulAlto));
  const viejo=capa(arbolViejo(),null,follaje,{corte:1e9}),arbustos=capa(arbusto(),null,follaje,{corte:Math.min(60,CAL.m*1.15)}),helechos=capa(helecho(),null,follaje,{corte:Math.min(40,CAL.c*1.3),sombra:false});
  const troncos=capa(tronco(4.2,.34),null,follaje,{corte:80}),puente=capa(tronco(13,.52),null,follaje,{corte:1e9});
- const rocas=[1,2,3].map(i=>capa(piedra(2,i*7.3,1,.8,.9,.6),piedra(1,i*7.3,1,.8,.9,.6),roca,{corte:26})),menhires=[1,2].map(i=>capa(piedra(3,i*3.9+20,.52,1.55,.36),null,roca,{corte:1e9}));
+ const rocas=[1,2,3].map(i=>capa(piedra(mobile||preset==='baja'?2:3,i*7.3,1,.8,.9,.6),piedra(1,i*7.3,1,.8,.9,.6),roca,{corte:26})),menhires=[1,2].map(i=>capa(piedra(mobile||preset==='baja'?3:4,i*3.9+20,.52,1.55,.36),null,roca,{corte:1e9}));
 
  // ---- siembra ----
  const sombras=[],hue=(a,b)=>new T.Color().setRGB(entre(a,b),entre(.86,1.08),entre(.75,1.05));
@@ -276,6 +344,7 @@ const vegetacion=(()=>{
 
     cc.setXYZ(j,cc.getX(j)*l,cc.getY(j)*l,cc.getZ(j)*l)
    }
+   const uu=geo.attributes.uv,dob=x=>1-Math.abs((x%2+2)%2-1);for(let j=0;j<uu.count;j++)if(uu.getX(j)>1.5)uu.setXY(j,.504+.49*dob(uu.getX(j)),.504+.49*dob(Math.min(uu.getY(j),90)*.35));
    let w=0;for(let j=0;j<pp.count;j++)w=Math.max(w,Math.hypot(pp.getX(j),pp.getZ(j)));
    const y0=b.min.y,y1=b.max.y+.1,u=i%2*4,v=i>>1;
    for(let q=0;q<4;q++){const o=new T.Mesh(geo.clone().rotateY(-q*PI/4),tinta);o.scale.set(.47/w,.96/(y1-y0),1);o.position.set(u+q+.5,v+.02-y0*o.scale.y,0);foto.add(o)}

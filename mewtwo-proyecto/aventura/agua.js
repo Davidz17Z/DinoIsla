@@ -66,11 +66,13 @@ const agua=(()=>{
   if(mobile)c=Math.ceil(c*.55);
   for(let i=0;i<c;i++){const q=gotas[turno++%MAX],a=Math.random()*TAU,s=.35+.65*Math.random();q.x=x+Math.cos(a)*r;q.z=z+Math.sin(a)*r;q.y=NV+.02;q.vx=Math.cos(a)*f*.42*s+vx*.5;q.vz=Math.sin(a)*f*.42*s+vz*.5;q.vy=f*(.45+.6*Math.random());q.t=2;q.s=(.012+.022*Math.random())*tam;if(tam>1.1&&i%4===0){q.s=(.07+.07*Math.random())*tam;q.vx*=.55;q.vz*=.55;q.vy*=.75}}
  }
+ // Gotas que suelta alguien al sacudirse, a la altura y del bosque
+ function sacudida(x,y,z,r,c){for(let i=0;i<c;i++){const q=gotas[turno++%MAX],a=Math.random()*TAU,f=1.1+1.9*Math.random();q.x=x+Math.cos(a)*r*.7;q.z=z+Math.sin(a)*r*.7;q.y=y+(Math.random()-.4)*r;q.vx=Math.cos(a)*f;q.vz=Math.sin(a)*f;q.vy=.4+1.7*Math.random();q.t=1.4;q.s=.007+.012*Math.random()}}
  function mueveGotas(dt){
   let c=0;
   for(const q of gotas){
    if(q.t<=0)continue;q.t-=dt;q.vy-=9.8*dt;const a=Math.exp(-dt*.7);q.vx*=a;q.vz*=a;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;
-   if(q.y<NV&&q.vy<0){const t=altura(q.x,q.z);if(t<NV){q.t=0;if(q.s<.07)golpe(q.x,q.z,.1,.2+q.s*5);continue}if(q.y<t){q.t=0;continue}}
+   if(q.y<NV&&q.vy<0){const t=altura(q.x,q.z);if(t<NV){q.t=0;if(q.s<.07)golpe(q.x,q.z,.1,.2+q.s*5);continue}if(q.y<t){q.t=0;continue}}else if(q.vy<0&&q.y<altura(q.x,q.z)){q.t=0;continue}
    gp.set([q.x,q.y,q.z,q.s*1.7],c++*4)
   }
   gg.setDrawRange(0,c);if(c)ga.needsUpdate=true;nubeGotas.visible=c>0
@@ -139,8 +141,11 @@ const agua=(()=>{
   const dentro=y<hay+.03&&hondo>.03&&!c.levita,paso=Math.floor(phase/PI);
   if(dentro){
    const s=.3+.7*clamp(hondo/(f.altura*.3));gotea-=dt;
-   if(va>.15)aparta(pos.x+vel.x*.05,pos.z+vel.z*.05,A,vel.x,vel.z,(.6+.75*s)*clamp(.5+R));
-   if(enAire){   // cae al agua
+   if(va>.15)aparta(pos.x+vel.x*.05,pos.z+vel.z*.05,A,vel.x,vel.z,(.6+.75*s)*clamp(.5+R)*(1-.45*mundo.nado*mole-.25*mundo.nado));
+   if(mundo.nado>.4&&!enAire){   // nada: el pecho abre el agua, las patas la remueven por debajo y deja estela
+    const f2=phase/TAU,ola=Math.sin(phase);golpe(pos.x-Math.sin(face)*R,pos.z-Math.cos(face)*R,A*1.1,.34*ola*dt*20,0);
+    if(paso!==ultimoPaso){const l=paso%2?1:-1,q=clamp(va/1.4,.25,1);pie.set(pos.x+Math.cos(face)*l*R+Math.sin(face)*R*1.1,0,pos.z-Math.sin(face)*l*R+Math.cos(face)*R*1.1);golpe(pie.x,pie.z,A*.7,(.35+.55*q)*(.6+.4*peso),.1+.22*q);if(Math.random()<.35+.4*q)salpica(pie.x,pie.z,A*.4,2+2*q,.55+.6*q,vel.x*.6,vel.z*.6,.6);hiss(.2,900,300,.012+.02*q)}
+   }else if(enAire){   // cae al agua
     const k=clamp(cae/6,.25,1.3);golpe(pos.x,pos.z,A*1.25,(1.7+1.5*peso)*k*(.45+.55*s),1);if(mole>.5)golpe(pos.x,pos.z,A*2.1,1.6*k,.7);salpica(pos.x,pos.z,A*.9,16+26*peso,(1.5+1.15*peso)*k,vel.x,vel.z,.8+.35*peso);
     hiss(.35+.12*peso,1500/peso,260/peso,.2+.1*peso);
    }else if(paso!==ultimoPaso&&va>.3){
@@ -172,5 +177,5 @@ const agua=(()=>{
  }
  const mide=()=>{let a=0,s=0;for(let k=0;k<n*n;k++){a=Math.max(a,Math.abs(h[k]));s+=h[k]*h[k]}return {alto:a,energia:s*D*D,gotas:gotas.filter(q=>q.t>0).length}};
  centra(pos.x,pos.z,true);malla.visible=false;
- return {actualiza,golpe,salpica,mide,get viva(){return vida>0}}
+ return {actualiza,golpe,salpica,sacudida,mide,get viva(){return vida>0}}
 })();

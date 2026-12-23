@@ -106,7 +106,7 @@ function creaAstro(ficha,opc={}){
   const d=(a,b)=>sitio[b+l].clone().sub(sitio[a+l]),mu=d('Muslo','Pant'),pa=d('Pant','Pie'),br=d('Brazo','Ante'),an=d('Ante','Mano'),de=d('Pie','Dedos'),ad=vec(0,0,1),at=vec(0,0,-1);
   return {l,s,Lm:mu.length(),Lp:pa.length(),La:br.length(),Lb:an.length(),punta:de.z,qm:base(Q(),mu,ad).invert(),qp:base(Q(),pa,ad).invert(),qa:base(Q(),br,at).invert(),qb:base(Q(),an,at).invert(),
    pie:sitio['Pie'+l].clone(),cadera:casa['Muslo'+l].clone(),hombro:casa['Brazo'+l].clone(),
-   u:0,v:0,apoya:true,fijo:false,dx:0,dz:0,planta:vec(),meta:vec(),pose:vec(),gira:0,giraPose:0,ult:vec(),polo:vec(0,0,-1),dir:vec(0,-1,0),dy:0,dg:0,agarra:false,rodilla:vec(0,0,1),hacia:vec(0,-1,0),pata:[],zarpa:[],mano:vec(s*.5,-.8,0),codo:vec(s*.4,-.3,-1),muñeca:0}
+   u:0,v:0,apoya:true,fijo:false,dx:0,dz:0,planta:vec(),meta:vec(),pose:vec(),gira:0,giraPose:0,ult:vec(),polo:vec(0,0,-1),dir:vec(0,-1,0),dy:0,dg:0,agarra:false,rodilla:vec(0,0,1),hacia:vec(0,-1,0),pata:[],zarpa:[],mano:vec(s*.5,-.8,0),codo:vec(s*.4,-.3,-1),muñeca:0,omo:vec(),p4:null,d4:null}
  });
  const L=LADO[0].Lm+LADO[0].Lp,A=LADO[0].La+LADO[0].Lb,ALTO=sitio.Cadera.y,PIERNA=L*E,talonZ=grande?-.24:-.2,HOMBROS=sitio.BrazoI.y-sitio.Pecho.y;
  const P={c:vec(),t:vec(),p:vec(),n:vec()},R={c:Q(),t:Q(),p:Q(),n:Q(),cab:Q()};
@@ -117,11 +117,11 @@ function creaAstro(ficha,opc={}){
   return {f,d,amp:v*d/(2*f)/E,correr:smooth((.56-d)/.24)}
  }
  // ---- a cuatro patas ----
- const C4={k:0,va:false,baja:0,des:0,fase:0,vy:0};
+ const C4={k:0,va:false,baja:0,des:0,gal:0,mano:1,nado:0,mojado:false,sh:0,c:{y:0,v:0},h:{y:0,v:0}};
  // Galope: zancadas por segundo, qué parte dura cada apoyo y cuánto barre la pata, en medidas de lámina
- function galope(v){const x=clamp((v-1.2)/3.6),f=lerp(2.35,3.15,x),d=clamp(lerp(.8,1.2,x)*E*f/Math.max(v,.05),.1,.5);return {f,d,x,amp:v*d/(2*f)/E}}
+ function galope(v){const x=clamp((v-1.2)/3.6),f=lerp(2.5,3.25,x),d=clamp(lerp(1.05,1.42,x)*E*f/Math.max(v,.05),.12,.5);return {f,d,x,amp:v*d/(2*f)/E}}
  const dosPatas=(v,g=0)=>Math.max(TAU*zancada(v).f*ramp(v,.02,.3),Math.min(grande?8:10,Math.abs(g)*2.4)*(1-clamp(v/.45)));
- const cadence=(v,g=0)=>C4.k>0?lerp(dosPatas(v,g),TAU*galope(v).f*ramp(v,.05,.6),C4.k):dosPatas(v,g);
+ const cadence=(v,g=0)=>C4.nado>.5?TAU*(grande?lerp(.55,.8,clamp(v/1.8)):lerp(1.25,2.1,clamp(v/1.5))):C4.k>0?lerp(dosPatas(v,g),TAU*galope(v).f*ramp(v,.05,.6),C4.k):dosPatas(v,g);
  // ---- lo que cuelga (cuernos, antenas, aleta): cada punta es una masa con muelle que tira del hueso ----
  const flecos=[['Cuerno',grande?31:27,.34,.2],['Punta',grande?22:20,.26,grande?.42:.3],...(grande?[['Antena',26,.2,.42]]:[])].flatMap(([n,k,z,max])=>['I','D'].map(l=>{
    const b=h[n+l],hija=b.children.find(x=>x.isBone);
@@ -201,7 +201,8 @@ function creaAstro(ficha,opc={}){
  function animate(c,dt){
   dt=clamp(dt||1/60,.001,.05);
   if(rival){raiz.position.copy(c.pos);raiz.rotation.set(0,c.cara,0,'YXZ')}
-  frente.copy(c.adelante);h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
+  frente.copy(c.adelante);for(const g of LADO)if(g.omo.z||g.omo.y){g.omo.set(0,0,0);h['Brazo'+g.l].position.copy(g.hombro)}
+h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   const a=c.accion,id=a?.id||'',p=a?.p||0,hit=a?.hit||.45,t=c.tiempo,v=c.rapidez,z=zancada(Math.max(v,.02)),cor=z.correr*clamp(v/.6);momento(c,dt);const aire=S.aire,suelo=1-aire,{empuja,recoge,busca,larga,prep,comp,duro}=S,cr=S.vuela||S.tG<.4?S.corre:S.trote,parado=1-cr,cae=Math.max(0,comp)*(S.vuela?0:1);
   // ---- tiempos de los ataques ----
   const puño=id==='jab'||id==='cross',gancho=id==='upper',patada=id==='kick',vuelta=id==='tail',orbe=id==='orb',rayo=id==='ray',onda=id==='wave',dash=id==='dash';
@@ -297,7 +298,10 @@ function creaAstro(ficha,opc={}){
    g.meta.lerp(g.pose,1-pisa);g.gira=lerp(g.giraPose,g.gira,pisa);raiz.localToWorld(g.ult.copy(g.meta));
    // del punto que pisa al tobillo: el pie rueda sobre el talón o sobre los dedos
    const dz=g.gira>0?g.punta:talonZ,cs=Math.cos(g.gira),sn=Math.sin(g.gira),plano=clamp(1-(g.meta.y-S.suelo-.02*L)/(.25*L));
-   v2.set(g.meta.x,g.meta.y+lerp(g.pie.y,g.pie.y*cs+dz*sn,plano),g.meta.z+lerp(0,dz+g.pie.y*sn-dz*cs,plano));g.meta.copy(v2)
+   v2.set(g.meta.x,g.meta.y+lerp(g.pie.y,g.pie.y*cs+dz*sn,plano),g.meta.z+lerp(0,dz+g.pie.y*sn-dz*cs,plano));
+   // en cuesta, cada pie se apoya a la altura y con la inclinación que tenga el suelo ahí
+   const pi=S.vuela||C4.k>=1?0:piso(g.meta.x,g.meta.z),cu=S.vuela||C4.k>=1?0:-Math.atan((piso(g.meta.x,g.meta.z+.25*L)-piso(g.meta.x,g.meta.z-.25*L))/(.5*L)),kp=fresco?1:1-Math.exp(-dt*20);
+   g.piso=lerp(g.piso||0,clamp(pi,-.3*L,.42*L)*(1-S.aire),kp);g.incl=lerp(g.incl||0,clamp(cu,-.5,.5)*plano*(1-S.aire),kp);v2.y+=g.piso;g.gira+=g.incl;g.meta.copy(v2)
   }
   // la cadera baja lo justo para que ninguna pierna apoyada tenga que estirarse de más
   let pide=0;for(const g of LADO){
@@ -390,7 +394,7 @@ function creaAstro(ficha,opc={}){
   R.n.copy(R.p).multiply(h.Cuello.quaternion);h.Cabeza.quaternion.copy(R.n).invert().multiply(R.cab);
   // la cabeza acompaña un poco tarde el bote del cuerpo
   h.Cabeza.position.copy(casa.Cabeza);h.Cabeza.position.y-=caeV(rebota*.35-.07*L*cae,dt)*.5;
-  if(!grande)cuatroPatas(c,dt,!a&&carga<.05&&saluda<.05&&ko<.05&&fuerza<.1,quieto,ojeo);
+  if(grande)braza(c,dt);else cuatroPatas(c,dt,!a&&carga<.05&&saluda<.05&&ko<.05&&fuerza<.1,quieto,ojeo);
   raiz.updateMatrixWorld(true);cuelga(dt,t,carga);
   U.energia.value=lerp(U.energia.value,Math.max(carga*(.75+.2*Math.sin(t*9)),junta,lanza,abre,.45*pega,.05+.05*Math.sin(t*1.4)),1-Math.exp(-dt*10));
   mirada(c,dt,!!a||c.correr>.8,Math.max(fuerza>.3?.72:0,ko,grande?.0:.0),Math.max(.28*pega,.3*carga,Math.min(.55,.4*cae+.2*larga),.24*lanza,grande?.06:0,gesto*(grande?.25:.5)));
@@ -402,79 +406,150 @@ function creaAstro(ficha,opc={}){
  // Pierna o brazo por triángulos, desde la cadera y el pecho ya puestos (P.c y R.c, P.p y R.p). «meta»: tobillo o muñeca; «polo»: hacia dónde
  // dobla. Sin polo, la rodilla dobla hacia delante y el codo hacia atrás, vaya la pata hacia donde vaya
  let blando=1;   // cuánto sigue la rodilla a su sitio en cada cuadro: 1 del todo; menos, al despegar y al caer
+ // La rodilla y el codo no dan la vuelta de golpe: como mucho, unos grados por cuadro
+ const frenaGiro=(p,antes,d)=>{if(fresco)return;const a=p.angleTo(antes);if(a>topeGiro){p.lerp(antes,1-topeGiro/a);p.addScaledVector(d,-p.dot(d)).normalize()}};let topeGiro=.6;
  function pierna(g,meta,polo,gira,abre,dedos){
   const suelta=!polo;
-  const j=v1.copy(g.cadera).applyQuaternion(R.c).add(P.c),d=meta.sub(j),n=clamp(d.length(),.3*L,.9992*L);d.normalize();if(suelta&&blando<1)d.lerp(g.hacia,1-blando).normalize();g.hacia.copy(d);polo??=v3.set(g.s*.2,d.z+.1,Math.max(.05,-d.y));if(suelta&&blando<1)polo.normalize().lerp(g.rodilla,1-blando);polo.addScaledVector(d,-polo.dot(d)).normalize();g.rodilla.copy(polo);
+  const j=v1.copy(g.cadera).applyQuaternion(R.c).add(P.c),d=meta.sub(j),n=clamp(d.length(),.3*L,.9992*L);d.normalize();if(suelta&&blando<1)d.lerp(g.hacia,1-blando).normalize();g.hacia.copy(d);polo??=v3.set(g.s*.2,d.z+.1,Math.max(.05,-d.y));if(suelta&&blando<1)polo.normalize().lerp(g.rodilla,1-blando);polo.addScaledVector(d,-polo.dot(d)).normalize();if(suelta)frenaGiro(polo,g.rodilla,d);g.rodilla.copy(polo);
   const u=(g.Lm*g.Lm-g.Lp*g.Lp+n*n)/(2*n),r=Math.sqrt(Math.max(0,g.Lm*g.Lm-u*u)),muslo=v4.copy(d).multiplyScalar(u).addScaledVector(polo,r),pant=j.copy(d).multiplyScalar(n).sub(muslo);
   base(q1,muslo,recto(muslo,d,polo)).multiply(g.qm);h['Muslo'+g.l].quaternion.copy(q3.copy(R.c).invert().multiply(q1));
   base(q2,pant,recto(pant,d,polo)).multiply(g.qp);h['Pant'+g.l].quaternion.copy(q3.copy(q1).invert().multiply(q2));
   q1.setFromEuler(e.set(gira,abre,0));h['Pie'+g.l].quaternion.copy(q3.copy(q2).invert().multiply(q1));h['Dedos'+g.l].quaternion.setFromAxisAngle(X.set(1,0,0),-clamp(gira,-.1,.9)*.8*dedos)
  }
  function brazo(g,meta,polo){   // deja en q2 el giro del antebrazo
-  const hb=v1.copy(g.hombro).applyQuaternion(R.p).add(P.p),d=meta.sub(hb),n=clamp(d.length(),.34*A,.997*A);d.normalize();polo??=v3.set(g.s*.4,-d.z,Math.min(-.05,d.y));polo.addScaledVector(d,-polo.dot(d)).normalize();g.polo.copy(polo);g.dir.copy(d);
+  const hb=v1.copy(g.hombro).add(g.omo).applyQuaternion(R.p).add(P.p),d=meta.sub(hb),n=clamp(d.length(),.34*A,.997*A);d.normalize();polo??=v3.set(g.s*.4,-d.z,Math.min(-.05,d.y));polo.addScaledVector(d,-polo.dot(d)).normalize();if(C4.k>.5)frenaGiro(polo,g.polo,d);g.polo.copy(polo);g.dir.copy(d);
   const u=(g.La*g.La-g.Lb*g.Lb+n*n)/(2*n),r=Math.sqrt(Math.max(0,g.La*g.La-u*u)),alto=v4.copy(d).multiplyScalar(u).addScaledVector(polo,r),ante=hb.copy(d).multiplyScalar(n).sub(alto);
   base(q1,alto,recto(alto,d,polo)).multiply(g.qa);h['Brazo'+g.l].quaternion.copy(q3.copy(R.p).invert().multiply(q1));
   base(q2,ante,recto(ante,d,polo)).multiply(g.qb);h['Ante'+g.l].quaternion.copy(q3.copy(q1).invert().multiply(q2))
  }
  // Dónde quedan el torso y el pecho según sus giros
  function pecho(){P.t.copy(h.Torso.position).applyQuaternion(R.c).add(P.c);R.t.copy(R.c).multiply(h.Torso.quaternion);P.p.copy(h.Pecho.position).applyQuaternion(R.t).add(P.t);R.p.copy(R.t).multiply(h.Pecho.quaternion)}
- // ---- a cuatro patas: el pequeño corre como un cachorro ----
- // Galope de verdad: empujan las de atrás (una un pelín después de la otra), se estira en el aire, caen las de delante y se encoge para volver
- // a empezar. La espalda se dobla y se estira, y la cadera y los hombros suben y bajan cada uno a su tiempo. Se funde con la postura de pie.
- const antes=new Map(),A4=Q(),B4=Q(),H4=Q(),eje=vec(0,0,1),mz=vec();
- const espalda=[casa.Torso.y,casa.Pecho.y,HOMBROS];
+ // ---- a cuatro patas: el pequeño corre como un animal de verdad ----
+ // Tres marchas que se funden según la velocidad: trote (las patas van en diagonal), medio galope (tres tiempos) y galope (dos y dos). Cada pata
+ // tiene su momento del paso; mientras apoya, se queda clavada en su sitio del suelo, a la altura que tenga ahí. La cadera y los hombros son dos
+ // masas: las patas que apoyan las empujan y, cuando no apoya ninguna, caen. La espalda se encoge justo antes de que pisen las de atrás y se
+ // estira al soltarlas (Schilling y Hackert, 2006). Se funde con la postura de pie.
+ const antes=new Map(),A4=Q(),B4=Q(),H4=Q(),eje=vec(0,0,1),mz=vec(),wa=vec(),wb=vec();
+ const espalda=[casa.Torso.y,casa.Pecho.y,HOMBROS],MARCHAS=[[0,.5,.5,1],[0,.3,.35,.71],[0,.11,.46,.58]];   // trasera, trasera guía, delantera, delantera guía
+ const espina=muelle(19,.62),tumbado=muelle(9,.7),baja4=muelle(15,.6);
+ // altura del suelo de verdad bajo un punto de la lámina (0: a la altura de los pies)
+ const piso=(x,z)=>{if(opc.dueño==='rival'||!mundo.sueloEn||S.vuela)return 0;raiz.localToWorld(wa.set(x,0,z));const h=mundo.sueloEn(wa.x,wa.z);return h===null?0:clamp((h-wa.y)/E,-.9,.9)};
+ // brazada: tira deprisa con la pata estirada y vuelve despacio encogida. Devuelve z e y desde la cadera o el hombro
+ const rema=(u,de,a,largo)=>{const q=u<.42?u/.42:1-(u-.42)/.58,g=lerp(de,a,smooth(q)),r=largo*(u<.42?.97:lerp(.97,.5,Math.sin(PI*(u-.42)/.58)));return [Math.cos(g)*r,-Math.sin(g)*r,g]};
  function cuatroPatas(c,dt,libre,quieto,ojeo){
-  const v=c.rapidez,abierto=opc.dueño!=='rival'&&typeof mundo!=='undefined'&&mundo.abierto;
+  topeGiro=36*dt;const v=c.rapidez,abierto=opc.dueño!=='rival'&&typeof mundo!=='undefined'&&mundo.abierto,nada=c.nado||0;
   if(!S.vuela){
-   if(abierto&&libre&&v>(C4.va?1.25:2.1)){C4.va=true;C4.baja=.13}else if(C4.va&&((C4.baja-=dt)<=0||!libre))C4.va=false
+   if(abierto&&libre&&(v>(C4.va?.85:1.5)||nada>.25)){C4.va=true;C4.baja=.13}else if(C4.va&&((C4.baja-=dt)<=0||!libre))C4.va=false
   }else if(!libre)C4.va=false;
-  // quieto un buen rato, se pone a cuatro y se sacude como un perro mojado: primero la cabeza y, detrás, el cuerpo
+  C4.nado=fresco?nada:lerp(C4.nado,nada,1-Math.exp(-dt*9));const nd=smooth(C4.nado),tie=1-nd;
+  // al salir del agua se sacude en cuanto se para; quieto un buen rato, también: primero la cabeza y, detrás, el cuerpo
+  if(nada>.5)C4.mojado=true;else if(C4.mojado&&calma>.4&&calma<19){calma=19;C4.mojado=false}
   const ciclo=calma%44,estira=abierto?pulse(ciclo,19,19.6,21.9,22.5)*quieto*.4:0,sube=C4.va||estira>.02,tiembla=q=>pulse(ciclo-q,20.1,20.4,20.9,21.7)*quieto*Math.sin((ciclo-q)*34);
-  C4.k=clamp(C4.k+dt*(sube?1/(C4.va?.2:.4):-1/(libre?.3:.13)));if(fresco)C4.k=C4.va?1:0;
-  if(C4.k<=0){C4.des=0;return}
-  const peso=smooth(C4.k),z=galope(Math.max(v,.3)),on=clamp((v-.25)/1.1),air=S.aire*smooth(C4.k*1.5),{empuja,recoge,busca,comp,prep}=S,tierra=1-air;
+  if(estira>.1&&Math.abs(tiembla(0))>.55)mundo.sacude?.();
+  C4.k=clamp(C4.k+dt*(sube?1/(C4.va?.22:.4):-1/(libre?.32:.13)));if(fresco)C4.k=C4.va?1:0;
+  if(C4.k<=0){C4.des=0;C4.gal=0;for(const g of LADO)g.p4=g.d4=null;C4.c.y=C4.c.v=C4.h.y=C4.h.v=0;return}
+  const peso=smooth(C4.k),z=galope(Math.max(v,.3)),on=clamp((v-.25)/1.1)*tie,air=S.aire*smooth(C4.k*1.5),{empuja,recoge,busca,comp,prep}=S,tierra=1-air;
   if(S.toca)C4.des=(((.45-c.fasePaso/TAU)%1)+1)%1;   // cae con las manos: el galope sigue desde ahí
-  const f=((c.fasePaso/TAU+C4.des)%1+1)%1,onda=q=>Math.cos(TAU*(f-q))*on*tierra;
-  if(on>.4&&C4.k>.5&&!S.vuela)for(const [q,vol,n] of [[.02,.15,0],[.46,.12,1]])if((f-q+1)%1<(C4.fase-q+1)%1&&(f-q+1)%1<.4)opc.alPaso?.(vol+.05*z.x,n);C4.fase=f;
-  // altura de la cadera y de los hombros; de su diferencia sale cuánto se inclina la espalda
-  const cae=clamp(comp,0,1.2)*tierra,salto=lerp(.13,.2,z.x),nariz=clamp(c.velocidadVertical*.17,-.5,.62)*air,dobla=(.9+.35*z.x)*onda(.95)+air*(-1.1*empuja-.75*recoge+.5*busca)+.5*prep;
-  const yc=1.08+.11*on*tierra-salto*onda(.13)-.24*cae-.16*prep-.3*nariz+.3*estira+.012*Math.sin(c.tiempo*2.5),yh=1.24+.05*on*tierra-salto*.85*onda(.58)-.42*cae-.1*prep+.75*nariz-.66*estira+.02*Math.sin(c.tiempo*2.5);
+  const f=((c.fasePaso/TAU+C4.des)%1+1)%1,avance=clamp((c.cadencia||TAU*z.f)*dt/TAU,0,.2);
+  // qué marcha toca (0 trote, 1 medio galope, 2 galope) y con qué mano guía: la de dentro de la curva
+  const quiereG=v<2?0:v<3?v-2:1+clamp((v-3)/.9);C4.gal+=clamp(quiereG-C4.gal,-3.2*dt,3.2*dt);if(fresco)C4.gal=quiereG;
+  if(Math.abs(c.giro)>1.3&&(C4.gal<.4||S.vuela))C4.mano=c.giro>0?1:-1;
+  const mi=Math.min(1,C4.gal|0),mk=C4.gal-mi,momentoDe=i=>lerp(MARCHAS[mi][i],MARCHAS[mi+1][i],mk),salta4=smooth(C4.gal);
+  for(const g of LADO){
+   const guia=g.s===C4.mano;g.p4??={q:momentoDe(+guia),fijo:false,ex:0,ez:0,planta:vec(),apoya:false};g.d4??={q:momentoDe(2+guia),fijo:false,ex:0,ez:0,planta:vec(),apoya:false};
+   for(const [o,m] of [[g.p4,momentoDe(+guia)],[g.d4,momentoDe(2+guia)]]){const d=((m-o.q+.5)%1+1)%1-.5;o.q+=clamp(d,-1.7*dt,1.7*dt)}
+  }
+  // las dos masas: cada pata que apoya empuja con media onda; entre todas sostienen justo el peso
+  const fuerza4=(k,ff)=>{let s=0;for(const g of LADO){const u=((ff-g[k].q)%1+1)%1;if(u<z.d)s+=Math.sin(PI*u/z.d)*PI/(4*z.d)}return s};
+  for(const [m,k] of [[C4.c,'p4'],[C4.h,'d4']]){const n=5,h=dt/n,G=46*on*tierra;for(let i=0;i<n;i++){const a=G*(fuerza4(k,f-avance*(1-(i+.5)/n))-1)-34*m.y-6.4*m.v;m.v+=a*h;m.y=clamp(m.y+m.v*h,-.42,.42)}}
+  // la espalda
+  const pesa=muelles[0].x*tie,ondula=Math.cos(TAU*(f+.06)),dobla=espina(((1+.4*z.x)*ondula*salta4*on)*tierra+air*(-1.15*empuja-.75*recoge+.55*busca)+.5*prep-1.1*Math.min(0,pesa),dt);
+  const cae=clamp(comp,0,1.2)*tierra,nariz=clamp(c.velocidadVertical*.17,-.5,.62)*air,W=(c.agua||0)/E,rem=Math.sin(TAU*f),respira=Math.sin(c.tiempo*2.5);
+  const sc=baja4(piso(0,-1.05)*tie,dt),sh=(C4.sh=fresco?piso(0,.95)*tie:lerp(C4.sh||0,piso(0,.95)*tie,1-Math.exp(-dt*16)));
+  let yc=1.08+.1*on*tierra+C4.c.y-.24*cae-.16*prep-.3*nariz+.3*estira+.012*respira+sc-.5*Math.max(0,pesa),yh=1.24+.06*on*tierra+C4.h.y-.42*cae-.1*prep+.75*nariz-.66*estira+.02*respira+sh+.55*Math.max(0,pesa)-.75*Math.max(0,-pesa);
+  yc=lerp(yc,W-.92+.04*Math.sin(TAU*2*f)+.1*clamp(v/1.4),nd);yh=lerp(yh,W-.42+.05*Math.sin(TAU*2*f+1.2),nd);
   const largo=1.16-.13*clamp(dobla,-1.2,1.2);   // al estirarse se alarga un poco, y al encogerse se acorta
   const g1=1.22-.26*dobla,g2=1.24+.04*dobla,g3=1.26+.24*dobla-.25*estira;let mas=0;
   for(let i=0;i<5;i++){const a=g1+mas,b=g2+mas,q=g3+mas,y=espalda[0]*largo*Math.cos(a)+espalda[1]*largo*Math.cos(b)+espalda[2]*Math.cos(q)-.11*Math.sin(q)-(yh-yc),dy=-espalda[0]*largo*Math.sin(a)-espalda[1]*largo*Math.sin(b)-espalda[2]*Math.sin(q)-.11*Math.cos(q);mas=clamp(mas-y/dy,-.9,.55+.55*estira)}
   for(const b of huesos){let q=antes.get(b);if(!q)antes.set(b,q={p:vec(),q:Q()});q.p.copy(b.position);q.q.copy(b.quaternion)}
-  // en las curvas se tumba hacia dentro y la espalda se arquea hacia donde va
-  const vir=c.viraje*Math.max(on,.3),tumba=-vir*(.3+.2*z.x)*tierra+.2*tiembla(.12),ladea=.05*Math.sin(TAU*f)*on*tierra,giraA=(sale,a,y,zz)=>{sale.setFromEuler(e.set(a,y,0));return sale.premultiply(q3.setFromAxisAngle(eje,zz))};
-  giraA(R.c,g1+mas,-.28*vir+ladea,tumba+ladea);giraA(A4,g2+mas,-.02*vir,tumba);giraA(B4,g3+mas,.26*vir-ladea,tumba*.9-ladea);
+  // en las curvas se tumba lo que pide la física (fuerza hacia fuera contra peso) y la espalda se arquea hacia donde va
+  const vir=c.viraje*Math.max(on,.3,.7*nd),curva=tumbado(clamp(-Math.atan(v*(c.giro||0)/9.8)*.8,-.5,.5)*tierra*(1-.6*nd),dt),tumba=curva+.2*tiembla(.12)+.09*rem*nd;
+  // al trotar, la cadera y los hombros giran al revés uno de otro; al galopar, apenas
+  const ladea=(.05+.05*(1-salta4))*Math.cos(TAU*(f-z.d/2))*on*tierra,rueda4=.045*Math.sin(TAU*(f-z.d/2))*on*tierra,giraA=(sale,a,y,zz)=>{sale.setFromEuler(e.set(a,y,0));return sale.premultiply(q3.setFromAxisAngle(eje,zz))};
+  giraA(R.c,g1+mas,-.28*vir+ladea-.07*rem*nd,tumba+rueda4);giraA(A4,g2+mas,-.02*vir,tumba);giraA(B4,g3+mas,.26*vir-ladea+.07*rem*nd,tumba*.9-rueda4);
   h.Torso.position.multiplyScalar(largo);h.Pecho.position.multiplyScalar(largo);P.c.set(0,yc,-1.08+.1*dobla-.12*prep+.1*estira);h.Cadera.position.copy(P.c);h.Cadera.quaternion.copy(R.c);h.Torso.quaternion.copy(q1.copy(R.c).invert().multiply(A4));h.Pecho.quaternion.copy(q1.copy(A4).invert().multiply(B4));pecho();
-  const mirar=.05+.09*onda(.7)-.04*z.x*on-clamp(c.velocidadVertical*.05,-.2,.22)*air+.16*cae-.34*estira+.08*prep;
+  // la cabeza se queda quieta aunque el cuerpo bote: solo asiente un poco cuando pisan las de delante
+  const mirar=.05+.075*Math.cos(TAU*(f-.62))*salta4*on*tierra-.04*z.x*on-clamp(c.velocidadVertical*.05,-.2,.22)*air+.16*cae-.34*estira+.08*prep-.2*Math.max(0,-pesa)-.24*nd+.03*Math.sin(TAU*2*f)*nd;
   H4.setFromEuler(e.set(mirar,.5*vir+.3*ojeo*(1-2*estira)+.12*tiembla(.03),tumba*.35+.5*tiembla(0)));q1.copy(R.p).invert().multiply(H4);h.Cuello.quaternion.identity().slerp(q1,.5);R.n.copy(R.p).multiply(h.Cuello.quaternion);h.Cabeza.quaternion.copy(R.n).invert().multiply(H4);h.Cabeza.position.copy(casa.Cabeza);
+  v1.set(0,-(C4.h.y-.0)*.5*on,0).applyQuaternion(q1.copy(R.n).invert());h.Cabeza.position.add(v1);
   // al despegar, al caer y al frenar, cada pata va de donde estaba a donde toca sin saltos: y, z y giro, medidos desde la cadera o el hombro
-  const suave=S.vuela||S.tG<.22?1-Math.exp(-dt*lerp(26,60,S.vuela?0:smooth(S.tG/.22))):v<2?1-Math.exp(-dt*lerp(26,60,smooth(v/2))):1,lleva=(m,y,zz,gg)=>{if(!m.length||suave===1||peso<.02){m[0]=y;m[1]=zz;m[2]=gg}else{m[0]=lerp(m[0],y,suave);m[1]=lerp(m[1],zz,suave);m[2]=lerp(m[2],gg,suave)}return m};
+  const suave=S.vuela||S.tG<.22?1-Math.exp(-dt*lerp(26,60,S.vuela?0:smooth(S.tG/.22))):v<2||nd>.02?1-Math.exp(-dt*lerp(26,60,smooth(v/2)*tie)):1,lleva=(m,y,zz,gg)=>{if(!m.length||suave===1||peso<.02){m[0]=y;m[1]=zz;m[2]=gg}else{m[0]=lerp(m[0],y,suave);m[1]=lerp(m[1],zz,suave);m[2]=lerp(m[2],gg,suave)}return m};
   blando=suave<1&&peso>.02?suave*.7:1;
-  // camino de una pata: apoyada retrocede con el suelo; al aire se recoge y vuelve
-  const pata=(q0,alza)=>{const u=((f-q0)%1+1)%1,p={u,apoya:u<z.d,w:0,z:0,y:0,s:u/z.d},amp=z.amp*on,sale=Math.min(2*amp*(1-z.d)/z.d,3.3*amp);if(p.apoya)p.z=amp*(1-2*p.s);else{const w=p.w=(u-z.d)/(1-z.d),q=w*w,k=q*w;p.z=amp*(-4*k+6*q-1)-sale*(2*k-3*q+w);p.y=alza*Math.sin(PI*w**.85)*on}return p};
+  // Camino de una pata. Al apoyar se clava en el suelo y el cuerpo pasa por encima; al soltarse sigue un poco hacia atrás, se recoge, pasa
+  // por debajo y se adelanta, y ya vuelve hacia atrás cuando va a pisar. x0, z0: su sitio de reposo
+  const pata=(o,alza,x0,z0)=>{
+   const u=((f-o.q)%1+1)%1,p={u,apoya:u<z.d,w:0,s:u/z.d,x:x0,y:0,z:0},amp=z.amp*on,sale=Math.min(2*amp*(1-z.d)/z.d,3.3*amp),clava=on>.35&&!S.vuela&&peso>.5;
+   if(p.apoya){
+    p.z=z0+amp*(1-2*p.s);
+    if(clava){
+     if(!o.fijo){o.fijo=true;raiz.localToWorld(o.planta.set(x0,0,p.z));if(!o.apoya&&o.voz)opc.alPaso?.(o.voz*(.8+.3*z.x),o.lado)}
+     raiz.worldToLocal(wb.copy(o.planta));o.ex=wb.x-x0;o.ez=wb.z-p.z;const lejos=Math.hypot(o.ex,o.ez);if(lejos>.34){o.ex*=.34/lejos;o.ez*=.34/lejos;raiz.localToWorld(o.planta.set(x0+o.ex,0,p.z+o.ez))}
+     p.x+=o.ex;p.z+=o.ez
+    }else o.fijo=false
+   }else{
+    o.fijo=false;const w=p.w=(u-z.d)/(1-z.d),q=w*w,k=q*w,r=1-smooth(w);p.z=z0+amp*(-4*k+6*q-1)-sale*(2*k-3*q+w)+o.ez*r;p.x+=o.ex*r;p.y=alza*Math.sin(PI*w**.8)*on
+   }
+   o.apoya=p.apoya;if(tierra>.5&&nd<.9)p.y+=piso(p.x,p.z)*tie;return p
+  };
+  const pasoVoz=.15;
   for(const g of LADO){
-   const s=g.s,p=pata(s>0?0:.1,.34+.12*z.x),cz=P.c.z;
-   let gira=lerp(.3,p.apoya?lerp(.35,1,smooth(p.s)):lerp(1.35,.35,smooth(p.w*1.05)),on),x=s*.5,y=p.y,zt=cz-.06+.1*on+p.z-.1*estira;
+   const s=g.s,cz=P.c.z,o=g.p4;o.lado=s<0?1:0;o.voz=salta4>.6&&s===C4.mano?0:pasoVoz;
+   const p=pata(o,lerp(.26,.46,salta4),s*.5,cz-.06+.1*on-.22*Math.max(0,-pesa)-.1*estira);
+   let gira=lerp(.3,p.apoya?lerp(.3,1.05,smooth(p.s)):lerp(1.05,.3,smooth(p.w*1.05))+.4*Math.sin(PI*clamp(p.w/.5)),on),x=p.x,y=p.y,zt=p.z;
+   if(nd>0){const [rz,ry,ra]=rema(((f+(s>0?0:.5))%1),.75,2.45,.95*L);y=lerp(y,yc+ry-g.pie.y*.4,nd);zt=lerp(zt,cz+rz,nd);gira=lerp(gira,ra-.35,nd);x=lerp(x,s*.56,nd)}
    if(air>0){
     const m=(w,yy,zz,gg)=>{if(w<=0)return;y=lerp(y,P.c.y+yy*L-g.pie.y,w);zt=lerp(zt,cz+zz*L,w);gira=lerp(gira,gg,w)},ot=s===S.guia?.1:-.1;
     m(air,-.62,-.55,1);m(air*empuja,-.98,-.62,1.25);m(air*recoge,-.55+ot,-.72+ot,1.4);m(air*busca,-.72,.42+ot,.35);y=Math.max(y,S.suelo)
    }
-   const m=lleva(g.pata,y-P.c.y,zt-cz,gira);y=Math.max(S.vuela?S.suelo:0,m[0]+P.c.y);zt=m[1]+cz;gira=m[2];
-   const cs=Math.cos(gira),sn=Math.sin(gira),plano=clamp(1-(y-S.suelo-.02*L)/(.4*L));
+   const m=lleva(g.pata,y-P.c.y,zt-cz,gira);y=nd>.02?m[0]+P.c.y:Math.max(S.vuela?S.suelo:p.y-.02,m[0]+P.c.y);zt=m[1]+cz;gira=m[2];
+   const cs=Math.cos(gira),sn=Math.sin(gira),plano=(air>.02?clamp(1-(y-S.suelo-.02*L)/(.4*L)):p.apoya?1:Math.max(1-smooth(p.w/.4),smooth((p.w-.6)/.4)))*tie;
    pierna(g,v2.set(x,y+lerp(g.pie.y,g.pie.y*cs+g.punta*sn,plano),zt+lerp(0,g.punta+g.pie.y*sn-g.punta*cs,plano)),null,gira,s*.1,plano)
   }
   for(const g of LADO){
-   const s=g.s,p=pata(s>0?.44:.55,.42+.14*z.x),hz=mz.copy(g.hombro).applyQuaternion(R.p).add(P.p).z,hy=mz.y;
+   const s=g.s,o=g.d4;mz.copy(g.hombro).applyQuaternion(R.p).add(P.p);const hz=mz.z,hy=mz.y;o.lado=s<0?1:0;o.voz=salta4>.3&&s!==C4.mano?pasoVoz*.8:0;
+   const p=pata(o,lerp(.32,.56,salta4),s*.46,hz+.14-.06*on+.95*estira+.4*Math.max(0,-pesa));
+   // el hombro acompaña a la pata: se adelanta al alcanzar y se atrasa al empujar (da más paso que el propio brazo)
+   const om=clamp((p.z-hz)*.24,-.2,.24)*on*tierra;g.omo.set(0,.06*Math.max(0,om)*4*.2,om).applyQuaternion(q1.copy(R.p).invert());h['Brazo'+g.l].position.copy(g.hombro).add(g.omo);
    // muñeca: la mano pisa plana, empuja con la punta y en el aire se dobla hacia atrás
-   let dobla4=p.apoya?lerp(-.35,.5,p.s):lerp(.9,-.3,smooth(p.w))+.75*pulse(p.w,0,.3,.45,.9),x=s*.46,y=.3+p.y+(p.apoya?.14*smooth((p.s-.4)/.6):0),zt=hz+.14-.06*on+p.z;dobla4=lerp(-.35,dobla4,on);zt+=.95*estira;
+   let dobla4=p.apoya?lerp(-.35,.55,p.s):lerp(.55,-.35,smooth(p.w))+1.1*pulse(p.w,0,.32,.45,.92),x=p.x,y=.3+p.y+(p.apoya?.15*smooth((p.s-.4)/.6)*on:0),zt=p.z;dobla4=lerp(-.35,dobla4,on);
+   if(nd>0){const [rz,ry]=rema(((f+(s>0?.5:0))%1),.15,2.0,.92*A),u=((f+(s>0?.5:0))%1);y=lerp(y,hy+ry,nd);zt=lerp(zt,hz+rz,nd);x=lerp(x,s*(.42+.14*Math.sin(TAU*u)),nd);dobla4=lerp(dobla4,u<.42?.1:.9*Math.sin(PI*(u-.42)/.58),nd)}
    if(air>0){const m=(w,yy,zz,gg)=>{if(w<=0)return;y=lerp(y,hy+yy*A,w);zt=lerp(zt,hz+zz*A,w);dobla4=lerp(dobla4,gg,w)},ot=s===S.guia?.1:-.1;m(air,-.6,.6,.1);m(air*empuja,-.45,.5,.8);m(air*recoge,-.42+ot,.82,.1);m(air*busca,-.86,.42+ot,-.4);y=Math.max(y,S.suelo+.28)}
-   const m=lleva(g.zarpa,y-hy,zt-hz,dobla4);y=Math.max((S.vuela?S.suelo:0)+.26,m[0]+hy);zt=m[1]+hz;dobla4=m[2];
+   const m=lleva(g.zarpa,y-hy,zt-hz,dobla4);y=nd>.02?m[0]+hy:Math.max((S.vuela?S.suelo:p.y-.04)+.26,m[0]+hy);zt=m[1]+hz;dobla4=m[2];
    brazo(g,v2.set(x,y,zt),null);
    v3.set(s*.12,-Math.cos(.95-dobla4),Math.sin(.95-dobla4));base(q1,v3,w1.set(0,-1,-.4)).multiply(g.qb);h['Mano'+g.l].quaternion.copy(q3.copy(q2).invert().multiply(q1))
   }
   if(peso<1)for(const b of huesos){const q=antes.get(b);b.position.lerpVectors(q.p,b.position,peso);b.quaternion.copy(q1.copy(q.q).slerp(b.quaternion,peso))}
+ }
+ // ---- el grande nada a braza: brazos delante, abren y empujan; las piernas se encogen y dan la patada un poco después ----
+ function braza(c,dt){
+  C4.nado=fresco?c.nado||0:lerp(C4.nado,c.nado||0,1-Math.exp(-dt*7));const nd=smooth(C4.nado);if(nd<=.002)return;
+  for(const b of huesos){let q=antes.get(b);if(!q)antes.set(b,q={p:vec(),q:Q()});q.p.copy(b.position);q.q.copy(b.quaternion)}
+  const f=((c.fasePaso/TAU)%1+1)%1,va=smooth(c.rapidez/1.3),W=(c.agua||0)/E,tira=pulse(f,.02,.26,.3,.5),abre=pulse(f,0,.22,.34,.52),enc=pulse(f,.3,.5,.55,.72),pat=pulse(f,.52,.7,.85,1.12)+pulse(f+1,.52,.7,.85,1.12),inc=lerp(.35,1.12,va);
+  const giraA=(sale,a,y,zz)=>sale.setFromEuler(e.set(a,y,zz)),rola=clamp(-Math.atan(c.rapidez*(c.giro||0)/9.8)*.6,-.35,.35);
+  giraA(R.c,inc+.1*pat-.05*tira,0,rola);giraA(A4,inc-.06-.1*tira,0,rola);giraA(B4,inc-.12-.2*tira,0,rola);
+  P.c.set(0,W-lerp(1.75,.9,va)+.12*tira+.03*Math.sin(c.tiempo*1.7),lerp(0,-1,va));h.Cadera.position.copy(P.c);h.Cadera.quaternion.copy(R.c);h.Torso.quaternion.copy(q1.copy(R.c).invert().multiply(A4));h.Pecho.quaternion.copy(q1.copy(A4).invert().multiply(B4));pecho();
+  H4.setFromEuler(e.set(-.1-.14*tira+.12*va*(1-tira),.4*c.viraje,rola*.4));q1.copy(R.p).invert().multiply(H4);h.Cuello.quaternion.identity().slerp(q1,.5);R.n.copy(R.p).multiply(h.Cuello.quaternion);h.Cabeza.quaternion.copy(R.n).invert().multiply(H4);
+  // cada punto, a lo largo del cuerpo (d: hacia delante) y hacia abajo del cuerpo (b)
+  const punto=(sale,desde,lado,b,d,largo,a)=>sale.set(lado,-Math.cos(a)*d*-1*0-b*Math.sin(a)+d*Math.cos(a),d*Math.sin(a)+b*Math.cos(a)).multiplyScalar(largo).add(desde),j=vec();
+  for(const g of LADO){
+   const s=g.s;j.copy(g.cadera).applyQuaternion(R.c).add(P.c);const quieto4=1-va,k=.5*Math.sin(TAU*f*2+(s>0?0:PI))*quieto4;
+   punto(v2,j,s*(.1+.34*enc+.2*pat*(1-pat)*4),.1+.3*enc+k*.5,-(.96-.42*enc),L,inc);pierna(g,v2,v3.set(s*(.35+.6*enc),-.2,1),lerp(1.35,.5,enc)+inc*.3,s*(.1+.4*enc),0)
+  }
+  for(const g of LADO){
+   const s=g.s;j.copy(g.hombro).applyQuaternion(R.p).add(P.p);const rec=1-Math.max(abre,tira);
+   punto(v2,j,s*(.1+.72*abre*(1-.35*tira)),.24+.42*tira,.92*rec+.32*abre*(1-tira)+.12*tira,A,inc-.1);brazo(g,v2,v3.set(s*.9,.25,-.4));h['Mano'+g.l].quaternion.setFromEuler(e.set(-.25+.4*rec,0,-s*.2*abre))
+  }
+  for(const b of huesos){const q=antes.get(b);b.position.lerpVectors(q.p,b.position,nd);b.quaternion.copy(q1.copy(q.q).slerp(b.quaternion,nd))}
  }
  // ---- posturas de escena ----
  // En una escena el cuerpo no lo mueve la marcha: «yo.postura» dice dónde va cada cosa, en medidas de lámina y vistas desde raiz.
@@ -510,7 +585,7 @@ function creaAstro(ficha,opc={}){
   for(const b of huesos){b.position.copy(casa[b.name]);b.quaternion.identity();b.scale.setScalar(1)}
   for(const m of muelles)m.x=m.v=0;for(const f of flecos)f.nuevo=true;for(const g of LADO){g.fijo=g.agarra=false;g.dx=g.dy=g.dz=g.dg=0}
   Object.assign(S,{vuela:false,aire:0,espera:0,tG:9,golpe:0,corre:0,des:0,vy:0});bote.x=bote.v=0;giro.scale.setScalar(1);pisa=1;
-  Object.assign(C4,{k:0,va:false,des:0,fase:0});fresco=true;snap=calma=vAntes=0;giro.rotation.y=0;U.energia.value=0
+  Object.assign(C4,{k:0,va:false,des:0,gal:0,nado:0,mojado:false,sh:0,c:{y:0,v:0},h:{y:0,v:0}});for(const g of LADO)g.p4=g.d4=null;fresco=true;snap=calma=vAntes=0;giro.rotation.y=0;U.energia.value=0
  }
  const yo={id:opc.id,raiz,animate:anima,postura:null,medidas:{L,A,casa,sitio},reset,cadence,getMesh:()=>piel,getAttachments:()=>ap,
   getContact(ranura,a){const q=ficha.ataques[ranura]?.origen||parte[ranura];return a&&a.i>=0&&a.i<3&&ap[q]?[{punto:ap[q](),radio:(q==='cabeza'?.9:grande?.42:.4)*E,parte:q}]:[]},

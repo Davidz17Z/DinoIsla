@@ -18,7 +18,7 @@ const espacio=(()=>{
  }
  // una burbuja: seno que sube un poco y se apaga. Con «vuelta», lo que se sale por el final entra por el principio (para bucles)
  function burbuja(o,t0,f,amp,cae,sube=.12,vuelta=false){
-  const n=Math.min(o.length,6.5/cae*HZ|0),i0=t0*HZ|0;let ph=0;for(let i=0;i<n;i++){const t=i/HZ,k=i0+i;if(k>=o.length&&!vuelta)break;ph+=TAU*f*(1+sube*t*cae)/HZ;o[k%o.length]+=amp*Math.min(1,i/14)*exp(-t*cae)*sin(ph)}
+  const n=Math.min(o.length,6.5/cae*HZ|0),i0=t0*HZ|0;let ph=0;for(let i=0;i<n;i++){const t=i/HZ,k=i0+i;if(k>=o.length&&!vuelta)break;ph+=TAU*f*(1+sube*t*cae)/HZ;o[k%o.length]+=amp*Math.min(1,i/(f<200?90:14))*exp(-t*cae)*sin(ph)}
  }
  // ruido entre dos frecuencias, con su forma en el tiempo: env(u)
  function soplo(o,t0,dura,grave,agudo,amp,env=u=>sin(PI*u)){
@@ -39,7 +39,10 @@ const espacio=(()=>{
   orilla(){const o=lienzo(8.35);for(let i=0;i<4;i++)soplo(o,i*2+rnd(.0,.35),1.5,260,1500,.42,u=>u**.7*(1-u)**1.6*2.4);for(let i=0;i<60;i++)burbuja(o,rnd(0,8),rnd(420,1300),rnd(.01,.06),rnd(28,70),.25);return cose(o)},
   hongo(){const L=8,o=lienzo(L);for(const [f,a,v] of [[294,.22,1],[441,.16,2],[587.5,.11,3],[882,.05,5],[1322,.025,4]]){const q=Math.round(f*L)/L;for(let i=0;i<o.length;i++){const t=i/HZ;o[i]+=a*sin(TAU*q*t+.6*sin(TAU*v/L*t))*(.62+.38*sin(TAU*v/L*t+f))}}return o},
   grillo(){const o=lienzo(3.2);for(let r=0;r<4;r++)for(let k=0;k<3;k++)silbo(o,r*.8+k*.047,.032,4350,4250,.24,{arm:.05,sube:.3});return o},
-  vuelo(){const o=lienzo(4.35);soplo(o,0,4.35,180,1500,1.25,()=>1);return cose(o)},
+  // el aire al volar: grave y redondo, que respira despacio; nada de siseo
+  vuelo(){const L=9,o=lienzo(L+.5);let a=0,b=0,c=0;for(let i=0;i<o.length;i++){const t=i/HZ;a+=(random()*2-1-a)*.075;b+=(a-b)*.075;c+=(b-c)*.02;o[i]=(b-c)*3.1*(.72+.18*sin(TAU*2/L*t)+.1*sin(TAU*5/L*t+1))}return cose(o,.5)},
+  // el cuerpo al tocar suelo: un golpe sordo y blando, sin chasquido
+  cuerpo(){const o=lienzo(.5);soplo(o,0,.24,50,330,1.5,u=>Math.min(1,u*9)*(1-u)**2.4);golpe(o,.004,rnd(58,68),.5,17);return pico(o)},
   cueva(){const L=8,o=lienzo(L);for(const [f,a] of [[46,.2],[69.25,.13],[92.5,.06]])for(let i=0;i<o.length;i++){const t=i/HZ;o[i]+=a*sin(TAU*f*t)*(.7+.3*sin(TAU*2/L*t+f))}const r=lienzo(L+.35);soplo(r,0,L+.35,90,420,.5,()=>1);const s=cose(r);for(let i=0;i<o.length;i++)o[i]+=s[i];return o},
   // ---- pájaros: cada uno con su frase; ninguna sale igual ----
   mirlo(){const o=lienzo(2.6);let t=.02;const n=4+random()*3|0;for(let i=0;i<n;i++){const f=rnd(1650,2500),d=rnd(.13,.3);silbo(o,t,d,f,f*rnd(.86,1.18),.34,{arm:.09,vib:rnd(5,9),prof:.012});t+=d+rnd(.03,.11)}for(let i=0;i<4;i++){silbo(o,t,.045,rnd(4200,5600),rnd(3600,5200),.1);t+=.055}return o},
@@ -79,7 +82,7 @@ const espacio=(()=>{
   // el eco de sala de la arena no pinta nada al aire libre: lo que hace el jugador pasa por el eco del sitio
   if(mezcla.eco)try{master.disconnect(mezcla.eco)}catch{}
   cuerpo.gain.value=.34;master.connect(cuerpo);for(const k in ecos)cuerpo.connect(ecos[k].e);
-  cola.push('hierba','tierra','viento','hojas','hojarasca','arroyo','roca','salto','orilla','mirlo','carbonero','petirrojo','vuelo','hongo','aleteo','mosquitero','grillo','barro','gota','cruje','buho','carpintero','rana','cueva','brinco','plop','cuco');
+  cola.push('hierba','tierra','viento','cuerpo','hojas','hojarasca','arroyo','roca','salto','orilla','mirlo','carbonero','petirrojo','vuelo','hongo','aleteo','mosquitero','grillo','barro','gota','cruje','buho','carpintero','rana','cueva','brinco','plop','cuco');
   return true
  }
  // ---- de dónde viene: el oído está en el jugador, y mira a donde mira la cámara ----
@@ -142,7 +145,7 @@ const espacio=(()=>{
   // viento: grave siempre, y las hojas cuando sopla y hay árboles
   fondo('viento',(.16+.5*r)*(.75+.55*alta-.25*media)*fuera*lerp(1,.6,dentro),260+900*r+500*alta,.8+.35*r);
   fondo('hojas',(.012+.17*r**1.6)*lerp(.45,1.15,clamp(bosqueCerca*1.4))*clamp(1-aire/16)*(1-dentro),3200+7000*r,.82+.3*r);
-  fondo('vuelo',fichaJugador().capacidades.levita&&v>2?clamp((v-2)/9)*.42*clamp(aire/3):vy<-6?clamp((-vy-6)/9)*.4:0,700+260*v,.7+.05*v);
+  fondo('vuelo',fichaJugador().capacidades.levita&&v>2?ramp(v,2,13)*.3*clamp(aire/3):ramp(-vy,8,20)*.26,320+45*Math.min(v+Math.max(0,-vy),14),.85+.02*Math.min(v,14));
   fondo('cueva',.34*dentro);
   // agua
   cascadas.forEach((s,i)=>{fuente('salto'+i,'salto',s.x,s.a+1,s.z+2,.8,58)});
@@ -176,7 +179,7 @@ const espacio=(()=>{
   const m=Math.cbrt((fichaJugador().capacidades.masa||8.5)/8.5),s=audio.createBufferSource(),g=audio.createGain();s.buffer=hecho(q);s.playbackRate.value=(k?.95:1.05)*rnd(.92,1.09)/lerp(1,m,.5);g.gain.value=Math.min(1,v*rnd(.85,1.1)*(q==='roca'?1.1:1.5)*(.7+.3*m));s.connect(g);g.connect(master);s.start();cuenta.paso=(cuenta.paso||0)+1;ultima=q;return true
  }
  // caer: suena más fuerte, el móvil vibra y los pájaros se callan
- function caida(v){const k=clamp(v/9,.15,1);if(pisada(.35+.65*k,0))pisada(.25+.4*k,1);if(k>.45)calma=Math.max(calma,4+6*k);tiembla(Math.round(8+34*k*k))}
+ function caida(v){if(mundo.nado>.3||fichaJugador().capacidades.calado&&terreno.hondo(pos.x,pos.z)>fichaJugador().altura*.5)return;const k=clamp(v/9,.15,1);pisada(.22+.2*k,0);if(k>.3&&prepara()&&!muted&&hechos.has('cuerpo')){const m=Math.cbrt((fichaJugador().capacidades.masa||8.5)/8.5),s=audio.createBufferSource(),g=audio.createGain();s.buffer=hecho('cuerpo');s.playbackRate.value=rnd(.94,1.06)/lerp(1,m,.45);g.gain.value=(.12+.4*k)*(.7+.3*m);s.connect(g);g.connect(master);s.start()}if(k>.45)calma=Math.max(calma,4+6*k);tiembla(Math.round(8+34*k*k))}
  const tiembla=ms=>{if(mobile&&vibra&&!mundo.cine)try{navigator.vibrate?.(ms)}catch{}};
  function asusta(x,y,z){calma=8;for(let i=0;i<2;i++)suena('aleteo',{x:x+i*2-1,y:y+1.5+i,z,vol:.6,ritmo:rnd(.9,1.12),alcance:45,espera:i*.16});suena('petirrojo',{x,y:y+2,z,vol:.3,ritmo:1.25,alcance:40,espera:.1})}
  // Los hongos grandes responden al pasar rozándolos: una nota, más grave cuanto más grande

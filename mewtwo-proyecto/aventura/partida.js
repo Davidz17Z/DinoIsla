@@ -51,7 +51,7 @@ const partida=(()=>{
  function actualiza(dt){
   if(!activa)return;
   const lev=fichaJugador().capacidades.levita,hondo=terreno.hondo(pos.x,pos.z);tiempo+=dt;desde+=dt;
-  if((lev||pos.y<=floorY()+.02)&&(hondo<-.03||!lev&&bosque.base>terreno.altura(pos.x,pos.z)+.05)){segura.x=pos.x;segura.z=pos.z}
+  if((lev||pos.y<=floorY()+.02)&&mundo.nado<.05&&(hondo<-.03||!lev&&bosque.base>terreno.altura(pos.x,pos.z)+.05)){segura.x=pos.x;segura.z=pos.z}
   const ahora=idJugador()+'/'+(seleccion.forma??null);
   if(desde>CADA||bosque.vistos.size!==vistos||ahora!==quien){vistos=bosque.vistos.size;quien=ahora;guarda()}
  }

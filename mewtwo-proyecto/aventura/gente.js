@@ -150,7 +150,7 @@ const gente=(()=>{
    v.sitio.visible=se&&!mundo.cine&&(habla===v||Math.hypot(cam.position.x-v.x,cam.position.z-v.z)>v.radio+.42||cam.position.y+bosque.base>v.y+v.alto*1.15)&&(habla===v||vegetacion.enVista(v.x,v.z,v.radio+.15+v.alto*.2,v.y,v.alto*1.2,v.lejos<12));
    if(!se)continue;
    v.sitio.scale.setScalar(Math.max(.001,v.talla*v.talla*(3-2*v.talla)));
-   if(!v.actor)continue;
+   if(!v.actor)continue;luz.alumbra(v.actor.raiz,v.x,v.y,v.z,dt);
    // Mira a quien le habla y a quien se le acerca; cuando se va, vuelve a como estaba
    const cerca=habla===v||v.lejos<3.4+v.radio&&pos.y<3;v.espera=cerca?2.5:Math.max(0,v.espera-dt);
    if(v.pasea)pasea(v,dt,cerca||v.espera>0);

@@ -102,7 +102,7 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
    ilustracionG=mix(ilustracionG,baseG,irisG*.93);
    vec3 luzSalaG=min(outgoingLight,baseG*1.15);
    outgoingLight=mix(ilustracionG,luzSalaG,.195*(1.-irisG));
-   outgoingLight+=vec3(.29,.048,.136)*pulsoG*(irisG+pow(1.-caraG,2.)*.69);
+   outgoingLight+=vec3(.29,.048,.136)*pulsoG*(irisG+pow(1.-caraG,2.)*${mundo.abierto?'.1':'.69'});
    #include <opaque_fragment>`)
  };
 
