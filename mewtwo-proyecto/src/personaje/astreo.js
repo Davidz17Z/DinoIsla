@@ -119,7 +119,7 @@ function creaAstro(ficha,opc={}){
  // ---- a cuatro patas ----
  const C4={k:0,va:false,baja:0,des:0,fase:0,vy:0};
  // Galope: zancadas por segundo, qué parte dura cada apoyo y cuánto barre la pata, en medidas de lámina
- function galope(v){const x=clamp((v-1.2)/3.6),f=lerp(2.6,3.7,x),d=clamp(lerp(.8,1.2,x)*E*f/Math.max(v,.05),.1,.5);return {f,d,x,amp:v*d/(2*f)/E}}
+ function galope(v){const x=clamp((v-1.2)/3.6),f=lerp(2.35,3.15,x),d=clamp(lerp(.8,1.2,x)*E*f/Math.max(v,.05),.1,.5);return {f,d,x,amp:v*d/(2*f)/E}}
  const dosPatas=(v,g=0)=>Math.max(TAU*zancada(v).f*ramp(v,.02,.3),Math.min(grande?8:10,Math.abs(g)*2.4)*(1-clamp(v/.45)));
  const cadence=(v,g=0)=>C4.k>0?lerp(dosPatas(v,g),TAU*galope(v).f*ramp(v,.05,.6),C4.k):dosPatas(v,g);
  // ---- lo que cuelga (cuernos, antenas, aleta): cada punta es una masa con muelle que tira del hueso ----
@@ -449,8 +449,8 @@ function creaAstro(ficha,opc={}){
   h.Torso.position.multiplyScalar(largo);h.Pecho.position.multiplyScalar(largo);P.c.set(0,yc,-1.08+.1*dobla-.12*prep+.1*estira);h.Cadera.position.copy(P.c);h.Cadera.quaternion.copy(R.c);h.Torso.quaternion.copy(q1.copy(R.c).invert().multiply(A4));h.Pecho.quaternion.copy(q1.copy(A4).invert().multiply(B4));pecho();
   const mirar=.05+.09*onda(.7)-.04*z.x*on-clamp(c.velocidadVertical*.05,-.2,.22)*air+.16*cae-.34*estira+.08*prep;
   H4.setFromEuler(e.set(mirar,.5*vir+.3*ojeo*(1-2*estira)+.12*tiembla(.03),tumba*.35+.5*tiembla(0)));q1.copy(R.p).invert().multiply(H4);h.Cuello.quaternion.identity().slerp(q1,.5);R.n.copy(R.p).multiply(h.Cuello.quaternion);h.Cabeza.quaternion.copy(R.n).invert().multiply(H4);h.Cabeza.position.copy(casa.Cabeza);
-  // al despegar y al caer, cada pata va de donde estaba a donde toca sin saltos: y, z y giro, medidos desde la cadera o el hombro
-  const suave=S.vuela||S.tG<.22?1-Math.exp(-dt*lerp(26,60,S.vuela?0:smooth(S.tG/.22))):1,lleva=(m,y,zz,gg)=>{if(!m.length||suave===1||peso<.02){m[0]=y;m[1]=zz;m[2]=gg}else{m[0]=lerp(m[0],y,suave);m[1]=lerp(m[1],zz,suave);m[2]=lerp(m[2],gg,suave)}return m};
+  // al despegar, al caer y al frenar, cada pata va de donde estaba a donde toca sin saltos: y, z y giro, medidos desde la cadera o el hombro
+  const suave=S.vuela||S.tG<.22?1-Math.exp(-dt*lerp(26,60,S.vuela?0:smooth(S.tG/.22))):v<2?1-Math.exp(-dt*lerp(26,60,smooth(v/2))):1,lleva=(m,y,zz,gg)=>{if(!m.length||suave===1||peso<.02){m[0]=y;m[1]=zz;m[2]=gg}else{m[0]=lerp(m[0],y,suave);m[1]=lerp(m[1],zz,suave);m[2]=lerp(m[2],gg,suave)}return m};
   blando=suave<1&&peso>.02?suave*.7:1;
   // camino de una pata: apoyada retrocede con el suelo; al aire se recoge y vuelve
   const pata=(q0,alza)=>{const u=((f-q0)%1+1)%1,p={u,apoya:u<z.d,w:0,z:0,y:0,s:u/z.d},amp=z.amp*on,sale=Math.min(2*amp*(1-z.d)/z.d,3.3*amp);if(p.apoya)p.z=amp*(1-2*p.s);else{const w=p.w=(u-z.d)/(1-z.d),q=w*w,k=q*w;p.z=amp*(-4*k+6*q-1)-sale*(2*k-3*q+w);p.y=alza*Math.sin(PI*w**.85)*on}return p};
