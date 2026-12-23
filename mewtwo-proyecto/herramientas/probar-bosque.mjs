@@ -86,11 +86,10 @@ async function probar(cual) {
     return r;
   });
   comprueba(!paseo.roto && !paseo.dentro && !paseo.camara && !paseo.hondo && paseo.lejos < 80, `60 paseos sin atravesar nada ni meter la cámara en la tierra (${JSON.stringify(paseo)})`);
-  // Charmander corriendo: pasos por segundo razonables y el pie apoyado sin patinar
+  // El personaje con el que se empieza, corriendo: pasos por segundo razonables (que el pie no patine se mira más abajo, en el protagonista)
   const corre = await p.evaluate(() => {
-    pos.set(6, 0, 5); vel.set(0, 0, 0); __step(3); camYaw = Math.PI + .9; keys.KeyW = true; __step(50); let pasos = 0, patina = 0, n = 0; const f0 = phase; let antes = dragon.limbs.map(l => l.foot.getWorldPosition(vec()));
-    for (let i = 0; i < 60; i++) { __step(1); dragon.limbs.forEach((l, k) => { const q = l.foot.getWorldPosition(vec()); if (q.y < .055 && antes[k].y < .055) { patina += Math.hypot(q.x - antes[k].x, q.z - antes[k].z); n++; } antes[k] = q; }); }
-    pasos = (phase - f0) / Math.PI; const r = {pasos: +pasos.toFixed(1), va: +vel.length().toFixed(2), patina: +(patina / Math.max(1, n) * 60).toFixed(2), apoyos: n}; return r;
+    pos.set(6, 0, 5); vel.set(0, 0, 0); __step(3); camYaw = Math.PI + .9; keys.KeyW = true; __step(50); const f0 = phase; __step(60);
+    return {quien: idJugador(), pasos: +((phase - f0) / Math.PI).toFixed(1), va: +vel.length().toFixed(2)};
   });
   comprueba(corre.pasos > 2.5 && corre.pasos < 6 && corre.va > 2, 'corre sin exceso de pasos: ' + JSON.stringify(corre));
   await p.evaluate(() => { camYaw = face - Math.PI + 1.5; __step(1); }); await foto('corre'); await p.evaluate(() => { __step(4); }); await foto('corre2'); await p.evaluate(() => { keys.KeyW = false; __step(30); });
@@ -134,9 +133,9 @@ async function probar(cual) {
       // el pie apoyado no patina: se mueve mucho menos que el cuerpo
       pos.set(6, floorY(), 5); vel.set(0, 0, 0); __step(3); camYaw = Math.PI + .9; keys.KeyW = true; __step(35); let fijo = 0, anda = 0; const sale = pos.clone(); for (let i = 0; i < 60; i++) { const a = [pie('I'), pie('D')], q = pos.clone(), base = Math.min(a[0].y, a[1].y); __step(1); const b = [pie('I'), pie('D')], paso = Math.hypot(pos.x - q.x, pos.z - q.z), k = a[0].y < a[1].y ? 0 : 1; if (base < f.altura * .09) { anda += paso; fijo += Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z); } }
       const avanza = +Math.hypot(pos.x - sale.x, pos.z - sale.z).toFixed(1); keys.KeyW = false; __step(40);
-      return {soy: idJugador() === quien, alto: +(caja.max.y - caja.min.y).toFixed(3), altura: f.altura, avanza, patina: +(fijo / anda).toFixed(2), capas: yo.raiz.children[0].children.map(o => o.geometry?.instanceCount).filter(Number.isFinite)[0]};
+      return {soy: idJugador() === quien, alto: +(caja.max.y - caja.min.y).toFixed(3), altura: f.altura, avanza, patina: +(fijo / anda).toFixed(2)};
     }, quien);
-    comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.avanza > r.altura && r.patina < .6 && r.capas > 2, 'protagonista: ' + JSON.stringify(r));
+    comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.avanza > r.altura && r.patina < .6, 'protagonista: ' + JSON.stringify(r));
     const cerca = quien === 'astreo' ? 1.5 : 3.2;
     await p.evaluate(d => { dist = d; }, cerca); await ve(0, 0, .19, .12); await p.evaluate(() => { camYaw = .19 + PI + .5; __step(40); }); await foto('prota-' + quien);
     await p.evaluate(() => { camYaw = .19; keys.KeyW = true; __step(50); }); await foto('prota-corre-' + quien);

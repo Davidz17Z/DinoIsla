@@ -111,7 +111,7 @@ function creaAstro(ficha,opc={}){
  const empuje=muelle(9.5,.5),ladeo=muelle(8,.62),hunde=muelle(grande?11:14,.55),caeV=muelle(9,.6);
  // Zancada: pasos por segundo, cuánto dura el apoyo y cuánto alcanza el pie, según la rapidez y el largo de la pierna
  function zancada(v){
-  const x=v/Math.sqrt(9.8*PIERNA),f=.3*Math.sqrt(9.8/PIERNA)*(grande?1:.6)*Math.max(x,.08)**.4,d=clamp(2*PIERNA*lerp(.4,.56,clamp(x/1.5))*f/Math.max(v,.01),.17,.62);
+  const x=v/Math.sqrt(9.8*PIERNA),f=.3*Math.sqrt(9.8/PIERNA)*(grande?1:.56)*Math.max(x,.08)**.4,d=clamp(2*PIERNA*lerp(.4,.56,clamp(x/1.5))*f/Math.max(v,.01),.17,.62);
   return {f,d,amp:v*d/(2*f)/E,correr:smooth((.56-d)/.24)}
  }
  const cadence=(v,g=0)=>Math.max(TAU*zancada(v).f*ramp(v,.02,.3),Math.min(grande?8:10,Math.abs(g)*2.4)*(1-clamp(v/.45)));
