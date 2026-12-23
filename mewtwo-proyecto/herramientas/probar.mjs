@@ -31,7 +31,7 @@ let fallos = 0;
 // Proyecto de prueba: el mismo, sin Regigigas y con un Pokémon añadido con nuevo-pokemon.mjs. Compila, y separar devuelve lo mismo.
 function proyectoNuevo() {
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nuevo-')), 'p'), nodo = (...a) => execFileSync(process.execPath, a, {cwd: dir, stdio: 'pipe'});
-  for (const c of ['src', 'datos', 'editor', 'herramientas', 'vendor']) fs.cpSync(path.join(raiz, c), path.join(dir, c), {recursive: true});
+  for (const c of ['src', 'aventura', 'datos', 'editor', 'herramientas', 'vendor']) fs.cpSync(path.join(raiz, c), path.join(dir, c), {recursive: true});
   for (const f of ['pokemon/regigigas.json', 'modelos/regigigas-pc.titan', 'modelos/regigigas-movil.titan', 'sonidos/regigigas.pcm']) fs.rmSync(path.join(dir, 'datos', f));
   nodo('herramientas/nuevo-pokemon.mjs', 'prueba', 'Prueba', '--altura', '0.9', '--tipo', 'Agua', '--color', '#4f9dff');
   nodo('herramientas/compilar.mjs');

@@ -222,7 +222,7 @@ const vegetacion=(()=>{
  const sombras=[],hue=(a,b)=>new T.Color().setRGB(entre(a,b),entre(.86,1.08),entre(.75,1.05));
  const lejosDe=(x,z,id,r)=>{const l=terreno.LUGARES.find(q=>q.id===id);return Math.hypot(x-l.x,z-l.z)>r};
  const vista=(x,z)=>{const dx=x+44,dz=z+26,d=Math.hypot(dx,dz);return d>30||(dx*.96-dz*.27)/(d||1)<.8};   // sin árboles delante del mirador
- const libre=(x,z,r)=>dCamino(x,z)>r+.9&&Math.hypot(x,z)>8+r&&lejosDe(x,z,'circulo',9.5+r)&&lejosDe(x,z,'arbol',9.5+r)&&lejosDe(x,z,'mirador',6.5+r)&&dRio(x,z)>4.4;
+ const libre=(x,z,r)=>dCamino(x,z)>r+.9&&Math.hypot(x,z)>8+r&&lejosDe(x,z,'circulo',9.5+r)&&lejosDe(x,z,'arbol',13+r)&&lejosDe(x,z,'mirador',6.5+r)&&dRio(x,z)>4.4;
  {
   const paso=4.5,L=92;
   for(let gx=-L;gx<L;gx+=paso)for(let gz=-L;gz<L;gz+=paso){
@@ -255,7 +255,7 @@ const vegetacion=(()=>{
  {
   const l=terreno.LUGARES[5];
   for(let i=0;i<9;i++){
-   if(i===4)continue;const a=i/9*TAU+.3,x=l.x+Math.cos(a)*6.4,z=l.z+Math.sin(a)*6.4,h=altura(x,z),e=entre(.9,1.35);
+   if(i===4)continue;const a=i/9*TAU+.3,x=l.x+Math.cos(a)*6.4,z=l.z+Math.sin(a)*6.4,h=altura(x,z),e=entre(.9,1.35);if(dCamino(x,z)<1.1)continue;
    menhires[i%2].pon(x,h+e*1.05,z,-a+PI/2+entre(-.2,.2),e,new T.Color(1,1,1.03),entre(-.09,.09),entre(-.09,.09));solido({x,z,r:.52*e});sombras.push({x,z,r:1.4*e,f:.45})
   }
   const a=4/9*TAU+.3,x=l.x+Math.cos(a)*6.2,z=l.z+Math.sin(a)*6.2;menhires[0].pon(x,altura(x,z)+.2,z,.4,1.15,new T.Color(1,1,1),0,PI/2-.06);solido({a:[x-1.5*Math.cos(.4),z+1.5*Math.sin(.4)],b:[x+1.5*Math.cos(.4),z-1.5*Math.sin(.4)],r:.5,altoA:altura(x,z)+.62,altoB:altura(x,z)+.62});
@@ -302,7 +302,8 @@ const vegetacion=(()=>{
    ix.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)
   }
   // una flor por mata; solo se ve en algunas
-  {const k=p.length/3,y=.29;for(let i=0;i<10;i++){const a=i/10*TAU,r=i%2?.009:.024;p.push(Math.cos(a)*r,y+(i%2?0:.008),Math.sin(a)*r);dato.push(1,1)}p.push(0,y-.003,0);dato.push(.4,1);for(let i=0;i<10;i++)ix.push(k+10,k+(i+1)%10,k+i)}
+  {const k=p.length/3,y=.29;for(let i=0;i<10;i++){const a=i/10*TAU,r=i%2?.009:.024;p.push(Math.cos(a)*r,y+(i%2?0:.008),Math.sin(a)*r);dato.push(1,1)}p.push(0,y-.003,0);dato.push(.4,1);for(let i=0;i<10;i++)ix.push(k+10,k+(i+1)%10,k+i);
+   for(const [x,t] of [[-.005,0],[.005,0],[.003,1],[-.003,1]]){p.push(x,t*y,0);dato.push(t,2)}ix.push(k+11,k+12,k+13,k+11,k+13,k+14)}   // con su tallo
   const g=new T.InstancedBufferGeometry(),s=new Float32Array(matas*4);for(let i=0;i<s.length;i++)s[i]=azar();
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));g.setAttribute('dato',new T.Float32BufferAttribute(dato,2));g.setAttribute('semilla',new T.InstancedBufferAttribute(s,4));g.setIndex(ix);g.instanceCount=matas;
   const m=new T.MeshLambertMaterial({side:T.DoubleSide}),centro={value:new T.Vector2()};
@@ -314,7 +315,7 @@ const vegetacion=(()=>{
      ivec2 i0=ivec2(floor(g));float a=texelFetch(alturas,i0,0).r,b=texelFetch(alturas,i0+ivec2(1,0),0).r,c=texelFetch(alturas,i0+ivec2(0,1),0).r,d=texelFetch(alturas,i0+ivec2(1,1),0).r;
      float h=fr.x+fr.y<=1.?a+fr.x*(b-a)+fr.y*(c-a):d+(1.-fr.x)*(c-d)+(1.-fr.y)*(b-d);
      vec4 suelo=textureLod(mapaColor,w/${LADO.toFixed(1)}+.5,0.);float dl=length(rel);
-     float flor=dato.y*step(.93,semilla.w)*step(.55,suelo.a);
+     float flor=step(.5,dato.y)*step(.93,semilla.w)*step(.55,suelo.a);
      float e=(.62+.75*semilla.w)*smoothstep(.12,.6,suelo.a)*step(fract(semilla.w*7.3+.13),suelo.a*1.25)*(1.-smoothstep(.36*L,.49*L,dl))*(dato.y>.5?flor:1.);
      e*=smoothstep(.45,1.9,length(vec3(w.x,h+.15+modelMatrix[3].y,w.y)-cameraPosition));   // que no tape la cámara
      float t=dato.x,co=cos(semilla.z*6.283),si=sin(semilla.z*6.283);vec3 q=position;q.xz=mat2(co,si,-si,co)*q.xz;q*=vec3(1.15,1.,1.15)*e;
@@ -324,7 +325,7 @@ const vegetacion=(()=>{
      float pisa=1.-smoothstep(.12,.62*max(.7,talla),dl);q.xz+=normalize(rel+.0001)*pisa*.13*t;q.y*=1.-.62*pisa;
      vec3 objectNormal=normalize(vec3(a-b,${PASO.toFixed(3)},a-c)+vec3(q.x,0.,q.z)*.9);
      vCol=suelo.rgb*mix(.5,1.62,t)*(.86+.3*fract(semilla.w*13.7));
-     if(dato.y>.5){float f=fract(semilla.w*91.);vCol=mix(vec3(1.,.78,.2),f<.4?vec3(.95,.93,.88):f<.7?vec3(.98,.83,.25):vec3(.6,.46,.92),smoothstep(.5,.9,t));}
+     if(dato.y>.5&&dato.y<1.5){float f=fract(semilla.w*91.);vCol=mix(vec3(1.,.78,.2),f<.4?vec3(.95,.93,.88):f<.7?vec3(.98,.83,.25):vec3(.6,.46,.92),smoothstep(.5,.9,t));}
      vec3 lugar=vec3(w.x,h-.01,w.y)+q;`)
     .replace('#include <begin_vertex>','vec3 transformed=lugar;');
    q.fragmentShader='varying vec3 vCol;\n'+q.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=vCol;').replace('#include <normal_fragment_begin>',NORMAL)

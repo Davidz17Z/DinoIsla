@@ -17,6 +17,10 @@ PC y móvil comparten todo el código. Solo cambian el ajuste `mobile` y las **m
 
 Los archivos de partida están guardados sin cambios en `originales/`. Son solo de lectura.
 
+## Aventura (en construcción)
+`dist/Aventura-PC.html` y `dist/Aventura-Movil.html`: un bosque de prueba para explorar, sin combates. WASD para moverse, Mayús para ir más
+deprisa, Espacio para saltar y B para cambiar de Pokémon. Hay seis lugares por descubrir.
+
 ## Trabajar con varias IA (Claude y Astra)
 
 El proyecto es el archivo común; los HTML de `dist/` solo son el resultado. Las reglas están en **`PARA-IA.md`** y el historial en **`CAMBIOS.md`**.

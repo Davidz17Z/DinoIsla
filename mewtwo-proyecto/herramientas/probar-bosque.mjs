@@ -81,7 +81,7 @@ async function probar(cual) {
   // Camina por los caminos de verdad, con las teclas
   const caminos = await p.evaluate(() => terreno.CAMINOS.map(c => {
     pos.set(c[0][0], 0, c[0][1]); vel.set(0, 0, 0); vy = 0; __step(3); let i = 1, n = 0; keys.KeyW = true;
-    while (i < c.length && n++ < 900) { const dx = c[i][0] - pos.x, dz = c[i][1] - pos.z; if (Math.hypot(dx, dz) < 1.5) { i++; continue; } camYaw = Math.atan2(-dx, -dz); __step(4); }
+    while (i < c.length && n++ < 900) { const dx = c[i][0] - pos.x, dz = c[i][1] - pos.z; if (Math.hypot(dx, dz) < .5) { i++; continue; } camYaw = Math.atan2(-dx, -dz); __step(4); }
     keys.KeyW = false; return i === c.length ? 'bien' : `atascado en ${pos.x.toFixed(1)}, ${pos.z.toFixed(1)}`;
   }));
   comprueba(caminos.every(c => c === 'bien'), 'los caminos se recorren enteros: ' + caminos.join(', '));

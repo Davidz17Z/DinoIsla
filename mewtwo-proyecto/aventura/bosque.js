@@ -26,6 +26,7 @@ const bosque=(()=>{
  const quita=(nx,nz,vs)=>{for(const v of vs){const c=v.x*nx+v.z*nz;if(c>0){v.x-=nx*c;v.z-=nz*c}}};
  function limita(p,_,...vs){
   const f=fichaJugador(),radio=f.cuerpo.radio*.8,y=base+p.y,dx=p.x-previo.x,dz=p.z-previo.z;
+  if(dx*dx+dz*dz>4&&p===pos){previo.copy(p);return}   // apareció en otro sitio: «paso» lo pone sobre lo que haya allí
   if(dx*dx+dz*dz<4&&(dx||dz)){
    const h=altura(p.x,p.z),g=gradiente(p.x,p.z),m=Math.hypot(g.x,g.z);
    if(y<h+.3){

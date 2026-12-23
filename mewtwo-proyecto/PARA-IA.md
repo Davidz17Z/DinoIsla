@@ -28,6 +28,10 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
   - Los números y nombres (daño, vida, velocidad, recargas, textos de botones…) van aquí, **no escritos a mano en el código**.
   - El código los lee con `FICHA(id, forma)`, `fichaJugador()` y `ATQ('jab')` (en `src/nucleo/datos.js`).
   - Un escenario nuevo se hace como `src/escena/santuario.js`: mismos límites de sala, y se compila al crearlo.
+- `aventura/`: el juego de aventura (`dist/Aventura-*.html`). Usa los módulos de `src/` y añade los suyos (`aventura/orden.json`).
+  - En una zona abierta **el suelo bajo el jugador está siempre a 0** y es el mundo el que sube y baja (`bosque.base`). Todo lo del mundo cuelga de
+    `bosque.grupo`, con alturas reales; así las animaciones y los saltos no necesitan saber nada del terreno.
+  - Para añadir algo que choque: `terreno.solido({x, z, r, alto})`. Con `alto` se puede subir encima.
 - `editor/`: el editor de la base de datos.
 - `herramientas/`: compilar, separar y verificar.
 - `otros/`: versiones sueltas que todavía no están en el proyecto, como `Regigigas-Movil.html`.

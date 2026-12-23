@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Aventura: bosque de prueba
+- **Cambio de rumbo (decisión del usuario):** el juego será de historia y aventura, serio y misterioso, con combates de vez en cuando. El usuario
+  está escribiendo el guion: no inventes personajes, misiones ni historia hasta que lo entregue.
+- **Juego nuevo, aparte:** `dist/Aventura-PC.html` y `dist/Aventura-Movil.html`. La arena (v18) sigue igual.
+- **`aventura/`:** `terreno.js` (alturas, río, caminos, choques), `vegetacion.js` (árboles, rocas, hierba), `ambiente.js` (cielo, agua, luz, sonido),
+  `bosque.js` (lo une y pone las reglas para moverse) e `interfaz.js` (pantalla sin combate). Todo se genera al cargar: no hay modelos ni texturas aparte.
+- **`src/nucleo/mundo.js`:** lo que cambia de un lugar a otro (límites, cámara, luz, velocidad). Por defecto son los valores de la sala.
+- **Seis lugares por descubrir:** el claro, el vado, la laguna, el mirador, el árbol viejo y el círculo de piedras.
+- **Pruebas:** `herramientas/probar-bosque.mjs`, partes `pc-bosque` y `movil-bosque`.
+
 ## 2026-12-23 · Claude · Versión 18 (integra la v17 de Astra)
 - **Tecla del escenario:** pasa de N a **O**. La N ya abría «Elegir ataques», y al cerrar ese menú cambiaba también el escenario.
 - **Efectos de hada:** van con el ataque y no con el nombre «Gardevoir». `aspecto.estilo` (`lunar`, `mental` o `hada`) en `datos/ataques.json`,
