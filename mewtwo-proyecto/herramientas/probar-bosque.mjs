@@ -19,6 +19,7 @@ async function probar(cual) {
   p.on('console', m => { if (m.type() === 'error' || /THREE/.test(m.text())) errores.push(m.text().slice(0, 900)); });
   // Reloj virtual: el juego avanza cuando la prueba lo pide y solo dibuja cuando hace falta
   await p.addInitScript(() => {
+    localStorage.setItem('aventura-pantalla-completa', '0');   // se prueba aparte, al final
     let vt = performance.now(); const q = [];
     performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
     window.__dibuja = false; window.__hz = 60;
@@ -353,6 +354,12 @@ async function probar(cual) {
   await p.evaluate(() => { togglePause(true); document.getElementById('partidaAbre').click(); }); await boton('Ver la escena'); await espera(); await avanza(700); const durante = await p.evaluate(() => idJugador()); await p.evaluate(() => document.getElementById('cineSalta').click()); await avanza(30); const otraVez = await lee();
   comprueba(durante === 'astreo' && otraVez.quien === 'astraver' && Math.hypot(otraVez.x - vuelta.x, otraVez.z - vuelta.z) < .5 && otraVez.lugares === vuelta.lugares, 'al volver a ver la escena, la partida se queda como estaba: ' + JSON.stringify(otraVez));
   comprueba(await p.evaluate(c => { const d = partida.revisa(c); return d && d.personaje === 'astraver' && d.historia.prueba.a === 1; }, codigo), 'el código de la partida se puede cargar en otro sitio');
+  if (movil) {
+    const llena = async (si, hace) => { await hace(); await p.waitForFunction(si => !!document.fullscreenElement === si, si, {polling: 50, timeout: 5000}).catch(() => {}); return await p.evaluate(() => !!document.fullscreenElement) === si; };
+    const pon = v => p.evaluate(v => { const s = document.getElementById('verLlena'); s.value = v; s.onchange(); }, v), pulsa = () => p.touchscreen.tap(450, 150), r = [];
+    await p.evaluate(() => togglePause(false)); r.push(await llena(false, pulsa)); await pon('1'); r.push(await llena(true, pulsa)); r.push(await llena(false, () => p.evaluate(() => document.exitFullscreen()))); r.push(await llena(true, pulsa)); r.push(await llena(false, () => pon('0')));
+    comprueba(r.every(Boolean), 'pantalla completa: entra al tocar, vuelve si se sale y se puede quitar: ' + JSON.stringify(r));
+  }
   comprueba(!errores.length, 'sin errores en la consola' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 3).join(' | ') : ''));
   await navegador.close();
 }

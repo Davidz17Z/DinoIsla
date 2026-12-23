@@ -10,7 +10,7 @@
   const filas=ajustes.querySelector('.rows'),mas=document.createElement('details'),s=document.createElement('summary');s.textContent='Elegir cada detalle';filas.before(mas);mas.append(s,filas);
   ajustes.insertAdjacentHTML('afterbegin','<h3>Imagen</h3>');mas.after($('gfxInfo'),$('gfxApply'));
   const camara=ajustes.querySelector('.camRows');camara.firstElementChild.remove();camara.insertAdjacentHTML('beforebegin','<h3>Cámara</h3>');
-  const otros=$('verFps').closest('.rows');otros.insertAdjacentHTML('beforebegin','<h3>Sonido y rendimiento</h3>');otros.insertAdjacentHTML('afterbegin','<label>Sonido<select id="verSonido"><option value="1">Sí</option><option value="0">No</option></select></label>');
+  const otros=$('verFps').closest('.rows');otros.insertAdjacentHTML('beforebegin','<h3>'+(mobile?'Pantalla y sonido':'Sonido y rendimiento')+'</h3>');otros.insertAdjacentHTML('afterbegin','<label>Sonido<select id="verSonido"><option value="1">Sí</option><option value="0">No</option></select></label>');
   camara.after(otros.previousElementSibling,otros);$('verSonido').onchange=e=>{if((e.target.value==='0')!==muted){sound();audio?.suspend().catch(()=>{})}};
   $('gfxApply').textContent='Aplicar y recargar';$('diagCopia').className='texto';$('diagCopia').before($('gfxGpu'))
  }

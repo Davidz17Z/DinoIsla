@@ -2,5 +2,5 @@
  "nota": "El juego de aventura usa los módulos de src/orden.json, menos los de «quita», y después los de «añade» (de esta carpeta).",
  "quita": ["escena/santuario.js"],
  "añade": ["terreno.js", "vegetacion.js", "ambiente.js", "agua.js", "bosque.js", "partida.js", "guion.js", "objetos.js", "gente.js", "dialogo.js", "animaciones.js", "cine.js", "caida.js"],
- "interfaz": ["estilo.js", "interfaz.js", "menu.js", "interfaz-partida.js", "interfaz-dialogo.js", "interfaz-cine.js"]
+ "interfaz": ["estilo.js", "interfaz.js", "menu.js", "pantalla.js", "interfaz-partida.js", "interfaz-dialogo.js", "interfaz-cine.js"]
 }

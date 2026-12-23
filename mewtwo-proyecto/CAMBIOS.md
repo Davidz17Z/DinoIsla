@@ -2,6 +2,11 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Pantalla completa siempre, en el móvil
+
+- `aventura/pantalla.js`: con «Pantalla completa: Siempre» (así viene; se cambia en Ajustes) entra con el primer toque y vuelve a entrar si se sale. El navegador
+  no deja hacerlo sin un toque. Con «Siempre» se esconde el botón de pantalla completa.
+
 ## 2026-12-23 · Claude · Interfaz nueva de la aventura
 
 - **Una sola regla**: al explorar y al hablar, solo letras sobre la imagen; en los menús y en lo que se elige, las formas de Astreo (azul, crema, amarillo de
