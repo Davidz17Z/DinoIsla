@@ -73,5 +73,5 @@
   if(!nuevo)SONIDOS.toca(ok?'guarda':'mal');chip.innerHTML=ok?ESTILO.estrella()+'Guardado':'Aquí no se puede guardar: copia tu partida desde el menú';chip.className=ok?'on':'on mal';clearTimeout(quita);quita=setTimeout(()=>chip.classList.remove('on'),ok?1800:6000)
  };
  const pausa=$('overlay'),mira=new MutationObserver(ESTILO.enMenu);for(const x of [pausa,caja])mira.observe(x,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(!pausa.hidden)partida.guarda()}).observe(pausa,{attributes:true,attributeFilter:['hidden']});
- marcador();partida.hayGuardada?inicio():portada();ESTILO.enMenu()
+ marcador();partida.hayGuardada?inicio():portada();ESTILO.enMenu();partida.alLlegar=()=>{player.visible=true;marcador();inicio()}
 })();

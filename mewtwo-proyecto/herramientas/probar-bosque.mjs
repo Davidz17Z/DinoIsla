@@ -361,7 +361,7 @@ async function probar(parte) {
   await p.evaluate(() => { togglePause(false); eligePersonaje('astraver', null); pos.set(-8, floorY(), 9); vel.set(0, 0, 0); vy = 0; __step(40); camYaw = 1.1; dist = 3.7; __step(3); partida.anota('prueba', {a: 1}); });
   const lee = () => p.evaluate(() => ({quien: idJugador(), x: +pos.x.toFixed(1), z: +pos.z.toFixed(1), giro: +camYaw.toFixed(2), lejos: +dist.toFixed(2), lugares: bosque.vistos.size, texto: document.getElementById('lugares').textContent, tiempo: Math.round(partida.tiempo), nota: partida.recuerda('prueba')?.a, panel: !document.getElementById('partida').hidden, titulo: document.getElementById('partidaTitulo').textContent}));
   const boton = t => p.evaluate(t => { const b = [...document.querySelectorAll('#partida button')].find(b => b.textContent.startsWith(t)); if (!b) return false; b.click(); return true; }, t);
-  const recarga = async () => { await p.reload(); await p.waitForFunction(() => typeof partida !== 'undefined' && document.getElementById('partida')); await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene && !e.visto && (e.visto = 1)) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; }); await avanza(40); };
+  const recarga = async () => { await p.evaluate(() => partida.copiada); await p.reload(); await p.waitForFunction(() => typeof partida !== 'undefined' && document.getElementById('partida')); await p.evaluate(() => partida.lista); await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene && !e.visto && (e.visto = 1)) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; }); await avanza(40); };
   const antes = await lee(), escrita = await p.evaluate(() => localStorage.getItem('aventura-partida')); await recarga();
   const abre = await lee(), intacta = await p.evaluate(() => { __step(700); dispatchEvent(new Event('pagehide')); return localStorage.getItem('aventura-partida'); });
   comprueba(abre.panel && intacta && JSON.parse(intacta).tiempo === JSON.parse(intacta).tiempo && Math.abs(JSON.parse(intacta).x - JSON.parse(escrita).x) < .3, 'al abrir pregunta si continuar: ' + JSON.stringify(abre)); await foto('continuar');
@@ -369,6 +369,12 @@ async function probar(parte) {
   await boton('Continuar'); await avanza(20); const sigue = await lee();
   const igual = ['quien', 'lugares', 'texto', 'nota'].every(k => sigue[k] === antes[k]) && Math.hypot(sigue.x - antes.x, sigue.z - antes.z) < .4 && Math.abs(sigue.giro - antes.giro) < .1 && Math.abs(sigue.lejos - antes.lejos) < .1 && sigue.tiempo >= antes.tiempo && !sigue.panel;
   comprueba(igual, 'la partida sigue donde estaba: ' + JSON.stringify({antes, sigue}));
+  // Chrome da a veces un localStorage vacío o atrasado al abrir el juego como archivo: la copia lo arregla
+  const rotos = []; for (const cual of ['vacio', 'atrasado']) {
+    await p.evaluate(cual => { partida.guarda(); const d = partida.foto(); partida.espera(true); if (cual === 'vacio') localStorage.clear(); else localStorage.setItem('aventura-partida', JSON.stringify({...d, guardada: d.guardada - 1e6, x: 0, z: 0, lugares: []})); }, cual);
+    await recarga(); const a = await lee(); await boton('Continuar'); await avanza(20); const c = await lee(); rotos.push([cual, a.panel && !c.panel && ['quien', 'lugares', 'texto', 'nota'].every(k => a[k] === antes[k] && c[k] === antes[k]) && Math.hypot(c.x - antes.x, c.z - antes.z) < .4]);
+  }
+  comprueba(rotos.every(r => r[1]), 'la partida no se pierde aunque el navegador falle al darla: ' + JSON.stringify(rotos));
   // Las páginas del menú: cada una abre, cabe en la pantalla, nada tapa sus botones y no asoma nada de lo de jugar
   const paginas = {};
   for (const [pagina, como] of [['Pausa', 'PAUSA'], ['Personaje', 'PERSONAJE'], ['Controles', 'CONTROLES'], ['Ajustes', 'GRÁFICOS']]) {

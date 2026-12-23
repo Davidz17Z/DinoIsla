@@ -8,6 +8,8 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   retrata desde ocho lados y enseña el que toca. Antes eran tres árboles distintos.
 - **Sin salto**: de una versión a otra se pasa fundiéndolas (`FUNDE`, `conFundido`), y el detalle automático baja y sube poco a poco (`suave`).
 - Al girar rápido, los árboles del borde ya no llegan un cuadro tarde. El bosque está igual: cada árbol sigue en su sitio.
+- **La partida se guarda en dos sitios** (`aventura/partida.js`): Chrome, con el juego abierto como archivo, da a veces un `localStorage` vacío o atrasado, y
+  parecía que la partida se había perdido (ya pasaba antes). Ahora va también a IndexedDB y al abrir manda la más nueva (`partida.lista`, `partida.copiada`).
 
 ## 2026-12-23 · Claude · Pruebas automáticas más rápidas
 
