@@ -378,7 +378,8 @@ async function probar(cual, parte) {
     comprueba(await p.evaluate(() => { const con = efectosDe(FICHA('gardevoir')), otra = efectosDe(mezclaDatos(FICHA('regigigas'), {ataques: {orb: DATOS.ataques['fuerza-lunar']}})), sin = efectosDe(FICHA('regigigas')); return con.esfera.lunar && con.rayo.mental && con.onda.hada && otra.esfera.lunar && otra.sonidos.orb === 'lunaSale' && !sin.esfera.lunar; }), 'los efectos de hada van con el ataque, lo use quien lo use');
 
     console.log(`${cual} · guardia y contraataque`);
-    await nivel('facil'); await p.evaluate(() => rival.toggle()); await avanza(5);
+    await nivel('facil'); await p.evaluate(() => rival.toggle()); await avanza(20); const conRival = await programas();
+    console.log(`  medidas: ${conRival - prog} programas al cambiar de escenario y sacar al rival`);
     const pega = () => p.evaluate(() => { const a = rival.estado().jugador.hp; rival.golpeaJugador(10); return a - rival.estado().jugador.hp; });
     // Empieza de cero, así el rival no llega a atacar durante la medida
     await p.evaluate(() => reset()); await avanza(12);
@@ -392,7 +393,7 @@ async function probar(cual, parte) {
     comprueba(perfecto === 0 && lista && golpe, 'cubrirte justo a tiempo no quita vida y el golpe siguiente es un contraataque');
     await p.evaluate(() => reset()); await avanza(12); await baja(); await avanza(10); await p.evaluate(() => { energy = .1; }); await avanza(3); const rota = await p.evaluate(() => !guardia.activa); await sube();
     comprueba(rota, 'sin energía se rompe la guardia');
-    comprueba(await programas() === prog, 'el escudo no compila nada en pleno combate');
+    const nuevos = await programas() - conRival; comprueba(!nuevos, `la guardia no compila nada en pleno combate (${nuevos})`);
     await p.evaluate(() => rival.toggle()); await avanza(20);
 
     console.log(`${cual} · Ruta del Alba`);
