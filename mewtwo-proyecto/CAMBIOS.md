@@ -2,6 +2,19 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Guardar la partida y salto nuevo del protagonista
+
+- **Partida** (`aventura/partida.js` la lógica, `aventura/interfaz-partida.js` las pantallas): se guarda sola cada 8 s, al descubrir un lugar, al cambiar de
+  personaje, al pausar y al salir. Guarda sitio, cámara, personaje, energía, lugares y tiempo. Al abrir pregunta «Continuar / Nueva partida». En la pausa,
+  «Partida» permite guardar a mano, llevarla a otro sitio (código o archivo), empezar otra y recuperar la anterior.
+  Lo que necesite recordar la historia: `partida.anota('clave', valor)` y `partida.recuerda('clave')`. Si cambia el formato, sube `VERSION` y convierte en `revisa`.
+  Si cambia el mapa, cambia `MAPA`: el jugador aparecerá al principio, pero conserva lo demás. `eligePersonaje(id, forma)` cambia de personaje desde el código.
+- **Salto** (`src/personaje/astreo.js`, `momento`): impulso, despegue con los pies agarrados al suelo hasta estirar la pierna, vuelo, búsqueda del suelo y
+  amortiguación con la fuerza real de la caída. Distinto parado (dos piernas), corriendo (zancada: sale con una pierna y cae con la otra), saltito, caída
+  larga (bracea) y caída fuerte (mano al suelo). Los brazos giran alrededor del hombro y el codo tiene un tope de giro.
+- **Fichas**: `capacidades.preparaSalto` (s), lo que tarda en despegar; corriendo es la mitad. Sin ese dato todo sigue igual. El personaje lo ve en `c.prepara`.
+- **Bosque**: al saltar y caer se levanta polvo en lugar del aro de luz (`mundo.polvo`). En la arena sigue el aro.
+
 ## 2026-12-23 · Claude · Astreo y Astraver, con los modelos de Meshy
 
 - **Forma nueva**: el usuario generó los dos cuerpos con Meshy («Moonhorn Mascot» para Astreo). Llevan licencia **CC BY 4.0**: si el juego se publica,

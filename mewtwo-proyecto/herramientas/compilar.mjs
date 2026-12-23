@@ -62,7 +62,7 @@ for (const s of SALIDAS) {
   let juego = pon(s.aventura ? juegoAventura : juegoBase, '__MOVIL__', String(s.movil));
   juego = pon(juego, '__DATOS__', textoIncrustado(DATOS));
   juego = pon(juego, '__RECURSOS__', JSON.stringify(Object.fromEntries(archivosDe(DATOS, s.movil).map(rel => [rel, b64(rel)]))));
-  const selector = lee('src/ui/selector-personaje.js') + (s.aventura ? lee('aventura/' + aventura.interfaz) : '');
+  const selector = lee('src/ui/selector-personaje.js') + (s.aventura ? aventura.interfaz.map(m => lee('aventura/' + m)).join('') : '');
   // Comprobación de sintaxis antes de escribir (no ejecuta nada).
   for (const [n, c] of [['juego', juego], ['selector', selector]]) {
     try { new vm.Script(c, {filename: `${s.archivo}:${n}`}); }

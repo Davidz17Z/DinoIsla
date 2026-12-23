@@ -91,12 +91,13 @@ const bosque=(()=>{
 
  // ---- lugares por descubrir ----
  const vistos=new Set((()=>{try{return JSON.parse(localStorage.getItem(LUGARES_VISTOS))||[]}catch{return []}})().filter(i=>LUGARES.some(l=>l.id===i)));
+ const recuerda=()=>{aqui=null;try{localStorage.setItem(LUGARES_VISTOS,JSON.stringify([...vistos]))}catch{}};
  function visita(){
   const l=LUGARES.find(l=>pos.y<14&&Math.hypot(pos.x-l.x,pos.z-l.z)<l.r);
   if(!l){if(aqui&&Math.hypot(pos.x-aqui.x,pos.z-aqui.z)>aqui.r+3)aqui=null;return}
-  if(l===aqui)return;aqui=l;const nuevo=!vistos.has(l.id);
-  if(nuevo){vistos.add(l.id);try{localStorage.setItem(LUGARES_VISTOS,JSON.stringify([...vistos]))}catch{}[523.25,783.99,1046.5].forEach((q,i)=>tone(q,q,.7,.045,'sine',i*.13))}
-  say((nuevo?'Descubres: ':'')+l.nombre,nuevo?2.6:1.6);mundo.alDescubrir?.(vistos.size,LUGARES.length)
+  if(l===aqui)return;const nuevo=!vistos.has(l.id);
+  if(nuevo){vistos.add(l.id);recuerda();[523.25,783.99,1046.5].forEach((q,i)=>tone(q,q,.7,.045,'sine',i*.13))}
+  aqui=l;say((nuevo?'Descubres: ':'')+l.nombre,nuevo?2.6:1.6);mundo.alDescubrir?.(vistos.size,LUGARES.length)
  }
 
  // ---- cámara para explorar: más atrás, centrada y sin mira ----
@@ -110,7 +111,17 @@ const bosque=(()=>{
   m=Math.min(m,r*.92);bajo=ya?m:Math.max(Math.min(tope,m),lerp(bajo,m,1-Math.exp(-dt*(m>bajo?14:5))));   // suave, pero nunca bajo tierra
   return look.y+bajo
  }
- Object.assign(mundo,{abierto:true,limita,paso,vuelo,alivia:vegetacion.alivia,informe:()=>'bosque, detalle reducido '+vegetacion.nivel+' de 3, altura '+Math.round(base+pos.y)+' m',ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro'});
+ // Polvo que levantan los pies al despegar y al caer: más cuanto más fuerte (v, en m/s). En el agua no: ahí salpica (agua.js)
+ function polvo(v){
+  if(altura(pos.x,pos.z)<.03&&base<.06)return;
+  const f=fichaJugador(),r=f.cuerpo.radio,k=clamp(v/8,.2,1.4)*Math.cbrt((f.capacidades.masa||9)/9),n=Math.round((mobile?4:7)*clamp(k+.4,.7,1.6)),giro=Math.random()*TAU;
+  for(let i=0;i<n;i++){
+   const a=giro+i/n*TAU+.5*Math.random(),t=(.1+.1*Math.random())*(.6+k*.7),d=r*(1.1+1.7*k*Math.random()),x=pos.x+Math.cos(a)*r*.6,z=pos.z+Math.sin(a)*r*.6,o=pinta(toma('humo',()=>new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false}))),i%3?0xa8946c:0x8d8a5c,0),y0=floorY()+t*.35;
+   o.position.set(x,y0,z);o.scale.setScalar(t);scene.add(o);
+   fade(o,.45+.35*Math.random(),u=>{const s=1-(1-u)**3;o.position.x=x+Math.cos(a)*d*s;o.position.z=z+Math.sin(a)*d*s;o.scale.setScalar(t*(1+1.6*s));o.material.opacity=.34*(1-u)*Math.min(1,u*12+.3)})
+  }
+ }
+ Object.assign(mundo,{abierto:true,polvo,limita,paso,vuelo,alivia:vegetacion.alivia,informe:()=>'bosque, detalle reducido '+vegetacion.nivel+' de 3, altura '+Math.round(base+pos.y)+' m',ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro'});
  // Las teclas del combate no hacen nada aquí
  const SIN_USO=new Set(['KeyT','KeyI','KeyQ','KeyE','KeyR','KeyX','KeyJ','KeyK','KeyL','KeyN','KeyO']);
  addEventListener('keydown',e=>{if(SIN_USO.has(e.code)&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
@@ -118,7 +129,7 @@ const bosque=(()=>{
 
  function actualiza(dt){vegetacion.actualiza();scene.fog.density=ambiente.DENSIDAD*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base)}
  look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
- return {grupo,actualiza,limita,vistos,baja,TECHO,get base(){return base},total:LUGARES.length}
+ return {grupo,actualiza,limita,vistos,recuerda,baja,TECHO,get base(){return base},total:LUGARES.length}
 })();
 // El protagonista de la aventura. El selector (tecla B o tocar el nombre) empieza por él.
 seleccion={id:'astreo',forma:null};

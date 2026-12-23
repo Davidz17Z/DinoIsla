@@ -130,7 +130,7 @@ const NOMBRES={
  capacidades:'Capacidades',levita:'Levita',vuela:'Vuela',salto:'Impulso de salto (m/s)',cola:'Tiene cola',golpesBajos:'Golpes bajos contra objetivos pequeños',
  resisteInterrupciones:'No le cortan los ataques',masa:'Masa (kg)',aceleracion:'Aceleración',frenado:'Frenado',velocidadGiro:'Velocidad de giro (rad/s)',
  retroceso:'Retroceso al recibir golpes (×)',dañoRecibido:'Daño recibido (×)',multiplicadorEspeciales:'Daño de los especiales (×)',
- velocidadEsquiva:'Velocidad de la esquiva (m/s)',avanceGolpe:'Avance al golpear (puños, patada, cola)',
+ preparaSalto:'Tiempo cogiendo impulso antes de saltar (s)',velocidadEsquiva:'Velocidad de la esquiva (m/s)',avanceGolpe:'Avance al golpear (puños, patada, cola)',
  tambaleo:'Tambaleo al recibir golpes (×)',distanciaBajo:'Distancia de golpe contra objetivos pequeños (m)',formato:'Formato del modelo',origen:'Sale de (parte del cuerpo)',
  orden:'Orden en los menús',unidadEnergia:'Unidad de la energía',energiaLlena:'Aviso al llenar la energía',camara:'Cámara (si no, según la altura)',vidaContra:'Vida como rival contra… (×)',
  tamaño:'Tamaño de los efectos (×)',fuerza:'Fuerza (×)',volumen:'Volumen',tono:'Tono (mín, máx)',grave:'Golpe grave (×)',tonoAire:'Tono del golpe al aire (rival)',agrieta:'Agrieta las paredes',

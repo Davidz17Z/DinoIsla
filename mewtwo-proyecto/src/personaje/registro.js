@@ -42,6 +42,7 @@ function cuerpoNuevo(){
   aterrizaje:0,           // 0..1: transición de la pose al aterrizar
   impactoAterrizaje:0,    // fuerza del último aterrizaje (velocidad de caída), para pisadas y polvo
   enSuelo:true,
+  prepara:0,              // 0..1 mientras coge impulso para saltar, aún en el suelo (0 si no; ver «preparaSalto» en las fichas)
   velocidadVertical:0,
   fasePaso:0,cadencia:0,  // fase continua de la marcha (2π por zancada) y su velocidad
   inclinacion:0,          // mirar arriba o abajo (rad)

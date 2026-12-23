@@ -26,7 +26,13 @@ function attack(i){
 }
 function setLevitate(v){if(v&&rival.down())return;if(!fichaJugador().capacidades.levita){saluda();return}levitate=v;if(v&&pos.y<floorY()+.023){jumpNow();jumpHold=false}say(v?'Levitación activada':'Levitación desactivada',.9);tone(v?330:620,v?760:250,.22,.07,'triangle');$('levitate')?.classList.toggle('on',v)}
 // Salto variable: sale con el impulso máximo y, si se suelta pronto, se corta (simulacion.js). Más tiempo pulsado = más alto.
-function jumpNow(){if(rival.down())return;vy=fichaJugador().capacidades?.salto??6.4;jumpHold=true;airTime=0;waitSpace=true;play(efectosJugador().sonidos.aire,.74,.76);ring(pos.clone().add(vec(0,.016,0)),UP,efectosJugador().salto,efectosJugador().anilloSalto??.84)}
+// Con «preparaSalto» en la ficha, antes de despegar se agacha para coger impulso; corriendo, casi nada: ya lleva el impulso puesto.
+function jumpNow(){
+ if(rival.down()||preparaSalto>0)return;waitSpace=true;
+ const t=(fichaJugador().capacidades?.preparaSalto||0)*(1-.5*clamp(vel.length()/fichaJugador().velocidad));
+ if(t>.02&&!levitate)preparaSalto=duraPrepara=t;else despega()
+}
+function despega(){preparaSalto=0;vy=fichaJugador().capacidades?.salto??6.4;jumpHold=true;airTime=0;play(efectosJugador().sonidos.aire,mundo.polvo?.45:.74,.76);if(mundo.polvo)mundo.polvo(2.6);else ring(pos.clone().add(vec(0,.016,0)),UP,efectosJugador().salto,efectosJugador().anilloSalto??.84)}
 // Saludo del personaje (F o su botón): cada uno pone su voz y su gesto (instancia.saludo); el texto sale de la ficha.
 function saluda(){
  const s=actorJugador().saludo,f=fichaJugador();

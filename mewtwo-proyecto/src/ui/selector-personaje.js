@@ -4,7 +4,8 @@
  const old={badge:badge.innerHTML,button:buttons.map(b=>[b.querySelector('span').textContent,b.querySelector('path').getAttribute('d')]),lev:$('levitate')?.innerHTML};
 
  const opciones=opcionesPersonajes();
- let slot=opciones.findIndex(o=>o.id===idJugador());
+ const busca=(id,forma)=>{const i=opciones.findIndex(o=>o.id===id&&(o.forma??null)===(forma??null));return i<0?opciones.findIndex(o=>o.id===id):i};
+ let slot=busca(idJugador(),seleccion.forma);
  function controles(ficha){
   const vuela=ficha.capacidades.levita,saludo=actorJugador().saludo,accion=vuela?'Levitar':saludo?.nombre||'Saludo';
   const nombre=id=>ATQ(id).nombre;
@@ -72,13 +73,14 @@
   for(const actor of Object.values(actoresJugador))actor.reset();
   mundo.alCambiar?.(ficha)
  }
- function switchForm(){
+ const switchForm=()=>pasaA((slot+1)%opciones.length);
+ function pasaA(n){
   if(rival.ruta()){say('Termina la ruta para cambiar de personaje',1.2);return}
-  actorJugador().stopEffects();actorJugador().sale();slot=(slot+1)%opciones.length;seleccion=opciones[slot];
+  actorJugador().stopEffects();actorJugador().sale();slot=n;seleccion=opciones[slot];
   action=queue=null;combo=comboTime=0;chargeMix=0;levitate=false;lastSpace=-1e9;joyTime=-100;energy=100;cd.fill(0);guardia.reinicia();clearControls();tracePath.length=0;held.visible=beamGroup.visible=false;
   magiaHada.limpia();balls.splice(0).forEach(b=>remove(b.o));fx.splice(0).forEach(f=>remove(f.o));embers.forEach(e=>e.life=0);
   $('levitate')?.classList.remove('on');refresh();fractures.reset();resetOrbit();
-  cuerpoJugador.bajo=0;cuerpoJugador.objetivo=null;pos.y=floorY();vy=flight=phase=run=airTime=0;vel.set(0,0,0);
+  cuerpoJugador.bajo=0;cuerpoJugador.objetivo=null;pos.y=floorY();vy=preparaSalto=flight=phase=run=airTime=0;vel.set(0,0,0);
   const limite=fichaJugador().cuerpo.limiteSala;mundo.limita(pos,limite)
   say(seleccion.nombre,.95);
   actorJugador().entra()
@@ -86,5 +88,6 @@
  chip.title='Cambiar de personaje (B)';chip.setAttribute('role','button');chip.tabIndex=0;
  chip.onclick=$('swap').onclick=switchForm;
  addEventListener('keydown',e=>{if(!e.repeat&&(e.code==='KeyB'||(e.target===chip&&e.key==='Enter')))switchForm()});
+ eligePersonaje=(id,forma)=>{const n=busca(id,forma);if(n<0)return false;if(n!==slot)pasaA(n);return true};
  refrescaPersonaje=refresh;refresh()
 })();

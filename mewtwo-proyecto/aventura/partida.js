@@ -1,0 +1,70 @@
+// Guardar la partida. Se guarda sola en el navegador (localStorage) cada pocos segundos, al descubrir un lugar, al cambiar de personaje,
+// al pausar y al salir; también se puede llevar a otro sitio como texto o archivo. Las pantallas están en interfaz-partida.js.
+const partida=(()=>{
+ const VERSION=1,CLAVE='aventura-partida',ANTERIOR='aventura-partida-anterior',MAPA='bosque-prueba',CADA=8;
+ const num=(v,a,b,d)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d,red=(v,n=2)=>+v.toFixed(n);
+ const almacen={
+  lee(k){try{return localStorage.getItem(k)}catch{return null}},
+  pon(k,v){try{localStorage.setItem(k,v);return localStorage.getItem(k)===v}catch{return false}},
+  quita(k){try{localStorage.removeItem(k)}catch{}}
+ };
+ // Revisa una partida que viene de fuera (navegador, texto o archivo): lo que falte o no valga se cambia por algo seguro.
+ // Devuelve null si no es una partida; {futura:true} si es de una versión del juego más nueva.
+ function revisa(d){
+  if(typeof d==='string')try{d=JSON.parse(d.trim())}catch{return null}
+  if(!d||typeof d!=='object'||d.juego!=='aventura'||!Number.isInteger(d.version)||d.version<1)return null;
+  if(d.version>VERSION)return {futura:true};
+  const op=opcionesPersonajes(),quien=op.find(o=>o.id===d.personaje&&(o.forma??null)===(d.forma??null))||op.find(o=>o.id===d.personaje)||op.find(o=>o.id==='astreo')||op[0];
+  const x=num(d.x,-1e4,1e4,0),z=num(d.z,-1e4,1e4,0),cabe=d.mapa===MAPA&&Math.hypot(x,z)<terreno.RADIO,texto=JSON.stringify(d.historia??{});
+  return {juego:'aventura',version:VERSION,id:typeof d.id==='string'?d.id.slice(0,40):nuevoId(),creada:num(d.creada,0,1e14,Date.now()),guardada:num(d.guardada,0,1e14,Date.now()),tiempo:num(d.tiempo,0,1e9,0),
+   mapa:MAPA,x:cabe?x:0,z:cabe?z:0,cara:num(d.cara,-1e3,1e3,-.19),camara:{giro:num(d.camara?.giro,-1e3,1e3,.19),alza:num(d.camara?.alza,-1.2,1.3,.12),lejos:num(d.camara?.lejos,1,12,4.14)},
+   personaje:quien.id,forma:quien.forma??null,energia:num(d.energia,0,100,100),
+   lugares:Array.isArray(d.lugares)?[...new Set(d.lugares)].filter(i=>terreno.LUGARES.some(l=>l.id===i)):[],
+   historia:d.historia&&typeof d.historia==='object'&&!Array.isArray(d.historia)&&texto.length<2e5?JSON.parse(texto):{}}
+ }
+ const nuevoId=()=>Date.now().toString(36)+'-'+Math.floor(Math.random()*1e9).toString(36);
+ // ---- la partida en curso ----
+ let id=nuevoId(),creada=Date.now(),tiempo=0,historia={},activa=true,desde=0,ultima=0,vistos=bosque.vistos.size,quien='',fallo=false;
+ const segura={x:0,z:0};   // último sitio donde se puede estar de pie: nunca se guarda en el aire ni en lo hondo
+ const foto=()=>({juego:'aventura',version:VERSION,id,creada,guardada:Date.now(),tiempo:Math.round(tiempo),mapa:MAPA,x:red(segura.x),z:red(segura.z),cara:red(Math.atan2(Math.sin(face),Math.cos(face)),3),
+  camara:{giro:red(Math.atan2(Math.sin(camYaw),Math.cos(camYaw)),3),alza:red(camPitch,3),lejos:red(dist)},personaje:idJugador(),forma:seleccion.forma??null,energia:Math.round(energy),lugares:[...bosque.vistos],historia});
+ function guarda(){
+  if(!activa)return false;
+  desde=0;const ok=almacen.pon(CLAVE,JSON.stringify(foto()));if(ok)ultima=Date.now();fallo=!ok;api.alGuardar?.(ok);return ok
+ }
+ // Pone el juego como dice la partida (ya revisada)
+ function aplica(d){
+  id=d.id;creada=d.creada;tiempo=d.tiempo;historia=d.historia;
+  bosque.vistos.clear();for(const l of d.lugares)bosque.vistos.add(l);vistos=bosque.vistos.size;bosque.recuerda();
+  if(!eligePersonaje(d.personaje,d.forma))seleccion={id:d.personaje,forma:d.forma};   // al arrancar, el selector aún no existe: empezará por este
+  quien=d.personaje+'/'+d.forma;pos.set(d.x,floorY(),d.z);segura.x=d.x;segura.z=d.z;vel.set(0,0,0);vy=preparaSalto=0;
+  face=d.cara;camYaw=d.camara.giro;pitch=camPitch=d.camara.alza;dist=d.camara.lejos;energy=d.energia;resetOrbit();snapCamera=true
+ }
+ function actualiza(dt){
+  if(!activa)return;
+  const lev=fichaJugador().capacidades.levita,h=terreno.altura(pos.x,pos.z);tiempo+=dt;desde+=dt;
+  if((lev||pos.y<=floorY()+.02)&&(h>.03||!lev&&bosque.base>h+.05)){segura.x=pos.x;segura.z=pos.z}
+  const ahora=idJugador()+'/'+(seleccion.forma??null);
+  if(desde>CADA||bosque.vistos.size!==vistos||ahora!==quien){vistos=bosque.vistos.size;quien=ahora;guarda()}
+ }
+ const dibuja=santuario.actualiza;santuario.actualiza=dt=>{dibuja(dt);actualiza(dt)};
+ addEventListener('pagehide',()=>guarda());document.addEventListener('visibilitychange',()=>{if(document.hidden)guarda()});
+ const api={
+  guarda,revisa,foto,aplica,alGuardar:null,
+  get activa(){return activa},get tiempo(){return tiempo},get ultima(){return ultima},get fallo(){return fallo},
+  // Lo que recuerde la historia (cuando exista) se guarda con la partida: partida.anota('clave',valor) y partida.recuerda('clave')
+  anota(k,v){v===undefined?delete historia[k]:historia[k]=v;guarda()},recuerda:k=>historia[k],
+  // Guarda la partida que hubiera como «anterior» y sigue con la que se da (o con una nueva)
+  cambia(d){
+   const vieja=almacen.lee(CLAVE);if(vieja&&revisa(vieja)?.id!==d?.id)almacen.pon(ANTERIOR,vieja);
+   d=d||{...revisa({juego:'aventura',version:1,mapa:MAPA}),id:nuevoId(),creada:Date.now()};aplica(d);activa=true;guarda()
+  },
+  continua(){activa=true;guarda()},
+  get anterior(){const d=revisa(almacen.lee(ANTERIOR)??'');return d&&!d.futura&&d.id!==id?d:null},
+  hayGuardada:null   // lo que había al abrir el juego
+ };
+ const texto=almacen.lee(CLAVE),d=texto&&revisa(texto);
+ if(d&&!d.futura){activa=false;aplica(d);ultima=d.guardada;api.hayGuardada=d}   // no se escribe nada hasta que el jugador elija continuar o empezar
+ else if(texto)almacen.pon(ANTERIOR+(d?.futura?'-nueva':'-rota'),texto);        // no se entiende: se aparta sin borrarla
+ return api
+})();

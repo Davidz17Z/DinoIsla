@@ -1,4 +1,5 @@
 function say(text,d=.8){$('label').textContent=text;noticeUntil=simTime+d}
+let eligePersonaje=()=>false;    // la pone selector-personaje.js: (id, forma) → true si lo ha puesto
 let refrescaPersonaje=()=>{};   // la pone selector-personaje.js: vuelve a leer la ficha (textos, botones y colores)
 function togglePause(value,heading='PAUSA'){
  paused=value;hoverX=hoverY=null;$('overlay').hidden=!paused;$('heading').textContent=heading;$('overlay').firstElementChild.classList.toggle('gfx',heading==='GRÁFICOS');$('overlay').firstElementChild.classList.toggle('atk',heading==='ATAQUES');if(!mobile){if(paused){if(document.pointerLockElement)document.exitPointerLock()}else lockMouse()}

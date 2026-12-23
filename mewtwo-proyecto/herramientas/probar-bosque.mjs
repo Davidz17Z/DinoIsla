@@ -136,6 +136,24 @@ async function probar(cual) {
       return {soy: idJugador() === quien, alto: +(caja.max.y - caja.min.y).toFixed(3), altura: f.altura, avanza, patina: +(fijo / anda).toFixed(2)};
     }, quien);
     comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.avanza > r.altura && r.patina < .6, 'protagonista: ' + JSON.stringify(r));
+    // Salto: coge impulso, estira, encoge, busca el suelo y amortigua. Sin giros imposibles entre dos cuadros ni pies bajo tierra, parado y corriendo
+    for (const corre of [false, true]) {
+      const s = await p.evaluate(corre => {
+        const yo = actorJugador(), f = fichaJugador(), B = yo.getMesh().skeleton.bones.filter(b => !/Cuerno|Punta|Antena|Aleta/.test(b.name)), h = n => B.find(b => b.name === n).getWorldPosition(vec()), q = new T.Quaternion();
+        pos.set(corre ? 7 : 0, floorY(), corre ? 5 : 0); vel.set(0, 0, 0); vy = 0; __step(60); if (corre) { camYaw = .9; keys.KeyW = true; __step(40); }
+        const talla = () => h('Cabeza').y - Math.min(h('PieI').y, h('PieD').y), r = {alto: 0, gira: 0, hundido: 9, normal: talla() / f.altura, agacha: 9, estira: 0, amortigua: 9}, antes = new Map(); let sale = 0, cae = 0;
+        keys.Space = true; jumpNow();
+        for (let i = 0; i < 90; i++) {
+          __step(1); const y = pos.y - floorY(), t = talla() / f.altura; r.alto = Math.max(r.alto, y); if (y > .02 && !sale) sale = i; if (sale && y <= .005 && !cae) cae = i;
+          for (const b of B) { b.getWorldQuaternion(q); const a = antes.get(b); if (a) { const g = 2 * Math.acos(Math.min(1, Math.abs(a.dot(q)))) * 180 / PI; if (g > r.gira) { r.gira = Math.round(g); r.hueso = b.name + ' ' + i; } } antes.set(b, q.clone()); }
+          r.hundido = Math.min(r.hundido, (Math.min(h('DedosI').y, h('DedosD').y) - 0) / f.altura);
+          if (!sale) r.agacha = Math.min(r.agacha, t); else if (!cae) r.estira = Math.max(r.estira, t); else if (i < cae + 25) r.amortigua = Math.min(r.amortigua, t);
+        }
+        keys.Space = waitSpace = keys.KeyW = false; __step(40); for (const k in r) if (typeof r[k] === 'number') r[k] = +r[k].toFixed(3); return {...r, sale, cae};
+      }, corre);
+      comprueba(s.alto > .5 && s.gira < 95 && s.hundido > -.03 && s.sale > 1 && s.sale < 9 && s.cae > s.sale + 15 && (corre || s.agacha < s.normal - .02 && s.estira > s.normal + .01 && s.amortigua < s.normal - .03), `salto de ${quien}${corre ? ' corriendo' : ''}: ` + JSON.stringify(s));
+    }
+    if (quien === 'astraver') { await p.evaluate(() => { dist = 4.4; pos.set(0, floorY(), 0); vel.set(0, 0, 0); __step(30); camYaw = face - PI + 1.4; __step(30); keys.Space = true; jumpNow(); __step(5); }); await foto('salto1'); for (const [i, n] of [[2, 5], [3, 15], [4, 24], [5, 7]]) { await avanza(n); await foto('salto' + i); } await p.evaluate(() => { keys.Space = waitSpace = false; __step(40); dist = 3.2; }); }
     const cerca = quien === 'astreo' ? 1.5 : 3.2;
     await p.evaluate(d => { dist = d; }, cerca); await ve(0, 0, .19, .12); await p.evaluate(() => { camYaw = .19 + PI + .5; __step(40); }); await foto('prota-' + quien);
     await p.evaluate(() => { camYaw = .19; keys.KeyW = true; __step(50); }); await foto('prota-corre-' + quien);
@@ -192,6 +210,28 @@ async function probar(cual) {
   const baja = await p.evaluate(() => { const a = bosque.base + pos.y; bosque.baja(true); __step(500); bosque.baja(false); __step(60); return [a, pos.y - floorY(), levitate]; });
   comprueba(baja[0] > 8 && baja[1] < .1 && !baja[2], `baja volando desde ${baja[0].toFixed(1)} m y se posa (${baja[1].toFixed(2)}); desde el aire, ${tri} triángulos`);
   await p.evaluate(() => togglePause(true)); await foto('pausa');
+  // Guardar la partida: se recarga la página y todo sigue como estaba; nada se escribe hasta que el jugador elige
+  await p.evaluate(() => { togglePause(false); eligePersonaje('astraver', null); pos.set(-8, floorY(), 9); vel.set(0, 0, 0); vy = 0; __step(40); camYaw = 1.1; dist = 3.7; __step(3); partida.anota('prueba', {a: 1}); });
+  const lee = () => p.evaluate(() => ({quien: idJugador(), x: +pos.x.toFixed(1), z: +pos.z.toFixed(1), giro: +camYaw.toFixed(2), lejos: +dist.toFixed(2), lugares: bosque.vistos.size, texto: document.getElementById('lugares').textContent, tiempo: Math.round(partida.tiempo), nota: partida.recuerda('prueba')?.a, panel: !document.getElementById('partida').hidden, titulo: document.getElementById('partidaTitulo').textContent}));
+  const boton = t => p.evaluate(t => { const b = [...document.querySelectorAll('#partida button')].find(b => b.textContent.startsWith(t)); if (!b) return false; b.click(); return true; }, t);
+  const recarga = async () => { await p.reload(); await p.waitForFunction(() => typeof partida !== 'undefined' && document.getElementById('partida')); await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; }); await avanza(40); };
+  const antes = await lee(), escrita = await p.evaluate(() => localStorage.getItem('aventura-partida')); await recarga();
+  const abre = await lee(), intacta = await p.evaluate(() => { __step(700); dispatchEvent(new Event('pagehide')); return localStorage.getItem('aventura-partida'); });
+  comprueba(abre.panel && intacta && JSON.parse(intacta).tiempo === JSON.parse(intacta).tiempo && Math.abs(JSON.parse(intacta).x - JSON.parse(escrita).x) < .3, 'al abrir pregunta si continuar: ' + JSON.stringify(abre)); await foto('continuar');
+  await boton('Continuar'); await avanza(20); const sigue = await lee();
+  const igual = ['quien', 'lugares', 'texto', 'nota'].every(k => sigue[k] === antes[k]) && Math.hypot(sigue.x - antes.x, sigue.z - antes.z) < .4 && Math.abs(sigue.giro - antes.giro) < .1 && Math.abs(sigue.lejos - antes.lejos) < .1 && sigue.tiempo >= antes.tiempo && !sigue.panel;
+  comprueba(igual, 'la partida sigue donde estaba: ' + JSON.stringify({antes, sigue}));
+  // Desde la pausa: el menú, un código que no vale, empezar de nuevo y recuperar la anterior
+  await p.evaluate(() => { togglePause(true); document.getElementById('partidaAbre').click(); }); await foto('partida');
+  await boton('Llevar'); await foto('llevar'); const codigo = await p.evaluate(() => document.getElementById('partidaCodigo').value);
+  const malos = await p.evaluate(() => ['', 'hola', '{}', '[1]', '{"juego":"aventura"}', 'null'].every(t => partida.revisa(t) === null) && partida.revisa('{"juego":"aventura","version":99}').futura && (r => r.personaje === 'astreo' && r.x === 0 && r.lugares.length === 0 && r.camara.lejos === 4.14)(partida.revisa({juego: 'aventura', version: 1, x: 'a', z: 1e9, personaje: 'nadie', lugares: ['x', 3], camara: 7, historia: []})));
+  await p.evaluate(() => { document.getElementById('partidaCodigo').value = 'cualquier cosa'; }); await boton('Cargar'); const avisa = await p.evaluate(() => document.getElementById('partidaAviso').textContent);
+  comprueba(malos && /no es una partida/.test(avisa), 'rechaza partidas que no valen: ' + avisa);
+  await boton('Volver'); await boton('Nueva partida'); await boton('Sí'); await avanza(30); const nueva = await lee();
+  comprueba(nueva.quien === 'astreo' && Math.hypot(nueva.x, nueva.z) < 1 && nueva.lugares <= 1 && nueva.nota === undefined && nueva.tiempo < 3 && !nueva.panel, 'partida nueva: ' + JSON.stringify(nueva));
+  await p.evaluate(() => { togglePause(true); document.getElementById('partidaAbre').click(); }); const hay = await boton('Recuperar'); await avanza(30); const vuelta = await lee();
+  comprueba(hay && vuelta.quien === 'astraver' && vuelta.lugares === antes.lugares && Math.hypot(vuelta.x - antes.x, vuelta.z - antes.z) < .5, 'recupera la anterior: ' + JSON.stringify(vuelta));
+  comprueba(await p.evaluate(c => { const d = partida.revisa(c); return d && d.personaje === 'astraver' && d.historia.prueba.a === 1; }, codigo), 'el código de la partida se puede cargar en otro sitio');
   comprueba(!errores.length, 'sin errores en la consola' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 3).join(' | ') : ''));
   await navegador.close();
 }

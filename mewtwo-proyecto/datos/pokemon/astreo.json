@@ -73,6 +73,7 @@
  },
  "capacidades": {
   "salto": 4.6,
+  "preparaSalto": 0.075,
   "aceleracion": 11,
   "frenado": 12,
   "velocidadGiro": 12.7,

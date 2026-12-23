@@ -61,14 +61,15 @@ function advance(dt){
   pos.addScaledVector(fwd,lunge*dt)
  }
  mundo.limita(pos,roomEdge,vel);mundo.paso?.(dt);
+ if(preparaSalto>0){if(rival.down()||pos.y>fl+.05)preparaSalto=0;else if((preparaSalto-=dt)<=0)despega()}
  if(pos.y>fl+.005||vy>0)airTime+=dt;
- if(jumpHold&&(vy<=0||!keys.Space)){if(vy>0&&!keys.Space)vy*=.45;jumpHold=false}
+ if(jumpHold&&(vy<=0||!keys.Space&&airTime>(cap.preparaSalto?.05:0))){if(vy>0&&!keys.Space)vy*=.45;jumpHold=false}
  if(levitate&&pos.y<fl+.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}
  const hover=cap.vuela&&(keys.Space||levitate)&&!rival.down()&&airTime>.261&&(pos.y>fl+.05||vy>0);
  const metaVuelo=mundo.vuelo?mundo.vuelo(dt,hover):2.05,caida=hover?muelleFisica(pos.y,vy,metaVuelo,27,8.3,dt):caeFisica(pos.y,vy,dt);pos.y=caida.y;vy=caida.vy;
  const impacto=pos.y<=fl&&vy<-(cap.aterrizajeMinimo??2.1)?-vy:0;
  if(pos.y<=fl){
-  if(impacto){landingTime=0;fuerzaCaida=clamp(impacto/6.5,.45,1);if(actor.aterriza()!==false){ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}}
+  if(impacto){landingTime=0;fuerzaCaida=clamp(impacto/6.5,.45,1);if(actor.aterriza()!==false){if(mundo.polvo){mundo.polvo(impacto);camKick=Math.max(camKick,clamp((impacto-3)/9,0,.6))}else{ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}}}
   pos.y=fl;vy=airTime=0
  }
  flight=!cap.levita?lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt)):1;landingTime+=dt;land=fuerzaCaida*pulse(landingTime,0,.086,.093,.3+.12*fuerzaCaida);
@@ -81,7 +82,7 @@ function advance(dt){
  const ciclo=simTime%6.29;if(!a&&run<.13&&pos.y<fl+.02&&!chargeMix&&ciclo>=2.49&&ciclo-dt<2.49)actor.avisa('reposo');
  // Anima la instancia del personaje con el estado del cuerpo del jugador (interfaz común: src/personaje/registro.js).
  const cj=cuerpoJugador;
- cj.impactoAterrizaje=impacto;
+ cj.impactoAterrizaje=impacto;cj.prepara=preparaSalto>0?1-preparaSalto/duraPrepara:0;
  cj.objetivo=cap.golpesBajos?rival.target():null;
  const tg=cj.objetivo;
  cj.bajo=lerp(cj.bajo,tg&&tg.y<1.1&&Math.hypot(tg.x-pos.x,tg.z-pos.z)<4.6?1:0,1-Math.exp(-dt*5));

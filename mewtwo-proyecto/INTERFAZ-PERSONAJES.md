@@ -193,6 +193,7 @@ El jugador y el rival usan las mismas funciones; los personajes no calculan fís
 - `separaCuerpos(a, b, dt)`: choque; el más ligero se aparta más.
 - Valores de la ficha, en `capacidades`:
   - `masa` (kg) y `salto` (m/s);
+  - `preparaSalto` (s, opcional): lo que tarda en despegar mientras se agacha; el personaje lo ve en `c.prepara` (0..1);
   - `velocidadEsquiva` (m/s);
   - `avanceGolpe`: `[puños, patada, cola]`, multiplica el avance al golpear.
 - `node herramientas/probar-fisica.mjs` la comprueba sin navegador.
