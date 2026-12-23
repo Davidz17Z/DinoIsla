@@ -63,7 +63,9 @@ if(mobile){
  canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>contacts.delete(e.pointerId);
  document.addEventListener('contextmenu',e=>e.preventDefault());
  releaseTouch=()=>{drop();contacts.clear();press.forEach((v,b)=>b.classList.remove('pressed'));press.clear()};
- window.addEventListener('resize',()=>{drop();contacts.clear()});
+ // Si la pantalla cambia de tamaño o entra en completa, el dedo sigue puesto y el joystick también. Solo se suelta si el navegador perdió
+ // el aviso de que se levantó: un dedo «principal» nuevo quiere decir que no había ningún otro
+ window.addEventListener('pointerdown',e=>{if(e.isPrimary&&stickId!==null)drop();if(e.isPrimary)contacts.clear()},true);
  // ---- botones en arco alrededor del golpe: ocupan menos pantalla y quedan al alcance del pulgar ----
  const padEl=document.createElement('div');padEl.id='pad';H.appendChild(padEl);
  const anchor=document.createElement('i');anchor.id='padAnchor';H.appendChild(anchor);

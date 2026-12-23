@@ -123,16 +123,16 @@ const bosque=(()=>{
    fade(o,.45+.35*Math.random(),u=>{const s=1-(1-u)**3;o.position.x=x+Math.cos(a)*d*s;o.position.z=z+Math.sin(a)*d*s;o.scale.setScalar(t*(1+1.6*s));o.material.opacity=.34*(1-u)*Math.min(1,u*12+.3)})
   }
  }
- Object.assign(mundo,{abierto:true,polvo,limita,paso,vuelo,alivia:vegetacion.alivia,informe:()=>'bosque, detalle reducido '+vegetacion.nivel+' de 3, altura '+Math.round(base+pos.y)+' m',ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro'});
+ Object.assign(mundo,{abierto:true,polvo,limita,paso,vuelo,alivia:vegetacion.alivia,informe:()=>'bosque, detalle reducido '+vegetacion.nivel+' de 3, altura '+Math.round(base+pos.y)+' m',ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro',alto:()=>base});
  // Las teclas del combate no hacen nada aquí
  const SIN_USO=new Set(['KeyT','KeyI','KeyQ','KeyE','KeyR','KeyX','KeyJ','KeyK','KeyL','KeyN','KeyO']);
  addEventListener('keydown',e=>{if(mundo.tecla?.(e)){e.preventDefault();e.stopImmediatePropagation();return}if(SIN_USO.has(e.code)&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
  addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation()}},true);
 
- // Las sombras se rehacen 60 veces por segundo como mucho; si el equipo no llega, 30
- let sinSombras=0;
+ // Las sombras se rehacen en todos los cuadros: con la del cuadro anterior, la sombra del cuerpo sobre sí mismo queda fuera de sitio y
+ // parpadea (se nota mucho a 90 o 120 Hz). Si el equipo no llega, dan sombra menos plantas (vegetacion.js)
  function actualiza(dt){
-  if((sinSombras-=dt)<=0||snapCamera){renderer.shadowMap.needsUpdate=true;sinSombras=Math.max(sinSombras,-dt)+(vegetacion.nivel<2?1/62:1/31)}
+  renderer.shadowMap.needsUpdate=true;
  vegetacion.actualiza();scene.fog.density=ambiente.DENSIDAD*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base)}
  look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
  return {grupo,actualiza,limita,vistos,recuerda,baja,TECHO,get base(){return base},total:LUGARES.length}

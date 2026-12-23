@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Movimiento parejo en pantallas rápidas, y menús con animación y sonido
+
+- **Personajes «a saltitos»** en pantallas de 90 y 120 Hz, al andar y al volar: las sombras se rehacían 60 veces por segundo, y en los cuadros de en medio el
+  cuerpo ya se había movido pero su sombra no. Ahora se rehacen en todos (`aventura/bosque.js`). Si el equipo no llega, dan sombra menos plantas.
+- El cuadro de sombras avanza de punto en punto (`src/escena/luces.js`, gancho `mundo.alto`): su borde ya no tiembla al caminar.
+- El juego usa el tiempo real de cada cuadro (`src/nucleo/bucle.js`), sin redondearlo.
+- **Joystick**: no se suelta si la pantalla cambia de tamaño o entra en completa con el dedo puesto.
+- **Animaciones** de menús, portada, diálogos, botones y nombres de lugares, en `aventura/estilo.js`: solo posición, tamaño y transparencia. Para lo nuevo,
+  `ESTILO.anima(elementos)`. Si el sistema pide menos movimiento, no se mueven.
+- **Sonidos** de los menús y los diálogos en `aventura/sonidos.js`: `SONIDOS.toca('elige')`. Hechos con notas, sin archivos; obedecen a «Sonido: No». Al hablar,
+  cada personaje suena con su tono (`SONIDOS.voz(nombre)`).
+
 ## 2026-12-23 · Claude · Ritmo de cuadros: sin tirones al volar en el móvil
 
 - **Cuadros perdidos** (`src/nucleo/bucle.js`): el ritmo de la pantalla se mide al abrir. Si entonces el teléfono iba cargado, una pantalla de 120 Hz se daba

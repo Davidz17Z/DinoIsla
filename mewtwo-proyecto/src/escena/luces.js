@@ -12,7 +12,13 @@ function followLighting(){
  psiPoint.value.copy(flash.position);psiLevel.value=Math.min(3.5,flash.intensity);
  const [sx,sy,sz]=mundo.sol;
  const y=mundo.abierto?0:pos.y;   // al aire libre las sombras siguen al suelo, no a quien vuela
- keyLight.position.set(pos.x+sx,sy+y,pos.z+sz);keyLight.target.position.set(pos.x,y,pos.z)
+ let x=pos.x,z=pos.z,yy=y;
+ // El cuadro de sombras avanza de punto en punto: si no, el borde de todas las sombras tiembla al caminar
+ if(mundo.alto&&renderer.shadowMap.enabled){
+  const s=keyLight.shadow,p=(s.camera.right-s.camera.left)/s.mapSize.x,l=Math.hypot(sx,sy,sz),h=Math.hypot(sx,sz)||1,rx=sz/h,rz=-sx/h,ux=-sy*sx/(l*h),uy=h/l,uz=-sy*sz/(l*h),alto=mundo.alto();
+  const a=x*rx+z*rz,b=x*ux+alto*uy+z*uz,da=Math.round(a/p)*p-a,db=Math.round(b/p)*p-b;x+=rx*da+ux*db;yy+=uy*db;z+=rz*da+uz*db
+ }
+ keyLight.position.set(x+sx,sy+yy,z+sz);keyLight.target.position.set(x,yy,z)
 }
 ground.material=new T.MeshLambertMaterial({map:deck,color:0xbacde2});
 if(!gfx.floor)ground.material=basic(0xd0d9ed,{map:deck});else detailSurface(ground.material);ground.receiveShadow=true;

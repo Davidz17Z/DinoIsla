@@ -45,11 +45,10 @@ const ESTILO=(()=>{
  /* ---- menús ---- */
  .aventura #overlay,#partida{position:fixed;inset:0;display:block;padding:0;overflow:hidden;background:linear-gradient(90deg,#0c173873,#0c17381f 70%);backdrop-filter:none;color:var(--crema);font:500 19px/1.35 var(--texto)}
  .aventura #overlay{z-index:8}#partida{z-index:70}.aventura #overlay[hidden],#partida[hidden],.aventura .panel [hidden]{display:none!important}.aventura #overlay>article{display:none!important}
- .aventura .panel{--al:clamp(54px,9.4vh,72px);position:absolute;inset:0 auto 0 0;width:clamp(400px,49vw,680px);display:flex;flex-direction:column;box-sizing:border-box;padding:clamp(14px,6.4vh,54px) clamp(74px,8.4vw,126px) clamp(12px,4.4vh,40px) max(clamp(30px,6vw,88px),calc(env(safe-area-inset-left) + 14px));animation:panel .28s cubic-bezier(.2,.8,.3,1)}
+ .aventura .panel{--al:clamp(54px,9.4vh,72px);position:absolute;inset:0 auto 0 0;width:clamp(400px,49vw,680px);display:flex;flex-direction:column;box-sizing:border-box;padding:clamp(14px,6.4vh,54px) clamp(74px,8.4vw,126px) clamp(12px,4.4vh,40px) max(clamp(30px,6vw,88px),calc(env(safe-area-inset-left) + 14px))}
  .aventura .panel.ancho{width:min(1040px,84vw);padding-right:clamp(120px,21vw,250px)}
  /* de la pausa a la partida se cambia de página, sin volver a entrar */
- .aventura #overlay[inert] .panel{visibility:hidden}#partida.ya .panel{animation:none}
- @keyframes panel{from{transform:translateX(-46px);opacity:0}}
+ .aventura #overlay[inert] .panel{visibility:hidden}
  .aventura .curva{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none}
  .aventura .panel header{display:flex;align-items:center;justify-content:space-between;gap:20px;flex:none;margin:0 0 clamp(4px,2.6vh,22px)}
  .aventura :is(#overlay,#partida) .panel h2{margin:0;color:var(--crema);font:400 clamp(30px,7.4vh,56px)/1.1 var(--titulo);letter-spacing:0}
@@ -77,21 +76,68 @@ const ESTILO=(()=>{
  #sinGpu{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:80;width:min(380px,calc(100vw - 44px));box-sizing:border-box;padding:20px 26px 16px;background:#152a66f5;border-top:4px solid #f6efdcf5;color:var(--crema);font:500 19px/1.4 var(--texto)}#sinGpu p{margin:0 0 8px;color:inherit;font:inherit}
  .aventura #recover{border:0;background:var(--hondo);color:var(--crema);font:400 24px/1.3 var(--titulo)}
 
+ /* ---- movimiento de las interfaces: solo posición, tamaño y transparencia, que no cuestan al jugar ---- */
+ @keyframes entra{from{opacity:0;transform:translateX(-24px)}}
+ @keyframes entraD{from{opacity:0;transform:translateX(26px)}}
+ @keyframes sube{from{opacity:0;transform:translateY(16px)}}
+ @keyframes asoma{from{opacity:0;transform:scale(.6)}}
+ @keyframes gira{from{opacity:0;transform:rotate(-180deg) scale(.2)}}
+ @keyframes desliza{from{transform:translateX(-104%)}}
+ @keyframes aparece{from{opacity:0}}
+ .aventura #overlay,#partida{animation:aparece .22s}
+ .aventura .curva{animation:desliza .42s cubic-bezier(.16,.95,.25,1)}
+ .aventura .panel header{animation:entra .3s .1s backwards cubic-bezier(.2,.8,.3,1)}
+ .aventura .lista button{position:relative;isolation:isolate;animation:entra .26s backwards cubic-bezier(.2,.8,.3,1)}
+ .aventura .lista button:nth-child(1){animation-delay:.05s}.aventura .lista button:nth-child(2){animation-delay:.08s}.aventura .lista button:nth-child(3){animation-delay:.11s}.aventura .lista button:nth-child(4){animation-delay:.14s}.aventura .lista button:nth-child(5){animation-delay:.17s}.aventura .lista button:nth-child(n+6){animation-delay:.2s}
+ .aventura .lista button:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--hoja-oro);opacity:0;transform:scaleX(.25);transform-origin:0 50%;transition:transform .24s cubic-bezier(.2,1.35,.4,1),opacity .1s}
+ .aventura .lista button:focus{background:none}.aventura .lista button:focus:before{opacity:1;transform:none}.aventura .lista button:active:before{transform:scale(.97,.9)}
+ .aventura .lista .estrella{animation:gira .5s .2s backwards cubic-bezier(.2,1.2,.4,1)}
+ .aventura .texto{transition:transform .12s}.aventura .texto:active{transform:translateX(-5px)}
+ .aventura #gfxBox .presets button.on{animation:pulsa .28s}@keyframes pulsa{40%{transform:scale(1.1,.92)}}.aventura #gfxBox #gfxApply{transition:transform .12s}.aventura #gfxBox #gfxApply:active{transform:scale(.96)}
+ .aventura .fuera{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}.aventura .fuera .panel{animation:none;padding:0}.aventura .fuera .curva{animation:quita .3s forwards cubic-bezier(.5,0,.9,.4)}@keyframes quita{to{transform:translateX(-108%)}}
+ .aventura .fuera.velo{background:linear-gradient(90deg,#0c1738d9,#0c173899 32%,#0c173800 72%);animation:borra .7s forwards}@keyframes borra{to{opacity:0}}
+ #partida.ya,#partida.ya .curva{animation:none}
+ #partida.portada{animation:aparece 1.1s}#partida.portada header{animation:sube 1s .15s backwards cubic-bezier(.2,.8,.3,1)}#partida.portada p{animation:sube .8s .45s backwards cubic-bezier(.2,.8,.3,1)}#partida.portada .lista{animation:sube .7s .6s backwards cubic-bezier(.2,.8,.3,1)}
+ .aventura:not(.en-menu) :is(#pad button,nav button,#stick){animation:asoma .3s backwards cubic-bezier(.2,1.3,.4,1)}
+ .touch.aventura #pad button{transition:transform .13s cubic-bezier(.2,1.6,.4,1)}.touch.aventura #pad button.pressed{transform:scale(.88)}
+ .touch.aventura #pad button:after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid var(--oro);opacity:0;pointer-events:none}.touch.aventura #pad button.pressed:after{animation:onda .42s}@keyframes onda{from{opacity:.9}to{opacity:0;transform:scale(1.55)}}
+ #guardado.on .estrella{animation:gira .6s cubic-bezier(.2,1.2,.4,1)}
+ #lugar strong{animation:sube .9s backwards cubic-bezier(.2,.8,.3,1)}#lugar small{animation:sube .8s .45s backwards cubic-bezier(.2,.8,.3,1)}#lugar .estrella{animation:gira .8s .2s backwards cubic-bezier(.2,1.2,.4,1)}
+ @media(prefers-reduced-motion:reduce){.aventura :is(.curva,.panel,.panel *,.lista button,.estrella,#pad button,nav button,#stick,#lugar *),.aventura :is(.lista,#pad) button:before,#partida,#partida *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+
  /* pantallas grandes: todo crece a la vez */
  @media(min-height:860px) and (orientation:landscape){.aventura .panel{--al:clamp(72px,8vh,104px);width:clamp(660px,46vw,1000px)}.aventura .panel.ancho{width:min(1400px,82vw);padding-right:clamp(200px,19vw,330px)}.aventura .lista button{font-size:clamp(34px,4.1vh,54px)}.aventura .panel p{font-size:clamp(21px,2.6vh,32px)}.aventura .panel .pie{font-size:clamp(19px,2.2vh,28px)}.aventura .texto{font-size:26px}.aventura #mandos div,.aventura #mandos b{font-size:25px}.aventura #gfxBox :is(label,select,summary),.aventura #gfxBox .presets button{font-size:23px}.aventura #gfxBox label{min-height:56px}.aventura #gfxBox h3{font-size:31px}.aventura #gfxBox .info{font-size:20px}.aventura #hint,.aventura #hint b,.aventura #guardado{font-size:23px}.aventura #hablar{font-size:26px;min-height:60px}.aventura #hablar small{font-size:23px}.aventura #label{font-size:32px}#lugar strong{font-size:clamp(72px,8vh,110px)}#lugar small{font-size:26px}.aventura #dialogo{width:min(1400px,78vw)}.aventura :is(#dialogoTexto,#dialogo>div:first-child){font-size:clamp(33px,3.9vh,54px)}.aventura #dialogoQuien{font-size:clamp(28px,3.4vh,46px)}.aventura #dialogoOpciones button{font-size:clamp(25px,3vh,40px);min-height:58px}.aventura #fps{font-size:20px}}
  @media(max-height:480px){.aventura .panel{--al:46px;width:clamp(330px,52vw,520px);padding-right:clamp(60px,9vw,96px)}.aventura .panel.ancho{width:min(860px,88vw);padding-right:clamp(110px,21vw,185px)}.aventura .panel.muchas{width:min(800px,84vw);padding-right:clamp(100px,19vw,170px)}.aventura .muchas .lista{display:grid;grid-template-columns:1fr 1fr}.aventura .muchas .lista button{padding-right:20px}.aventura #menuPie{display:none}#partida #partidaCodigo{height:42px;min-height:42px;flex:none;margin-bottom:6px}.aventura #partida .panel p{margin-bottom:8px}.aventura #label{font-size:21px}.aventura #mandos div{font-size:18px}#lugar{top:9vh}}
  @media(max-height:480px) and (orientation:landscape){#sinGpu{width:min(290px,36vw);padding:12px 18px 6px;font-size:16px;line-height:1.3}}
  @media(orientation:portrait){#sinGpu{bottom:auto;top:max(22px,env(safe-area-inset-top))}.aventura .panel,.aventura .panel.ancho{--al:60px;width:100%;padding:max(34px,calc(env(safe-area-inset-top) + 18px)) clamp(58px,17vw,120px) max(24px,env(safe-area-inset-bottom)) 32px}.aventura .panel.ancho{padding-right:clamp(62px,18vw,130px)}.aventura .curva{height:136%}.aventura :is(#overlay,#partida) .panel h2{font-size:clamp(34px,9.5vw,52px)}.aventura .panel header{margin-bottom:18px}.aventura .lista button{font-size:clamp(23px,6.4vw,32px)}.aventura .texto{font-size:20px}#lugar{top:16vh}#lugar strong{font-size:clamp(36px,10.5vw,64px)}}
- @media(prefers-reduced-motion:reduce){.aventura .panel,#lugar .raya i{animation:none}}
+@media(prefers-reduced-motion:reduce){#lugar .raya i{animation:none}}
  </style>`);
  document.body.classList.add('aventura');
  // Con cualquier menú abierto no asoma nada de lo de jugar
- const enMenu=()=>{const p=$('partida'),si=!!p&&!p.hidden;document.body.classList.toggle('en-menu',si||!$('overlay').hidden);$('overlay').inert=si};
+ let abierto=null;
+ const enMenu=()=>{
+  const p=$('partida'),si=!!p&&!p.hidden,ahora=si?(p.classList.contains('portada')?'portada':'panel'):$('overlay').hidden?'':'panel';document.body.classList.toggle('en-menu',!!ahora);$('overlay').inert=si;
+  if(abierto!==null&&!!ahora!==!!abierto)ahora?ahora==='panel'&&SONIDOS.toca('abre'):despide();abierto=ahora;medida=ahora==='panel'?(si?p.firstElementChild:$('menu')).offsetWidth:0
+ };
+ // Al cerrar, la curva se va por donde vino (y la portada se desvanece), con el juego ya en marcha
+ let medida=0;
+ function despide(){
+  if(abierto!=='portada')SONIDOS.toca('cierra');const f=document.createElement('div');f.className='fuera'+(abierto==='portada'?' velo':'');
+  if(abierto!=='portada')f.innerHTML='<div class="panel" style="width:'+medida+'px">'+curva+'</div>';document.body.append(f);setTimeout(()=>f.remove(),abierto==='portada'?720:320)
+ }
+ const quieto=matchMedia('(prefers-reduced-motion:reduce)');
+ // Entrada suave de algo que cambia: anima(elementos, desde, ms, pausa entre uno y otro)
+ const anima=(l,desde={opacity:0,transform:'translateX(-24px)'},ms=260,pausa=24)=>{if(!quieto.matches)[l].flat().forEach((x,i)=>x.animate([desde,{}],{duration:ms,delay:Math.min(i*pausa,260),fill:'backwards',easing:'cubic-bezier(.2,.8,.3,1)'}))};
+ // La curva pasa de un ancho a otro sin salto
+ const estira=(panel,cambia)=>{const a=panel.offsetWidth;cambia();const b=panel.offsetWidth;medida=b;if(a&&b&&a!==b&&!quieto.matches)panel.querySelector('.curva').animate([{transform:'scaleX('+a/b+')',transformOrigin:'0 0'},{transform:'none',transformOrigin:'0 0'}],{duration:300,easing:'cubic-bezier(.2,.9,.3,1)'})};
  // Teclado de los menús: flechas para moverse, y lo que se señala con el ratón queda elegido
  function mueve(caja,e){
   const paso={ArrowDown:1,ArrowUp:-1}[e.code];if(!paso||/SELECT|TEXTAREA/.test(document.activeElement?.tagName))return false;
-  const b=[...caja.querySelectorAll('.lista button')].filter(b=>b.offsetParent),i=b.indexOf(document.activeElement);if(b.length)b[i<0?0:(i+paso+b.length)%b.length].focus();e.preventDefault();return true
+  const b=[...caja.querySelectorAll('.lista button')].filter(b=>b.offsetParent),i=b.indexOf(document.activeElement);if(b.length){const k=i<0?0:(i+paso+b.length)%b.length;b[k].focus();SONIDOS.toca('mueve',k)}e.preventDefault();return true
  }
- const señala=caja=>caja.addEventListener('pointerover',e=>{const b=e.pointerType==='mouse'&&e.target.closest?.('.lista button');if(b&&b!==document.activeElement)b.focus({preventScroll:true})});
- return {enMenu,C,estrella,curva,mueve,señala}
+ const señala=caja=>caja.addEventListener('pointerover',e=>{const b=e.pointerType==='mouse'&&e.target.closest?.('.lista button');if(b&&b!==document.activeElement){b.focus({preventScroll:true});SONIDOS.toca('mueve',[...b.parentElement.children].indexOf(b))}});
+ // Lo que se pulsa en un menú: volver suena distinto que elegir
+ addEventListener('click',e=>{const b=e.target.closest?.('.aventura .panel button,#sinGpu button');if(b&&b.id!=='resume'&&!/^Seguir$/.test(b.textContent))SONIDOS.toca(/^(Volver$|No,|Seguir|Entendido)/.test(b.textContent)?'vuelve':b.closest('.presets')?'marca':/^Empezar|^Continuar/.test(b.textContent)?'empieza':'elige')},true);
+ addEventListener('change',e=>{if(e.target.closest?.('.aventura .panel select'))SONIDOS.toca('marca')},true);
+ return {enMenu,anima,estira,C,estrella,curva,mueve,señala}
 })();

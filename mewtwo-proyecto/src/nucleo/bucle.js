@@ -40,7 +40,7 @@ function loop(now){
  if(!ready||lost||document.hidden){acc=0;return}
  acc+=Math.min(raw,.1);
  if(acc<(gfx.fps?(kStep-.5)*vsync:.002))return;   // sin límite no se salta ningún cuadro
- const n=Math.max(1,Math.round(acc/vsync)),tarde=gfx.fps?n>kStep:acc>Math.max(1/60,vsync)*1.17;let dt=Math.abs(acc-n*vsync)<vsync*.3?n*vsync:acc;acc=0;
+ const n=Math.max(1,Math.round(acc/vsync)),tarde=gfx.fps?n>kStep:acc>Math.max(1/60,vsync)*1.17;let dt=Math.abs(acc-n*vsync)<vsync*.1?n*vsync:acc;acc=clamp(acc-dt,-.002,.002);   // el tiempo real, sin la imprecisión del reloj
  govern(tarde,now);dt=Math.min(dt,.0833);
  if(paused){if(viewportDirty){mundo.dibuja?mundo.dibuja():renderer.render(scene,cam);viewportDirty=false}return}
  viewportDirty=false;

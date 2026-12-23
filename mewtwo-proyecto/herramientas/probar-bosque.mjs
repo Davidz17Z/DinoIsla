@@ -85,6 +85,19 @@ async function probar(cual) {
     eligePersonaje('astreo', null); levitate = false; pos.set(0, floorY(), 0); vel.set(0, 0, 0); vy = 0; __step(90); while (mundo.alivia(-1)); renderScale = 1; resize(); return {cuadros: n, salto: +(salto * 100).toFixed(2), va: +va.toFixed(1)};
   });
   comprueba(desigual.cuadros === 200 && desigual.salto < .6 && desigual.va > 4, 'con cuadros desiguales no se pierde ninguno y el vuelo va suave (salto en cm): ' + JSON.stringify(desigual));
+  // A 120 Hz, andando y volando: sombra nueva en cada cuadro (con la de antes, el cuerpo parpadea), el tiempo del juego es el de verdad y
+  // cada cuadro avanza lo que le toca
+  const parejo = await p.evaluate(() => {
+    const pinta = renderer.render, r = {}; let viejas = 0, van = 0; renderer.render = function (e, c) { if (e === scene) { van++; if (!renderer.shadowMap.needsUpdate) viejas++; renderer.shadowMap.needsUpdate = false; } return pinta.call(renderer, e, c); };
+    for (const [n, quien, vuela] of [['anda', 'astreo', 0], ['vuela', 'gardevoir', 1]]) {
+      eligePersonaje(quien, null); levitate = false; pos.set(0, floorY(), 30); vel.set(0, 0, 0); vy = 0; camYaw = 0; __hz = 120; keys.Space = !!vuela; __step(vuela ? 200 : 60); keys.Space = false; keys.KeyW = true; __step(150);
+      viejas = van = 0; const L = [], t0 = simTime; let a = pos.clone(); for (let i = 0; i < 120; i++) { __hz = (i * 7) % 5 < 3 ? 120 : 60; const s = simTime; __step(1); L.push(Math.hypot(pos.x - a.x, pos.z - a.z) * __hz); a = pos.clone(); }
+      let t = 0; for (let i = 0; i < 120; i++) t += 1 / ((i * 7) % 5 < 3 ? 120 : 60); keys.KeyW = false; L.sort((x, y) => x - y);
+      r[n] = {van, viejas, desfase: +(Math.abs(simTime - t0 - t) * 1000).toFixed(1), rapidez: [L[6], L[113]].map(x => +x.toFixed(2))};
+    }
+    renderer.render = pinta; __hz = 60; eligePersonaje('astreo', null); levitate = false; pos.set(0, floorY(), 0); vel.set(0, 0, 0); vy = 0; __step(90); while (mundo.alivia(-1)); renderScale = 1; resize(); return r;
+  });
+  comprueba(Object.values(parejo).every(r => r.van === 120 && !r.viejas && r.desfase < 9 && r.rapidez[1] - r.rapidez[0] < r.rapidez[1] * .08), 'el movimiento es parejo a 120 Hz [sombras viejas, desfase en ms, m/s]: ' + JSON.stringify(parejo));
   // El detalle automático quita trabajo de verdad, y vuelve
   const mide = () => p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
   await ve(0, 0, .19, .12); await avanza(160); const entero = await mide();   // con la cámara quieta: si no, se comparan dos vistas distintas
@@ -351,6 +364,13 @@ async function probar(cual) {
     const t = code => document.body.dispatchEvent(new KeyboardEvent('keydown', {code, bubbles: true, cancelable: true})), un = () => new Promise(r => setTimeout(r, 30)), b = () => document.activeElement.textContent, r = [];
     t('Escape'); await un(); r.push(document.getElementById('heading').textContent === 'PAUSA' && paused, b() === 'Ajustes'); t('ArrowDown'); t('ArrowDown'); r.push(b() !== 'Ajustes'); t('Escape'); await un(); r.push(!paused); return r.every(Boolean);
   }), 'el menú se mueve con las flechas y Esc vuelve atrás');
+  // Sonidos y animaciones de los menús: cada cosa suena una vez y al cerrar no queda nada encima del juego
+  const suena = await p.evaluate(async () => {
+    const oye = SONIDOS.toca, l = [], un = ms => new Promise(r => setTimeout(r, ms)), pulsa = t => [...document.querySelectorAll('#menu button')].filter(b => b.checkVisibility()).find(b => b.textContent.startsWith(t)).click(); SONIDOS.toca = (q, d) => { if (q !== 'mueve') l.push(q); oye(q, d); };
+    togglePause(true); await un(60); pulsa('Ajustes'); await un(60); pulsa('Volver'); await un(60); pulsa('Seguir'); await un(60); const sale = document.querySelectorAll('.fuera').length; await un(700); SONIDOS.toca = oye;
+    return {l: l.join(' '), sale, queda: document.querySelectorAll('.fuera').length, voz: SONIDOS.voz('Astreo') === SONIDOS.voz('Astreo')};
+  });
+  comprueba(suena.l === 'abre elige vuelve cierra' && suena.sale === 1 && !suena.queda && suena.voz, 'los menús suenan y se cierran con su animación: ' + JSON.stringify(suena));
   // Desde la pausa: el menú, un código que no vale, empezar de nuevo y recuperar la anterior
   await p.evaluate(() => { togglePause(true); document.getElementById('partidaAbre').click(); }); await foto('partida');
   await boton('Llevar'); await foto('llevar'); const codigo = await p.evaluate(() => document.getElementById('partidaCodigo').value);
@@ -365,6 +385,12 @@ async function probar(cual) {
   comprueba(durante === 'astreo' && otraVez.quien === 'astraver' && Math.hypot(otraVez.x - vuelta.x, otraVez.z - vuelta.z) < .5 && otraVez.lugares === vuelta.lugares, 'al volver a ver la escena, la partida se queda como estaba: ' + JSON.stringify(otraVez));
   comprueba(await p.evaluate(c => { const d = partida.revisa(c); return d && d.personaje === 'astraver' && d.historia.prueba.a === 1; }, codigo), 'el código de la partida se puede cargar en otro sitio');
   if (movil) {
+    // El dedo sigue en el joystick aunque la pantalla cambie de tamaño o entre en completa; al levantarlo, se suelta
+    const palanca = await p.evaluate(() => {
+      togglePause(false); const s = document.getElementById('stick'), b = s.getBoundingClientRect(), t = (tipo, y) => s.dispatchEvent(new PointerEvent(tipo, {pointerId: 1, isPrimary: true, bubbles: true, cancelable: true, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 - y})), r = []; s.setPointerCapture = () => {};
+      t('pointerdown', 0); t('pointermove', 60); r.push(stick.z > .9); dispatchEvent(new Event('resize')); document.dispatchEvent(new Event('fullscreenchange')); r.push(stick.z > .9); t('pointerup', 60); r.push(!stick.z); delete s.setPointerCapture; return r;
+    });
+    comprueba(palanca.every(Boolean), 'el joystick no se suelta solo: ' + JSON.stringify(palanca));
     const llena = async (si, hace) => { await hace(); await p.waitForFunction(si => !!document.fullscreenElement === si, si, {polling: 50, timeout: 5000}).catch(() => {}); return await p.evaluate(() => !!document.fullscreenElement) === si; };
     const pon = v => p.evaluate(v => { const s = document.getElementById('verLlena'); s.value = v; s.onchange(); }, v), pulsa = () => p.touchscreen.tap(450, 150), r = [];
     await p.evaluate(() => togglePause(false)); r.push(await llena(false, pulsa)); await pon('1'); r.push(await llena(true, pulsa)); r.push(await llena(false, () => p.evaluate(() => document.exitFullscreen()))); r.push(await llena(true, pulsa)); r.push(await llena(false, () => pon('0')));

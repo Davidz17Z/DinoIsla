@@ -11,7 +11,7 @@ if(mobile)(()=>{
  const pinta=()=>{elige.value=siempre?'1':'0';document.body.classList.toggle('siempre-llena',siempre&&fallos<4)};pinta();
  async function pide(){
   if(!siempre||pidiendo||fallos>3||llena())return;pidiendo=true;transitionUntil=performance.now()+1400;
-  try{await entra.call(raiz,{navigationUI:'hide'});fallos=0}catch{fallos++;pinta()}finally{pidiendo=false}
+  try{await entra.call(raiz,{navigationUI:'hide'});setTimeout(()=>{if(siempre&&!llena()){fallos++;pinta()}},900)}catch{fallos++;pinta()}finally{pidiendo=false}
  }
  // Llevar la partida (copiar, abrir un archivo) necesita ese mismo toque para lo suyo, y las listas y el texto también
  for(const tipo of ['pointerup','click'])addEventListener(tipo,e=>{const t=e.target;if(!t.closest?.('select,textarea,#partida:not(.portada)'))pide()},true);

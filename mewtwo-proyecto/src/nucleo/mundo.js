@@ -18,6 +18,7 @@ const mundo={
  mira:null,               // hacia dónde se gira el jugador si está quieto (rad): al hablar con alguien
  plano:null,              // (dt, punto): mueve la cámara y el punto al que mira, para una conversación
  tecla:null,              // (evento) → true si ya la ha usado una conversación
+ alto:null,               // (): cuánto se ha movido el mundo hacia abajo (m), para dejar quietas las sombras
  cine:false,              // hay una escena en marcha: los mandos y el marcador esperan
  dibuja:null,             // (): dibuja otra cosa en lugar de este lugar (el espacio, el cielo…)
  alCambiar:null           // (ficha): al elegir otro personaje

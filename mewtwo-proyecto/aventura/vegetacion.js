@@ -396,7 +396,7 @@ const vegetacion=(()=>{
    // Dan sombra las plantas cuya sombra cae en el cuadro que se calcula alrededor del jugador y a la vista de la cámara
    const L=U.haciaSol.value,l=Math.hypot(L.x,L.z),rx=L.z/l,rz=-L.x/l;SX=-L.x/L.y;SZ=-L.z/L.y;
    for(const k of capas)if(k.s){
-    let n=0,n2=0;for(let i=0;i<k.n;i++){
+    let n=0,n2=0;if(nivel<2||k.arbol)for(let i=0;i<k.n;i++){
      const x=k.mat4[i*16+12],z=k.mat4[i*16+14],dx=x-pos.x,dz=z-pos.z;if(Math.abs(dx)>50||Math.abs(dz)>50)continue;
      const h=k.punta[i]-k.pie[i],r=k.r[i],dy=k.pie[i]+h/2-base,R=Math.hypot(r,h/2)+ANDA+LADO_SOMBRA;
      if(Math.abs(dx*rx+dz*rz)>r+ANDA+LADO_SOMBRA||Math.abs(dy*l-(dx*L.x+dz*L.z)*L.y/l)>R||!sombraSeVe(x,z,r,h))continue;

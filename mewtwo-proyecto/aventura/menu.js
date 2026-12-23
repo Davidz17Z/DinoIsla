@@ -1,7 +1,7 @@
 // El menú de pausa: Seguir, Partida, Personaje, Controles y Ajustes. Usa el mismo #overlay y el mismo título (#heading) que el resto del
 // juego: togglePause(true,'CONTROLES') abre esa página. El aspecto está en estilo.js y la partida, en interfaz-partida.js.
 (()=>{
- const {curva,estrella,mueve,señala}=ESTILO,tapa=$('overlay'),titulo=$('heading');
+ const {curva,estrella,mueve,señala,anima,estira}=ESTILO,tapa=$('overlay'),titulo=$('heading');
  tapa.insertAdjacentHTML('beforeend','<section class="panel" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuTitulo">'+curva+'<header><h2 id="menuTitulo"></h2><button type="button" class="texto" id="menuVolver">Volver</button></header><div class="lista" id="menuLista"></div><div class="rollo" id="menuRollo"><div id="mandos"></div></div><p class="pie" id="menuPie"></p></section>');
  const menu=$('menu'),lista=$('menuLista'),rollo=$('menuRollo'),mandos=$('mandos'),ajustes=$('gfxBox'),ir=p=>{titulo.textContent=p};
  rollo.append(ajustes);
@@ -24,10 +24,11 @@
  function pinta(){
   if(tapa.hidden){antes='';return}
   const p=PAGINAS[titulo.textContent]?titulo.textContent:'PAUSA';if(p===antes)return;
-  const volvia=antes;antes=p;$('menuTitulo').textContent=PAGINAS[p];$('menuVolver').hidden=p==='PAUSA';menu.classList.toggle('muchas',p==='PERSONAJE');menu.classList.toggle('ancho',p==='CONTROLES'||p==='GRÁFICOS');
+  const volvia=antes;antes=p;$('menuTitulo').textContent=PAGINAS[p];$('menuVolver').hidden=p==='PAUSA';const clases=()=>{menu.classList.toggle('muchas',p==='PERSONAJE');menu.classList.toggle('ancho',p==='CONTROLES'||p==='GRÁFICOS')};if(volvia){estira(menu,clases);anima([$('menuTitulo'),$('menuVolver')])}else clases();
   const conLista=p==='PAUSA'||p==='PERSONAJE';lista.hidden=!conLista;rollo.hidden=conLista;mandos.hidden=p!=='CONTROLES';ajustes.hidden=p!=='GRÁFICOS';rollo.scrollTop=0;$('verSonido').value=muted?'0':'1';
   if(conLista)lista.replaceChildren(...(p==='PAUSA'?raiz():personajes()));
   const t=Math.round(partida.tiempo/60),pie=$('menuPie');pie.hidden=p!=='PAUSA';pie.textContent=fichaJugador().nombre+', '+(t<1?'recién llegado':t<60?t+(t===1?' minuto':' minutos')+' de viaje':Math.floor(t/60)+' h '+t%60+' min de viaje')+'. '+bosque.vistos.size+' de '+bosque.total+' lugares.';
+  if(!conLista)anima([...(p==='CONTROLES'?mandos:ajustes).children]);
   const foco=conLista?(p==='PERSONAJE'?lista.querySelector('[aria-current]'):[...lista.children].find(b=>b.textContent===PAGINAS[volvia]))||lista.firstElementChild:$('menuVolver');foco.focus({preventScroll:true})
  }
  $('menuVolver').onclick=()=>ir('PAUSA');
@@ -35,7 +36,7 @@
  señala(tapa);
  addEventListener('keydown',e=>{
   if(tapa.hidden||!$('partida').hidden)return;
-  if(e.code==='Escape'&&antes&&antes!=='PAUSA'){e.preventDefault();e.stopImmediatePropagation();ir('PAUSA')}
+  if(e.code==='Escape'&&antes&&antes!=='PAUSA'){e.preventDefault();e.stopImmediatePropagation();SONIDOS.toca('vuelve');ir('PAUSA')}
   else if(mueve(menu,e)||e.code==='Space')e.stopImmediatePropagation()
  },true);
  // La lista de mandos la escribe interfaz.js según el personaje

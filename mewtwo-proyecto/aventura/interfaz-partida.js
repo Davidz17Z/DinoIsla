@@ -18,7 +18,7 @@
  const nombre=d=>opcionesPersonajes().find(o=>o.id===d.personaje&&(o.forma??null)===d.forma)?.nombre||d.personaje,resumen=d=>nombre(d)+', '+dura(d.tiempo)+' de viaje. '+d.lugares.length+' de '+bosque.total+' lugares';
  const pon=(donde,lista)=>$(donde).replaceChildren(...lista.filter(Boolean).map(([t,hace,clase])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(clase)b.className=clase;b.onclick=hace;return b}));
  function pantalla(titulo,texto,botones,botones2=[],codigo=false,portada=false){
-  caja.classList.toggle('portada',portada);caja.classList.toggle('ya',!$('overlay').hidden);caja.firstElementChild.classList.toggle('muchas',botones.length>4||codigo);$('partidaTitulo').textContent=titulo;$('partidaTexto').textContent=texto;pon('partidaBotones',botones);pon('partidaBotones2',botones2);$('partidaCodigo').hidden=!codigo;$('partidaCodigo').value='';aviso('');caja.hidden=false;clearControls();
+  caja.classList.toggle('portada',portada);caja.classList.toggle('ya',!$('overlay').hidden);const seguido=!caja.hidden&&!portada,clases=()=>caja.firstElementChild.classList.toggle('muchas',botones.length>4||codigo);if(seguido){ESTILO.estira(caja.firstElementChild,clases);ESTILO.anima([$('partidaTitulo'),$('partidaTexto')])}else clases();$('partidaTitulo').textContent=titulo;$('partidaTexto').textContent=texto;pon('partidaBotones',botones);pon('partidaBotones2',botones2);$('partidaCodigo').hidden=!codigo;$('partidaCodigo').value='';aviso('');caja.hidden=false;clearControls();
   ($('partidaBotones').firstElementChild||$('partidaBotones2').firstElementChild)?.focus({preventScroll:true})
  }
  const juega=()=>{caja.hidden=true;togglePause(false)},cierra=()=>{caja.hidden=true};
@@ -52,7 +52,7 @@
  }
  function carga(texto){
   const d=partida.revisa(texto);
-  if(!d){aviso('Eso no es una partida de este juego.');return}
+  if(!d){aviso('Eso no es una partida de este juego.');SONIDOS.toca('mal');return}
   if(d.futura){aviso('Es de una versión más nueva del juego: ábrela con esa.');return}
   pantalla('¿Cargar esta partida?',resumen(d)+'. La de ahora se aparta y podrás recuperarla.',[['Sí, cargar',()=>{partida.cambia(d);marcador();juega()},'si'],['No, volver',llevar]])
  }
@@ -63,14 +63,14 @@
  const marcador=()=>mundo.alDescubrir?.(bosque.vistos.size,bosque.total);
  $('swap').insertAdjacentHTML('beforebegin','<button id="partidaAbre" type="button">Partida: guardar, llevar o empezar otra</button>');$('partidaAbre').onclick=menu;
  // Con una de estas pantallas abierta, el teclado es suyo
- for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(caja.hidden)return;e.stopImmediatePropagation();if(tipo==='keydown'&&ESTILO.mueve(caja,e))return;if(tipo==='keydown'&&e.code==='Escape'&&partida.activa&&!$('overlay').hidden){e.preventDefault();cierra()}},true);
+ for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(caja.hidden)return;e.stopImmediatePropagation();if(tipo==='keydown'&&ESTILO.mueve(caja,e))return;if(tipo==='keydown'&&e.code==='Escape'&&partida.activa&&!$('overlay').hidden){e.preventDefault();SONIDOS.toca('vuelve');cierra()}},true);
  ESTILO.señala(caja);
  for(const tipo of ['mousemove','pointermove','wheel'])addEventListener(tipo,e=>{if(!caja.hidden)e.stopImmediatePropagation()},true);
  // Aviso discreto: solo se ve al descubrir algo, al guardar a mano o si falla (no cada pocos segundos)
  let quita=0,vistos=bosque.vistos.size,falló=false;
  partida.alGuardar=ok=>{
   const nuevo=bosque.vistos.size!==vistos;vistos=bosque.vistos.size;if(ok&&!nuevo&&!falló||!ok&&falló)return;falló=!ok;
-  chip.innerHTML=ok?ESTILO.estrella()+'Guardado':'Aquí no se puede guardar: copia tu partida desde el menú';chip.className=ok?'on':'on mal';clearTimeout(quita);quita=setTimeout(()=>chip.classList.remove('on'),ok?1800:6000)
+  if(!nuevo)SONIDOS.toca(ok?'guarda':'mal');chip.innerHTML=ok?ESTILO.estrella()+'Guardado':'Aquí no se puede guardar: copia tu partida desde el menú';chip.className=ok?'on':'on mal';clearTimeout(quita);quita=setTimeout(()=>chip.classList.remove('on'),ok?1800:6000)
  };
  const pausa=$('overlay'),mira=new MutationObserver(ESTILO.enMenu);for(const x of [pausa,caja])mira.observe(x,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(!pausa.hidden)partida.guarda()}).observe(pausa,{attributes:true,attributeFilter:['hidden']});
  marcador();partida.hayGuardada?inicio():portada();ESTILO.enMenu()
