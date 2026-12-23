@@ -5,15 +5,19 @@ on:
   push:
     paths: ['mewtwo-proyecto/**', '.github/workflows/juego.yml']
   workflow_dispatch:
+# Si llega otra subida, se deja de probar la anterior
+concurrency:
+  group: juego-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   probar:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Las pruebas se reparten en 13 máquinas que trabajan a la vez
+    # Las pruebas se reparten en 15 máquinas que trabajan a la vez
     strategy:
       fail-fast: false
       matrix:
-        parte: [pc-personajes, pc-rivales, pc-nuevo, pc-gardevoir, pc-ataques, pc-arena, movil-personajes, movil-rivales, movil-nuevo, movil-gardevoir, movil-ataques, movil-arena, editor]
+        parte: [pc-personajes, pc-rivales, pc-nuevo, pc-gardevoir, pc-ataques, pc-arena, movil-personajes, movil-rivales, movil-nuevo, movil-gardevoir, movil-ataques, movil-arena, pc-bosque, movil-bosque, editor]
     defaults:
       run:
         working-directory: mewtwo-proyecto
@@ -34,7 +38,7 @@ jobs:
       - name: Preparar Playwright
         run: npm i --no-save playwright
       - name: Probar en el navegador
-        run: node herramientas/probar.mjs ${{ matrix.parte }}
+        run: node herramientas/${{ contains(matrix.parte, 'bosque') && 'probar-bosque' || 'probar' }}.mjs ${{ matrix.parte }}
         env: { PROBAR_CANAL: chrome }
       - name: Guardar los HTML y las capturas
         if: always()

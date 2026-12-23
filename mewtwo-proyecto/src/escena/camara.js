@@ -54,7 +54,7 @@ function updateCamera(dt){
  camZoom=lerp(camZoom,dist,1-Math.exp(-dt*10));
  camRanged=lerp(camRanged,action&&(action.i===3||action.i===4)?1:0,1-Math.exp(-dt*5));
  const portrait=mobile&&cam.aspect<1,s=Math.sin(camYaw),c=Math.cos(camYaw);
- const v=camaraDe(fichaJugador()),size=v.tamaño,[zoomK,zoomMin,zoomMax]=v.zoomVertical;
+ const v=mundo.encuadre(camaraDe(fichaJugador())),size=v.tamaño,[zoomK,zoomMin,zoomMax]=v.zoomVertical;
  const base=camZoom*size*(portrait?clamp(zoomK/cam.aspect,zoomMin,zoomMax):mobile?1.06:1);
  const radius=Math.max(portrait?Math.max(v.radio,Math.min(18,v.radioVertical/cam.aspect)):v.radio,base*(1-.085*camRanged));
  const yN=portrait?v.miraVertical:v.mira,[hombro,alApuntar]=portrait?v.hombroVertical:v.hombro;
@@ -68,13 +68,13 @@ function updateCamera(dt){
  look.x=clamp(look.x,camGoal.x-lag,camGoal.x+lag);look.z=clamp(look.z,camGoal.z-lag,camGoal.z+lag);
  look.y=clamp(look.y,camGoal.y-lag,camGoal.y+lag);
  // El rayo de la mira debe pasar por el interior aunque el hombro se pegue a un muro.
- look.x=clamp(look.x,-8.59,8.59);look.z=clamp(look.z,-8.59,8.59);
- const dashing=action?.i===-1?pulse(action.p,0,.12,.45,.9):0,fovGoal=42+2.4*run+3.2*sprintMix*run+5*dashing-2*camRanged+3*camKick;
+ if(!mundo.abierto){look.x=clamp(look.x,-8.59,8.59);look.z=clamp(look.z,-8.59,8.59)}
+ const dashing=action?.i===-1?pulse(action.p,0,.12,.45,.9):0,fovGoal=42+mundo.fov+2.4*run+3.2*sprintMix*run+5*dashing-2*camRanged+3*camKick;
  camFov=lerp(camFov,fovGoal,1-Math.exp(-dt*(dashing>.1||camKick>.1?10:4)));
  if(Math.abs(cam.fov-camFov)>.01){cam.fov=camFov;cam.updateProjectionMatrix()}
  camR=radius;
+ const low=mundo.bajoCamara(s,c,radius,dt,snapCamera),high=mundo.abierto?look.y+radius:6.61;
  snapCamera=false;
- const low=.115,high=6.61;
  // Conservar la longitud del brazo. Tras tocar el suelo se puede seguir
  // elevando la mira, dentro de la zona que mantiene al personaje en pantalla.
  const dy=clamp(radius*Math.sin(camPitch),low-look.y,high-look.y);
@@ -93,7 +93,7 @@ function updateCamera(dt){
   const theta=lerp(Math.atan2(dy,flat)+extra,.39,koMix),offset=kr*Math.cos(theta);
   cam.position.set(camFocus.x+Math.sin(ang)*offset,clamp(camFocus.y+kr*Math.sin(theta),low,high),camFocus.z+Math.cos(ang)*offset)
  }else koAngle=0;
- updateRoomView(cam.position);
+ if(!mundo.abierto)updateRoomView(cam.position);
  // líneas de velocidad (sprint y esquiva)
  const sp=Math.max(dashing,clamp((vel.length()/fichaJugador().velocidad-.95)*2.2)*sprintMix);
  const sq=mobile?0:Math.round(sp*10)/10;if(sq!==speedFxShown){speedFxShown=sq;$('speedFx').style.opacity=String(sq*.6)}

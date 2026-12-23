@@ -1,0 +1,100 @@
+// El bosque: une terreno, plantas y ambiente, y pone las reglas para moverse por él (ver src/nucleo/mundo.js).
+const LUGARES_VISTOS='aventura-lugares';
+const bosque=(()=>{
+ const {altura,gradiente,suelo,cerca,contacto,RADIO,SUBE,PENDIENTE,LUGARES}=terreno;
+ // Fuera la sala: aquí manda el bosque
+ for(const o of scene.children)if(o.userData.salaInterior)o.visible=false;
+ ground.visible=false;if(gfx.shadows>0)pools.forEach(o=>o.visible=false);
+ const grupo=new T.Group();scene.add(grupo);
+ terreno.construye(grupo);grupo.add(vegetacion.grupo,ambiente.grupo);
+ scene.background=ambiente.COL.niebla.clone();scene.fog=new T.FogExp2(ambiente.COL.niebla,ambiente.DENSIDAD);
+ cam.near=.07;cam.far=420;cam.updateProjectionMatrix();
+ // Luz: sol de la mañana, muy inclinado, y la del cielo
+ for(const o of scene.children)if(o.isDirectionalLight&&o!==keyLight)o.intensity=.25;else if(o.isHemisphereLight){o.color.set(0xcfe4ee);o.groundColor.set(0x6d7a45);o.intensity=1.9}
+ keyLight.color.set(0xffdfae);keyLight.intensity=4.3;
+ const SOL=ambiente.SOL,LEJOS=45;
+ if(gfx.shadows>0){
+  const s=keyLight.shadow,r=mobile?13:21;s.mapSize.setScalar(mobile?1024:gfx.shadows>2?4096:2048);
+  Object.assign(s.camera,{left:-r,right:r,top:r,bottom:-r,near:4,far:95});s.camera.updateProjectionMatrix();s.bias=-.0006;s.normalBias=.035
+ }
+
+ // ---- el suelo bajo el jugador está siempre a 0: lo que se mueve es el bosque ----
+ const levita=()=>fichaJugador().capacidades.levita,previo=vec(),seco=vec();
+ let base=suelo(pos.x,pos.z,1e9,levita()),chapoteo=0,bajo=.2,aqui=null;
+ grupo.position.y=-base;
+ const frena=(nx,nz,p,vs)=>{const c=(p.x-previo.x)*nx+(p.z-previo.z)*nz;if(c>0){p.x-=nx*c;p.z-=nz*c}quita(nx,nz,vs)};
+ const quita=(nx,nz,vs)=>{for(const v of vs){const c=v.x*nx+v.z*nz;if(c>0){v.x-=nx*c;v.z-=nz*c}}};
+ function limita(p,_,...vs){
+  const f=fichaJugador(),radio=f.cuerpo.radio*.8,y=base+p.y,dx=p.x-previo.x,dz=p.z-previo.z;
+  if(dx*dx+dz*dz<4&&(dx||dz)){
+   const h=altura(p.x,p.z),g=gradiente(p.x,p.z),m=Math.hypot(g.x,g.z);
+   if(y<h+.3){
+    if(m>PENDIENTE)frena(g.x/m,g.z/m,p,vs);                                                    // cuesta demasiado empinada
+    if(!f.capacidades.levita&&-h>f.altura*.42&&m>.02)frena(-g.x/m,-g.z/m,p,vs)                 // agua honda
+   }
+  }
+  for(const s of cerca(p.x,p.z)){
+   const c=contacto(s,p.x,p.z);if(c.alto!==undefined&&y>=c.alto-SUBE||c.d>=s.r+radio)continue;
+   p.x+=c.nx*(s.r+radio-c.d);p.z+=c.nz*(s.r+radio-c.d);quita(-c.nx,-c.nz,vs)
+  }
+  const r=Math.hypot(p.x,p.z);if(r>RADIO){p.x*=RADIO/r;p.z*=RADIO/r;quita(p.x/RADIO,p.z/RADIO,vs)}
+  if(p===pos)previo.copy(p)
+ }
+ // El mundo sube o baja d metros respecto al jugador
+ function mueveMundo(d,conJugador){
+  base+=d;grupo.position.y=-base;look.y-=d;for(const q of fx)q.o.position.y-=d;for(const q of embers)q.pos.y-=d;
+  if(conJugador)pos.y-=d
+ }
+ let ultimo=vec();
+ function paso(dt){
+  const f=fichaJugador(),lev=levita(),fl=floorY(),enPie=pos.y<=fl+.005&&vy<=0,salto=Math.hypot(pos.x-ultimo.x,pos.z-ultimo.z)>2;ultimo.copy(pos);
+  const d=suelo(pos.x,pos.z,salto?1e9:base+pos.y,lev)-base;
+  if(salto){mueveMundo(d,false);snapCamera=true}
+  else if(d<0)mueveMundo(d,!enPie||-d>Math.max(.03,vel.length()*dt*1.25+.012));   // borde de una roca: se cae; cuesta abajo: se pisa
+  else if(d>0){mueveMundo(d,true);pos.y=Math.max(fl,pos.y)}
+  const h=altura(pos.x,pos.z),g=gradiente(pos.x,pos.z),m=Math.hypot(g.x,g.z),encima=base>h+.05;
+  // En una pared casi vertical no se aguanta de pie: resbala
+  if(enPie&&!encima&&m>PENDIENTE*1.12){pos.x-=g.x/m*dt*2.4;pos.z-=g.z/m*dt*2.4}
+  // Cuerpo inclinado con la cuesta
+  const c=Math.cos(face),s=Math.sin(face),k=encima||!enPie&&!lev?0:lev?.25:.6,sua=1-Math.exp(-dt*9);
+  mundo.cuesta.x=lerp(mundo.cuesta.x,-Math.atan(clamp(g.x*s+g.z*c,-1,1))*k,sua);mundo.cuesta.z=lerp(mundo.cuesta.z,Math.atan(clamp(g.x*c-g.z*s,-1,1))*k,sua);
+  // Agua: ondas al andar; si cae en lo hondo, vuelve a la orilla
+  if(!lev&&h<-.02&&!encima&&enPie){
+   if(-h>f.altura*.8){pos.copy(seco);vel.set(0,0,0);say('Demasiado hondo',1.4);hiss(.5,900,240,.3)}
+   else if(vel.length()>.4&&(chapoteo-=dt)<0){chapoteo=.27;ring(vec(pos.x,-base+.015,pos.z),UP,0xd9f2ee,.42*Math.max(.8,f.altura),.6,.5);hiss(.16,1500,600,.05)}
+  }else if(h>.05&&enPie)seco.copy(pos);
+  visita()
+ }
+
+ // ---- lugares por descubrir ----
+ const vistos=new Set((()=>{try{return JSON.parse(localStorage.getItem(LUGARES_VISTOS))||[]}catch{return []}})().filter(i=>LUGARES.some(l=>l.id===i)));
+ function visita(){
+  const l=LUGARES.find(l=>Math.hypot(pos.x-l.x,pos.z-l.z)<l.r);
+  if(!l){if(aqui&&Math.hypot(pos.x-aqui.x,pos.z-aqui.z)>aqui.r+3)aqui=null;return}
+  if(l===aqui)return;aqui=l;const nuevo=!vistos.has(l.id);
+  if(nuevo){vistos.add(l.id);try{localStorage.setItem(LUGARES_VISTOS,JSON.stringify([...vistos]))}catch{}[523.25,783.99,1046.5].forEach((q,i)=>tone(q,q,.7,.045,'sine',i*.13))}
+  say((nuevo?'Descubres: ':'')+l.nombre,nuevo?2.6:1.6);mundo.alDescubrir?.(vistos.size,LUGARES.length)
+ }
+
+ // ---- cámara para explorar: más atrás, centrada y sin mira ----
+ const encuadres=new WeakMap();
+ function encuadre(v){
+  if(!encuadres.has(v)){const k=lerp(1.6,1.12,clamp((v.tamaño-.5)/1.42));encuadres.set(v,{...v,tamaño:v.tamaño*k,radio:v.radio*1.15,mira:v.mira*1.12+.04,miraVertical:v.miraVertical*1.12+.04,hombro:[0,0],hombroVertical:[0,0]})}
+  return encuadres.get(v)
+ }
+ function bajoCamara(s,c,r,dt,ya){
+  let m=-r;for(let i=1;i<=7;i++){const t=i/7,x=look.x+s*r*t,z=look.z+c*r*t;m=Math.max(m,(Math.max(altura(x,z),0)-base+.1+.2*t-look.y)/t)}
+  m=Math.min(m,r*.92);bajo=ya?m:lerp(bajo,m,1-Math.exp(-dt*(m>bajo?14:5)));return look.y+bajo
+ }
+ Object.assign(mundo,{abierto:true,limita,paso,ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro'});
+ // Las teclas del combate no hacen nada aquí
+ const SIN_USO=new Set(['KeyT','KeyI','KeyQ','KeyE','KeyR','KeyX','KeyJ','KeyK','KeyL','KeyN','KeyO']);
+ addEventListener('keydown',e=>{if(SIN_USO.has(e.code)&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
+ addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation()}},true);
+
+ function actualiza(dt){vegetacion.actualiza();ambiente.actualiza(dt)}
+ look.y=.6;resetOrbit();vegetacion.refresca(true);renderer.compile(scene,cam);
+ return {grupo,actualiza,limita,vistos,get base(){return base},total:LUGARES.length}
+})();
+// El juego trata al bosque como su escenario (en la sala, este papel lo hace src/escena/santuario.js)
+const santuario={actualiza:bosque.actualiza,reinicia(){},impacto(){},cambiar(){},activo:false,rotas:()=>0};

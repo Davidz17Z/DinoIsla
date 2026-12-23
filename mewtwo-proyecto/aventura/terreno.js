@@ -1,0 +1,156 @@
+// Terreno del bosque: alturas, caminos, río, colores y por dónde se puede andar. Alturas en metros; el agua está a 0.
+const terreno=(()=>{
+ const LADO=184,N=160,PASO=LADO/N,RADIO=79,V=N+1,SUBE=.34,PENDIENTE=1.02;
+ // ---- azar con semilla (el bosque es siempre el mismo) y ruido suave ----
+ let sem=90210;
+ const azar=()=>{sem=sem+0x6D2B79F5|0;let t=Math.imul(sem^sem>>>15,1|sem);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+ const hash=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296};
+ // «periodo»: para texturas que se repiten sin costuras
+ function ruido(x,z,periodo=0){
+  const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v),q=periodo?n=>((n%periodo)+periodo)%periodo:n=>n;
+  return lerp(lerp(hash(q(i),q(j)),hash(q(i+1),q(j)),a),lerp(hash(q(i),q(j+1)),hash(q(i+1),q(j+1)),a),b)
+ }
+ function fbm(x,z,o=4){let s=0,a=.5,t=0;for(;o--;){s+=a*ruido(x,z);t+=a;a*=.5;x=x*2.03+17.1;z=z*2.03+9.2}return s/t}
+
+ // ---- lugares y caminos ----
+ const LUGARES=[
+  {id:'claro',nombre:'El claro',x:0,z:0,r:9},
+  {id:'vado',nombre:'El vado',x:34,z:20,r:7},
+  {id:'laguna',nombre:'La laguna',x:21,z:-44,r:19},
+  {id:'mirador',nombre:'El mirador',x:-44,z:-26,r:7},
+  {id:'arbol',nombre:'El árbol viejo',x:-34,z:36,r:11},
+  {id:'circulo',nombre:'El círculo de piedras',x:56,z:4,r:10}];
+ const CAMINOS=[
+  [[0,0],[9,7],[18,15],[27,19.5],[34,20],[42,17],[49,10],[56,4]],
+  [[0,0],[6,-10],[10,-19],[9,-29],[10,-36]],
+  [[0,0],[-10,-3],[-20,-3],[-31,-7],[-38,-15],[-44,-26]],
+  [[0,0],[-7,9],[-16,16],[-22,26],[-34,34]],
+  [[6,-10],[14,-9.6],[21,-9],[32,-9],[41,-7],[49,-1],[56,4]]];
+ const rioX=z=>27+8*Math.sin(z*.047+.3)+4*Math.sin(z*.113+1);
+ const dRio=(x,z)=>{const p=(rioX(z+.5)-rioX(z-.5));return Math.abs(x-rioX(z))/Math.sqrt(1+p*p)};
+ const eLaguna=(x,z)=>Math.hypot((x-21)/15,(z+44)/12);
+ function alSegmento(x,z,a,b){
+  const ux=b[0]-a[0],uz=b[1]-a[1],t=clamp(((x-a[0])*ux+(z-a[1])*uz)/(ux*ux+uz*uz));
+  return {d:Math.hypot(x-a[0]-ux*t,z-a[1]-uz*t),t}
+ }
+ function dCamino(x,z){let m=1e9;for(const c of CAMINOS)for(let i=1;i<c.length;i++)m=Math.min(m,alSegmento(x,z,c[i-1],c[i]).d);return m}
+
+ function calcula(x,z){
+  let h=2+(fbm(x/34+3,z/34)-.5)*8+(fbm(x/9+40,z/9)-.5)*1.1;
+  h=.6+Math.log(1+Math.exp((h-.6)*1.6))/1.6;                       // sin charcos sueltos
+  const llano=(cx,cz,r0,r1,y)=>{h=lerp(h,y,1-ramp(Math.hypot(x-cx,z-cz),r0,r1))};
+  llano(0,0,6,19,1.5);llano(56,4,8,18,2.5);llano(-34,36,5,18,3.3);llano(-44,-26,4,31,12.8);
+  const r=Math.hypot(x,z),borde=ramp(r,70,78);
+  const vado=1-ramp(Math.abs(z-20),1.8,5.5),lecho=lerp(-1.15,-.12,vado);
+  h=lerp(h,lecho,(1-ramp(dRio(x,z),2.3,9.5))*(1-borde));
+  const e=eLaguna(x,z);h=lerp(h,-.35-2.1*(1-ramp(e,.1,.95)),1-ramp(e,.72,1.4));
+  if(r>68)h+=Math.min(30,((r-68)/10)**2*5.5*(.7+.6*fbm(x/14,z/14,2)));
+  return h
+ }
+ const H=new Float32Array(V*V);
+ for(let j=0;j<V;j++)for(let i=0;i<V;i++)H[j*V+i]=calcula(i*PASO-LADO/2,j*PASO-LADO/2);
+ // Altura exacta de la malla que se ve (mismos triángulos)
+ function altura(x,z){
+  const gx=clamp((x+LADO/2)/PASO,0,N-.001),gz=clamp((z+LADO/2)/PASO,0,N-.001),i=Math.floor(gx),j=Math.floor(gz),u=gx-i,v=gz-j,k=j*V+i;
+  const a=H[k],b=H[k+1],c=H[k+V],d=H[k+V+1];
+  return u+v<=1?a+u*(b-a)+v*(c-a):d+(1-u)*(c-d)+(1-v)*(b-d)
+ }
+ const gradiente=(x,z,e=.6)=>({x:(altura(x+e,z)-altura(x-e,z))/(2*e),z:(altura(x,z+e)-altura(x,z-e))/(2*e)});
+
+ // ---- cosas sólidas: troncos, rocas y árboles ----
+ // {x,z,r,alto?}: círculo; con «alto» se puede subir encima. {a,b,r,altoA,altoB}: tronco caído.
+ const casillas=new Map(),clave=(i,j)=>i*1000+j,TAM=4;
+ function solido(s){
+  const x0=(s.a?Math.min(s.a[0],s.b[0]):s.x)-s.r-1.2,x1=(s.a?Math.max(s.a[0],s.b[0]):s.x)+s.r+1.2,z0=(s.a?Math.min(s.a[1],s.b[1]):s.z)-s.r-1.2,z1=(s.a?Math.max(s.a[1],s.b[1]):s.z)+s.r+1.2;
+  for(let i=Math.floor(x0/TAM);i<=Math.floor(x1/TAM);i++)for(let j=Math.floor(z0/TAM);j<=Math.floor(z1/TAM);j++){const k=clave(i,j);if(!casillas.has(k))casillas.set(k,[]);casillas.get(k).push(s)}
+ }
+ const cerca=(x,z)=>casillas.get(clave(Math.floor(x/TAM),Math.floor(z/TAM)))||[];
+ // Distancia al sólido, dirección para salir y altura de su parte de arriba
+ function contacto(s,x,z){
+  if(!s.a){const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)||1e-6;return {d,nx:dx/d,nz:dz/d,alto:s.alto}}
+  const {d,t}=alSegmento(x,z,s.a,s.b),cx=lerp(s.a[0],s.b[0],t),cz=lerp(s.a[1],s.b[1],t),m=d||1e-6;
+  return {d,nx:(x-cx)/m,nz:(z-cz)/m,alto:lerp(s.altoA,s.altoB,t)}
+ }
+ // Suelo que pisa alguien cuyos pies están a la altura y (puede ser la parte de arriba de una roca o de un tronco)
+ function suelo(x,z,y,sobreAgua){
+  let h=altura(x,z);if(sobreAgua)h=Math.max(h,.02);
+  for(const s of cerca(x,z)){const c=contacto(s,x,z);if(c.alto!==undefined&&c.d<s.r&&y>=c.alto-SUBE)h=Math.max(h,c.alto)}
+  return h
+ }
+
+ // ---- texturas del terreno ----
+ // detalle: R hierba, G tierra, B roca, A manchas suaves. Se repite sin costuras.
+ const detalle=(()=>{
+  const n=256,px=new Uint8Array(n*n*4),f=(x,y,p,o)=>{let s=0,a=.5,t=0;for(;o--;p*=2,a*=.55){s+=a*ruido(x*p/n,y*p/n,p);t+=a}return s/t};
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const k=(y*n+x)*4,g=f(x,y+n*7,32,3)*.6+f(x+n*3,y,64,2)*.4,piedras=ruido(x*26/n,y*26/n,26);
+   px[k]=255*clamp((g-.5)*2.1+.5);
+   px[k+1]=255*clamp((f(x+n,y+n*2,10,4)-.5)*1.6+.45+(piedras>.8?.3:0));
+   const v=f(x+n*5,y+n*3,6,5),grieta=1-Math.abs(f(x+n*9,y+n,5,4)-.5)*2;
+   px[k+2]=255*clamp((v-.5)*1.9+.58-Math.max(0,grieta-.9)*4.5);
+   px[k+3]=255*clamp((f(x+n*11,y+n*4,4,4)-.5)*1.7+.5)
+  }
+  const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;
+  t.anisotropy=Math.min(gfx.aniso,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t
+ })();
+ const alturas=(()=>{const d=new Uint16Array(V*V);for(let i=0;i<d.length;i++)d[i]=T.DataUtils.toHalfFloat(H[i]);
+  const t=new T.DataTexture(d,V,V,T.RedFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})();
+ const M=512,color=new Uint8Array(M*M*4),mezcla=new Uint8Array(M*M*4);
+ const hex=h=>[h>>16&255,h>>8&255,h&255],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+ const C={hierba:hex(0x6a9440),clara:hex(0x9cb04f),musgo:hex(0x47743d),hojarasca:hex(0x786a3c),tierra:hex(0xa98359),arena:hex(0xb9a679),roca:hex(0x8d8c80),fondo:hex(0x5b6a50)};
+ // sombras: [{x,z,r,f}] manchas oscuras al pie de los árboles
+ function pinta(sombras){
+  const oscuro=new Float32Array(M*M).fill(1),e=M/LADO;
+  for(const s of sombras){
+   const cx=(s.x+LADO/2)*e,cz=(s.z+LADO/2)*e,r=s.r*e;
+   for(let j=Math.max(0,Math.floor(cz-r));j<=Math.min(M-1,cz+r);j++)for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(M-1,cx+r);i++){
+    const d=Math.hypot(i-cx,j-cz)/r;if(d<1)oscuro[j*M+i]*=1-s.f*(1-d*d)**2
+   }
+  }
+  for(let j=0;j<M;j++)for(let i=0;i<M;i++){
+   const x=(i+.5)/e-LADO/2,z=(j+.5)/e-LADO/2,k=(j*M+i)*4,h=altura(x,z),g=gradiente(x,z,.8),m=Math.hypot(g.x,g.z);
+   const n1=fbm(x/13+7,z/13,3),n2=fbm(x/3.1,z/3.1+50,2),o=oscuro[j*M+i];
+   let c=mix3(C.hierba,C.clara,ramp(n1,.45,.75));c=mix3(c,C.musgo,ramp(n1,.52,.27)*.85);
+   c=mix3(c,C.hojarasca,clamp((1-o)*1.5)*ramp(n2,.3,.7));
+   const camino=1-ramp(dCamino(x,z)+(n2-.5)*1.15,.42,1.05),claro=(1-ramp(Math.hypot(x,z)+(n2-.5)*5,1.2,4))*.45;
+   const tierra=Math.max(camino*(h>.05?1:.5),claro),roca=ramp(m+(n2-.5)*.35,.74,1.05),orilla=1-ramp(h+(n2-.5)*.3,.16,.62);
+   c=mix3(c,C.tierra,tierra);c=mix3(c,C.arena,orilla*.9);c=mix3(c,C.roca,roca);
+   c=mix3(c,C.fondo,ramp(-h,0,.7));const luz=o*(.9+.2*n2)*(h<.1?.82:1);
+   for(let q=0;q<3;q++)color[k+q]=clamp(c[q]*luz,0,255);
+   color[k+3]=255*clamp((1-tierra*1.25)*(1-roca*1.3)*(1-orilla*1.5)*(.35+.65*ramp(n2,.2,.5))*(.45+.55*o));   // densidad de hierba
+   mezcla[k]=255*Math.max(tierra,orilla*.8);mezcla[k+1]=255*roca;mezcla[k+2]=255*orilla;mezcla[k+3]=255
+  }
+  mapaColor.needsUpdate=mapaMezcla.needsUpdate=true
+ }
+ const mapa=(d,srgb)=>{const t=new T.DataTexture(d,M,M);if(srgb)t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,8);return t};
+ const mapaColor=mapa(color,true),mapaMezcla=mapa(mezcla);
+
+ // ---- malla, en 64 trozos para no dibujar lo que queda fuera de la vista ----
+ function construye(grupo){
+  const mat=new T.MeshLambertMaterial();
+  mat.onBeforeCompile=s=>{
+   Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},detalle:{value:detalle}});
+   s.vertexShader='varying vec3 vP;varying vec3 vN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vN=normal;');
+   s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    vec2 uvm=vP.xz/${LADO.toFixed(1)}+.5;vec4 m=texture2D(mapaMezcla,uvm);
+    vec4 d1=texture2D(detalle,vP.xz*.27),d2=texture2D(detalle,vP.xz*.061+.37);
+    vec3 lados=abs(vN);lados/=lados.x+lados.z+.001;
+    float r=mix(texture2D(detalle,vP.xy*.19).b,texture2D(detalle,vP.zy*.19).b,lados.x);
+    float k=mix(d1.r,d1.g,smoothstep(.25,.75,m.r+(d1.g-.5)*.5));k=mix(k,r,m.g);
+    diffuseColor.rgb=texture2D(mapaColor,uvm).rgb*(.58+.84*k)*(.8+.4*d2.a);`)
+  };
+  const tr=20;
+  for(let cj=0;cj<N;cj+=tr)for(let ci=0;ci<N;ci+=tr){
+   const p=new Float32Array((tr+1)**2*3),n=new Float32Array(p.length),ix=[];
+   for(let j=0;j<=tr;j++)for(let i=0;i<=tr;i++){
+    const gi=ci+i,gj=cj+j,k=(j*(tr+1)+i)*3,h=(a,b)=>H[clamp(gj+b,0,N)*V+clamp(gi+a,0,N)];
+    p[k]=gi*PASO-LADO/2;p[k+1]=h(0,0);p[k+2]=gj*PASO-LADO/2;
+    const nx=h(-1,0)-h(1,0),nz=h(0,-1)-h(0,1),l=Math.hypot(nx,2*PASO,nz);n[k]=nx/l;n[k+1]=2*PASO/l;n[k+2]=nz/l;
+    if(i<tr&&j<tr){const a=j*(tr+1)+i;ix.push(a,a+tr+1,a+1,a+1,a+tr+1,a+tr+2)}
+   }
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setIndex(ix);
+   mesh(g,mat,grupo).receiveShadow=true
+  }
+ }
+ return {LADO,N,PASO,RADIO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,gradiente,suelo,solido,cerca,contacto,dCamino,dRio,rioX,eLaguna,pinta,construye,detalle,alturas,mapaColor}
+})();

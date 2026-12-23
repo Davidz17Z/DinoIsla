@@ -17,6 +17,9 @@ const salida = k >= 0 ? path.resolve(args[k + 1]) : path.join(raiz, 'dist');
 export const SALIDAS = [
   {archivo: 'Charmander-PC.html', movil: false},
   {archivo: 'Charmander-Movil.html', movil: true},
+  // El juego de aventura: los mismos módulos con el bosque en lugar de la sala (ver aventura/orden.json)
+  {archivo: 'Aventura-PC.html', movil: false, aventura: true},
+  {archivo: 'Aventura-Movil.html', movil: true, aventura: true},
 ];
 
 const lee = rel => fs.readFileSync(path.join(raiz, rel), 'utf8');
@@ -37,7 +40,9 @@ const pon = (texto, marca, valor, veces = 1) => {
 
 const orden = JSON.parse(lee('src/orden.json')).juego;
 // Cada módulo va precedido de su nombre: así separar.mjs sabe dónde empieza cada uno.
-const juegoBase = orden.map(m => `//#modulo ${m}\n` + lee('src/' + m)).join('');
+const une = lista => lista.map(m => `//#modulo ${m}\n` + lee((m.startsWith('aventura/') ? '' : 'src/') + m)).join('');
+const juegoBase = une(orden), aventura = JSON.parse(lee('aventura/orden.json'));
+const juegoAventura = une([...orden.filter(m => !aventura.quita.includes(m)), ...aventura.añade.map(m => 'aventura/' + m)]);
 const DATOS = leeDatos(raiz);
 // La base de datos se valida antes de compilar (mismo esquema que usa el editor).
 const esquema = lee('herramientas/esquema-datos.js');
@@ -54,10 +59,10 @@ const plantilla = lee('src/ui/plantilla.html');
 fs.mkdirSync(salida, {recursive: true});
 
 for (const s of SALIDAS) {
-  let juego = pon(juegoBase, '__MOVIL__', String(s.movil));
+  let juego = pon(s.aventura ? juegoAventura : juegoBase, '__MOVIL__', String(s.movil));
   juego = pon(juego, '__DATOS__', textoIncrustado(DATOS));
   juego = pon(juego, '__RECURSOS__', JSON.stringify(Object.fromEntries(archivosDe(DATOS, s.movil).map(rel => [rel, b64(rel)]))));
-  const selector = lee('src/ui/selector-personaje.js');
+  const selector = lee('src/ui/selector-personaje.js') + (s.aventura ? lee('aventura/' + aventura.interfaz) : '');
   // Comprobación de sintaxis antes de escribir (no ejecuta nada).
   for (const [n, c] of [['juego', juego], ['selector', selector]]) {
     try { new vm.Script(c, {filename: `${s.archivo}:${n}`}); }

@@ -69,7 +69,8 @@
   player.children.forEach(o=>o.visible=raices.has(o)?o===activo.raiz:activo.raiz===player);
   player.scale.setScalar(activo.escala?.()??1);
   player.updateMatrixWorld(true);activo.ajusta?.();
-  for(const actor of Object.values(actoresJugador))actor.reset()
+  for(const actor of Object.values(actoresJugador))actor.reset();
+  mundo.alCambiar?.(ficha)
  }
  function switchForm(){
   if(rival.ruta()){say('Termina la ruta para cambiar de personaje',1.2);return}
@@ -78,7 +79,7 @@
   magiaHada.limpia();balls.splice(0).forEach(b=>remove(b.o));fx.splice(0).forEach(f=>remove(f.o));embers.forEach(e=>e.life=0);
   $('levitate')?.classList.remove('on');refresh();fractures.reset();resetOrbit();
   cuerpoJugador.bajo=0;cuerpoJugador.objetivo=null;pos.y=floorY();vy=flight=phase=run=airTime=0;vel.set(0,0,0);
-  const limite=fichaJugador().cuerpo.limiteSala;pos.x=clamp(pos.x,-limite,limite);pos.z=clamp(pos.z,-limite,limite)
+  const limite=fichaJugador().cuerpo.limiteSala;mundo.limita(pos,limite)
   say(seleccion.nombre,.95);
   actorJugador().entra()
  }

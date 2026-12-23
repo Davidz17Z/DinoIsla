@@ -1,0 +1,16 @@
+// El lugar donde se juega. Aquí están los valores de la sala cerrada; una zona abierta (aventura/bosque.js) los cambia.
+// En una zona abierta la altura del suelo bajo el jugador es siempre 0 y es el mundo el que sube y baja:
+// así las animaciones, los saltos y los efectos funcionan igual en cualquier terreno.
+const mundo={
+ abierto:false,
+ limita:enSala,           // (posición, límite, ...velocidades): no deja salir ni atravesar cosas
+ paso:null,               // (dt): después de mover al jugador
+ ritmo:1,                 // multiplica la velocidad al moverse
+ cuesta:{x:0,z:0},        // inclinación del cuerpo en las pendientes
+ encuadre:v=>v,           // cambia el encuadre de la cámara
+ bajoCamara:()=>.115,     // altura mínima de la cámara
+ fov:0,                   // grados que se suman al campo de visión
+ sol:[-3.6,7.4,3.8],      // posición de la luz principal respecto al jugador
+ centro:'Centro de la sala',
+ alCambiar:null           // (ficha): al elegir otro personaje
+};

@@ -47,11 +47,11 @@ function advance(dt){
  // Mewtwo levita: se inclina hacia donde acelera y se ladea al girar, como si planeara
  const fl=floorY();
  if(cap.levita){const fwdSpeed=vel.x*fwd.x+vel.z*fwd.z,side=vel.x*fwd.z-vel.z*fwd.x;bankX=lerp(bankX,clamp(fwdSpeed*.032,-.12,.2),1-Math.exp(-dt*6));bankZ=lerp(bankZ,clamp(-yawRate*Math.min(1,vel.length()/4)*.06+side*.02,-.3,.3),1-Math.exp(-dt*6))}else bankX=bankZ=0;
- player.rotation.set(bankX,face,bankZ,'YXZ');
+ player.rotation.set(bankX+mundo.cuesta.x,face,bankZ+mundo.cuesta.z,'YXZ');
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
- let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(cap.levita?lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)):fichaJugador().velocidad)*(1+.32*sprintMix)*rival.ritmo();
+ let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(cap.levita?lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)):fichaJugador().velocidad)*(1+.32*sprintMix)*rival.ritmo()*mundo.ritmo;
  vel.lerp(dir.multiplyScalar(speed*(guardia.activa?.38:1)),1-Math.exp(-dt*(moving?cap.aceleracion??10:cap.frenado??8)));
- enSala(pos,roomEdge,vel);
+ mundo.limita(pos,roomEdge,vel);
  let pace=vel.length();run=lerp(run,clamp(pace/fichaJugador().velocidad),1-Math.exp(-dt*12));
  const cadence=actor.cadence(pace,yawRate);phase+=dt*cadence;
  pos.addScaledVector(vel,dt);
@@ -60,7 +60,7 @@ function advance(dt){
   if(a.contact)lunge=0;
   pos.addScaledVector(fwd,lunge*dt)
  }
- enSala(pos,roomEdge,vel);
+ mundo.limita(pos,roomEdge,vel);mundo.paso?.(dt);
  if(pos.y>fl+.005||vy>0)airTime+=dt;
  if(jumpHold&&(vy<=0||!keys.Space)){if(vy>0&&!keys.Space)vy*=.45;jumpHold=false}
  if(levitate&&pos.y<fl+.012&&vy<=0&&!(a&&a.i===-1)){vy=4.3;airTime=.27}

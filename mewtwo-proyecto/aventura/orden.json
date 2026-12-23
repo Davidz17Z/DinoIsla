@@ -1,0 +1,6 @@
+{
+ "nota": "El juego de aventura usa los módulos de src/orden.json, menos los de «quita», y después los de «añade» (de esta carpeta).",
+ "quita": ["escena/santuario.js"],
+ "añade": ["terreno.js", "vegetacion.js", "ambiente.js", "bosque.js"],
+ "interfaz": "interfaz.js"
+}

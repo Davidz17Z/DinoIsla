@@ -10,7 +10,8 @@ if(gfx.shadows>0){
 }
 function followLighting(){
  psiPoint.value.copy(flash.position);psiLevel.value=Math.min(3.5,flash.intensity);
- keyLight.position.set(pos.x-3.6,7.4+pos.y,pos.z+3.8);keyLight.target.position.set(pos.x,pos.y,pos.z)
+ const [sx,sy,sz]=mundo.sol;
+ keyLight.position.set(pos.x+sx,sy+pos.y,pos.z+sz);keyLight.target.position.set(pos.x,pos.y,pos.z)
 }
 ground.material=new T.MeshLambertMaterial({map:deck,color:0xbacde2});
 if(!gfx.floor)ground.material=basic(0xd0d9ed,{map:deck});else detailSurface(ground.material);ground.receiveShadow=true;

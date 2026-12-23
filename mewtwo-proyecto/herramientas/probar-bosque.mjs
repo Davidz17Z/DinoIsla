@@ -1,0 +1,114 @@
+// Prueba en navegador del juego de aventura (dist/Aventura-*.html). La lanza GitHub Actions (partes pc-bosque y movil-bosque).
+// Uso: node herramientas/probar-bosque.mjs [pc-bosque|movil-bosque]
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const {chromium} = createRequire(import.meta.url)('playwright');
+const cuales = process.argv[2] ? [process.argv[2].split('-')[0]] : ['pc', 'movil'];
+const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
+let fallos = 0;
+const comprueba = (ok, texto) => { console.log(`  ${ok ? 'OK ' : 'MAL'} ${texto}`); if (!ok) fallos++; };
+
+async function probar(cual) {
+  const movil = cual === 'movil', navegador = await chromium.launch({args, ...(process.env.PROBAR_CANAL ? {channel: process.env.PROBAR_CANAL} : {})});
+  const p = await navegador.newPage(movil ? {viewport: {width: 915, height: 412}, isMobile: true, hasTouch: true} : {viewport: {width: 1120, height: 630}});
+  const errores = [];
+  p.on('pageerror', e => errores.push(e.message));
+  p.on('console', m => { if (m.type() === 'error' || /THREE/.test(m.text())) errores.push(m.text().slice(0, 900)); });
+  // Reloj virtual: el juego avanza cuando la prueba lo pide y solo dibuja cuando hace falta
+  await p.addInitScript(() => {
+    let vt = performance.now(); const q = [];
+    performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
+    window.__dibuja = false;
+    window.__step = n => { for (let i = 0; i < n; i++) { vt += 1000 / 60; q.splice(0).forEach(f => f(vt)); } };
+  });
+  const t0 = Date.now();
+  await p.goto('file://' + path.join(raiz, 'dist', movil ? 'Aventura-Movil.html' : 'Aventura-PC.html'));
+  await p.waitForFunction(() => typeof bosque !== 'undefined' || document.readyState === 'complete');
+  console.log(`${cual} · carga en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  if (!await p.evaluate(() => typeof bosque !== 'undefined')) { comprueba(false, 'el juego arranca: ' + errores.join(' | ')); await navegador.close(); return; }
+  await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; });
+  const avanza = n => p.evaluate(n => __step(n), n);
+  await avanza(40);
+  const foto = async nombre => {
+    await p.evaluate(() => { __dibuja = true; __step(1); const g = renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); __dibuja = false; });
+    if (process.env.CI) console.log((await p.screenshot({type: 'jpeg', quality: 62, scale: 'css'})).toString('base64').match(/.{1,3000}/g).map((t, i) => `IMAGEN bosque-${cual}-${nombre} ${i} ${t}`).join('\n'));
+  };
+  const ve = (x, z, giro, alza = .16) => p.evaluate(([x, z, giro, alza]) => { pos.set(x, floorY(), z); vel.set(0, 0, 0); vy = 0; face = giro + PI; camYaw = giro; pitch = camPitch = alza; __step(50); }, [x, z, giro, alza]);
+  const mio = () => p.evaluate(() => ({x: pos.x, z: pos.z, y: pos.y, base: bosque.base, h: terreno.altura(pos.x, pos.z), ok: [pos.x, pos.y, pos.z, bosque.base, cam.position.y].every(Number.isFinite), cam: cam.position.y - (terreno.altura(cam.position.x, cam.position.z) - bosque.base)}));
+  const anda = (n, giro) => p.evaluate(([n, giro]) => { camYaw = giro; keys.KeyW = true; __step(n); keys.KeyW = false; __step(10); }, [n, giro]);
+
+  await foto('inicio');
+  if (!movil || errores.length) console.log('  errores hasta aquí: ' + (errores.join(' | ') || 'ninguno'));
+  const datos = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return {tri: renderer.info.render.triangles, llamadas: renderer.info.render.calls, arboles: vegetacion.capas.slice(0, 7).reduce((a, k) => a + k.items.length, 0), hierba: vegetacion.hierba.matas}; });
+  console.log(`  medidas: ${datos.tri} triángulos, ${datos.llamadas} llamadas, ${datos.arboles} árboles, ${datos.hierba} matas de hierba`);
+
+  // Andar, chocar, saltar
+  const a = await mio(); await anda(90, .19); const b = await mio();
+  comprueba(Math.hypot(b.x - a.x, b.z - a.z) > 3, `camina ${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)} m en 1,5 s`);
+  const salto = await p.evaluate(() => { let m = 0; keys.Space = true; jumpNow(); for (let i = 0; i < 80; i++) { __step(1); m = Math.max(m, pos.y); if (i === 30) { keys.Space = false; waitSpace = false; } } return [m, pos.y]; });
+  comprueba(salto[0] > .4 && salto[1] < .01, `salta ${salto[0].toFixed(2)} m y vuelve al suelo`);
+  // Paseos al azar por todo el mapa: nunca dentro de un sólido, ni con valores rotos, ni con la cámara bajo tierra
+  const paseo = await p.evaluate(() => {
+    let s = 5; const az = () => (s = (s * 16807) % 2147483647) / 2147483647, r = {roto: 0, dentro: 0, camara: 0, hondo: 0, lejos: 0};
+    for (let k = 0; k < 60; k++) {
+      const a = az() * 6.28, d = az() * 70; pos.set(Math.cos(a) * d, 0, Math.sin(a) * d); if (terreno.altura(pos.x, pos.z) < .3) continue; vel.set(0, 0, 0); vy = 0; __step(3);
+      for (let j = 0; j < 3; j++) {
+        camYaw = az() * 6.28; keys.KeyW = true; keys.ShiftLeft = j === 1;
+        for (let i = 0; i < 12; i++) {
+          __step(8); const y = bosque.base + pos.y;
+          if (![pos.x, pos.y, pos.z, bosque.base, cam.position.y].every(Number.isFinite)) r.roto++;
+          for (const q of terreno.cerca(pos.x, pos.z)) { const c = terreno.contacto(q, pos.x, pos.z); if (c.d < q.r - .05 && !(c.alto !== undefined && y >= c.alto - terreno.SUBE - .02)) r.dentro++; }
+          if (cam.position.y + bosque.base < terreno.altura(cam.position.x, cam.position.z) - .02) r.camara++;
+          if (-terreno.altura(pos.x, pos.z) > .6 && pos.y < .02 && bosque.base < -.6) r.hondo++; r.lejos = Math.max(r.lejos, Math.hypot(pos.x, pos.z));
+        }
+        keys.KeyW = keys.ShiftLeft = false;
+      }
+    }
+    return r;
+  });
+  comprueba(!paseo.roto && !paseo.dentro && !paseo.camara && !paseo.hondo && paseo.lejos < 80, `60 paseos sin atravesar nada ni meter la cámara en la tierra (${JSON.stringify(paseo)})`);
+  // Se puede llegar andando del claro a todos los lugares, con Charmander (no pisa el agua honda)
+  const ruta = await p.evaluate(() => {
+    const P = .5, n = 330, visto = new Uint8Array(n * n), cola = [[n / 2, n / 2]], a = i => (i - n / 2) * P, radio = fichaJugador().cuerpo.radio * .8, hondo = fichaJugador().altura * .42; visto[n / 2 * n + n / 2] = 1;
+    const libre = (x, z) => Math.hypot(x, z) < 79 && terreno.altura(x, z) > -hondo && terreno.cerca(x, z).every(s => terreno.contacto(s, x, z).d > s.r + radio);
+    for (let q = 0; q < cola.length; q++) { const [i, j] = cola[q], h = terreno.altura(a(i), a(j)); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + u, y = j + v, k = y * n + x; if (x < 0 || y < 0 || x >= n || y >= n || visto[k] || !libre(a(x), a(y)) || (terreno.altura(a(x), a(y)) - h) / P > terreno.PENDIENTE * .95) continue; visto[k] = 1; cola.push([x, y]); } }
+    return terreno.LUGARES.map(l => { let ok = false; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (visto[j * n + i] && Math.hypot(a(i) - l.x, a(j) - l.z) < l.r * .8) ok = true; return [l.id, ok]; });
+  });
+  comprueba(ruta.every(r => r[1]), 'se llega andando a todos los lugares: ' + ruta.map(r => r[0] + (r[1] ? '' : ' (NO)')).join(', '));
+  // Camina por los caminos de verdad, con las teclas
+  const caminos = await p.evaluate(() => terreno.CAMINOS.map(c => {
+    pos.set(c[0][0], 0, c[0][1]); vel.set(0, 0, 0); vy = 0; __step(3); let i = 1, n = 0; keys.KeyW = true;
+    while (i < c.length && n++ < 900) { const dx = c[i][0] - pos.x, dz = c[i][1] - pos.z; if (Math.hypot(dx, dz) < 1.5) { i++; continue; } camYaw = Math.atan2(-dx, -dz); __step(4); }
+    keys.KeyW = false; return i === c.length ? 'bien' : `atascado en ${pos.x.toFixed(1)}, ${pos.z.toFixed(1)}`;
+  }));
+  comprueba(caminos.every(c => c === 'bien'), 'los caminos se recorren enteros: ' + caminos.join(', '));
+  const lugares = await p.evaluate(() => { for (const l of terreno.LUGARES) { pos.set(l.x + 3, 0, l.z + 3); __step(4); } return [bosque.vistos.size, bosque.total, document.getElementById('lugares').textContent]; });
+  comprueba(lugares[0] === lugares[1], 'los lugares se descubren: ' + lugares[2]);
+  comprueba(await p.evaluate(() => { attack(-1); __step(30); dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyT'})); dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyJ'})); __step(5); return !rival.active() && !keys.KeyJ; }), 'las teclas de combate no hacen nada');
+
+  // Capturas. giro: hacia dónde mira la cámara (0 = al norte, −z)
+  await ve(7.5, 5, .5); await anda(20, .9); await foto('camino');
+  await p.evaluate(() => { dist = 6; }); await ve(29.5, 20, -1.2, .2); await foto('vado');
+  await ve(20.6, -9, -1.55, .2); await foto('tronco');
+  await ve(9, -31, -.75, .16); await foto('laguna');
+  await ve(-44, -25, -2.1, .2); await foto('mirador');
+  await ve(-27.5, 29, 2.35, .06); await foto('arbol');
+  await ve(50, 7, -1.2, .16); await foto('circulo');
+  await p.evaluate(() => { dist = 4.14; });
+  await ve(-18, -22, .4, .1); await foto('espesura');
+  if (movil) { await p.setViewportSize({width: 412, height: 915}); await p.waitForTimeout(400); await ve(0, 0, .19); await foto('vertical'); await p.setViewportSize({width: 915, height: 412}); await p.waitForTimeout(400); }
+  for (let i = 0; i < 4; i++) {
+    await p.evaluate(() => { document.querySelector('.id').click(); }); await ve(-1, 1, .19); const e = await mio();
+    comprueba(e.ok, `${await p.evaluate(() => idJugador())} funciona en el bosque`);
+    if (i === 0 || i === 2) await foto('otro' + i);
+  }
+  await p.evaluate(() => togglePause(true)); await foto('pausa');
+  comprueba(!errores.length, 'sin errores en la consola' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 3).join(' | ') : ''));
+  await navegador.close();
+}
+for (const c of cuales) await probar(c);
+console.log(fallos ? `${fallos} comprobaciones fallaron` : 'Todo correcto');
+process.exit(fallos ? 1 : 0);

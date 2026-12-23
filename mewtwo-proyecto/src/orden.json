@@ -8,6 +8,7 @@
   "nucleo/utilidades.js",
   "nucleo/datos.js",
   "nucleo/fisica.js",
+  "nucleo/mundo.js",
   "personaje/registro.js",
   "animacion/tiempos.js",
   "personaje/rig.js",
