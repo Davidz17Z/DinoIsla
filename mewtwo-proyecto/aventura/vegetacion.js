@@ -3,7 +3,7 @@
 // y deja fuera lo que la cámara no ve. «alivia» baja el detalle si el equipo no llega.
 const vegetacion=(()=>{
  const {azar,ruido,fbm,altura,gradiente,solido,dCamino,dRio,eLaguna,LADO,N,PASO}=terreno;
- const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},haciaSol:{value:vec(0,1,0)},detalle:{value:terreno.detalle}};
+ const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle}};
  const entre=(a,b)=>a+(b-a)*azar(),tono=h=>new T.Color(h),mezclaC=(a,b,t)=>a.clone().lerp(b,clamp(t));
 
  // ---- calidad: c = hasta dónde llega la malla completa, m = la sencilla; h = matas de hierba por m²; r = radio de la hierba ----
@@ -159,6 +159,12 @@ const vegetacion=(()=>{
     // dos mitades en tejado: la rama tiene volumen vista desde cualquier lado
     const lado=vec(-Math.sin(a),0,Math.cos(a)),col=mezclaC(osc,cla,.15+.75*k*entre(.7,1.15)+.12*azar());
     for(const s of lejos?[0]:[-1,1]){R.copy(lado).multiplyScalar(l*(lejos?.46:.38));R.y+=s*l*.17;t.carta(o,R,A,nor,'pino',col,.35+.5*k)}
+    // ramas cortas entre medias, más oscuras: tapan el tronco y dan cuerpo, también desde arriba (sin azar(): no cambia el resto del bosque)
+    if(!lejos||j%2===0){
+     const a2=a+PI/n,c2=cae+.13,l2=l*(lejos?.8:.72);f.set(Math.cos(a2)*Math.cos(c2),-Math.sin(c2),Math.sin(a2)*Math.cos(c2));
+     A.copy(f).multiplyScalar(l2*.5);o.set(0,y+.3*(1-k*.6),0).addScaledVector(f,l2*.5);nor.set(f.x*.6,.7,f.z*.6).normalize();R.set(-Math.sin(a2),0,Math.cos(a2)).multiplyScalar(l2*.56);
+     t.carta(o,R,A,nor,'pino',mezclaC(osc,cla,.08+.6*k),.3+.45*k)
+    }
    }
   }
   return t.fin()
@@ -396,7 +402,7 @@ const vegetacion=(()=>{
   const m=new T.MeshLambertMaterial({side:T.DoubleSide});
   m.onBeforeCompile=q=>{
    Object.assign(q.uniforms,U,{centro,alto,alturas:{value:terreno.alturas},mapaColor:{value:terreno.mapaColor}});
-   q.vertexShader=`attribute vec2 dato,casilla;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla,alto;varying vec3 vCol;\n`+q.vertexShader
+   q.vertexShader=`attribute vec2 dato,casilla;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla,alto,soplo;uniform vec3 haciaSol;varying vec3 vCol;\n`+q.vertexShader
     .replace('#include <beginnormal_vertex>',`
      const float R=${R.toFixed(2)};float az=fract(sin(dot(casilla,vec2(12.9898,78.233)))*43758.5453),gz=floor(az*4.)*1.570796,sw=fract(semilla.w+az*7.);
      vec2 w=(casilla+.5+mat2(cos(gz),sin(gz),-sin(gz),cos(gz))*(semilla.xy-.5))*${C.toFixed(1)},rel=w-centro,g=clamp((w/${LADO.toFixed(1)}+.5)*${N.toFixed(1)},0.,${(N-.01).toFixed(2)}),fr=fract(g);
@@ -410,10 +416,14 @@ const vegetacion=(()=>{
      q.xz+=t*t*e*(vec2(.05,.03)*racha*1.6+vec2(sin(hora*4.1+w.x*3.+sw*9.),cos(hora*3.7+w.y*3.))*.012);
      // se aparta y se aplasta al pasar
      float pisa=(1.-smoothstep(.12,.62*max(.7,talla),dl))*(1.-smoothstep(.5,1.5,alto));q.xz+=normalize(rel+.0001)*pisa*.13*t;q.y*=1.-.62*pisa;
+     // aire de quien pasa volando bajo: círculos que se abren
+     q.xz+=normalize(rel+.0001)*soplo*exp(-dl*dl*.3)*(1.-smoothstep(.8,4.,alto))*(.13+.05*sin(hora*11.-dl*5.))*t;
      vec3 objectNormal=normalize(vec3(a-b,${PASO.toFixed(3)},a-c)+vec3(q.x,0.,q.z)*.9);
      vCol=suelo.rgb*mix(.5,1.62,t)*(.86+.3*fract(sw*13.7));
      if(dato.y>.5&&dato.y<1.5){float f=fract(sw*91.);vCol=mix(vec3(1.,.78,.2),f<.4?vec3(.95,.93,.88):f<.7?vec3(.98,.83,.25):vec3(.6,.46,.92),smoothstep(.5,.9,t));}
-     vec3 lugar=vec3(w.x,h-.01,w.y)+q;`)
+     vec3 lugar=vec3(w.x,h-.01,w.y)+q;
+     // a contraluz las puntas dejan pasar el sol, y las rachas de viento se ven correr por el prado
+     vCol*=1.+t*(.17*racha-.05+.8*pow(max(0.,dot(normalize(lugar+modelMatrix[3].xyz-cameraPosition),haciaSol)),4.));`)
     .replace('#include <begin_vertex>','vec3 transformed=lugar;');
    q.fragmentShader='varying vec3 vCol;\n'+q.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=vCol;').replace('#include <normal_fragment_begin>',NORMAL)
   };
@@ -435,6 +445,7 @@ const vegetacion=(()=>{
  }
  function actualiza(){
   U.hora.value=simTime%3600;U.talla.value=Math.max(.6,fichaJugador().altura*.62);U.jugador.value.copy(pos);U.jugador.value.y+=fichaJugador().altura*.6;
+  U.soplo.value=fichaJugador().capacidades.levita?.35+clamp(vel.length()/6)*.9:0;
   hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;refresca()
  }
  return {grupo,U,actualiza,refresca,alivia,capas,hierba,get nivel(){return nivel}}

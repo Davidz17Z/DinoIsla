@@ -86,6 +86,14 @@ async function probar(cual) {
     return r;
   });
   comprueba(!paseo.roto && !paseo.dentro && !paseo.camara && !paseo.hondo && paseo.lejos < 80, `60 paseos sin atravesar nada ni meter la cámara en la tierra (${JSON.stringify(paseo)})`);
+  // Charmander corriendo: pasos por segundo razonables y el pie apoyado sin patinar
+  const corre = await p.evaluate(() => {
+    pos.set(6, 0, 5); vel.set(0, 0, 0); __step(3); camYaw = Math.PI + .9; keys.KeyW = true; __step(50); let pasos = 0, patina = 0, n = 0; const f0 = phase; let antes = dragon.limbs.map(l => l.foot.getWorldPosition(vec()));
+    for (let i = 0; i < 60; i++) { __step(1); dragon.limbs.forEach((l, k) => { const q = l.foot.getWorldPosition(vec()); if (q.y < .055 && antes[k].y < .055) { patina += Math.hypot(q.x - antes[k].x, q.z - antes[k].z); n++; } antes[k] = q; }); }
+    pasos = (phase - f0) / Math.PI; const r = {pasos: +pasos.toFixed(1), va: +vel.length().toFixed(2), patina: +(patina / Math.max(1, n) * 60).toFixed(2), apoyos: n}; return r;
+  });
+  comprueba(corre.pasos > 2.5 && corre.pasos < 6 && corre.va > 2, 'corre sin exceso de pasos: ' + JSON.stringify(corre));
+  await foto('corre'); await p.evaluate(() => { __step(4); }); await foto('corre2'); await p.evaluate(() => { keys.KeyW = false; __step(30); });
   // Se puede llegar andando del claro a todos los lugares, con Charmander (no pisa el agua honda)
   const ruta = await p.evaluate(() => {
     const P = .5, n = 330, visto = new Uint8Array(n * n), cola = [[n / 2, n / 2]], a = i => (i - n / 2) * P, radio = fichaJugador().cuerpo.radio * .8, hondo = fichaJugador().altura * .42; visto[n / 2 * n + n / 2] = 1;
@@ -131,6 +139,20 @@ async function probar(cual) {
   });
   comprueba(vuelo.techo > 34 && vuelo.techo < 39 && Math.abs(vuelo.queda - vuelo.techo) < 1.5 && vuelo.cruza > 15 && Math.abs(vuelo.sigue - vuelo.queda) < 1, 'vuela: ' + JSON.stringify(vuelo));
   await foto('alto');
+  // Volando deprisa, en curva y frenando, con los dos que levitan: el cuerpo se tumba, y la cola sigue entera lejos del centro
+  for (const quien of ['mewtwo', 'gardevoir']) {
+    for (let i = 0; i < 6 && await p.evaluate(() => idJugador()) !== quien; i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
+    const v = await p.evaluate(() => {
+      pos.set(20, 0, 30); vel.set(0, 0, 0); vy = 0; __step(4); keys.Space = true; jumpNow(); __step(110); keys.Space = waitSpace = false; __step(60);
+      dist = 3.2; camYaw = 2.2; pitch = .2; keys.KeyW = true; __step(100); const r = {va: +vel.length().toFixed(1), alto: +pos.y.toFixed(1)};
+      if (hero.chain && idJugador() === 'mewtwo') { const q = hero.chain.map(b => b.getWorldPosition(vec())); r.cola = +Math.max(...q.map(x => x.distanceTo(pos))).toFixed(2); r.tramo = +Math.max(...q.slice(1).map((x, i) => x.distanceTo(q[i]))).toFixed(2); }
+      camYaw = face - Math.PI + 1.35; __step(1); return r;
+    });
+    await foto('vuela-' + quien); await p.evaluate(() => { __step(18); }); await foto('curva-' + quien);
+    await p.evaluate(() => { keys.KeyW = false; __step(9); }); await foto('frena-' + quien); await p.evaluate(() => { __step(150); }); await foto('flota-' + quien);
+    comprueba(v.va > 4 && v.alto > 2.5 && !(v.cola > 3) && !(v.tramo > .5), `${quien} vuela deprisa y sigue entero: ` + JSON.stringify(v));
+  }
+  await p.evaluate(() => { dist = 4.14; keys.Space = true; __step(330); keys.Space = waitSpace = false; __step(30); });
   await p.evaluate(() => { pos.set(0, pos.y, 0); __step(4); camYaw = 2.4; pitch = .5; bosque.baja(true); __step(140); bosque.baja(false); __step(40); }); await foto('vuelo');
   const tri = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
   const baja = await p.evaluate(() => { const a = bosque.base + pos.y; bosque.baja(true); __step(500); bosque.baja(false); __step(60); return [a, pos.y - floorY(), levitate]; });

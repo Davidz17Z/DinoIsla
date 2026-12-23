@@ -81,7 +81,7 @@ function personajeGenerico(ficha,opc={}){
  const raiz=new T.Group(),cuerpo=modelo.raiz.clone(true),pz={},casa={},escala=ficha.altura/modelo.alto;
  cuerpo.traverse(o=>{if(o.name.startsWith('pieza:')){const n=o.name.slice(6);pz[n]=o;casa[n]=o.position.clone()}});
  raiz.rotation.order='YXZ';cuerpo.scale.setScalar(escala);raiz.add(cuerpo);raiz.visible=false;(rival?scene:player).add(raiz);
- const falda=pz.Falda&&creaFalda(pz.Falda);
+ const falda=pz.Falda&&creaFalda(pz.Falda),planeo=(cap.levita||cap.vuela)&&creaPlaneo(ficha.velocidad);
  let malla=null;cuerpo.traverse(o=>{if(o.isMesh&&!malla)malla=o});
  const e=new T.Euler(0,0,0,'YXZ'),q=new T.Quaternion(),frente=vec(0,0,1),ultimo=vec();
  const existe=(...n)=>n.find(x=>pz[x])||'Cuerpo';
@@ -131,12 +131,22 @@ function personajeGenerico(ficha,opc={}){
   gira('Cola',-.12*c.carga+.15*c.vuelo,.22*Math.sin(c.tiempo*2.6)+.3*s-.35*c.viraje,0,k);
   const aleteo=Math.sin(c.tiempo*(c.vuelo>.2?15:3))*(c.vuelo>.2?.55:.08);
   gira('AlaD',0,0,-aleteo,duro);gira('AlaI',0,0,aleteo,duro);
+  if(planeo){   // volando: el cuerpo se tumba y se ladea, la cabeza mira al frente y lo demás llega tarde (planeo.js)
+   const g=planeo.paso(c,dt),v=g.crucero,suma=(n,x,y,z)=>{const m=metas[n];if(m){m[0]+=x;m[1]+=y;m[2]+=z}};
+   suma('Cuerpo',.8*g.cabeceo,0,g.alabeo);suma('Cabeza',-.6*g.cabeceo,-.3*g.alabeo,-.5*g.alabeo);
+   for(const [o,l] of [[-1,'D'],[1,'I']]){
+    const onda=Math.sin(g.fase-.9-o*.9);
+    suma('Brazo'+l,.55*v+.1*v*onda-.9*g.frente,0,o*(.22*v+.7*Math.max(0,g.alza))+.4*g.lado);
+    suma('Pierna'+l,.8*g.cabeceo+v*(.1+.14*onda)-.9*g.frente-.4*Math.max(0,g.alza),0,.5*g.lado)
+   }
+   suma('Cola',.12*v*Math.sin(g.fase-1.8)-.5*g.cabeceo+.8*g.alza,.25*v*Math.sin(g.fase*.8-2)+1.1*g.estela,0)
+  }
   metas.giro=metas.apertura=0;
   opc.pose?.(metas,c,{h,prep,golpe,sube,con},dt);
   if(falda)gira('Falda',-.6*metas.Cuerpo[0],0,0,duro);   // el vestido cuelga aunque el cuerpo se incline
   for(const n in pz){const m=metas[n];if(m)pz[n].quaternion.slerp(q.setFromEuler(e.set(m[0],m[1],m[2])),m[3])}
   // bajo un vestido, las piernas van con la cadera para no asomar por la cintura
-  if(falda)for(const n of ['PiernaD','PiernaI'])pz[n]?.position.copy(casa[n]).sub(casa.Cuerpo).applyQuaternion(C.quaternion).add(C.position);
+  if(falda||planeo&&planeo.crucero>.01)for(const n of ['PiernaD','PiernaI'])pz[n]?.position.copy(casa[n]).sub(casa.Cuerpo).applyQuaternion(C.quaternion).add(C.position);
   cuerpo.rotation.y=metas.giro;
   falda?.mueve(c,dt,metas.apertura,[metas.PiernaD,metas.PiernaI].map(m=>m?Math.max(0,-m[0]):0));
   raiz.updateMatrixWorld(true);
@@ -159,7 +169,7 @@ function personajeGenerico(ficha,opc={}){
    manoD:manos('BrazoD'),manoI:manos('BrazoI'),pieD:pies('PiernaD'),pieI:pies('PiernaI'),cola:()=>punta(existe('Cola')),boca:()=>punta(existe('Boca','Cabeza')),
    // los especiales salen de la boca si la tiene, de entre las manos si tiene brazos y, si no, de la cabeza
    disparo:()=>(!pz.Boca&&pz.BrazoD&&pz.BrazoI?punta('BrazoD').lerp(punta('BrazoI'),.5):punta(existe('Boca','Cabeza'))).addScaledVector(frente,.06*ficha.altura)}),
-  reset(){for(const [n,o] of Object.entries(pz)){o.quaternion.identity();o.position.copy(casa[n])}cuerpo.rotation.y=0;falda?.reset()},
+  reset(){for(const [n,o] of Object.entries(pz)){o.quaternion.identity();o.position.copy(casa[n])}cuerpo.rotation.y=0;falda?.reset();planeo&&planeo.reset()},
   dispose(){raiz.removeFromParent();falda?.dispose()}
  };
  return yo

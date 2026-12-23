@@ -85,12 +85,19 @@ function createCharmander(T,bytes,makeMaterial){
  const qT=Q(),qA=Q(),qB=Q(),vT=V(),vS=V(),vA=V(),eu=new T.Euler(),hipInv=new T.Matrix4();
  let snap=0,snapS=0,tracked=false;
  const ease=x=>{x=clamp(x);return x*x*(3-2*x)},lerp=(a,b,k)=>a+(b-a)*k,sole=(s,f=.12)=>V(.023*s,-.12,f);
- function stride(pace){const r=clamp(pace/2.5);return {r,S:.1+.1*r,d:.6-.34*r}}
- // Velocidad angular de la fase (rad/s) para que el pie apoyado recorra justo lo que avanza el cuerpo.
+ // Zancada para una velocidad: S, medio paso apoyado; d, parte del ciclo con el pie en el suelo; w, velocidad de la fase (rad/s).
+ // Las piernas son cortas: para ir más deprisa no da más pasos, sino que alarga el salto entre uno y otro (d baja). El pie apoyado
+ // recorre siempre justo lo que avanza el cuerpo, así que no patina.
+ function stride(pace){
+  const r=clamp(pace/2.5),x=clamp((pace-2.5)/2),S=.1+.1*r+.014*x,k=S*rig.scale.x/PI,w=pace>.02?Math.min(.6*pace/k,9.2+1.7*pace):0;
+  return {r,x,S,w,d:pace>.02?Math.max(.11,Math.min(.6,k*w/pace)):.6}
+ }
  function cadence(pace,yawRate=0){
-  const {S,d}=stride(pace),walk=pace>.02?PI*pace*d/(S*rig.scale.x):0;
+  const walk=stride(pace).w;
   return Math.max(walk,Math.min(10,Math.abs(yawRate)*3.2)*(1-clamp(pace/.35)))
  }
+ // Pie en el aire: sigue un poco hacia atrás al despegar, pasa rápido por debajo y ya retrocede cuando toca el suelo
+ const vuelve=v=>.5-.5*Math.cos(PI*v)-.055*Math.sin(2*PI*v);
  function animate(t,phase,run,air,land,a,turn,dt,aim,joy=0,m={}){
   dt=Math.min(Math.max(dt,1e-4),.05);
   const ch=m.charge||0,yawRate=m.yawRate||0;
@@ -101,7 +108,7 @@ function createCharmander(T,bytes,makeMaterial){
   const legsBusy=(cast||breath)?all*(1-clamp(run*2.2)):all;
   const move=run*(1-.84*legsBusy)*(1-air),idle=Math.sin(t*3.25),hop=joy+.42*air;
   const gw=(1-air)*(1-legsBusy)*(1-joy);
-  const {S,d}=stride(run*2.5),r=clamp(run),stepW=Math.max(move,clamp(Math.abs(yawRate)/2.5)*(1-air)*(1-legsBusy));
+  const {S,d,x:prisa}=stride(m.pace??run*2.5),r=clamp(run),stepW=Math.max(move,clamp(Math.abs(yawRate)/2.5)*(1-air)*(1-legsBusy));
   const tremble=ch*(.011*Math.sin(t*47)+.007*Math.sin(t*73.3));
   // Salto: estirado al subir, encogido en lo alto, se prepara al caer
   const rise=clamp((m.vy||0)/4.5)*air,fall=clamp(-(m.vy||0)/5)*air,apex=air*(1-clamp((m.vy||0)/4.5))*(1-clamp(-(m.vy||0)/5));
@@ -109,21 +116,21 @@ function createCharmander(T,bytes,makeMaterial){
   const amp=S*clamp(stepW/.12),legAngle=[0,0];
   for(let k=0;k<2;k++){
    const g=gait[k],u=((phase/(2*PI)+(k?.5:0))%1+1)%1,st=u<d;let z,lift=0,v=0;
-   if(st)z=amp*(1-2*u/d);else{v=(u-d)/(1-d);z=-amp+2*amp*ease(v);lift=Math.sin(PI*v)}
+   if(st)z=amp*(1-2*u/d);else{v=(u-d)/(1-d);z=-amp+2*amp*vuelve(v);lift=Math.sin(PI*Math.pow(v,.82))}
    g.u=u;g.v=v;g.lift=lift;g.newStance=st;legAngle[k]=-Math.asin(Math.max(-.95,Math.min(.95,z/LEG)))
   }
   // Cadera: gira hacia la pierna adelantada, se balancea y en carrera rebota en la fase de vuelo
   const yawHip=.42*(legAngle[1]-legAngle[0])*.5,rollHip=.5*(legAngle[1]-legAngle[0])*.5;
   let bounce=0;
-  bounce=-(.006+.03*r)*Math.cos(4*PI*(gait[0].u-d/2))*clamp(stepW/.3)*gw;
+  bounce=-(.006+.03*r+.014*prisa)*Math.cos(4*PI*(gait[0].u-d/2))*clamp(stepW/.3)*gw;
   accL.copy(hipAccW).applyQuaternion(qB.copy(rig.getWorldQuaternion(qA)).invert());
   hip.position.copy(hip.home);
   hip.position.y+=.005*idle-.066*land-.031*wind+.057*push*(bite||vortex?1:0)+.061*hop+.059*all*(spin?1:0)+(kick?-.03*wind+.028*push:strike?-.022*reach:0);
   hip.position.z+=.046*push-.031*wind-.037*after;
   hip.position.x+=tremble*.6;
-  hip.rotation.set(.1*move+.05*r*move+.046*land+Math.max(-.08,Math.min(.08,.006*accL.z))*(1-air),spin?-2*PI*ramp(p,.173,.919):yawHip*gw,-turn*.071+rollHip*gw+tremble+(strike?-lead*.09*reach:0),'YXZ');
-  body.rotation.set(-.12*rise+.15*apex-.05*fall+.16*move+.08*r*move+.193*land+.026*idle+.2*wind-.247*load+.12*ch+tremble*1.6+(breath?.21*roar:cast?.345*push:bite?.302*push:kick?.62*push-.2*wind:strike?.12*wind+.2*reach:dash?.63*all:.11*push),strike?lead*(.38*wind-.643*reach):-1.25*yawHip*gw,joy*.115+.049*Math.sin(t*2.13)-.17*turn-.6*rollHip*gw+(strike?lead*.095*reach:0),'YXZ');
-  head.rotation.set(-.187*move-.117*land+.028*Math.sin(t*2.24)+.108*wind-.135*load-.086*joy-.34*ch-(cast||breath?.16*roar+aim*all:bite?-.194*push:kick?.34*push:0)-.045*Math.sin(2*phase)*move,-.49*body.rotation.y-.16*turn+.098*Math.sin(1.42*t)*(1-ch),-.181*joy-.051*Math.sin(1.87*t)+.5*rollHip*gw+tremble,'YXZ');
+  hip.rotation.set(.1*move+.05*r*move+.046*land+Math.max(-.08,Math.min(.08,.006*accL.z))*(1-air),spin?-2*PI*ramp(p,.173,.919):yawHip*gw,-turn*(.071+.16*r+.08*prisa)+rollHip*gw+tremble+(strike?-lead*.09*reach:0),'YXZ');
+  body.rotation.set(-.12*rise+.15*apex-.05*fall+.16*move+.08*r*move+.13*prisa*move+.035*Math.sin(2*phase-.9)*r*move+.193*land+.026*idle+.2*wind-.247*load+.12*ch+tremble*1.6+(breath?.21*roar:cast?.345*push:bite?.302*push:kick?.62*push-.2*wind:strike?.12*wind+.2*reach:dash?.63*all:.11*push),strike?lead*(.38*wind-.643*reach):-1.25*yawHip*gw,joy*.115+.049*Math.sin(t*2.13)-.17*turn-.6*rollHip*gw+(strike?lead*.095*reach:0),'YXZ');
+  head.rotation.set(-.187*move-.14*prisa*move-.117*land+.028*Math.sin(t*2.24)+.108*wind-.135*load-.086*joy-.34*ch-(cast||breath?.16*roar+aim*all:bite?-.194*push:kick?.34*push:0)-.045*Math.sin(2*phase)*move,-.49*body.rotation.y-.16*turn+.098*Math.sin(1.42*t)*(1-ch),-.181*joy-.051*Math.sin(1.87*t)+.5*rollHip*gw+tremble,'YXZ');
   const chirp=!a&&!joy&&!ch&&run<.13&&air<.01?wave(t%6.29,2.49,2.83,3.01,3.54)*.214:0;
   const mouthOpen=bite?.593*wave(p,0,.245,.335,.49):cast?.144*load+.506*wave(p,.31,h,.672,.904):breath?.606*wave(p,.023,h,.822,.986):vortex?.354*roar:0;
   const talk=m.voice||0,speak=talk>.04?.1+.4*Math.pow(talk,1.4):0;
@@ -180,10 +187,10 @@ function createCharmander(T,bytes,makeMaterial){
    g.stance=g.newStance;
    let lenNow=1;
    if(g.stance)qT.setFromEuler(eu.set(legAngle[k],0,0));
-   else{const e=ease(g.v);qT.copy(g.liftQ).slerp(qB.setFromEuler(eu.set(-Math.asin(Math.min(.95,amp/LEG)),0,0)),e);lenNow=lerp(g.liftLen,1,e)}
+   else{const e=vuelve(g.v);qT.copy(g.liftQ).slerp(qB.setFromEuler(eu.set(-Math.asin(Math.min(.95,amp/LEG)),0,0)),e);lenNow=lerp(g.liftLen,1,clamp(e))*(1-(.2+.1*prisa)*r*stepW*Math.sin(PI*g.v))}
    leg.quaternion.copy(poseLeg[k]).slerp(qT,gw);
    foot.position.copy(foot.home).multiplyScalar(lerp(1,lenNow,gw));
-   foot.position.y+=(.032+.045*r)*Math.max(stepW,.35*ch)*g.lift*gw;
+   foot.position.y+=(.032+.045*r+.02*prisa)*Math.max(stepW,.35*ch)*g.lift*gw;
    const toe=g.stance?0:(.5*wave(g.v,0,.12,.28,.55)-.32*wave(g.v,.55,.8,.92,1))*stepW;
    qT.copy(hip.quaternion).multiply(leg.quaternion).invert().multiply(qB.setFromEuler(eu.set(toe,s*.071,0)));
    foot.quaternion.copy(poseFoot[k]).slerp(qT,gw);

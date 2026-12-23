@@ -41,9 +41,9 @@ const ambiente=(()=>{
     vec3 v=cameraPosition-w;float dist=length(v);v/=dist;
     float o=ola(q);vec3 n=normalize(vec3((o-ola(q+vec2(.12,0.)))*.75,1.,(o-ola(q+vec2(0.,.12)))*.75)*vec3(1./(1.+dist*.02),1.,1./(1.+dist*.02)));
     vec3 r=reflect(-v,n);float fres=.05+.95*pow(1.-max(dot(v,n),0.),4.);
-    vec3 reflejo=mix(vec3(.10,.17,.10),mix(horizonte,cenit,pow(clamp(r.y,0.,1.),.6))*.92,smoothstep(.12,.5,r.y+(o-.95)*.12));
-    vec3 c=mix(vec3(.24,.38,.27),vec3(.035,.12,.115),smoothstep(0.,1.5,hondo));
-    c=mix(c,reflejo,clamp(fres,0.,1.))+vec3(1.,.86,.6)*pow(max(dot(r,sol),0.),260.)*2.4;
+    vec3 reflejo=mix(vec3(.10,.17,.10),mix(horizonte*vec3(.62,.84,.92),cenit,pow(clamp(r.y,0.,1.),.42))*.95,smoothstep(.1,.46,r.y+(o-.95)*.12));
+    vec3 c=mix(vec3(.23,.46,.35),vec3(.015,.135,.155),smoothstep(0.,1.6,hondo));
+    c=mix(c,reflejo,clamp(fres,0.,1.))+vec3(1.,.86,.6)*(pow(max(dot(r,sol),0.),240.)*2.6+pow(max(dot(r,sol),0.),22.)*.16);
     float orla=texture2D(detalle,q*.4+vec2(0.,-hora*.05)).a,espuma=smoothstep(.1,.02,hondo+(orla-.5)*.12)*.5+smoothstep(.72,.86,orla)*smoothstep(.45,.1,hondo)*.35;
     c=mix(c,vec3(.93,.97,.93),espuma);
     c=mix(c,niebla,1.-exp(-dist*dist*${(DENSIDAD**2).toFixed(7)}));

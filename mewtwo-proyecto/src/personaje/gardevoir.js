@@ -492,14 +492,15 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
    }
   }
  }
+ const planeo=creaPlaneo(ficha.velocidad);
  function melena(c,dt,rot,lev,salir,centrifuga,axG,ayG,azG){
   const cabeza=h.Cabeza,torso=h.Torso;
   const yaw=cabeza.rotation.y+h.Cuello.rotation.y+torso.rotation.y;
   const pitch=cabeza.rotation.x+h.Cuello.rotation.x+torso.rotation.x;
   const lat=clamp((yaw-prevCabeza)/dt,-8,8),inc=clamp((pitch-prevInclinacion)/dt,-9,9);
   prevCabeza=yaw;prevInclinacion=pitch;
-  const giroP=fleco(clamp(-rot*.022-lat*.026-.023*c.viraje,-.38,.38),17,.66,dt);
-  const arr=balanceoPelo(clamp(.14*salir+.56*lev-.026*inc-.085*azG+.065*ayG,-.39,.4),16,.61,dt);
+  const giroP=fleco(clamp(-rot*.022+.3*planeo.estela-lat*.026-.023*c.viraje,-.38,.38),17,.66,dt);
+  const arr=balanceoPelo(clamp(.14*salir+.56*lev-.026*inc-.085*azG+.065*ayG-.16*planeo.crucero-.3*planeo.frente+.05*planeo.temblor,-.39,.4),16,.61,dt);
   for(let i=0;i<2;i++){
    const [s,l]=lados[i],m=puntas[i],ang=c.tiempo*2.36+s*.8;
    const x=m[0](arr+.016*Math.sin(ang)+s*.13*giroP,23-i,.7,dt);
@@ -514,7 +515,7 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
   const axG=clamp((pos.x-prevX)/dt,-2,2),azG=clamp((pos.z-prevZ)/dt,-3,3),ayG=clamp((pos.y-prevY)/dt,-3,3);
   prevX=pos.x;prevY=pos.y;prevZ=pos.z;
   const ang=c.cara+g,cs=Math.cos(ang),sn=Math.sin(ang);
-  const x=clamp(c.vel.x*cs-c.vel.z*sn,-7,7),z=clamp(c.vel.x*sn+c.vel.z*cs,-7,7);
+  const x=clamp(c.vel.x*cs-c.vel.z*sn,-7,7),z=clamp(c.vel.x*sn+c.vel.z*cs,-7,7)*(1-.62*planeo.crucero);   // tumbada, el aire corre a lo largo del vestido
   const ax=clamp((x-antesX)/dt,-34,34),az=clamp((z-antesZ)/dt,-34,34);
   antesX=x;antesZ=z;
   const vx=deriva(-.042*x-.0034*ax-.06*axG,12,.76,dt),vz=arrastre(-.061*z-.0038*az-.06*azG,10,.71,dt);
@@ -523,7 +524,7 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
   const tw=torsion(-.061*rot,14,.67,dt),centrifuga=giroCadera(clamp(rot*rot/135),11,.63,dt);
   const lev=aire(clamp(-.041*c.velocidadVertical,-.076,.25)+.165*c.aterrizaje+.046*c.carga-.036*ayG,9,.67,dt);
   const suelo=.018-c.pos.y-h.Raiz.position.y;
-  const salir=arranque(clamp((c.rapidez||0)/4.4),7.2,.69,dt);
+  const salir=arranque(clamp((c.rapidez||0)/4.4)*(1-.45*planeo.crucero),7.2,.69,dt);
   const colaG=tiron(tw,13,.59,dt),aireG=caidaTela(lev,14,.68,dt),empujeG=empujar(vz,14,.7,dt);
   const soplo=abanico(impulso,16,.72,dt),borde=ecoSeda(soplo,12,.59,dt);
   const giroF=coletazo(clamp(h.Torso.rotation.y,-.7,.7),9,.64,dt);
@@ -533,7 +534,7 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
    for(let i=0;i<=14;i++){
     const b=paños[j][i],p=b.p,a=b.a,cos=b.cos,sin=b.sin;
     const frente=smooth((cos-.32)/.68),cola=Math.max(0,-cos),w=21-5.1*j-1.3*cola;
-    const ola=Math.sin(c.tiempo*2.5+2.7*a-j*1.12)+.38*Math.sin(c.tiempo*4.22-4*a-j*.91);
+    const ola=Math.sin(c.tiempo*2.5+2.7*a-j*1.12)+.38*Math.sin(c.tiempo*4.22-4*a-j*.91)+1.7*planeo.crucero*Math.sin(planeo.fase*1.6+2*a-j*1.35);
     const ondula=.010*ola*(1+1.72*salir+.69*centrifuga+.81*borde)
      +.021*Math.cos(a*6+.28*ola)*k*(.31+vuelo)+.026*k*(borde-soplo);
     const giroLocal=(lerp(tw,colaG,k)*(.13+.81*k)+.025*k*ola+(.22*giroF-.155*h.Torso.rotation.y)*nivel)*(1-.95*patada*frente);
@@ -575,13 +576,14 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
  function reset(){
   for(const b of huesos){b.position.copy(base[b.name]);b.quaternion.identity();b.scale.setScalar(1)}
   for(const m of muelles)m.v=m.x=0;
+  planeo.reset();
   gestoPrevio='';sellos.visible=cintas.visible=false;inicioFlash=9;anteriorCarga=relojCarga=0;separar(0);prevX=prevZ=prevCabeza=prevInclinacion=suelto=0;prevY=base.Raiz.y;destellos.visible=false;energia.value=0;calma=antesX=antesZ=ultimaVuelta=0;giro.rotation.y=0;raiz.updateMatrixWorld(true)
  }
  function animate(c,dt){
   dt=clamp(dt||1/60,.001,.066);
   if(rival){raiz.position.copy(c.pos);raiz.rotation.set(0,c.cara,0,'YXZ')}
   frente.copy(c.adelante);
-  const a=c.accion,id=a?.id||'',p=a?.p||0,hit=a?.hit||.48,t=c.tiempo;
+  const a=c.accion,id=a?.id||'',p=a?.p||0,hit=a?.hit||.48,t=c.tiempo,g=planeo.paso(c,dt),cru=g.crucero;
   const fis=a&&a.i>=0&&a.i<3,prep=fis?pulse(p,0,hit*.4,hit*.49,hit*.86):0;
   const palmaRapida=id==='jab'||id==='cross',golpe=fis?pulse(p,hit*(palmaRapida?.21:.365),hit*.932,hit+.036,Math.min(.99,hit+.358)):0;
   const palma=palmaRapida,zen=id==='upper',vuelta=id==='tail',pie=id==='kick';
@@ -607,15 +609,17 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
   const k=1-Math.exp(-dt*(fis?31:16)),f=1-Math.exp(-dt*(fis?32+20*golpe:chispa?21+9*lanza:16));
   const ang=(nombre,x,y,z,mezcla=k)=>h[nombre].quaternion.slerp(q.setFromEuler(euler.set(x,y,z)),mezcla);
   const cintura=h.Raiz,empuje=zen?.298:pie?-.009:palma?.113:vuelta?.097:.022;
-  cintura.position.y=base.Raiz.y+alt-(zen?.36:vuelta?.363:pie?.136:.228)*bajo;
-  cintura.position.x=balance*.19+(palma?lado*.032*(prep-golpe):pie?.037*golpe:0);
+  cintura.position.y=base.Raiz.y+alt-(zen?.36:vuelta?.363:pie?.136:.228)*bajo+g.alto*(1-cru)*.035*Math.sin(t*1.27+.6);
+  cintura.quaternion.copy(g.inclina);
+  cintura.position.x=balance*.19+g.alto*(1-cru)*.02*Math.sin(t*.8)+(palma?lado*.032*(prep-golpe):pie?.037*golpe:0);
   cintura.position.z=lerp(cintura.position.z,empuje*golpe-.076*prep-.055*fuerza+.042*lanza-.06*retro-.048*eclipse,k);
-  const pecho=.274*paso-.12*elevacion+.023*respira+.29*dash-.29*fuerza-.18*prep+.28*bajada+.113*reza-.19*abre-.073*canal+.12*lanza-.148*retro-.089*eclipse+.013*flujo-.086*ecoAccion+(zen?.71:pie?-.21:.18)*golpe+(zen?1.14:.34)*bajo;
-  const torsoY=(palma?lado*(.41*prep-.55*golpe):pie?.28*prep-.32*golpe:vuelta?-.6*prep:0)+.12*c.viraje+.218*eclipse-.137*lanza+.084*retro+.141*unir-.197*abre;
+  const pecho=.274*paso-.12*elevacion+.023*respira+.29*dash-.29*fuerza-.18*prep+.28*bajada+.113*reza-.19*abre-.073*canal+.12*lanza-.148*retro-.089*eclipse+.013*flujo-.086*ecoAccion+(zen?.71:pie?-.21:.18)*golpe+(zen?1.14:.34)*bajo-.2*g.cabeceo-.14*g.alza+.05*cru*Math.sin(g.fase-.3);
+  const torsoY=(palma?lado*(.41*prep-.55*golpe):pie?.28*prep-.32*golpe:vuelta?-.6*prep:0)+.12*c.viraje+.218*eclipse-.137*lanza+.084*retro+.141*unir-.197*abre-.25*g.alabeo;
   ang('Torso',pecho,torsoY,balance+(pie?.2*golpe:palma?-.105*lado*golpe:0),f);
-  ang('Cuello',-.34*pecho+.09*reza,-.33*torsoY,.08*balance);
-  ang('Cabeza',-.47*pecho+(zen?.4*golpe:0)+.31*bajo-.25*inclina*canal+.043*Math.sin(t*2.16-.61)+.137*reza+.15*dash-.16*fuerza,
-   -.52*torsoY+.159*Math.sin(t*.94)*(1-canal)*(1-golpe)+.22*c.viraje,-.65*balance-.072*Math.sin(t*1.45)+.085*c.saludo);
+  const mira=Math.max(0,g.cabeceo)+.4*Math.min(0,g.cabeceo);   // volando, la cara sigue mirando al frente
+  ang('Cuello',-.34*pecho+.09*reza-.24*mira,-.33*torsoY,.08*balance-.2*g.alabeo);
+  ang('Cabeza',-.47*pecho+(zen?.4*golpe:0)+.31*bajo-.25*inclina*canal+.043*Math.sin(t*2.16-.61)+.137*reza+.15*dash-.16*fuerza-.38*mira,
+   -.52*torsoY+.159*Math.sin(t*.94)*(1-canal)*(1-golpe)+.22*c.viraje,-.65*balance-.072*Math.sin(t*1.45)+.085*c.saludo-.3*g.alabeo);
   const residual=Math.atan2(Math.sin(giro.rotation.y),Math.cos(giro.rotation.y));
   const vueltaY=vuelta?TAU*smooth((p-.045)/.735)-.17*pulse(p,0,.092,.12,.27):residual*Math.exp(-dt*24);
   giro.rotation.y=vueltaY;
@@ -632,8 +636,12 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
    const coloca=(x,y,z,r,w=0,curl=0)=>{
     X=lerp(X,x,r);Y=lerp(Y,y,r);Z=lerp(Z,z,r);mano=lerp(mano,w,r);flex=lerp(flex,curl,r)
    };
-   if(s<0)coloca(-.048,.149,.242,gesto,-.26,.54);
-   else coloca(.465,-.192,-.066,gesto,-.24,.16);
+   // Volando: brazos atrás como alas, con una onda lenta; se abren en las curvas y al caer, y se adelantan al frenar
+   const rema=g.fase*.9-1-s*.55,fuera=clamp(s*g.alabeo*1.6,-1,1);
+   coloca(s*(.4+.05*Math.sin(rema-.7)+.1*Math.max(0,fuera)),-.13+.075*Math.sin(rema)-.13*fuera,-.36,.88*cru,.16+.2*Math.sin(rema-1.3),.05);
+   X+=.3*g.lado+s*.22*Math.max(0,g.alza);Y+=.55*Math.max(0,g.alza)+.12*g.alza+.02*g.temblor;Z+=.55*g.frente;
+   if(s<0)coloca(-.048,.149,.242,gesto*(1-cru),-.26,.54);
+   else coloca(.465,-.192,-.066,gesto*(1-cru),-.24,.16);
    coloca(.026*s,.145+.009*s,.278,Math.max(reza,dash),-.355,.52);
    const vibracion=.008*Math.sin(t*6+s*.6)+flujo*.006;
    const cargaLunar=id==='orb'?clamp(a.c||0):0,espiral=t*2.47;
@@ -659,9 +667,10 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
    const recoge=pie&&s===-1?pulse(p,.035,.259,.311,.493):0;
    h['Pierna'+l].position.x=base['Pierna'+l].x+.017*patada;
    const pliega=Math.sqrt(bajo)*(zen?1.22:vuelta?1.17:pie?.34:.83);
-   ang('Pierna'+l,.128+.058*s+.207*paso-.065*vuelo+.073*onda-.245*dash-.18*danza-.125*elevacion+.36*pliega-.52*recoge-patada*(1.86-.54*bajo),s*.025,s*.029,f);
-   ang('Rodilla'+l,.07+.038*s+.221*paso+.17*bajada+.69*dash+.92*recoge+.055*patada+.58*pliega,0,0,f);
-   ang('Pie'+l,-.092+.24*patada-.14*vuelo,0,0,k)
+   const patea=g.fase*.85-.8-s*.9;
+   ang('Pierna'+l,lerp(.128+.058*s+.207*paso-.065*vuelo+.073*onda,.1+.1*Math.sin(patea),cru)-.8*g.frente-.3*Math.max(0,g.alza)-.245*dash-.18*danza-.125*elevacion+.36*pliega-.52*recoge-patada*(1.86-.54*bajo),s*.025,s*.029,f);
+   ang('Rodilla'+l,lerp(.07+.038*s+.221*paso,.2+.13*s+.15*Math.sin(patea-.9),cru)+.4*Math.max(0,g.frente)+.45*Math.max(0,g.alza)+.17*bajada+.69*dash+.92*recoge+.055*patada+.58*pliega,0,0,f);
+   ang('Pie'+l,-.092+.42*cru+.24*patada-.14*vuelo,0,0,k)
   }
   tela(c,dt,vueltaY,danza+.68*abre, pie?pulse(p,.018,.15,.723,.946):0,Math.max(0,-alt)+bajo*(zen?.36:vuelta?.363:pie?.136:.228),.49*golpe+.67*retro+.27*canal+.79*abre+.45*dash+.22*reza);
   raiz.updateMatrixWorld(true);

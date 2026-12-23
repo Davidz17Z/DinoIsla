@@ -95,7 +95,7 @@ function createCombat(actor){
    }
    const arrest=clamp(.97*guard+envelope);
    let goal=localPoint(d*.258,1.218+.049*(j?1:-1)+.012*Math.sin(3.6*t+j),.358+.044*(j?1:-1));
-   let w=guard*.91,elbow=localDir(d*.62,-1,-.13);
+   let w=guard*.91*(1-(rig.userData.crucero||0)),elbow=localDir(d*.62,-1,-.13);
    if(jab){
     w=arrest;
     if(front){
@@ -179,7 +179,7 @@ function createCombat(actor){
   primed=true;rig.updateMatrixWorld(true);deflect(tail?a:null);drawTail()
  }
  function deflect(a){
-  if(Math.max(Math.abs(rig.position.x),Math.abs(rig.position.z))<6.33)return;
+  if(mundo.abierto||Math.max(Math.abs(rig.position.x),Math.abs(rig.position.z))<6.33)return;
   for(let j=0;j<chain.length-1;j++){
    const base=chain[j],origin=at(base),tip=at(chain[j+1]);
    let delta=tip.clone().sub(origin),u=delta.length();

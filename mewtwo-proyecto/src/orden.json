@@ -10,6 +10,7 @@
   "nucleo/fisica.js",
   "nucleo/mundo.js",
   "personaje/registro.js",
+  "personaje/planeo.js",
   "animacion/tiempos.js",
   "personaje/rig.js",
   "escena/render.js",

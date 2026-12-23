@@ -264,7 +264,23 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
   rig.updateMatrixWorld(true);primed=true;previousMove=name
  }
 
+ // Cola al volar: se estira hacia atrás y la recorre una onda que crece hacia la punta; en las curvas y al frenar llega tarde.
+ const colaMeta=vec(),colaReposo=vec(),colaSuma=new T.Quaternion(),colaInv=new T.Quaternion(),colaQ=new T.Quaternion(),caderaInv=new T.Quaternion();
+ function colaVuelo(g){
+  const w=g.crucero*.86;if(w<.002)return;
+  caderaInv.copy(root.quaternion).invert();colaSuma.identity();
+  for(let j=0;j<chain.length-1;j++){
+   const f=j/(chain.length-1),onda=g.fase-4.4*f;
+   colaMeta.set((.1+.5*f)*Math.sin(onda)+(.25+.9*f)*g.estela+f*g.lado,-.2+.16*f+(.05+.27*f)*Math.cos(onda*.83+.6)+(.3+.8*f)*g.alza,-1-.5*g.frente*f).normalize().applyQuaternion(caderaInv);
+   colaReposo.copy(chain[j+1].home).normalize();
+   colaMeta.applyQuaternion(colaInv.copy(colaSuma).invert());
+   chain[j].quaternion.slerp(colaQ.setFromUnitVectors(colaReposo,colaMeta),w*(.55+.45*Math.min(1,f*4)));
+   colaSuma.multiply(chain[j].quaternion)
+  }
+ }
+ const QUIETO={alto:0,crucero:0,cabeceo:0,alabeo:0,frente:0,lado:0,alza:0,estela:0,fase:0,temblor:0,inclina:new T.Quaternion()};
  function pose(t,phase,run,flight,lift,land,name='',p=0,charge=0,turn=0,motion){
+  const g=motion?.planeo||QUIETO,cru=g.crucero;
   let sn=Math.sin,cs=Math.cos,breath=sn(t*2.32),a=sn(phase),step=cs(phase),ground=1-flight,v=run*ground;
   let punch=['jab','cross','upper'].includes(name),kick=name==='kick',tail=name==='tail',orb=name==='orb',ray=name==='ray',wave=name==='wave',dash=name==='dash',upper=name==='upper',s=name==='cross'?1:-1;
   let hit=moves[name]?.[1]||.5,wind=pulse(p,0,hit*.65,hit*.69,hit),push=pulse(p,hit*.59,hit,ray?.815:hit+.07,1),load=orb?Math.max(wind,charge*(1-ramp(p,.34,.54))):wind;
@@ -277,8 +293,12 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
   root.position.copy(root.home);root.position.y+=.004*breath-.026*v-.053*step*step*v-crouch+lev*(.05*bob+.016*sn(t*3.1+1.2));
   root.position.x+=.029*a*v+(kick?-.086*push:0);
   root.rotation.set(.075*run+.07*land+lev*(.035*sn(t*1.8+.9)+.13*glide),angle+.117*a*v+twist*.26+lev*.05*sn(t*.71)*(1-run)*calm,.017*breath-.056*step*v+.03*turn+lev*.045*sway2*(1-run),'YXZ');
+  root.position.y+=g.alto*(1-cru)*.03*sn(t*1.27+.8);root.quaternion.premultiply(g.inclina);
   body.rotation.set(.148*run+.078*land+.013*breath+(upper?-.225*push:0)+(punch?.135*push:0)+(dash?.51*push:0)+(wave?.27*wind-.177*push:0)-(kick?.342*push:0),twist-.275*a*v+.085*sn(1.2*t)*(1-run)-.2*turn+lev*.07*sn(t*.83+1.1)*(1-run)*calm,(kick?.319*push:0)+(tail?.18*push:0)+.04*a*v-lev*.03*sway2,'YXZ');
   neck.rotation.set(-.118*run+.04*sn(t*1.43)+.086*wind-.055*swing-lev*(.03*sn(t*1.8+.9)+.08*glide),-twist*.84+.156*a*v+.074*sn(t*1.56)+turn*.38,turn*.065-.033*a*v,'YXZ');
+  // Volando: el pecho se arquea y la cabeza mira al frente aunque el cuerpo vaya tumbado; en las curvas, hacia dentro
+  body.rotation.x+=-.2*g.cabeceo+.05*cru*sn(g.fase-.3)-.12*g.alza;body.rotation.y-=.22*g.alabeo;body.rotation.z+=.2*g.lado-.12*g.alabeo;
+  neck.rotation.x+=-.66*Math.max(0,g.cabeceo)-.3*Math.min(0,g.cabeceo)+.02*g.temblor;neck.rotation.y-=.4*g.alabeo;neck.rotation.z-=.45*g.alabeo;
   plate.rotation.set(-.28*v-.43*flight-.45*(kick?push:0),.12*v*a,.05*v*step);
   for(let i=0;i<2;i++){
    let {arm,pad,fore,hand,thigh,calf,foot,s:d}=parts[i],swingLeg=a*d,cycle=step*d,up=Math.max(0,cycle),moving=v;
@@ -291,11 +311,16 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
     shin+=v*(knee+.074-.855*up-.11)
    }
    hip+=lev*(.24*sn(t*1.5+i*2.3)*(1-.6*run)+.5*glide+.1*glide*sn(t*2.4+i*PI));shin+=lev*(.2*sn(t*1.5+i*2.3+1.1)*(1-.5*run)-.24*glide);spread+=lev*.03*sn(t*1.2+i*1.7);
+   // Volando: las piernas se estiran hacia atrás y baten despacio, una más recogida que la otra
+   const patea=g.fase*.9-.7-i*2.2;
+   hip=lerp(hip,.06+.11*sn(patea)-.14*(1-i),cru);shin=lerp(shin,.2+.34*(1-i)+.17*sn(patea-.9),cru);
+   hip-=1.05*g.frente+.55*Math.max(0,g.alza)-.02*g.temblor*d;shin+=.55*Math.max(0,g.frente)+.75*Math.max(0,g.alza);
+   if(g.alza<0){hip-=g.alza;shin=Math.max(Math.min(shin,.08),shin+1.3*g.alza)}   // al subir se estiran
    if(kick&&i===1){hip-=.88*wind+1.61*push;shin+=1.19*wind+.126*push;spread-=.135*push}
    if(dash){hip+=d*.734*push;shin+=.42*push}
    if(tail){hip-=.218*d*push;shin+=.194*push}
-   thigh.rotation.set(hip,-d*.113*run,d*spread,'ZXY');calf.rotation.set(shin,0,0);
-   foot.rotation.set(-(hip+shin+.075*v)*(.995-.745*flight)+.215*up*moving+.38*flight+(kick&&i===1?-.91*push:0),0,-d*spread*.91);
+   thigh.rotation.set(hip,-d*.113*run,d*spread+.6*g.lado-.18*g.alabeo,'ZXY');calf.rotation.set(shin,0,0);
+   foot.rotation.set(-(hip+shin+.075*v)*(.995-.745*flight)+.215*up*moving+.38*flight+.34*cru+(kick&&i===1?-.91*push:0),0,-d*spread*.91);
    let ax=.053+.49*d*a*v+.293*flight+.26*run,az=.044+.037*breath+.069*run+.27*flight,ay=-d*.19,ex=-.135-.515*run-.044*breath,ey=-d*.13,wrist=0;
    // Brazos al levitar: se mecen amplio y desfasados, el codo se dobla y estira, la muñeca gira; cada pocos segundos
    // una mano sube por delante con la palma abierta (gesto psíquico), alternando brazos. Al volar se van atrás y ondean.
@@ -305,6 +330,11 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
    ay+=fl*d*(.2*sn(t*.9+i*1.4)*(1-run)-.12*glide)+d*.25*gest;
    ex+=fl*(.28*sn(t*1.45+i*1.3)-.1-.16*glide)-.55*gest;
    const hx=fl*(.22*sn(t*1.7+i*.9))-.45*gest,hy=d*(fl*.35*sn(t*1.25+i*2)+.4*gest),hz=fl*.2*sn(t*1.05+i*2.6)*d;
+
+   // Volando: brazos atrás, algo abiertos y sueltos; el de dentro de la curva baja y el de fuera se abre
+   const rema=g.fase-1.1-i*1.9,fuera=clamp(d*g.alabeo*1.6,-1,1);
+   ax=lerp(ax,.5+.1*sn(rema)+.05*g.temblor,cru*.85)-.95*g.frente;az=lerp(az,.3+.07*sn(rema-.8),cru*.85)+.4*Math.max(0,fuera)-.12*Math.min(0,fuera)+.75*Math.max(0,g.alza)+.18*g.lado*d;
+   ex=lerp(ex,-.24-.12*sn(rema-1.1),cru*.8)-.35*Math.max(0,g.frente)-.3*Math.max(0,g.alza);
 
    if(punch){
     if(d===s){ax+=.52*wind-(upper?1.88:1.69)*push;az+=.11*wind-.18*push;ex-=.75*wind+(upper?.64:.01)*push;ay+=d*(.35*wind-.113*push);wrist=.31*push}
@@ -326,6 +356,7 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
    const lw=lev*(.065*sn(t*1.5-3.4*f)*(1+.6*run)),lx=lev*(.03*sn(t*1.8-2.2*f)-.05*glide*f);
    b.rotation.set((.046+.018*run)*sn(w)+.013*flight+lx,.053*cs(w)+.023*run*sn(phase-3*f)+(i===0?-.302-.262*run-.22*turn+.602*straighten:0)+lw,(.039*sn(w+.9)+.014*run*cs(phase-4*f))+(i===0?.064*run:0)+straighten*[.04,.12,.24,.37,.406,.363,.178,.215,.326,.379,.17,.122,0][i],'YXZ')
   }
+  colaVuelo(g);rig.userData.crucero=cru;
   if(motion){settle(t,phase,run,flight,lift,land,name,p,wind,hit,push,turn,motion);return}
   rig.updateMatrixWorld(true);
   let minY=1;

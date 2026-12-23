@@ -1,4 +1,4 @@
-let camTouchAt=0,camFov=41,camRoll=0,camRanged=0;let camTarget=null,tiltTarget=0;let nextHud=0,yawRate=0,landingTime=10;let last=performance.now();
+let camTouchAt=0,camFov=41,camRoll=0,camRanged=0;let camTarget=null,tiltTarget=0;let nextHud=0,yawRate=0,landingTime=10,fuerzaCaida=1;let last=performance.now();
 // Ritmo de fotogramas: primero se mide el refresco real de la pantalla; luego se dibuja cada k refrescos
 // con un paso de tiempo fijo. Sin límite de FPS (lo normal) va a todo lo que dé la pantalla; la calidad solo se recorta
 // para llegar a 60, nunca para perseguir 90 o 120. Con límite, si el equipo no llega se queda en 30 estables.

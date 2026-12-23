@@ -48,23 +48,22 @@ const bosque=(()=>{
  }
  // ---- volar: mantener Espacio sube, Q (o su botón) baja; por encima de 2,6 m se queda flotando al soltar ----
  const TECHO=38;   // metros sobre el agua
- let meta=null,sube=0,bajando=false;
+ let meta=null,sube=0,bajando=false,ritmo=1.35;
  function vuelo(dt,volando){
   if(!volando){meta=null;sube=0;return 2.05}
   const fl=floorY();if(meta===null)meta=base+Math.max(2.05,pos.y);
   if(keys.Space&&pos.y>2.6&&!levitate){levitate=true;$('levitate')?.classList.add('on')}
-  sube=lerp(sube,(keys.Space&&pos.y>1.7?7.5:0)-(bajando?8:0),1-Math.exp(-dt*5));
+  sube=lerp(sube,(keys.Space&&pos.y>1.7?7.5:0)-(bajando?8:0),1-Math.exp(-dt*(pos.y<2.6?5:2.8)));   // sube y baja con impulso: no arranca ni para en seco
   meta=Math.min(TECHO,meta+sube*dt);
   if(!bajando)meta=Math.max(meta,base+1.3);
   else if(pos.y<fl+.45){levitate=false;$('levitate')?.classList.remove('on')}   // llegó al suelo
-  meta=Math.max(meta,base+fl);return meta-base
+  meta=Math.max(meta,base+fl);return meta-base+.13*Math.sin(simTime*1.15)*clamp((pos.y-2.2)/3)   // flotando arriba, el aire lo mece
  }
  const baja=v=>{bajando=v&&!paused};
  addEventListener('keydown',e=>{if(e.code==='KeyQ')baja(true)},true);addEventListener('keyup',e=>{if(e.code==='KeyQ')baja(false)},true);addEventListener('blur',()=>baja(false));
  let ultimo=vec();
  function paso(dt){
   const f=fichaJugador(),lev=levita(),fl=floorY(),enPie=pos.y<=fl+.005&&vy<=0,salto=Math.hypot(pos.x-ultimo.x,pos.z-ultimo.z)>2;ultimo.copy(pos);aparece=false;
-  mundo.ritmo=1.35*(lev?lerp(1,1.5,clamp((pos.y-2)/8)):1);   // en lo alto se va más deprisa
   const d=suelo(pos.x,pos.z,salto?1e9:base+pos.y,lev)-base;
   if(salto){mueveMundo(d,false);snapCamera=true}
   else if(d<0)mueveMundo(d,!enPie||-d>Math.max(.03,vel.length()*dt*1.25+.012));   // borde de una roca: se cae; cuesta abajo: se pisa
@@ -72,6 +71,14 @@ const bosque=(()=>{
   const h=altura(pos.x,pos.z),g=gradiente(pos.x,pos.z),m=Math.hypot(g.x,g.z),encima=base>h+.05;
   // En una pared casi vertical no se aguanta de pie: resbala
   if(enPie&&!encima&&m>PENDIENTE*1.12){pos.x-=g.x/m*dt*2.4;pos.z-=g.z/m*dt*2.4}
+  // Cuánto corre y cuánto responde: cuesta arriba y con agua por las piernas va más despacio; cuesta abajo, algo más deprisa. En un
+  // salto apenas se cambia de rumbo. Volando alto hay inercia: tarda en coger velocidad, sigue un poco al soltar y gira en curvas
+  // amplias; en picado gana velocidad y al subir la pierde.
+  const arriba=lev?clamp((pos.y-1.2)/3.5):0,v=vel.length(),A=mundo.agarre;let quiere=1.35;
+  if(lev)quiere*=lerp(1,1.5,clamp((pos.y-2)/8))*(1+arriba*(vy<0?-.045*Math.max(vy,-8):-.018*Math.min(vy,8)));
+  else if(enPie&&v>.2)quiere*=clamp(1-(encima?0:.42*(g.x*vel.x+g.z*vel.z)/v),.62,1.16)*(encima?1:1-.4*clamp(-h/(f.altura*.4)));
+  ritmo=lerp(ritmo,quiere,1-Math.exp(-dt*(arriba?1.6:5)));mundo.ritmo=ritmo;
+  A.acelera=lev?lerp(.7,.27,arriba):enPie?.72:.28;A.frena=lev?lerp(.6,.26,arriba):enPie?.8:.1;A.gira=lev?lerp(1,.3,arriba*clamp(v/5)):enPie?1:.5;
   // Cuerpo inclinado con la cuesta
   const c=Math.cos(face),s=Math.sin(face),k=encima||!enPie&&!lev?0:lev?.25:.6,sua=1-Math.exp(-dt*9);
   mundo.cuesta.x=lerp(mundo.cuesta.x,-Math.atan(clamp(g.x*s+g.z*c,-1,1))*k,sua);mundo.cuesta.z=lerp(mundo.cuesta.z,Math.atan(clamp(g.x*c-g.z*s,-1,1))*k,sua);

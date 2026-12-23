@@ -8,6 +8,7 @@
 // opciones: {forma, dueño: 'jugador' | 'rival', alPaso(v, k), fuego (dueño del fuego de Charmander), aura}
 registraPersonaje('mewtwo',(ficha,opc={})=>{
  const rival=opc.dueño==='rival';
+ const planeo=creaPlaneo(ficha.velocidad);
  let rig,combate,mirada,geoClasica,geoBlindada=null,forma=null,bx=0,bz=0;
  if(rival){
   const was=classic;classic=true;
@@ -67,7 +68,7 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
     bx=lerp(bx,clamp(fwdSpeed*.032,-.12,.2),1-Math.exp(-dt*6));bz=lerp(bz,clamp(-c.giro*Math.min(1,c.rapidez/4)*.06+side*.02,-.3,.3),1-Math.exp(-dt*6));
     rig.rig.position.copy(c.pos);rig.rig.rotation.set(bx,c.cara,bz)
    }
-   rig.pose(c.tiempo,c.fasePaso,c.correr,c.vuelo,c.velocidadVertical,c.aterrizaje,a?.id,a?.p,a?.c,c.viraje,{dt,vel:c.vel,pace:c.rapidez,cadence:c.cadencia,face:c.cara,yawRate:c.giro,aim:false});
+   rig.pose(c.tiempo,c.fasePaso,c.correr,c.vuelo,c.velocidadVertical,c.aterrizaje,a?.id,a?.p,a?.c,c.viraje,{dt,vel:c.vel,pace:c.rapidez,cadence:c.cadencia,face:c.cara,yawRate:c.giro,aim:false,planeo:planeo.paso(c,dt)});
    const was=classic;classic=forma==='clasico';combate.animate(a,dt,c.tiempo,c.correr,c.vuelo,c.inclinacion);classic=was;
    if(c.objetivo)ultimo.copy(c.objetivo);
    if(c.bajo>.001)golpeBajo(c,a);   // si el objetivo desaparece, la pose vuelve poco a poco con el último punto
@@ -93,7 +94,7 @@ registraPersonaje('mewtwo',(ficha,opc={})=>{
   updateAttack(dt,c){opc.aura?.update(dt,c.carga,c.tiempo,c.pos)},
   getContact(ranura,a){return a&&a.i>=0&&a.i<3?[{punto:combate.contact(a),radio:.12,parte:a.i===1?'pie':a.i===2?'cola':'mano'}]:[]},
   getAttachments:()=>({pecho:mundo(rig.body),cabeza:mundo(rig.neck),manoD:mundo(rig.paw[0]),manoI:mundo(rig.paw[1]),pieD:mundo(rig.ankle[0]),pieI:mundo(rig.ankle[1])}),
-  reset(){combate.reset();opc.aura?.reset()},
+  reset(){combate.reset();planeo.reset();opc.aura?.reset()},
   dispose(){if(rival){scene.remove(rig.rig);rig.obj.material.dispose();rig.obj.skeleton.dispose();if(rig.obj.geometry===geoClasica)geoClasica.dispose()}}
  };
  yo.setForma(opc.forma||'clasico');
@@ -119,7 +120,7 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   cadence:(pace,giro)=>d.cadence(pace,giro),
   animate(c,dt){
    if(rival){raiz.position.copy(c.pos);raiz.rotation.set(c.aturdido>0?-.3*c.aturdido:0,c.cara,0)}
-   d.animate(c.tiempo,c.fasePaso,c.correr,c.vuelo,c.aterrizaje,c.accion,c.viraje,dt,c.inclinacion,c.saludo,{charge:c.carga,yawRate:c.giro,step:opc.alPaso,voice:c.vozNivel,vy:c.velocidadVertical})
+   d.animate(c.tiempo,c.fasePaso,c.correr,c.vuelo,c.aterrizaje,c.accion,c.viraje,dt,c.inclinacion,c.saludo,{charge:c.carga,yawRate:c.giro,pace:c.rapidez,step:opc.alPaso,voice:c.vozNivel,vy:c.velocidadVertical})
   },
   // Voz y siseo al empezar un ataque (el jugador usa su voz con prioridades; el rival, voces sueltas con paneo).
   attack(ranura,a,decir){

@@ -1,4 +1,5 @@
 // Terreno del bosque: alturas, caminos, río, colores y por dónde se puede andar. Alturas en metros; el agua está a 0.
+const vegetacionSol={value:vec(0,1,0)};   // hacia dónde está el sol: lo comparten suelo y plantas (lo pone ambiente.js)
 const terreno=(()=>{
  const LADO=184,N=160,PASO=LADO/N,RADIO=79,V=N+1,SUBE=.34,PENDIENTE=1.02;
  // ---- azar con semilla (el bosque es siempre el mismo) y ruido suave ----
@@ -129,15 +130,26 @@ const terreno=(()=>{
  function construye(grupo){
   const mat=new T.MeshLambertMaterial();
   mat.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},detalle:{value:detalle}});
+   Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},detalle:{value:detalle},haciaSol:vegetacionSol});
    s.vertexShader='varying vec3 vP;varying vec3 vN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vN=normal;');
-   s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle;uniform vec3 haciaSol;\n'+s.fragmentShader.replace('#include <map_fragment>',`
     vec2 uvm=vP.xz/${LADO.toFixed(1)}+.5;vec4 m=texture2D(mapaMezcla,uvm);
     vec4 d1=texture2D(detalle,vP.xz*.27),d2=texture2D(detalle,vP.xz*.061+.37);
     vec3 lados=abs(vN);lados/=lados.x+lados.z+.001;
+    // roca: grano y capas horizontales; musgo donde hay repisas
     float r=mix(texture2D(detalle,vP.xy*.19).b,texture2D(detalle,vP.zy*.19).b,lados.x);
-    float k=mix(d1.r,d1.g,smoothstep(.25,.75,m.r+(d1.g-.5)*.5));k=mix(k,r,m.g);
-    diffuseColor.rgb=texture2D(mapaColor,uvm).rgb*(.58+.84*k)*(.8+.4*d2.a);`)
+    float capas=mix(texture2D(detalle,vec2(vP.x*.045,vP.y*.3)).b,texture2D(detalle,vec2(vP.z*.045,vP.y*.3)).b,lados.x);
+    r=clamp((mix(r,capas,.55)-.5)*1.7+.52,0.,1.);
+    float tie=smoothstep(.25,.75,m.r+(d1.g-.5)*.5),k=mix(mix(d1.r,d1.g,tie),r,m.g);
+    // de cerca: grano fino con relieve, según de dónde viene el sol
+    float cer=exp(-length(vViewPosition)*.11);
+    if(cer>.04){
+     vec2 u3=vP.xz*1.3+.13;vec4 a3=texture2D(detalle,u3),b3=texture2D(detalle,u3+haciaSol.xz*.02),c3=texture2D(detalle,vP.xz*3.7);
+     float h3=mix(a3.r,a3.g,tie),s3=mix(b3.r,b3.g,tie);
+     k+=cer*((h3-.5)*.55+(mix(c3.r,c3.g,tie)-.5)*.3+(h3-s3)*1.5)*(1.-.7*m.g);
+    }
+    diffuseColor.rgb=texture2D(mapaColor,uvm).rgb*(.58+.84*max(k,0.))*mix(.8+.4*d2.a,1.,m.g*.8);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.05)*(.6+.8*d1.r),m.g*smoothstep(.5,.72,d1.a*.45+capas*.35+vN.y*.35)*.75);`)
   };
   const tr=20;
   for(let cj=0;cj<N;cj+=tr)for(let ci=0;ci<N;ci+=tr){

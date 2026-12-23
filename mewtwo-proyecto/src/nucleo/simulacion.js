@@ -33,8 +33,8 @@ function advance(dt){
  const kl=Math.hypot(kx,kz);if(kl>1){kx/=kl;kz/=kl}
  const dx=stick.x+kx*gait,dz=stick.z+kz*gait;
  let c=Math.cos(camYaw),s=Math.sin(camYaw);dir.set(dx*c-dz*s,0,-dz*c-dx*s).clampLength(0,1);if(charging||rival.down())dir.set(0,0,0);
- const {cuerpo:medidas,capacidades:cap}=fichaJugador(),lim=cap.velocidadGiro??12.7;
- const limiteGiro=(cap.aceleracionGiro??96)*dt,roomEdge=medidas.limiteSala,sombra=medidas.sombra,efecto=efectosJugador();
+ const {cuerpo:medidas,capacidades:cap}=fichaJugador(),agarre=mundo.agarre,lim=(cap.velocidadGiro??12.7)*agarre.gira;
+ const limiteGiro=(cap.aceleracionGiro??96)*agarre.gira*dt,roomEdge=medidas.limiteSala,sombra=medidas.sombra,efecto=efectosJugador();
  const moving=dir.lengthSq()>.003;
  if(moving)$('hint').style.opacity=0;
  let target=a&&a.gyaw!==undefined&&a.p<.92?a.gyaw:moving&&(!a||a.p<.23||a.p>peel(a))?Math.atan2(dir.x,dir.z):face;
@@ -50,7 +50,7 @@ function advance(dt){
  player.rotation.set(bankX+mundo.cuesta.x,face,bankZ+mundo.cuesta.z,'YXZ');
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
  let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(cap.levita?lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)):fichaJugador().velocidad)*(1+.32*sprintMix)*rival.ritmo()*mundo.ritmo;
- vel.lerp(dir.multiplyScalar(speed*(guardia.activa?.38:1)),1-Math.exp(-dt*(moving?cap.aceleracion??10:cap.frenado??8)));
+ vel.lerp(dir.multiplyScalar(speed*(guardia.activa?.38:1)),1-Math.exp(-dt*(moving?(cap.aceleracion??10)*agarre.acelera:(cap.frenado??8)*agarre.frena)));
  mundo.limita(pos,roomEdge,vel);
  let pace=vel.length();run=lerp(run,clamp(pace/fichaJugador().velocidad),1-Math.exp(-dt*12));
  const cadence=actor.cadence(pace,yawRate);phase+=dt*cadence;
@@ -68,10 +68,10 @@ function advance(dt){
  const metaVuelo=mundo.vuelo?mundo.vuelo(dt,hover):2.05,caida=hover?muelleFisica(pos.y,vy,metaVuelo,27,8.3,dt):caeFisica(pos.y,vy,dt);pos.y=caida.y;vy=caida.vy;
  const impacto=pos.y<=fl&&vy<-(cap.aterrizajeMinimo??2.1)?-vy:0;
  if(pos.y<=fl){
-  if(impacto){landingTime=0;if(actor.aterriza()!==false){ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}}
+  if(impacto){landingTime=0;fuerzaCaida=clamp(impacto/6.5,.45,1);if(actor.aterriza()!==false){ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}}
   pos.y=fl;vy=airTime=0
  }
- flight=!cap.levita?lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt)):1;landingTime+=dt;land=pulse(landingTime,0,.086,.093,.36);
+ flight=!cap.levita?lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt)):1;landingTime+=dt;land=fuerzaCaida*pulse(landingTime,0,.086,.093,.3+.12*fuerzaCaida);
  fightPitch=lerp(fightPitch,a&&(a.i===3||a.i===4)?clamp(-camPitch+.12,-.66,.51):0,1-Math.exp(-dt*11));
  
  // Saludo en curso (0..1): se corta al moverse, saltar o atacar. Quieto un rato, el personaje puede hacer algo («reposo»).

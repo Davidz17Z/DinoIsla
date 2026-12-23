@@ -8,6 +8,7 @@ const mundo={
  alivia:null,             // (1 menos detalle, −1 más) → true si cambió algo; lo pide bucle.js cuando el equipo no llega
  paso:null,               // (dt): después de mover al jugador
  ritmo:1,                 // multiplica la velocidad al moverse
+ agarre:{acelera:1,frena:1,gira:1},   // cuánto responde el cuerpo: menos de 1, más inercia (en el aire, volando deprisa…)
  cuesta:{x:0,z:0},        // inclinación del cuerpo en las pendientes
  encuadre:v=>v,           // cambia el encuadre de la cámara
  bajoCamara:()=>.115,     // altura mínima de la cámara
