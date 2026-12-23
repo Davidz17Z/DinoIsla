@@ -33,7 +33,7 @@
   let v='1';try{v=localStorage.getItem(GUARDA)??'1'}catch{}ver(v!=='0');
   $('verFps').onchange=e=>ver(e.target.value==='1');
   addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)ver(caja.hidden)});
-  let antes=0,desde=0,n=0,max=0;const dibuja=santuario.actualiza;
+  let antes=-1e9,desde=0,n=0,max=0;const dibuja=santuario.actualiza;
   santuario.actualiza=dt=>{   // bucle.js lo llama una vez por cuadro dibujado
    dibuja(dt);const t=performance.now(),d=t-antes;antes=t;if(d>1000){desde=t;n=max=0;return}   // volvía de una pausa
    n++;max=Math.max(max,d);if(t-desde<500)return;

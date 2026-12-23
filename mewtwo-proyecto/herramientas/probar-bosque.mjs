@@ -41,7 +41,7 @@ async function probar(cual) {
   const anda = (n, giro) => p.evaluate(([n, giro]) => { camYaw = giro; keys.KeyW = true; __step(n); keys.KeyW = false; __step(10); }, [n, giro]);
 
   comprueba(await p.evaluate(() => { const c = document.getElementById('sinGpu'); if (!c) return false; c.querySelector('button').click(); return !document.getElementById('sinGpu'); }), 'avisa si el navegador dibuja sin tarjeta gráfica');
-  await foto('inicio');
+  await avanza(70); await foto('inicio');
   const fps = await p.evaluate(() => { const c = document.getElementById('fps'), t = c.textContent, tecla = () => document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', bubbles: true})); tecla(); const oculto = c.hidden; tecla(); return [t, oculto, c.hidden]; });
   comprueba(/^(59|60|61) FPS · mín \d+$/.test(fps[0]) && fps[1] && !fps[2], 'contador de FPS: ' + fps[0]);
   if (!movil || errores.length) console.log('  errores hasta aquí: ' + (errores.join(' | ') || 'ninguno'));
