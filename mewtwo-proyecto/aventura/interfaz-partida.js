@@ -18,7 +18,7 @@
  const nombre=d=>opcionesPersonajes().find(o=>o.id===d.personaje&&(o.forma??null)===d.forma)?.nombre||d.personaje,resumen=d=>nombre(d)+', '+dura(d.tiempo)+' de viaje. '+d.lugares.length+' de '+bosque.total+' lugares';
  const pon=(donde,lista)=>$(donde).replaceChildren(...lista.filter(Boolean).map(([t,hace,clase])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(clase)b.className=clase;b.onclick=hace;return b}));
  function pantalla(titulo,texto,botones,botones2=[],codigo=false,portada=false){
-  caja.classList.toggle('portada',portada);caja.firstElementChild.classList.toggle('muchas',botones.length>4||codigo);$('partidaTitulo').textContent=titulo;$('partidaTexto').textContent=texto;pon('partidaBotones',botones);pon('partidaBotones2',botones2);$('partidaCodigo').hidden=!codigo;$('partidaCodigo').value='';aviso('');caja.hidden=false;clearControls();
+  caja.classList.toggle('portada',portada);caja.classList.toggle('ya',!$('overlay').hidden);caja.firstElementChild.classList.toggle('muchas',botones.length>4||codigo);$('partidaTitulo').textContent=titulo;$('partidaTexto').textContent=texto;pon('partidaBotones',botones);pon('partidaBotones2',botones2);$('partidaCodigo').hidden=!codigo;$('partidaCodigo').value='';aviso('');caja.hidden=false;clearControls();
   ($('partidaBotones').firstElementChild||$('partidaBotones2').firstElementChild)?.focus({preventScroll:true})
  }
  const juega=()=>{caja.hidden=true;togglePause(false)},cierra=()=>{caja.hidden=true};

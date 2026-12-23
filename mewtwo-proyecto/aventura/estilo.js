@@ -4,8 +4,8 @@ const ESTILO=(()=>{
  const LETRAS=/*LETRAS*/__LETRAS__/*FIN-LETRAS*/;   // {archivo: base64}: las pone el compilador desde aventura/letras (licencia libre OFL)
  const C={noche:'#0c1738',hondo:'#152a66',azul:'#26479f',crema:'#f6efdc',oro:'#ffd25e'},svg=(v,d,c,o=1)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v}" preserveAspectRatio="none"><path fill="${c}" fill-opacity="${o}" d="${d}"/></svg>`)}")`;
  // Hoja: punta a la izquierda y un cuerno arriba a la derecha. Gota: dos puntas iguales. Se estiran sin deformar las puntas
- const hoja=(c,o)=>`${svg('0 0 26 44','M26 4C15 5 6 11 0 24 6 37 15 43 26 44Z',c,o)} left/26px 100% no-repeat,${svg('0 0 40 44','M0 4H10C24 4 34 3 40 0 41 24 26 44 4 44H0Z',c,o)} right/40px 100% no-repeat,${svg('0 0 10 44','M0 4H10V44H0Z',c,o)} ${o<1?'26':'25.5'}px 0/calc(100% - ${o<1?66:65}px) 100% no-repeat`;
- const gota=(c,o)=>`${svg('0 0 26 44','M26 0C15 1 6 8 0 22 6 36 15 43 26 44Z',c,o)} left/24px 100% no-repeat,${svg('0 0 26 44','M0 0C11 1 20 8 26 22 20 36 11 43 0 44Z',c,o)} right/24px 100% no-repeat,${svg('0 0 10 44','M0 0H10V44H0Z',c,o)} 23.5px 0/calc(100% - 47px) 100% no-repeat`;
+ const hoja=(c,o)=>`${svg('0 0 26 44','M26 4C15 5 6 11 0 24 6 37 15 43 26 44Z',c,o)} left/26px 100% no-repeat,${svg('0 0 40 44','M0 4H10C24 4 34 3 40 0 41 24 26 44 4 44H0Z',c,o)} right/40px 100% no-repeat,${svg('0 0 10 44','M0 4H10V44H0Z',c,o)} ${o<1?26:24}px 0/calc(100% - ${o<1?66:62}px) 100% no-repeat`;
+ const gota=(c,o)=>`${svg('0 0 26 44','M26 0C15 1 6 8 0 22 6 36 15 43 26 44Z',c,o)} left/24px 100% no-repeat,${svg('0 0 26 44','M0 0C11 1 20 8 26 22 20 36 11 43 0 44Z',c,o)} right/24px 100% no-repeat,${svg('0 0 10 44','M0 0H10V44H0Z',c,o)} 22px 0/calc(100% - 44px) 100% no-repeat`;
  const ESTRELLA='M0-12C1.6-3.4 3.4-1.6 12 0 3.4 1.6 1.6 3.4 0 12-1.6 3.4-3.4 1.6-12 0-3.4-1.6-1.6-3.4 0-12Z',estrella=(c=C.oro)=>`<svg class="estrella" viewBox="-12 -12 24 24" aria-hidden="true"><path fill="${c}" stroke="none" d="${ESTRELLA}"/></svg>`;
  // El fondo de los menús: una curva de cuerno que deja ver el juego a la derecha
  const curva=`<svg class="curva" viewBox="0 0 620 720" preserveAspectRatio="none" aria-hidden="true"><g stroke="none"><path fill="${C.noche}" opacity=".45" d="M0 0H566C650 210 640 500 520 720H0Z"/><path fill="${C.crema}" d="M0 0H618C566 60 572 150 594 250 612 370 580 560 470 720H0Z"/><path fill="${C.azul}" d="M0 0H588C540 80 548 160 568 256 586 380 552 566 444 720H0Z"/><path fill="${C.hondo}" opacity=".6" d="M0 480C130 530 320 576 496 640L444 720H0Z"/></g></svg>`;
@@ -47,6 +47,8 @@ const ESTILO=(()=>{
  .aventura #overlay{z-index:8}#partida{z-index:70}.aventura #overlay[hidden],#partida[hidden],.aventura .panel [hidden]{display:none!important}.aventura #overlay>article{display:none!important}
  .aventura .panel{--al:clamp(54px,9.4vh,72px);position:absolute;inset:0 auto 0 0;width:clamp(400px,49vw,680px);display:flex;flex-direction:column;box-sizing:border-box;padding:clamp(14px,6.4vh,54px) clamp(74px,8.4vw,126px) clamp(12px,4.4vh,40px) max(clamp(30px,6vw,88px),calc(env(safe-area-inset-left) + 14px));animation:panel .28s cubic-bezier(.2,.8,.3,1)}
  .aventura .panel.ancho{width:min(1040px,84vw);padding-right:clamp(120px,21vw,250px)}
+ /* de la pausa a la partida se cambia de página, sin volver a entrar */
+ .aventura #overlay[inert] .panel{visibility:hidden}#partida.ya .panel{animation:none}
  @keyframes panel{from{transform:translateX(-46px);opacity:0}}
  .aventura .curva{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none}
  .aventura .panel header{display:flex;align-items:center;justify-content:space-between;gap:20px;flex:none;margin:0 0 clamp(4px,2.6vh,22px)}
