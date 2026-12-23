@@ -21,6 +21,7 @@ function leeGuion(texto,pokemon=[]){
   aspecto:v=>{const a=plano(v);if(!['cartel','piedra','nada'].includes(a))return mal('el aspecto puede ser cartel, piedra o nada');ficha.aspecto=a},
   sitio:v=>{const p=v.split(/[,;\s]+/).map(Number);if(p.length!==2||!p.every(Number.isFinite))return mal('el sitio son dos números: «sitio: 3, 6»');if(Math.hypot(...p)>76)return mal('ese sitio queda fuera del mapa (como mucho, a 76 m del claro)');[ficha.x,ficha.z]=p},
   mira:v=>{const g=Number(v.replace('°',''));if(!Number.isFinite(g))return mal('«mira» es un número de grados, de 0 a 360');ficha.mira=g*Math.PI/180},
+  pasea:v=>{if(/^(no|nunca)$/i.test(v))return ficha.pasea=0;if(/^s[ií]$/i.test(v))return ficha.pasea=null;const g=Number(v.replace(',','.').replace(/\s*m(etros)?$/i,''));if(!(g>=0&&g<=20))return mal('«pasea» es no, sí o los metros que puede alejarse, de 1 a 20');ficha.pasea=g},
   aparece:v=>{const m=/^si\s+(.+)$/i.exec(v);if(!m)return mal('escribe «aparece: si nota» o «aparece: si no nota»');ficha.aparece=condicion(m[1])}
  };
  function orden(s){   // lo que va entre corchetes
@@ -40,7 +41,7 @@ function leeGuion(texto,pokemon=[]){
     escena={pasos:[],linea:n};if(!nombre)continue;
     if(nombre==='fin')mal('«fin» ya significa terminar: ponle otro nombre a la escena');else if(escenas[nombre])mal('la escena «'+nombre+'» está dos veces');else escenas[nombre]=escena
    }else{
-    ficha={id:nombre,objeto:m[1]==='OBJETO',nombre:'',accion:'',pokemon:null,forma:null,aspecto:'nada',x:null,z:null,mira:null,habla:null,aparece:null,linea:n};
+    ficha={id:nombre,objeto:m[1]==='OBJETO',nombre:'',accion:'',pokemon:null,forma:null,aspecto:'nada',x:null,z:null,mira:null,pasea:null,habla:null,aparece:null,linea:n};
     if(nombre&&ids.has(nombre))mal('«'+nombre+'» está dos veces');ids.add(nombre);gente.push(ficha)
    }
   }else if(ficha){
@@ -59,6 +60,7 @@ function leeGuion(texto,pokemon=[]){
  }
  for(const f of gente){
   if(f.x===null)mal('a «'+f.id+'» le falta el sitio',f.linea);if(!f.objeto&&!f.pokemon)mal('a «'+f.id+'» le falta el pokemon',f.linea);
+  if(f.objeto&&f.pasea)mal('los objetos no pasean: quita «pasea» de «'+f.id+'»',f.linea);
   if(!f.habla)mal('a «'+f.id+'» le falta «habla: escena»',f.linea);f.nombre||=f.id;f.accion||=f.objeto?'Mirar':'Hablar'
  }
  for(const [a,l] of destinos)if(!escenas[a])mal('no existe la escena «'+a+'»',l);

@@ -2,52 +2,50 @@
 const GUION=leeGuion(/*GUION*/__GUION__/*FIN-GUION*/,Object.keys(DATOS.pokemon));
 // ¿Se cumple «si nota», «si no nota» o «si nota = valor»? Las notas se guardan con la partida.
 const cumple=si=>{if(!si)return true;const v=partida.recuerda(si.clave);return (si.valor===null?!!v:String(v)===si.valor)!==si.no};
-// Triángulos de una malla juntando los vértices que caen en la misma celda. Usa los mismos vértices: solo cambia qué triángulos se dibujan.
-// «partes»: celdas a lo alto del cuerpo. Los colores y las dos caras de una tela no se mezclan.
-function juntaVertices(pos,nor,col,indice,partes){
+// Versiones ligeras de una malla: junta los vértices que caen en la misma celda. Usan los mismos vértices; solo cambia qué triángulos se dibujan.
+// Los colores y las dos caras de una tela no se mezclan. Los ojos y la boca son piezas pequeñas, una encima de otra y a milímetros:
+// ellas y lo que las rodea se quedan enteras. Devuelve una función: celdas a lo alto del cuerpo → triángulos.
+function aligera(pos,nor,col,indice){
  const n=pos.length/3,min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9];for(let i=0;i<n*3;i++){const v=pos[i],k=i%3;if(v<min[k])min[k]=v;if(v>max[k])max[k]=v}
- const lado=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2])/partes,vistos=new Map(),es=new Uint32Array(n),q=v=>Math.min(511,Math.floor(v/lado)),pc=col?col.length/n:0;
- for(let i=0;i<n;i++){
-  const a=i*3;let k=q(pos[a]-min[0])+512*(q(pos[a+1]-min[1])+512*q(pos[a+2]-min[2]));
-  if(nor)k=k*8+(nor[a]>0?1:0)+(nor[a+1]>0?2:0)+(nor[a+2]>0?4:0);
-  if(col){const c=i*pc,t=v=>Math.max(0,Math.min(3,Math.floor(Math.sqrt(Math.max(0,v))*3.99)));k=k*64+t(col[c])+4*t(col[c+1])+16*t(col[c+2])}
-  const ya=vistos.get(k);if(ya===undefined){vistos.set(k,i);es[i]=i}else es[i]=ya
+ const total=indice?indice.length:n,de=indice||Uint32Array.from({length:n},(_,i)=>i),talla=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2]),pc=col?col.length/n:0,lado=new Uint8Array(n);
+ if(nor)for(let i=0;i<n;i++)lado[i]=(nor[i*3]>0?1:0)+(nor[i*3+1]>0?2:0)+(nor[i*3+2]>0?4:0);
+ const color=new Uint8Array(n);if(col){const t=v=>v<=0?0:v>=1?3:Math.floor(Math.sqrt(v)*3.99);for(let i=0;i<n;i++){const c=i*pc;color[i]=t(col[c])+4*t(col[c+1])+16*t(col[c+2])}}
+ // piezas sueltas: vértices unidos por triángulos, o repetidos en el mismo sitio con el mismo color
+ const jefe=new Uint32Array(n),raiz=i=>{while(jefe[i]!==i)i=jefe[i]=jefe[jefe[i]];return i},sitio=new Map(),F=2e4/talla;
+ for(let i=0;i<n;i++){const a=i*3,k=((Math.round((pos[a]-min[0])*F)*20001+Math.round((pos[a+1]-min[1])*F))*20001+Math.round((pos[a+2]-min[2])*F))*64+color[i],ya=sitio.get(k);if(ya===undefined){sitio.set(k,i);jefe[i]=i}else jefe[i]=ya}
+ for(let i=0;i<total;i+=3){const a=raiz(de[i]);let b=raiz(de[i+1]);if(a!==b)jefe[b]=a;b=raiz(de[i+2]);if(a!==b)jefe[b]=a}
+ const cajas=new Map();for(let i=0;i<n;i++){const r=raiz(i);let c=cajas.get(r);if(!c)cajas.set(r,c=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let k=0;k<3;k++){const v=pos[i*3+k];if(v<c[k])c[k]=v;if(v>c[k+3])c[k+3]=v}}
+ const menudas=[],cara=new Uint8Array(n);for(const c of cajas.values()){const t=Math.max(c[3]-c[0],c[4]-c[1],c[5]-c[2]);if(t<talla*.075&&t>talla*.002)menudas.push(c.map((v,k)=>v+(k<3?-1:1)*t*.3))}
+ if(menudas.length)for(let i=0;i<n;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];for(const c of menudas)if(x>c[0]&&x<c[3]&&y>c[1]&&y<c[4]&&z>c[2]&&z<c[5]){cara[i]=1;break}}
+ return partes=>{
+  const vistos=new Map(),es=new Uint32Array(n),f=partes/talla,q=v=>Math.min(511,Math.floor(v*f));
+  for(let i=0;i<n;i++){
+   if(cara[i]){es[i]=i;continue}
+   const a=i*3,k=((q(pos[a]-min[0])+512*(q(pos[a+1]-min[1])+512*q(pos[a+2]-min[2])))*8+lado[i])*64+color[i],ya=vistos.get(k);if(ya===undefined){vistos.set(k,i);es[i]=i}else es[i]=ya
+  }
+  const sale=new Uint32Array(total);let m=0;for(let i=0;i<total;i+=3){const a=es[de[i]],b=es[de[i+1]],c=es[de[i+2]];if(a!==b&&b!==c&&a!==c){sale[m++]=a;sale[m++]=b;sale[m++]=c}}
+  return sale.slice(0,m)
  }
- const sale=[],total=indice?indice.length:n;
- for(let i=0;i<total;i+=3){const a=es[indice?indice[i]:i],b=es[indice?indice[i+1]:i+1],c=es[indice?indice[i+2]:i+2];if(a!==b&&b!==c&&a!==c)sale.push(a,b,c)}
- return sale
 }
 const gente=(()=>{
+ const PASEO=3;   // hasta dónde se aleja de su sitio, en metros, si el guion no lo dice
  const CREA=55,VE=62;   // metros: a menos de CREA se prepara su modelo; a más de VE no se dibuja
- const anguloDe=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),madera=new T.MeshLambertMaterial({color:0x7a5a3a}),tabla=new T.MeshLambertMaterial({color:0xa98256}),roca=new T.MeshLambertMaterial({color:0x8b8f88,flatShading:true});
- const caja=(m,x,y,z,ancho,alto,fondo)=>{const o=new T.Mesh(new T.BoxGeometry(ancho,alto,fondo),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o};
- function objeto(aspecto){
-  const g=new T.Group();
-  if(aspecto==='cartel'){g.add(caja(madera,-.3,.42,0,.07,.94,.07),caja(madera,.3,.42,0,.07,.94,.07),caja(tabla,0,.66,.045,.86,.44,.045),...[.78,.68,.58].map((y,i)=>caja(madera,i===2?-.12:0,y,.07,i===2?.38:.62,.028,.01)));g.rotation.z=.02}
-  else if(aspecto==='piedra'){
-   const geo=new T.IcosahedronGeometry(.36,1),p=geo.attributes.position;   // las esquinas repetidas se mueven igual: no se abre
-   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.13*Math.sin(x*11+z*7)+.09*Math.sin(y*13-x*5);p.setXYZ(i,x*k*1.15,y*k*1.25,z*k)}
-   geo.computeVertexNormals();const o=new T.Mesh(geo,roca);o.position.y=.24;o.castShadow=o.receiveShadow=true;g.add(o)
+ const anguloDe=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+ // De cerca, la malla entera; más lejos, o si el equipo no llega, otras cada vez más ligeras. Se preparan todas al crear el personaje
+ // (los de cerca, durante la carga) y las comparten los de la misma especie.
+ const PARTES=[0,170,60,28],HASTA=[3.4,5,11],hechas=new Map();
+ function ligeras(geo,clave){
+  if(geo.groups.length)return PARTES.map(()=>geo);
+  if(!hechas.has(clave)){
+   const lee=n=>{const a=geo.attributes[n];if(!a)return null;if(!a.isInterleavedBufferAttribute&&a.array instanceof Float32Array)return a.array;const s=a.itemSize,r=new Float32Array(a.count*s);for(let i=0;i<a.count;i++)for(let j=0;j<s;j++)r[i*s+j]=a.getComponent(i,j);return r};
+   const junta=aligera(lee('position'),lee('normal'),lee('color'),geo.index?.array);hechas.set(clave,PARTES.map(p=>p?new T.BufferAttribute(junta(p),1):null))
   }
-  return g
- }
- // De cerca, la malla entera; más lejos, o si el equipo no llega, otras cada vez más ligeras
- const PARTES=[0,110,50,28],HASTA=[3.4,5,11],ligeras=new WeakMap();
- function ligera(geo,k){
-  if(!k||geo.groups.length)return geo;
-  let l=ligeras.get(geo);if(!l)ligeras.set(geo,l=[]);
-  if(!l[k]){
-   const lee=n=>{const a=geo.attributes[n];if(!a)return null;const s=a.itemSize,r=new Float32Array(a.count*s);for(let i=0;i<a.count;i++)for(let j=0;j<s;j++)r[i*s+j]=a.getComponent(i,j);return r};
-   const g=l[k]=new T.BufferGeometry();for(const n in geo.attributes)g.setAttribute(n,geo.attributes[n]);g.setIndex(juntaVertices(lee('position'),lee('normal'),lee('color'),geo.index?.array,PARTES[k]))
-  }
-  return l[k]
+  return hechas.get(clave).map(ix=>{if(!ix)return geo;const g=new T.BufferGeometry();for(const n in geo.attributes)g.setAttribute(n,geo.attributes[n]);g.setIndex(ix);return g})
  }
  function detalle(v,habla){
   const justo=vegetacion.nivel>0,d=(v.lejos-v.radio)*(justo?2.2:1),n=HASTA.findIndex(h=>d<h),k=habla?+justo:n<0?3:Math.max(n,+justo);
-  if(k!==v.nivel&&(v.nivel===undefined||k<v.nivel||d>HASTA[k-1]+.3)){v.nivel=k;for(const [m,geo] of v.mallas){m.geometry=ligera(geo,k);if(m.material.side===T.BackSide)m.visible=!k}}   // el contorno, a más de unos pasos, no llega a un píxel
-  const sombra=v.lejos<12;if(sombra!==v.sombra){v.sombra=sombra;for(const [m,,da] of v.mallas)m.castShadow=da&&sombra}
-  // detrás de la cámara no se dibuja (si está cerca sí, por su sombra)
-  const dx=v.x-cam.position.x,dz=v.z-cam.position.z,e=cam.matrixWorld.elements;v.actor.raiz.visible=v.lejos<6||-dx*e[8]-dz*e[10]>-v.alto*1.5
+  if(k!==v.nivel&&(v.nivel===undefined||k<v.nivel||d>HASTA[k-1]+.3)){v.nivel=k;for(const {m,geos} of v.mallas){m.geometry=geos[k];if(m.material.side===T.BackSide)m.visible=!k}}   // el contorno, a más de unos pasos, no llega a un píxel
+  const sombra=v.lejos<12;if(sombra!==v.sombra){v.sombra=sombra;for(const {m,da} of v.mallas)m.castShadow=da&&sombra}
  }
  const sinPelea={hitSphere:()=>false,damage:()=>false,ray:()=>1e9,beamTick(){},ringHit:()=>false,target:()=>null};
  function crea(v){
@@ -55,7 +53,7 @@ const gente=(()=>{
   // Va como el rival (con su propio esqueleto), pero colgado de «sitio»: así pisa el suelo a la altura que tenga el bosque ahí
   const x=v.actor=creaPersonaje(id,forma,{dueño:'rival',alPaso(){},fuego:id==='charmander'?{pos:()=>v.sitio.position.clone().setY(v.y-bosque.base),fwd:()=>v.cuerpo.adelante,aim:()=>null,melee(){},ataque:k=>v.ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
   x.setForma(forma);v.sitio.add(x.raiz);x.raiz.visible=true;
-  v.mallas=[];x.raiz.traverse(o=>{if(o.isMesh&&(o.geometry.index?.count??o.geometry.attributes.position.count)>9000)v.mallas.push([o,o.geometry,o.castShadow])});
+  v.mallas=[];x.raiz.traverse(o=>{if(o.isMesh&&(o.geometry.index?.count??o.geometry.attributes.position.count)>9000)v.mallas.push({m:o,da:o.castShadow,geos:ligeras(o.geometry,id+'/'+forma+'/'+o.geometry.attributes.position.count+'/'+o.geometry.index?.count)})});
   if(!gfx.shadows){const o=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:.4,map:glowTex,depthWrite:false}));o.rotation.x=-PI/2;o.position.y=.025;o.scale.setScalar(v.radio*2.1);v.sitio.add(o)}
   detalle(v,false);anima(v,1/60)
  }
@@ -72,18 +70,50 @@ const gente=(()=>{
   const [x,z]=!ficha&&d.aspecto==='nada'?[d.x,d.z]:hueco(d.x,d.z,radio,!!cap?.levita),y=Math.max(terreno.suelo(x,z,1e9,!!cap?.levita),-.05),cara=d.mira??Math.atan2(-x,-z);
   // Algo invisible puesto en un árbol o una roca se alcanza desde fuera
   const dentro=d.aspecto==='nada'&&!ficha?Math.max(0,...terreno.cerca(x,z).map(s=>{const c=terreno.contacto(s,x,z);return s.r>0&&c.d<s.r?s.r+c.d:0})):0;
-  const v={d,alcance:Math.max(radio,dentro),nombre:d.nombre,x,z,y,ficha,alto,radio,flota:cap?.levita?flotaDe(cap):0,cara,casa:cara,giro:0,lejos:1e9,esta:false,talla:0,espera:0,pendiente:0,actor:null,cuerpo:null,voz:0,sitio:new T.Group(),
+  const v={d,alcance:Math.max(radio,dentro),nombre:d.nombre,x,z,y,ficha,alto,radio,pasea:cap?d.pasea??PASEO:0,x0:x,z0:z,va:0,destino:null,quieto:1+3*Math.random(),flota:cap?.levita?flotaDe(cap):0,cara,casa:cara,giro:0,lejos:1e9,esta:false,puesto:false,talla:0,espera:0,pendiente:0,actor:null,cuerpo:null,voz:0,sitio:new T.Group(),
    choca:{x,z,r:-9,tope:y+alto}};   // r negativo: mientras no está, no estorba
   v.sitio.position.set(x,y,z);v.sitio.visible=false;bosque.grupo.add(v.sitio);
-  terreno.solido(Object.assign(v.choca,{r:radio}));v.choca.r=-9;
-  if(ficha){v.cuerpo=cuerpoNuevo();v.cuerpo.vuelo=cap.levita?1:0}else{const o=objeto(d.aspecto);o.rotation.y=cara;v.sitio.add(o)}
+  terreno.solido(Object.assign(v.choca,{r:radio+v.pasea}));v.choca.r=-9;   // se apunta en todas las casillas por las que puede pasear
+  if(ficha){v.cuerpo=cuerpoNuevo();v.cuerpo.vuelo=cap.levita?1:0}else if(objetos[d.aspecto]){const o=objetos[d.aspecto]();o.rotation.y=cara;v.sitio.add(o)}
   return v
  });
  function anima(v,dt){
-  const c=v.cuerpo,x=v.actor,cad=x.cadence?.(0,v.giro)??0;
+  const c=v.cuerpo,x=v.actor,cad=x.cadence?.(v.va,v.giro)??0;
   c.tiempo=simTime;c.pos.set(0,v.flota+(v.flota?.03*Math.sin(simTime*1.3+v.x):0),0);c.cara=v.cara;c.adelante.set(Math.sin(v.cara),0,Math.cos(v.cara));c.giro=v.giro;c.viraje=clamp(v.giro*.112,-1,1);
-  c.fasePaso+=dt*cad;c.cadencia=cad;c.vozNivel=v.voz;c.enSuelo=true;
+  c.rapidez=v.va;c.correr=clamp(v.va/v.ficha.velocidad);c.vel.copy(c.adelante).multiplyScalar(v.va);c.fasePaso+=dt*cad;c.cadencia=cad;c.vozNivel=v.voz;c.enSuelo=true;
   x.animate(c,dt);x.updateAttack(dt,c)
+ }
+ // ---- pasear: anda un poco, se para, mira a otro lado y vuelve a andar, sin alejarse de su sitio más de lo que diga el guion ----
+ const pisable=(v,x,z)=>{
+  const h=terreno.altura(x,z),g=terreno.gradiente(x,z);
+  return (v.flota||h>.08)&&Math.hypot(g.x,g.z)<.6&&terreno.cerca(x,z).every(s=>s===v.choca||s.r<=0||terreno.contacto(s,x,z).d>=s.r+v.radio+.15)
+ };
+ function eligeDestino(v){
+  for(let k=0;k<10;k++){
+   const a=Math.random()*TAU,r=v.pasea*Math.sqrt(Math.random()),x=v.x0+Math.sin(a)*r,z=v.z0+Math.cos(a)*r,L=Math.hypot(x-v.x,z-v.z);if(L<.7+v.radio)continue;
+   let bien=true;for(let i=1,n=Math.ceil(L/.3);i<=n&&bien;i++)bien=pisable(v,lerp(v.x,x,i/n),lerp(v.z,z,i/n));
+   if(bien)return {x,z,t:0}
+  }
+  return null
+ }
+ // Devuelve hacia dónde quiere mirar
+ function pasea(v,dt,parado){
+  let quiere=0;
+  if(parado){v.destino=null;v.quieto=Math.max(v.quieto,1.4+1.6*Math.random())}
+  else if(v.destino){
+   const D=v.destino,dx=D.x-v.x,dz=D.z-v.z,d=Math.hypot(dx,dz);D.t+=dt;v.casa=Math.atan2(dx,dz);
+   if(d<.12||D.t>20){v.destino=null;v.quieto=1.5+5*Math.random();v.casa=v.cara}
+   else quiere=v.ficha.velocidad*.4*clamp(Math.cos(anguloDe(v.casa,v.cara))*1.6-.6)*clamp(d/.5,.2,1)   // primero se gira y luego anda; al llegar, frena
+  }else if((v.quieto-=dt)<=0){
+   if(Math.random()<.3){v.casa=v.cara+(Math.random()-.5)*2.4;v.quieto=1.5+3*Math.random()}   // solo mira a otro lado
+   else if(!(v.destino=eligeDestino(v)))v.quieto=3
+  }
+  v.va+=clamp(quiere-v.va,-3.2*dt,2*dt);if(v.va<.01)v.va=0;
+  if(v.va){
+   const x=v.x+Math.sin(v.cara)*v.va*dt,z=v.z+Math.cos(v.cara)*v.va*dt;
+   if(pisable(v,x,z)&&Math.hypot(x-pos.x,z-pos.z)>v.radio+fichaJugador().cuerpo.radio){v.x=x;v.z=z}else{v.va=0;v.destino=null;v.quieto=.4+Math.random()}
+   v.choca.x=v.x;v.choca.z=v.z;v.y=Math.max(terreno.altura(v.x,v.z),v.flota?.02:-.05);v.choca.tope=v.y+v.alto;v.sitio.position.set(v.x,v.y,v.z)
+  }
  }
  // «habla»: con quién se está hablando ahora (o null)
  function actualiza(dt,habla){
@@ -94,17 +124,20 @@ const gente=(()=>{
    v.talla=v.lejos>VE?+toca:clamp(v.talla+(toca?dt:-dt)*2.6);
    if(v.ficha&&!v.actor&&toca&&v.lejos<CREA&&!creado){crea(v);renderer.compile(v.sitio,cam,scene);creado=true}
    const se=v.talla>0&&v.lejos<VE&&(!v.ficha||!!v.actor);
-   if(se!==v.sitio.visible){v.sitio.visible=se;if(!se)v.actor?.stopEffects()}
+   if(se!==v.puesto){v.puesto=se;if(!se)v.actor?.stopEffects()}
+   // Si la cámara no lo ve, ni se dibuja ni se mueven sus huesos; solo sigue con su paseo
+   v.sitio.visible=se&&(habla===v||vegetacion.enVista(v.x,v.z,v.radio+v.alto*.5,v.y,v.alto*1.2,v.lejos<12));
    if(!se)continue;
    v.sitio.scale.setScalar(Math.max(.001,v.talla*v.talla*(3-2*v.talla)));
    if(!v.actor)continue;
-   detalle(v,habla===v);
    // Mira a quien le habla y a quien se le acerca; cuando se va, vuelve a como estaba
    const cerca=habla===v||v.lejos<3.4+v.radio&&pos.y<3;v.espera=cerca?2.5:Math.max(0,v.espera-dt);
-   const falta=anguloDe(v.espera>0&&(cerca||v.lejos<9)?Math.atan2(dx,dz):v.casa,v.cara),holgura=habla===v?.04:.4;
+   if(v.pasea)pasea(v,dt,cerca||v.espera>0);
+   const falta=anguloDe(v.espera>0&&(cerca||v.lejos<9)?Math.atan2(dx,dz):v.casa,v.cara),holgura=habla===v||v.destino?.04:.4;
    v.gira=Math.abs(falta)>holgura||v.gira&&Math.abs(falta)>.04;
    const quiere=v.gira?clamp(falta*5,-3.4,3.4):0;v.giro+=clamp(quiere-v.giro,-14*dt,14*dt);v.cara+=Math.abs(v.giro*dt)>Math.abs(falta)&&v.giro*falta>0?falta:v.giro*dt;
-   v.pendiente+=dt;if(v.lejos>32&&v.pendiente<.075||v.lejos>16&&v.pendiente<.03)continue;   // de lejos no hace falta moverlo en cada cuadro
+   v.pendiente+=dt;if(!v.sitio.visible)continue;
+   detalle(v,habla===v);if(v.lejos>32&&v.pendiente<.075||v.lejos>16&&v.pendiente<.03)continue;   // de lejos no hace falta moverlo en cada cuadro
    anima(v,Math.min(v.pendiente,.1));v.pendiente=0
   }
  }

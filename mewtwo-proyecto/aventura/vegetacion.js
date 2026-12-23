@@ -331,7 +331,7 @@ const vegetacion=(()=>{
  })();
 
  // ---- mallas repetidas ----
- const conSombra=gfx.shadows>0,sombraFina=!mobile&&(preset==='alta'||preset==='ultra'),LARGO_SOMBRA=mobile?20:32;
+ const conSombra=gfx.shadows>0,sombraFina=!mobile&&(preset==='alta'||preset==='ultra'),LADO_SOMBRA=mobile?13:21;
  for(const k of capas){
   k.n=k.items.length;k.mat4=new Float32Array(k.n*16);k.col=new Float32Array(k.n*3);k.items.forEach((q,i)=>{k.mat4.set(q.m.elements,i*16);q.c.toArray(k.col,i*3)});
   const hace=(g,mat,orden)=>{const o=new T.InstancedMesh(g,mat,Math.max(1,k.n));o.frustumCulled=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.receiveShadow=mat!==tarjetas;o.renderOrder=orden;grupo.add(o);return o};
@@ -352,26 +352,66 @@ const vegetacion=(()=>{
  }
 
  // ---- qué se ve ----
- const orden=new Float64Array(4096),MIRA=vec(),V={x:1e9,z:1e9,giro:9,ancho:0,alto:0,dx:0,dz:1,cos:0,sin:1};
- let sx=1e9,sz=1e9;
- // ¿Entra en la vista un círculo de radio r? (visto desde arriba, con margen para no tener que mirarlo en cada fotograma)
- function seVe(x,z,r){const a=x-V.x,b=z-V.z;return Math.abs(a*V.dz-b*V.dx)*V.cos-(a*V.dx+b*V.dz)*V.sin<=r}
+ // Solo se manda dibujar lo que entra en la pantalla y no queda detrás de una loma. La lista se rehace en cuanto la cámara gira unos
+ // grados o anda un paso, y lleva justo ese margen: lo que aparece ya estaba puesto, y lo que se deja de mirar desaparece.
+ const GIRO=.1,ANDA=.8,SUBE=.5,orden=new Float64Array(4096),MIRA=vec(),V={x:1e9,y:1e9,z:1e9,giro:9,ancho:0,alto:0,dx:0,dz:1,cos:0,sin:1};
+ // ¿Entra en la vista un círculo de radio r? (visto desde arriba)
+ function seVe(x,z,r){const a=x-V.x,b=z-V.z;return Math.abs(a*V.dz-b*V.dx)*V.cos-(a*V.dx+b*V.dz)*V.sin<=r+ANDA}
+ // Horizonte: en cada dirección, lo que levanta el terreno hasta cada distancia (tangente del ángulo). Los árboles no cuentan: tienen huecos
+ const RUMBOS=128,TRAMO=2.5,TRAMOS=38,horizonte=new Float32Array(RUMBOS*TRAMOS);
+ function mideHorizonte(){
+  for(let s=0;s<RUMBOS;s++){
+   const a=(s+.5)/RUMBOS*TAU,sx=Math.sin(a),sz=Math.cos(a);if(sx*V.dx+sz*V.dz<V.cos-.12)continue;
+   let m=-9;for(let i=0;i<TRAMOS;i++){const d=(i+1)*TRAMO;m=Math.max(m,(altura(V.x+sx*d,V.z+sz*d)-.35-V.y-SUBE)/d);horizonte[s*TRAMOS+i]=m}
+  }
+ }
+ // ¿Lo tapa entero una loma? Círculo de radio r que llega hasta la altura «tope»
+ function tapado(x,z,r,tope){
+  const dx=x-V.x,dz=z-V.z,d=Math.hypot(dx,dz),i=Math.min(TRAMOS,Math.floor((d-r-ANDA)/TRAMO))-1;if(i<1)return false;
+  const sube=(tope-V.y+SUBE)/(tope>V.y?d-r-ANDA:d+r),a=Math.atan2(dx,dz),e=Math.asin(Math.min(1,(r+ANDA)/d));
+  for(let s=Math.floor((a-e)/TAU*RUMBOS),f=Math.floor((a+e)/TAU*RUMBOS);s<=f;s++)if(horizonte[((s%RUMBOS)+RUMBOS)%RUMBOS*TRAMOS+i]<sube)return false;
+  return true
+ }
+ // Sombra de algo de altura h: del pie hacia el lado contrario al sol
+ let SX=0,SZ=0;
+ function sombraSeVe(x,z,r,h){
+  const ox=SX*h*1.2,oz=SZ*h*1.2,q=r+Math.hypot(ox,oz)/4;return seVe(x+ox*.25,z+oz*.25,q)||seVe(x+ox*.75,z+oz*.75,q)
+ }
+ // Para personajes y objetos: ¿se le ve a él o a su sombra?
+ const enVista=(x,z,r,y,h,sombra)=>(seVe(x,z,r)||sombra&&conSombra&&sombraSeVe(x,z,r,h))&&!tapado(x,z,r,y+h);
+ for(const k of capas){   // hasta dónde llega cada planta: radio, altura del pie y de la punta
+  k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,ancho=Math.max(-b.min.x,b.max.x,-b.min.z,b.max.z),todo=Math.hypot(ancho,Math.max(-b.min.y,b.max.y));k.r=new Float32Array(k.n);k.pie=new Float32Array(k.n);k.punta=new Float32Array(k.n);
+  for(let i=0;i<k.n;i++){
+   const m=i*16,M=k.mat4,ex=Math.hypot(M[m],M[m+1],M[m+2]),ey=Math.hypot(M[m+4],M[m+5],M[m+6]),recto=M[m+5]/ey>.985,e=Math.max(ex,ey);
+   k.r[i]=recto?ancho*1.08*ex+.1*b.max.y*ey:todo*e;k.pie[i]=M[m+13]+(recto?0:-todo*e);k.punta[i]=M[m+13]+(recto?b.max.y*ey+.3:todo*e)
+  }
+ }
  function refresca(fuerza=false){
   cam.getWorldDirection(MIRA);
-  const seno=Math.min(1,Math.abs(MIRA.y)),tv=Math.tan(cam.fov*PI/360),giro=Math.atan2(MIRA.x,MIRA.z),ancho=Math.atan2(tv*cam.aspect,Math.sqrt(1-seno*seno)-seno*tv),alto=pos.y;
+  const base=-(grupo.parent?.position.y||0),cy=cam.position.y+base,seno=Math.min(1,Math.abs(MIRA.y)),tv=Math.tan(cam.fov*PI/360),giro=Math.atan2(MIRA.x,MIRA.z),ancho=Math.atan2(tv*cam.aspect,Math.sqrt(1-seno*seno)-seno*tv),alto=pos.y;
   const dg=Math.abs(Math.atan2(Math.sin(giro-V.giro),Math.cos(giro-V.giro)));
-  if(fuerza||Math.hypot(pos.x-sx,pos.z-sz)>1.5){
-   sx=pos.x;sz=pos.z;
-   for(const k of capas)if(k.s){let n=0;for(let i=0;i<k.n;i++)if(Math.hypot(k.mat4[i*16+12]-sx,k.mat4[i*16+14]-sz)<LARGO_SOMBRA)copia(k,i,k.s,n++);k.s.cuantas=n;sube(k.s,n)}
+  if(!fuerza&&dg<GIRO&&Math.abs(ancho-V.ancho)<.03&&Math.abs(alto-V.alto)<2&&Math.abs(cy-V.y)<SUBE&&Math.hypot(cam.position.x-V.x,cam.position.z-V.z)<ANDA)return;
+  const a=Math.min(PI,ancho+GIRO+.035);Object.assign(V,{x:cam.position.x,y:cy,z:cam.position.z,giro,ancho,alto,dx:Math.sin(giro),dz:Math.cos(giro),cos:Math.cos(a),sin:Math.sin(a)});
+  mideHorizonte();for(const t of terreno.trozos)t.malla.visible=!tapado(t.x,t.z,t.r,t.tope);
+  if(conSombra){
+   // Dan sombra las plantas cuya sombra cae en el cuadro que se calcula alrededor del jugador y a la vista de la cámara
+   const L=U.haciaSol.value,l=Math.hypot(L.x,L.z),rx=L.z/l,rz=-L.x/l;SX=-L.x/L.y;SZ=-L.z/L.y;
+   for(const k of capas)if(k.s){
+    let n=0;for(let i=0;i<k.n;i++){
+     const x=k.mat4[i*16+12],z=k.mat4[i*16+14],dx=x-pos.x,dz=z-pos.z;if(Math.abs(dx)>50||Math.abs(dz)>50)continue;
+     const h=k.punta[i]-k.pie[i],r=k.r[i],dy=k.pie[i]+h/2-base,R=Math.hypot(r,h/2)+ANDA+LADO_SOMBRA;
+     if(Math.abs(dx*rx+dz*rz)>r+ANDA+LADO_SOMBRA||Math.abs(dy*l-(dx*L.x+dz*L.z)*L.y/l)>R||!sombraSeVe(x,z,r,h))continue;
+     copia(k,i,k.s,n++)
+    }
+    k.s.cuantas=n;sube(k.s,n)
+   }
   }
-  if(!fuerza&&dg<.2&&Math.abs(ancho-V.ancho)<.12&&Math.abs(alto-V.alto)<2&&Math.hypot(cam.position.x-V.x,cam.position.z-V.z)<1.5)return;
-  const a=Math.min(PI,ancho+.24);Object.assign(V,{x:cam.position.x,z:cam.position.z,giro,ancho,alto,dx:Math.sin(giro),dz:Math.cos(giro),cos:Math.cos(a),sin:Math.sin(a)});
   const f=NIVELES[nivel][0],C=CAL.c*f,M=CAL.m*f,sobre=Math.max(0,alto-4);
   for(const k of capas){
    let n=0,na=0,nb=0,nt=0;
    for(let i=0;i<k.n;i++){
-    const x=k.mat4[i*16+12],z=k.mat4[i*16+14];if(!seVe(x,z,k.arbol?8:k.corte>1e8?16:4))continue;
-    if(!k.lejos&&Math.hypot(x-pos.x,z-pos.z)>k.corte*f)continue;
+    const x=k.mat4[i*16+12],z=k.mat4[i*16+14];if(!seVe(x,z,k.r[i]))continue;
+    if(!k.lejos&&Math.hypot(x-pos.x,z-pos.z)>k.corte*f||tapado(x,z,k.r[i],k.punta[i]))continue;
     orden[n++]=Math.floor(Math.hypot(x-V.x,z-V.z)*10)*4096+i
    }
    orden.subarray(0,n).sort();
@@ -389,7 +429,7 @@ const vegetacion=(()=>{
 
  // ---- hierba: casillas de matas alrededor del jugador; la tarjeta gráfica las coloca sobre el terreno ----
  const hierba=(()=>{
-  const C=4,R=CAL.r,CERCA=mobile?5.5:8,porCasilla=Math.max(12,Math.round(CAL.h*C*C)),MAX=(2*Math.ceil(R/C)+3)**2;
+  const C=4,R=CAL.r,CERCA=mobile?5.5:6.5,porCasilla=Math.max(12,Math.round(CAL.h*C*C)),MAX=(2*Math.ceil(R/C)+3)**2;
   const matas=Array.from({length:porCasilla},()=>({s:[azar(),azar(),azar(),azar()],hojas:Array.from({length:6},(_,b)=>({a:b/6*TAU+entre(-.4,.4),r:entre(.02,.13),g:azar()*TAU,an:entre(.011,.019),al:entre(.15,.31),cu:entre(.05,.15)}))}));
   const centro={value:new T.Vector2()},alto={value:0};
   // De cerca, seis hojas curvas por mata; de lejos, cuatro triángulos más anchos
@@ -441,7 +481,7 @@ const vegetacion=(()=>{
   const mallas=[malla(false),malla(true)];
   function reparte(){
    const i0=Math.floor((pos.x-R)/C)-1,i1=Math.floor((pos.x+R)/C)+1,j0=Math.floor((pos.z-R)/C)-1,j1=Math.floor((pos.z+R)/C)+1,parte=NIVELES[nivel][1];let n=0;for(const q of mallas)q.n=0;
-   if(pos.y<17)for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=(i+.5)*C,z=(j+.5)*C,d=Math.hypot(x-pos.x,z-pos.z);if(d<R+4&&seVe(x,z,4.6))orden[n++]=Math.floor(d*10)*4096+(i-i0)*64+j-j0}
+   if(pos.y<17)for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=(i+.5)*C,z=(j+.5)*C,d=Math.hypot(x-pos.x,z-pos.z);if(d<R+4&&seVe(x,z,3.2))orden[n++]=Math.floor(d*10)*4096+(i-i0)*64+j-j0}
    orden.subarray(0,n).sort();
    for(let k=0;k<n;k++){const v=orden[k]%4096,q=mallas[orden[k]/40960<CERCA?0:1];if(q.n<MAX)q.c.setXY(q.n++,(v>>6)+i0,(v&63)+j0)}
    for(const q of mallas){q.g.instanceCount=q.n;q.o.visible=q.n>0;q.g.setDrawRange(0,Math.ceil(q.total*parte/3)*3);q.c.needsUpdate=true}
@@ -459,5 +499,5 @@ const vegetacion=(()=>{
   U.soplo.value=fichaJugador().capacidades.levita?.35+clamp(vel.length()/6)*.9:0;
   hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;refresca()
  }
- return {grupo,U,actualiza,refresca,alivia,capas,hierba,get nivel(){return nivel}}
+ return {grupo,U,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
 })();

@@ -214,7 +214,7 @@ async function probar(cual) {
   const tecla = c => p.evaluate(c => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, {code: c, bubbles: true, cancelable: true})); __step(2); }, c);
   const toca = async (sel, k = 0) => { const q = await p.evaluate(([s, k]) => { const r = document.querySelectorAll(s)[k]?.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2]; }, [sel, k]); if (q) await p.touchscreen.tap(...q); await avanza(2); };
   const charla = () => p.evaluate(() => ({con: dialogo.con?.d.id ?? null, escena: dialogo.escena, quien: dialogo.linea?.quien, dice: dialogo.linea?.texto, opciones: dialogo.opciones?.map(o => o.texto) ?? null, letras: dialogo.letras, caja: !document.getElementById('dialogo').hidden, aviso: document.getElementById('hablar').hidden ? '' : document.getElementById('hablar').textContent}));
-  const junto = (id, d = 1.05) => p.evaluate(([id, d]) => { const v = gente.lista.find(v => v.d.id === id), a = v.casa; vel.set(0, 0, 0); vy = 0; pos.set(v.x + Math.sin(a) * d, floorY(), v.z + Math.cos(a) * d); face = a + Math.PI; camYaw = a + .5; pitch = .2; __step(60); }, [id, d]);
+  const junto = (id, d = 1.05) => p.evaluate(([id, d]) => { const v = gente.lista.find(v => v.d.id === id), libre = a => { const x = v.x + Math.sin(a) * d, z = v.z + Math.cos(a) * d; return terreno.cerca(x, z).every(s => s === v.choca || s.r <= 0 || terreno.contacto(s, x, z).d > s.r + .35); }, a = [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, 3.1].map(g => v.casa + g).find(libre) ?? v.casa; vel.set(0, 0, 0); vy = 0; pos.set(v.x + Math.sin(a) * d, floorY(), v.z + Math.cos(a) * d); face = a + Math.PI; camYaw = a + .5; pitch = .2; __step(60); }, [id, d]);
   const pasa = async () => { await avanza(3); await (movil ? toca('#dialogoTexto') : tecla('KeyE')); };
   const hasta = async (cond, n = 24) => { let c = await charla(); while (n-- && !cond(c) && c.con) { await pasa(); await avanza(4); c = await charla(); } return c; };
   const responde = async k => { await avanza(20); await (movil ? toca('#dialogoOpciones button', k) : tecla('Digit' + (k + 1))); await avanza(2); };
@@ -222,8 +222,23 @@ async function probar(cual) {
     const g = leeGuion('OBJETO x\nsitio: -36, 38\nhabla: y\nESCENA y\n(a)'); const s = terreno.cerca(-36, 38).find(s => s.r > 1.5); return [g.errores.length, s.r, terreno.contacto(s, -36, 38).d];
   });
   comprueba(!viejo[0] && viejo[2] < viejo[1], 'el árbol viejo está donde dice el mapa: ' + JSON.stringify(viejo));
-  const sitios = await p.evaluate(() => gente.lista.map(v => { const mal = []; if (terreno.altura(v.x, v.z) < .1) mal.push('agua'); for (const s of terreno.cerca(v.x, v.z)) if (s !== v.choca && s.r > 0 && terreno.contacto(s, v.x, v.z).d < s.r + v.radio + .2) mal.push('choca'); if (terreno.dCamino(v.x, v.z) < .9) mal.push('camino'); return [v.d.id, mal.join(' ')]; }));
+  const sitios = await p.evaluate(() => gente.lista.map(v => { const mal = []; if (terreno.altura(v.x0, v.z0) < .1) mal.push('agua'); for (const s of terreno.cerca(v.x0, v.z0)) if (s !== v.choca && s.r > 0 && !gente.lista.some(o => o.choca === s) && terreno.contacto(s, v.x0, v.z0).d < s.r + v.radio + .2) mal.push('choca'); if (terreno.dCamino(v.x0, v.z0) < .9) mal.push('camino'); return [v.d.id, mal.join(' ')]; }));
   comprueba(sitios.length > 0 && sitios.every(s => !s[1]), 'los personajes y objetos caben donde están: ' + JSON.stringify(sitios));
+  // Pasear: se mueven por su zona sin salirse ni chocar, se paran con el jugador cerca, y «pasea: no» los deja quietos
+  const pasean = await p.evaluate(() => {
+    pos.set(0, floorY(), -7); vel.set(0, 0, 0); __step(20); const l = gente.lista.filter(v => v.ficha), r = l.map(() => ({lejos: 0, anda: 0, corre: 0, mal: 0}));
+    for (let k = 0; k < 300; k++) { __step(10); l.forEach((v, i) => { r[i].lejos = Math.max(r[i].lejos, Math.hypot(v.x - v.x0, v.z - v.z0)); r[i].anda += v.va / 6; r[i].corre = Math.max(r[i].corre, v.va); if (terreno.cerca(v.x, v.z).some(s => s !== v.choca && s.r > 0 && terreno.contacto(s, v.x, v.z).d < s.r + v.radio) || Math.abs(v.sitio.position.y - Math.max(terreno.altura(v.x, v.z), v.flota ? .02 : -.05)) > .02 && v.va) r[i].mal++; }); }
+    const antes = l.map(v => v.pasea); l.forEach(v => { v.pasea = 0; v.va = 0; }); const a = l.map(v => [v.x, v.z]); __step(900); const quietos = l.every((v, i) => v.x === a[i][0] && v.z === a[i][1]); l.forEach((v, i) => v.pasea = antes[i]);
+    return {quietos, limite: antes, r: r.map(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(2)])))};
+  });
+  comprueba(pasean.quietos && pasean.r.every((o, i) => o.anda > 2 && o.lejos > .5 && o.lejos <= pasean.limite[i] + .15 && !o.mal), 'los personajes pasean por su zona, y se pueden dejar quietos: ' + JSON.stringify(pasean));
+  // Lo que no se ve no se dibuja, y vuelve en cuanto se mira
+  const seDibuja = await p.evaluate(() => {
+    pos.set(0, floorY(), 0); vel.set(0, 0, 0); __step(5); const v = gente.lista.find(v => v.d.id === 'prueba-gardevoir'), cuantos = () => vegetacion.capas.reduce((s, k) => s + k.a.count + (k.b?.count || 0) + (k.t?.count || 0), 0), todos = vegetacion.capas.filter(k => k.arbol).reduce((s, k) => s + k.n, 0), arboles = () => vegetacion.capas.filter(k => k.arbol).reduce((s, k) => s + k.a.count + k.b.count + k.t.count, 0);
+    const mira = g => { camYaw = Math.atan2(pos.x - v.x, pos.z - v.z) + g; pitch = camPitch = .16; __step(1); }; mira(0); __step(40); mira(0); __step(40); const de = v.sitio.visible, n1 = arboles(); mira(Math.PI); __step(40); const espalda = v.sitio.visible, n2 = arboles();
+    let cuadros = 0; mira(0); while (!v.sitio.visible && cuadros++ < 30) __step(1); return {de, espalda, cuadros, arboles: [n1, n2, todos]};
+  });
+  comprueba(seDibuja.de && !seDibuja.espalda && seDibuja.cuadros < 25 && seDibuja.arboles[0] < seDibuja.arboles[2] * .5, 'solo se dibuja lo que se mira: ' + JSON.stringify(seDibuja));
   for (const quien of ['astraver', 'astreo']) {
     await p.evaluate(q => { eligePersonaje(q, null); dist = 4.14; }, quien); await junto('prueba-charmander'); const antesDe = await charla();
     if (quien === 'astreo') await foto('hablar');
@@ -243,7 +258,7 @@ async function probar(cual) {
     comprueba(elige.opciones?.length === 3, 'da a elegir: ' + JSON.stringify(elige.opciones));
     if (quien === 'astraver') {
       const cabe = await p.evaluate(() => { const r = document.getElementById('dialogo').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; });
-      await responde(1); const narra = await charla(), sale = await p.evaluate(() => { __step(60); const v = gente.lista.find(v => v.d.id === 'prueba-piedra'); return [v.esta, v.sitio.visible, v.choca.r > 0, JSON.parse(localStorage.getItem('aventura-partida')).historia['prueba-piedra']]; });
+      await responde(1); const narra = await charla(), sale = await p.evaluate(() => { __step(60); const v = gente.lista.find(v => v.d.id === 'prueba-piedra'); return [v.esta, v.puesto, v.choca.r > 0, JSON.parse(localStorage.getItem('aventura-partida')).historia['prueba-piedra']]; });
       comprueba(cabe && narra.escena === 'prueba-aparece' && narra.quien === '' && sale.every(Boolean), 'una respuesta hace aparecer la piedra y se guarda: ' + JSON.stringify([narra.dice, ...sale]));
       const otra = await hasta(c => c.opciones); await p.evaluate(() => togglePause(true)); await avanza(5); await p.evaluate(() => togglePause(false)); await avanza(5);
       comprueba(/desaparezca/.test(otra.opciones[1]) && (await charla()).opciones?.length === 3, 'las respuestas cambian según lo que se recuerda, y pausar no corta la conversación');
@@ -258,7 +273,9 @@ async function probar(cual) {
   await p.evaluate(() => { eligePersonaje('astreo', null); }); await junto('prueba-piedra', .9); await (movil ? toca('#hablar') : tecla('KeyE')); await hasta(c => c.opciones); await avanza(10); await foto('piedra'); await responde(0); await hasta(c => !c.con); await avanza(30);
   await junto('prueba-gardevoir', 1.3); await foto('hablar-gardevoir'); await (movil ? toca('#hablar') : tecla('KeyE')); await avanza(90); await foto('dialogo-gardevoir'); await pasa(); await pasa(); const cambia = await charla();
   comprueba(cambia.escena === 'prueba-gardevoir-piedra', 'lo que se hace en un sitio cambia lo que dicen en otro: ' + JSON.stringify([cambia.escena, cambia.dice])); await hasta(c => !c.con); await avanza(30);
-  await junto('prueba-cartel', .9); await foto('cartel');
+  await p.evaluate(() => { vegetacion.alivia(1); }); await junto('prueba-gardevoir', 1.3); await (movil ? toca('#hablar') : tecla('KeyE')); await avanza(90); await p.evaluate(() => { const v = dialogo.con, g = v.cara + .45, ojo = vec(v.x, v.y - bosque.base + v.flota + v.alto * .87, v.z); window.__plano = mundo.plano; mundo.plano = (dt, mira) => { mira.copy(ojo); cam.position.set(ojo.x + Math.sin(g) * .75, ojo.y + .03, ojo.z + Math.cos(g) * .75); }; __step(2); }); await foto('ojos-gardevoir'); const nivelOjos = await p.evaluate(() => gente.lista.find(v => v.d.id === 'prueba-gardevoir').nivel);
+  comprueba(nivelOjos === 1, 'la foto de los ojos es con la malla ligera (nivel ' + nivelOjos + ')'); await p.evaluate(() => { mundo.plano = __plano; vegetacion.alivia(-1); }); await hasta(c => !c.con); await avanza(30);
+  await junto('prueba-cartel', .9); await foto('cartel'); await p.evaluate(() => { camYaw = gente.lista.find(v => v.d.id === 'prueba-cartel').cara + .35; dist = 1.7; __step(60); }); await foto('cartel-cerca'); await p.evaluate(() => { dist = 4.14; __step(30); });
   if (movil) {   // el móvil de pie: el aviso y la caja caben, y se ve a los dos
     await p.setViewportSize({width: 412, height: 915}); await p.waitForTimeout(700); await avanza(30); await junto('prueba-charmander'); await foto('vertical-hablar');
     const libre = await p.evaluate(() => { const c = s => document.querySelector(s).getBoundingClientRect(), h = c('#hablar'); return ['#stick', '#jump', '#rapido', '#evade', '#levitate'].every(s => { const r = c(s); return r.right <= h.left || r.left >= h.right || r.bottom <= h.top || r.top >= h.bottom; }); });

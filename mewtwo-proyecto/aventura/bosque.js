@@ -14,8 +14,9 @@ const bosque=(()=>{
  keyLight.color.set(0xffdfae);keyLight.intensity=4.3;
  const SOL=ambiente.SOL,LEJOS=45;
  if(gfx.shadows>0){
-  const s=keyLight.shadow,r=mobile?13:21;s.mapSize.setScalar(mobile?1024:gfx.shadows>2?4096:2048);
-  Object.assign(s.camera,{left:-r,right:r,top:r,bottom:-r,near:4,far:95});s.camera.updateProjectionMatrix();s.bias=-.0006;s.normalBias=.035
+  const s=keyLight.shadow,r=vegetacion.LADO_SOMBRA;s.mapSize.setScalar(mobile?1024:gfx.shadows>2?4096:2048);
+  Object.assign(s.camera,{left:-r,right:r,top:r,bottom:-r,near:4,far:95});s.camera.updateProjectionMatrix();s.bias=-.0006;s.normalBias=.035;
+  renderer.shadowMap.autoUpdate=false   // las pide «actualiza»
  }
 
  // ---- el suelo bajo el jugador está siempre a 0: lo que se mueve es el bosque ----
@@ -127,7 +128,11 @@ const bosque=(()=>{
  addEventListener('keydown',e=>{if(mundo.tecla?.(e)){e.preventDefault();e.stopImmediatePropagation();return}if(SIN_USO.has(e.code)&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
  addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation()}},true);
 
- function actualiza(dt){vegetacion.actualiza();scene.fog.density=ambiente.DENSIDAD*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base)}
+ // Las sombras se rehacen 60 veces por segundo como mucho; si el equipo no llega, 30
+ let sinSombras=0;
+ function actualiza(dt){
+  if((sinSombras-=dt)<=0||snapCamera){renderer.shadowMap.needsUpdate=true;sinSombras=Math.max(sinSombras,-dt)+(vegetacion.nivel<2?1/62:1/31)}
+ vegetacion.actualiza();scene.fog.density=ambiente.DENSIDAD*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base)}
  look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
  return {grupo,actualiza,limita,vistos,recuerda,baja,TECHO,get base(){return base},total:LUGARES.length}
 })();

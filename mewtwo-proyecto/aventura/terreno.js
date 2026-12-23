@@ -127,6 +127,7 @@ const terreno=(()=>{
  const mapaColor=mapa(color,true),mapaMezcla=mapa(mezcla);
 
  // ---- malla, en 64 trozos para no dibujar lo que queda fuera de la vista ----
+ const trozos=[];   // {malla,x,z,r,tope}: vegetacion.js esconde los que tapa una loma
  function construye(grupo){
   const mat=new T.MeshLambertMaterial();
   mat.onBeforeCompile=s=>{
@@ -172,8 +173,9 @@ const terreno=(()=>{
     if(i<tr&&j<tr){const a=j*(tr+1)+i;ix.push(a,a+tr+1,a+1,a+1,a+tr+1,a+tr+2)}
    }
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setIndex(ix);
-   const o=mesh(g,mat,grupo);o.receiveShadow=true;o.renderOrder=2
+   const o=mesh(g,mat,grupo);o.receiveShadow=true;o.renderOrder=2;let tope=-9;for(let k=1;k<p.length;k+=3)tope=Math.max(tope,p[k]);
+   trozos.push({malla:o,x:(ci+tr/2)*PASO-LADO/2,z:(cj+tr/2)*PASO-LADO/2,r:tr*PASO*.708,tope})
   }
  }
- return {LADO,N,PASO,RADIO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,gradiente,suelo,solido,cerca,contacto,dCamino,dRio,rioX,eLaguna,pinta,construye,detalle,alturas,mapaColor}
+ return {LADO,N,PASO,RADIO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,gradiente,suelo,solido,cerca,contacto,dCamino,dRio,rioX,eLaguna,pinta,construye,trozos,detalle,alturas,mapaColor}
 })();

@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Solo se dibuja lo que se ve, personajes que pasean y cartel nuevo
+
+- **Dibujar solo lo que se ve** (`aventura/vegetacion.js`): el margen fuera de la pantalla baja mucho, lo que tapa una loma no se manda dibujar (plantas y
+  trozos de suelo) y tampoco se calculan sombras que no caen a la vista. Para preguntar por algo propio: `vegetacion.enVista(x, z, radio, y, alto, sombra)`.
+  Las sombras se rehacen 60 veces por segundo como mucho, y 30 si el equipo no llega (`bosque.js`).
+- **Personajes** (`aventura/gente.js`): si la cámara no los ve, ni se dibujan ni se mueven sus huesos. Las mallas ligeras se preparan al crearlos (antes, en
+  mitad del juego) y dejan enteros los ojos y la boca: antes los de Gardevoir salían rotos.
+- **Pasean** por su zona. En el guion: `pasea: no`, `pasea: 4` (metros) o nada (3 metros). Se paran y miran cuando el jugador se acerca.
+- **Cartel** de tablas con textura, relieve, clavos y musgo (`aventura/objetos.js`). Lo tallado es adorno. Un aspecto nuevo se añade ahí y en `guion.js`.
+
 ## 2026-12-23 · Claude · Hablar con personajes y mirar objetos
 
 - **Guion en texto** (`aventura/guion.txt`, guía en `aventura/COMO-ESCRIBIR-EL-GUION.md`): personajes, objetos y escenas con respuestas, saltos y notas que

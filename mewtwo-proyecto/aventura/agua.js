@@ -111,7 +111,7 @@ const agua=(()=>{
     #include <colorspace_fragment>
    }`});
  const plano=(g,m)=>{g.rotateX(-PI/2);const o=mesh(g,m,grupo);o.renderOrder=2;return o};
- const lejos=plano(new T.PlaneGeometry(LADO-2,LADO-2),tinta(false)),malla=plano(new T.PlaneGeometry(L,L,n/2,n/2),tinta(true));malla.frustumCulled=false;
+ const lejos=plano(new T.PlaneGeometry(LADO-2,LADO-2),tinta(false)),malla=plano(new T.PlaneGeometry(L,L,n/2,n/2),tinta(true));malla.geometry.boundingSphere=new T.Sphere(vec(),L*.72+1);
 
  // ---- lo que le hace el jugador al agua ----
  let ultimoPaso=0,enAire=false,cae=0,gotea=0,sopla=0;const pie=vec();

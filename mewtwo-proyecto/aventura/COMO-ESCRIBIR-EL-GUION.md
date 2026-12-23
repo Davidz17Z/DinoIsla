@@ -53,6 +53,7 @@ PERSONAJE vigia
   pokemon: gardevoir
   sitio: 12, -30
   mira: 180
+  pasea: 4
   aparece: si puente-abierto
   habla: vigia-saludo
 ```
@@ -60,6 +61,11 @@ PERSONAJE vigia
 - `pokemon`: por ahora hay astreo, astraver, charmander, gardevoir, mewtwo y regigigas. Mewtwo con armadura es `mewtwo/blindado`.
 - `sitio`: metros desde El claro, que es `0, 0`. Si ahí hay una roca o agua, se pone en el hueco libre más cercano.
 - `mira`: hacia dónde mira, en grados. Si no se pone, mira hacia El claro.
+- `pasea`: si se mueve por su zona.
+  - `pasea: no` se queda quieto en su sitio.
+  - `pasea: 4` pasea sin alejarse más de 4 metros (de 1 a 20).
+  - Si no se pone, pasea hasta 3 metros.
+  - Siempre se para y mira cuando te acercas o le hablas.
 - `aparece`: si no se pone, está siempre.
 - `habla`: la escena con la que empieza.
 

@@ -8,6 +8,7 @@ PERSONAJE prueba-charmander
   nombre: Charmander
   pokemon: charmander
   sitio: 3, 6.5
+  pasea: 3
   mira: 200
   habla: prueba-saludo
 
@@ -15,6 +16,7 @@ PERSONAJE prueba-gardevoir
   nombre: Gardevoir
   pokemon: gardevoir
   sitio: -5.5, 2.5
+  pasea: 2
   mira: 110
   habla: prueba-gardevoir
 
