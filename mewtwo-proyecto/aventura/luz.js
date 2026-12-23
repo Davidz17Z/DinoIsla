@@ -109,7 +109,7 @@ const luz=(()=>{
    if(!o.isMesh)return;for(const m of [o.material].flat()){
     if(!m||m.transparent||m.blending!==T.NormalBlending||m.userData.luzActor)continue;
     if(m.isShaderMaterial){m.userData.luzActor=1;pon(m,o.name==='Charmander');m.needsUpdate=true}
-    else if(o.name==='Gardevoir'){m.userData.luzActor=1;const antes=m.onBeforeCompile,clave='luz/'+antes.toString();m.onBeforeCompile=(s,r)=>{antes(s,r);pon(s)};m.customProgramCacheKey=()=>clave;m.needsUpdate=true}
+    else if(o.name==='Gardevoir'||o.userData.conLuz){m.userData.luzActor=1;const antes=m.onBeforeCompile,clave='luz/'+antes.toString();m.onBeforeCompile=(s,r)=>{antes(s,r);pon(s)};m.customProgramCacheKey=()=>clave;m.needsUpdate=true}
    }
   });
   vestidos.set(raiz,u);return u

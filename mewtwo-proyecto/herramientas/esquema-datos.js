@@ -131,7 +131,7 @@ function validaDatos(D, existe) {
     if (forma) { txt(f, 'nombreForma', r); txt(f, 'etiqueta', r); }
     // Opcionales: textos, encuadre y fuerza de los golpes
     num(f, 'orden', r, {opcional: true}); txt(f, 'unidadEnergia', r, true); txt(f, 'energiaLlena', r, true);
-    if (f.modelo?.formato !== undefined && !['glb', 'titan', 'piezas'].includes(f.modelo.formato)) mal(r + '.modelo.formato', 'debe ser glb, titan o piezas');
+    if (f.modelo?.formato !== undefined && !['glb', 'titan', 'piezas', 'huesos'].includes(f.modelo.formato)) mal(r + '.modelo.formato', 'debe ser glb, titan, piezas o huesos');
     if (f.modelo?.formato === 'titan' && !f.voz) mal(r + '.voz', 'falta el banco de sonidos');
     num(f.ia, 'distanciaBajo', r + '.ia', {min: .1, max: 20, opcional: true}); num(f.ia?.capacidades, 'tambaleo', r + '.ia.capacidades', {max: 5, opcional: true});
     if (f.ia?.vidaContra !== undefined) for (const k of Object.keys(f.ia.vidaContra)) num(f.ia.vidaContra, k, r + '.ia.vidaContra', {min: .05, max: 20});

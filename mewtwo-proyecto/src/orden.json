@@ -41,6 +41,7 @@
   "personaje/generico.js",
   "personaje/gardevoir.js",
   "personaje/astreo.js",
+  "personaje/huesos.js",
   "personaje/adaptadores.js",
   "combate/habilidades.js",
   "nucleo/estado.js",

@@ -26,8 +26,11 @@ const lee = rel => fs.readFileSync(path.join(raiz, rel), 'utf8');
 // Los modelos y sonidos se comprimen si así pesan menos; se comprueba que el juego los recupera idénticos.
 const lectorRecursos = vm.runInNewContext(lee('src/nucleo/recursos.js') + ';recurso', {atob});
 const hechos = {};
+// Carpeta privado/ (no se sube a GitHub): personajes que solo van en los juegos de aventura que se compilan aquí.
+const privado = !process.env.SIN_PRIVADO && fs.existsSync(path.join(raiz, 'privado/pokemon')) ? path.join(raiz, 'privado') : null;
+const rutaDatos = rel => { const f = path.join(raiz, 'datos', rel); return !fs.existsSync(f) && privado ? path.join(privado, rel) : f; };
 const b64 = rel => hechos[rel] ??= (() => {
-  const bytes = fs.readFileSync(path.join(raiz, 'datos', rel)), gz = zlib.gzipSync(bytes, {level: 9});
+  const bytes = fs.readFileSync(rutaDatos(rel)), gz = zlib.gzipSync(bytes, {level: 9});
   const texto = (gz.length < bytes.length * .97 ? gz : bytes).toString('base64');
   if (Buffer.compare(Buffer.from(lectorRecursos(texto)), bytes)) { console.error(`datos/${rel} no se recupera igual después de comprimirlo`); process.exit(1); }
   return texto;
@@ -42,13 +45,15 @@ const orden = JSON.parse(lee('src/orden.json')).juego;
 // Cada módulo va precedido de su nombre: así separar.mjs sabe dónde empieza cada uno.
 const une = lista => lista.map(m => `//#modulo ${m}\n` + lee((m.startsWith('aventura/') ? '' : 'src/') + m)).join('');
 const juegoBase = une(orden), aventura = JSON.parse(lee('aventura/orden.json'));
-const juegoAventura = une([...orden.filter(m => !aventura.quita.includes(m)), ...aventura.añade.map(m => 'aventura/' + m)]);
-const DATOS = leeDatos(raiz);
+const suyos = privado ? fs.readdirSync(privado).filter(f => f.endsWith('.js')).sort().map(f => '../privado/' + f) : [];
+const juegoAventura = une([...orden.filter(m => !aventura.quita.includes(m)).flatMap(m => m === 'personaje/huesos.js' ? [m, ...suyos] : [m]), ...aventura.añade.map(m => 'aventura/' + m)]);
+const DATOS = leeDatos(raiz), DATOS_AVENTURA = {...DATOS, pokemon: {...DATOS.pokemon}};
+if (privado) for (const f of fs.readdirSync(path.join(privado, 'pokemon')).sort()) DATOS_AVENTURA.pokemon[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(privado, 'pokemon', f), 'utf8'));
 // La base de datos se valida antes de compilar (mismo esquema que usa el editor).
 const esquema = lee('herramientas/esquema-datos.js');
 {
   const ctx = {}; vm.runInNewContext(esquema + ';this.validaDatos=validaDatos', ctx);
-  const errores = ctx.validaDatos(DATOS, rel => fs.existsSync(path.join(raiz, 'datos', rel)));
+  const errores = ctx.validaDatos(DATOS_AVENTURA, rel => fs.existsSync(rutaDatos(rel)));
   // Los modelos por piezas tienen que llevar las piezas que el juego mueve
   const piezas = vm.runInNewContext(lee('herramientas/plantilla-pokemon.js') + ';revisaPiezas', {TextEncoder, TextDecoder});
   for (const [id, f] of Object.entries(DATOS.pokemon)) if (f.modelo?.formato === 'piezas' && !errores.length)
@@ -56,9 +61,9 @@ const esquema = lee('herramientas/esquema-datos.js');
   if (errores.length) { console.error('La base de datos tiene errores:\n  · ' + errores.join('\n  · ')); process.exit(1); }
 }
 // El guion de la aventura también se revisa: con un error no se compila, y se dice en qué línea está
-const guion = lee('aventura/guion.txt');
+const guion = lee('aventura/guion.txt') + (privado && fs.existsSync(path.join(privado, 'guion.txt')) ? '\n' + fs.readFileSync(path.join(privado, 'guion.txt'), 'utf8') : '');
 {
-  const {errores} = vm.runInNewContext(lee('aventura/guion.js') + ';leeGuion')(guion, Object.keys(DATOS.pokemon));
+  const {errores} = vm.runInNewContext(lee('aventura/guion.js') + ';leeGuion')(guion, Object.keys(DATOS_AVENTURA.pokemon));
   if (errores.length) { console.error('El guion (aventura/guion.txt) tiene errores:\n  · ' + errores.join('\n  · ')); process.exit(1); }
 }
 const plantilla = lee('src/ui/plantilla.html');
@@ -66,8 +71,9 @@ fs.mkdirSync(salida, {recursive: true});
 
 for (const s of SALIDAS) {
   let juego = pon(s.aventura ? juegoAventura : juegoBase, '__MOVIL__', String(s.movil));
-  juego = pon(juego, '__DATOS__', textoIncrustado(DATOS));
-  juego = pon(juego, '__RECURSOS__', JSON.stringify(Object.fromEntries(archivosDe(DATOS, s.movil).map(rel => [rel, b64(rel)]))));
+  const datos = s.aventura ? DATOS_AVENTURA : DATOS;
+  juego = pon(juego, '__DATOS__', textoIncrustado(datos));
+  juego = pon(juego, '__RECURSOS__', JSON.stringify(Object.fromEntries(archivosDe(datos, s.movil).map(rel => [rel, b64(rel)]))));
   if (s.aventura) juego = pon(juego, '__GUION__', JSON.stringify(guion).replace(/</g, '\\u003c'));
   let selector = lee('src/ui/selector-personaje.js') + (s.aventura ? aventura.interfaz.map(m => lee('aventura/' + m)).join('') : '');
   if (s.aventura) selector = pon(selector, '__LETRAS__', JSON.stringify(Object.fromEntries(fs.readdirSync(path.join(raiz, 'aventura/letras')).filter(f => f.endsWith('.woff2')).sort().map(f => [f, fs.readFileSync(path.join(raiz, 'aventura/letras', f)).toString('base64')]))));

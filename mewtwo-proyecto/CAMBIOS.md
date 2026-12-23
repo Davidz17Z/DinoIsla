@@ -2,6 +2,14 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Personajes con esqueleto propio y carpeta privada
+
+- **`src/personaje/huesos.js`** (nuevo): carga un `.glb` con huesos, pesos y texturas (formato `huesos` en la ficha) y da las herramientas para moverlo: giros en los ejes
+  del cuerpo, brazos que apuntan a donde se diga, piernas que llevan el pie a su sitio y un paso (`creaPaso`) en el que el pie apoyado no patina.
+- **Carpeta `privado/`** (no está en GitHub): si existe, `compilar.mjs` añade sus fichas (`privado/pokemon`), modelos (`privado/modelos`), código (`privado/*.js`) y
+  personajes (`privado/guion.txt`) a los juegos de aventura, nunca a la arena. Sin ella todo compila igual. `SIN_PRIVADO=1` la ignora. El paquete zip sí la lleva.
+- La luz de cada sitio también llega a estos modelos.
+
 ## 2026-12-23 · Claude · Astreo se mueve como un animal, nadar, árboles nuevos y física
 
 - **Astreo a cuatro patas** (`astreo.js`): trote, medio galope y galope que se funden según la velocidad. Cada pata se clava en el suelo mientras apoya y se adapta a la
