@@ -57,9 +57,10 @@ const partida=(()=>{
   // Guarda la partida que hubiera como «anterior» y sigue con la que se da (o con una nueva)
   cambia(d){
    const vieja=almacen.lee(CLAVE);if(vieja&&revisa(vieja)?.id!==d?.id)almacen.pon(ANTERIOR,vieja);
-   d=d||{...revisa({juego:'aventura',version:1,mapa:MAPA}),id:nuevoId(),creada:Date.now()};aplica(d);activa=true;guarda()
+   d=d||{...revisa({juego:'aventura',version:1,mapa:MAPA,x:terreno.CRATER.x,z:terreno.CRATER.z,cara:-.5,camara:{giro:-.5+PI,alza:.27}}),id:nuevoId(),creada:Date.now()};aplica(d);activa=true;guarda()
   },
   continua(){activa=true;guarda()},
+  espera(si){activa=!si;if(!si)guarda()},   // mientras dura una escena no se guarda nada
   get anterior(){const d=revisa(almacen.lee(ANTERIOR)??'');return d&&!d.futura&&d.id!==id?d:null},
   hayGuardada:null   // lo que había al abrir el juego
  };

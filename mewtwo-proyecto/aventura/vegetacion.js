@@ -289,7 +289,8 @@ const vegetacion=(()=>{
   const g=.685,x=terreno.rioX(-9),c=Math.cos(g),n=Math.sin(g),y=s=>Math.max(.1,Math.min(altura(x+s*c*6.6,-9-s*n*6.6),altura(x+s*c*5.8,-9-s*n*5.8))-.24);
   caido(puente,x,-9,g,13,.52,y(-1),y(1))
  }
- terreno.pinta(sombras);
+ {const c=terreno.CRATER;terreno.abreCrater();const lejos=(o,d)=>Math.hypot(o.x-c.x,o.z-c.z)>d;for(const k of capas)k.items=k.items.filter(o=>lejos(o,k.arbol||k===rocas[0]||k===rocas[1]||k===rocas[2]?6.6:4.1));
+  terreno.pinta(sombras.filter(o=>lejos(o,6.6)))}
 
  // ---- árboles lejanos: cada tipo se retrata una vez y de lejos se dibuja como una sola tarjeta que mira a la cámara ----
  const tarjetas=(()=>{

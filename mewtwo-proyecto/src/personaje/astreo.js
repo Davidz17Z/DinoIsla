@@ -393,6 +393,45 @@ function creaAstro(ficha,opc={}){
   fresco=false
  }
  const smoothstepA=x=>smooth((x-.35)/.5);
+ // ---- posturas de escena ----
+ // En una escena el cuerpo no lo mueve la marcha: «yo.postura» dice dónde va cada cosa, en medidas de lámina y vistas desde raiz.
+ // c: cadera [x,y,z]; rc, rt, rp, rn: giros de cadera, torso, pecho y cabeza [x,y,z]; pieI/pieD: tobillo [x,y,z,giro,abre]; rodI/rodD: hacia
+ // dónde dobla la rodilla; manoI/manoD: [x,y,z,muñeca]; codoI/codoD: hacia dónde dobla el codo; ojos: 0 abiertos, 1 cerrados; mira: [x,y]; luz.
+ // Al ponerla a null, el cuerpo vuelve en medio segundo a moverse como siempre.
+ let vuelve=0;const foto=new Map();
+ function posa(p,c,dt){
+  const giraA=(b,r)=>b.quaternion.setFromEuler(e.set(r[0],r[1],r[2]));raiz.updateWorldMatrix(true,false);
+  P.c.fromArray(p.c);h.Cadera.position.copy(P.c);giraA(h.Cadera,p.rc);giraA(h.Torso,p.rt);giraA(h.Pecho,p.rp);R.c.copy(h.Cadera.quaternion);giro.rotation.y=0;giro.scale.setScalar(1);h.Pecho.scale.set(1+.02*Math.sin(c.tiempo*2.1),1,1+.026*Math.sin(c.tiempo*2.1));
+  for(const g of LADO){
+   const o=p['pie'+g.l],j=v1.copy(g.cadera).applyQuaternion(R.c).add(P.c),d=v2.set(o[0],o[1],o[2]).sub(j),n=clamp(d.length(),.3*L,.9992*L);d.normalize();
+   const polo=v3.fromArray(p['rod'+g.l]);polo.addScaledVector(d,-polo.dot(d)).normalize();
+   const u=(g.Lm*g.Lm-g.Lp*g.Lp+n*n)/(2*n),r=Math.sqrt(Math.max(0,g.Lm*g.Lm-u*u)),muslo=v4.copy(d).multiplyScalar(u).addScaledVector(polo,r),pant=j.copy(d).multiplyScalar(n).sub(muslo);
+   base(q1,muslo,recto(muslo,d,polo)).multiply(g.qm);h['Muslo'+g.l].quaternion.copy(q3.copy(R.c).invert().multiply(q1));
+   base(q2,pant,recto(pant,d,polo)).multiply(g.qp);h['Pant'+g.l].quaternion.copy(q3.copy(q1).invert().multiply(q2));
+   q1.setFromEuler(e.set(o[3],g.s*o[4],0));h['Pie'+g.l].quaternion.copy(q3.copy(q2).invert().multiply(q1));h['Dedos'+g.l].quaternion.setFromAxisAngle(X.set(1,0,0),-clamp(o[3],-.1,.9)*.8*(o[1]<g.pie.y*1.8?1:0))
+  }
+  P.t.copy(h.Torso.position).applyQuaternion(R.c).add(P.c);R.t.copy(R.c).multiply(h.Torso.quaternion);P.p.copy(h.Pecho.position).applyQuaternion(R.t).add(P.t);R.p.copy(R.t).multiply(h.Pecho.quaternion);
+  for(const g of LADO){
+   const o=p['mano'+g.l],hb=v1.copy(g.hombro).applyQuaternion(R.p).add(P.p),d=v2.set(o[0],o[1],o[2]).sub(hb),n=clamp(d.length(),.34*A,.997*A);d.normalize();
+   const polo=v3.fromArray(p['codo'+g.l]);polo.addScaledVector(d,-polo.dot(d)).normalize();g.polo.copy(polo);g.dir.copy(d);
+   const u=(g.La*g.La-g.Lb*g.Lb+n*n)/(2*n),r=Math.sqrt(Math.max(0,g.La*g.La-u*u)),alto=v4.copy(d).multiplyScalar(u).addScaledVector(polo,r),ante=hb.copy(d).multiplyScalar(n).sub(alto);
+   base(q1,alto,recto(alto,d,polo)).multiply(g.qa);h['Brazo'+g.l].quaternion.copy(q3.copy(R.p).invert().multiply(q1));
+   base(q2,ante,recto(ante,d,polo)).multiply(g.qb);h['Ante'+g.l].quaternion.copy(q3.copy(q1).invert().multiply(q2));h['Mano'+g.l].quaternion.setFromEuler(e.set(o[3],0,0))
+  }
+  // el giro de la cabeza se reparte con el cuello
+  h.Cuello.quaternion.setFromEuler(e.set(p.rn[0]*.4,p.rn[1]*.4,p.rn[2]*.4));h.Cabeza.quaternion.setFromEuler(e.set(p.rn[0]*.6,p.rn[1]*.6,p.rn[2]*.6));h.Cabeza.position.copy(casa.Cabeza);
+  raiz.updateMatrixWorld(true);cuelga(dt,c.tiempo,0);
+  U.energia.value=p.luz;U.cierre.value=clamp(p.ojos);U.mira.value.set(p.mira[0]*ojo.iris[4]*.42,p.mira[1]*ojo.iris[4]*.42);miraX=U.mira.value.x;miraY=U.mira.value.y;
+  h.Cabeza.getWorldQuaternion(q1);v1.set(0,0,1).applyQuaternion(q1);
+  for(const o of halos){o.getWorldPosition(v2);v3.copy(cam.position).sub(v2).normalize();o.material.opacity=(.1+.6*p.luz)*smoothstepA(v3.dot(v1))*(1-U.cierre.value)}
+ }
+ function anima(c,dt){
+  dt=clamp(dt||1/60,.001,.05);
+  if(yo.postura){posa(yo.postura,c,dt);vuelve=1;for(const b of huesos){let q=foto.get(b);if(!q)foto.set(b,q={p:vec(),q:Q()});q.p.copy(b.position);q.q.copy(b.quaternion)}return}
+  if(vuelve===1){reset();for(const f of flecos)f.nuevo=false}
+  animate(c,dt);if(vuelve<=0)return;vuelve=Math.max(0,vuelve-dt/.55);const k=smooth(vuelve);
+  for(const b of huesos){const q=foto.get(b);if(q){b.position.lerp(q.p,k);b.quaternion.slerp(q.q,k)}}
+ }
  const enMundo=(b,x=0,y=0,z=0)=>vec(x,y,z).applyMatrix4(h[b].matrixWorld),mano=l=>()=>enMundo('Mano'+l,(l==='I'?1:-1)*(grande?.13:.12),grande?-.2:-.14,0),ap={
   pecho:()=>enMundo('Pecho',0,.3,0),cabeza:()=>enMundo('Cabeza',0,grande?.6:1.1,grande?.4:.7),manoD:mano('D'),manoI:mano('I'),pieD:()=>enMundo('PieD',0,-.15,.3),pieI:()=>enMundo('PieI',0,-.15,.3),boca:()=>enMundo('Cabeza',0,grande?.1:.35,grande?.9:1.25)};
  ap.disparo=()=>ap.manoD().lerp(ap.manoI(),.5);
@@ -403,7 +442,7 @@ function creaAstro(ficha,opc={}){
   Object.assign(S,{vuela:false,aire:0,espera:0,tG:9,golpe:0,corre:0,des:0,vy:0});bote.x=bote.v=0;giro.scale.setScalar(1);pisa=1;
   fresco=true;snap=calma=vAntes=0;giro.rotation.y=0;U.energia.value=0
  }
- const yo={id:opc.id,raiz,animate,reset,cadence,getMesh:()=>piel,getAttachments:()=>ap,
+ const yo={id:opc.id,raiz,animate:anima,postura:null,medidas:{L,A,casa,sitio},reset,cadence,getMesh:()=>piel,getAttachments:()=>ap,
   getContact(ranura,a){const q=ficha.ataques[ranura]?.origen||parte[ranura];return a&&a.i>=0&&a.i<3&&ap[q]?[{punto:ap[q](),radio:(q==='cabeza'?.9:grande?.42:.4)*E,parte:q}]:[]},
   attack(ranura,a,decir){const v={jab:['hm',.3,.9],cross:['hm',.3,.9],upper:['ha',.45,.7],kick:['ha',.45,.7],tail:['hah',.5,.8]}[ranura];if(v)decir?.(...v)},
   avisa(ev){if(ev==='cargaInicio')yo.playVoice('carga',.4);else if(ev==='suelta')yo.playVoice('grito',.5);else if(ev==='energiaLlena')yo.playVoice('hah',.5)},

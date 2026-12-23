@@ -94,6 +94,7 @@ const bosque=(()=>{
  const vistos=new Set((()=>{try{return JSON.parse(localStorage.getItem(LUGARES_VISTOS))||[]}catch{return []}})().filter(i=>LUGARES.some(l=>l.id===i)));
  const recuerda=()=>{aqui=null;try{localStorage.setItem(LUGARES_VISTOS,JSON.stringify([...vistos]))}catch{}};
  function visita(){
+  if(mundo.cine)return;
   const l=LUGARES.find(l=>pos.y<14&&Math.hypot(pos.x-l.x,pos.z-l.z)<l.r);
   if(!l){if(aqui&&Math.hypot(pos.x-aqui.x,pos.z-aqui.z)>aqui.r+3)aqui=null;return}
   if(l===aqui)return;const nuevo=!vistos.has(l.id);

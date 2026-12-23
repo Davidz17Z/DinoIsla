@@ -32,6 +32,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
   - En una zona abierta **el suelo bajo el jugador está siempre a 0** y es el mundo el que sube y baja (`bosque.base`). Todo lo del mundo cuelga de
     `bosque.grupo`, con alturas reales; así las animaciones y los saltos no necesitan saber nada del terreno.
   - Para añadir algo que choque: `terreno.solido({x, z, r, alto})`. Con `alto` se puede subir encima.
+  - **Escenas de cine**: `cine.js` es el director (sirve para cualquier escena) y `caida.js` la escena del principio. Para una nueva, copiar la forma de
+    `caida.js`: `planos` (`dura`, `entra()`, `va(t, u, dt)`) y `sonidos`. La cámara se pone en `cine.toma` y los fundidos en `cine.velo`.
   - **Personajes, objetos y conversaciones** salen de `aventura/guion.txt` (cómo se escribe: `aventura/COMO-ESCRIBIR-EL-GUION.md`). `guion.js` lo lee,
     `gente.js` los coloca en el mundo y los pasea, `objetos.js` hace los carteles y piedras, `dialogo.js` lleva la conversación y `interfaz-dialogo.js` la dibuja. El guion lo escribe el usuario: no inventes historia.
 - `editor/`: el editor de la base de datos.

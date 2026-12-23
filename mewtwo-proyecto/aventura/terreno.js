@@ -79,6 +79,16 @@ const terreno=(()=>{
   return h
  }
 
+ // ---- el cráter ----
+ // Donde cae el protagonista. Se hace cuando ya está sembrado el bosque, para no cambiar el sitio de nada más
+ const CRATER={x:12,z:-14.8,r:2.5};
+ const hoyo=d=>d>5.2?0:-.62*(1-smooth(d/2.45))+.3*Math.exp(-(((d-2.95)/.72)**2));
+ function abreCrater(){
+  for(let j=0;j<V;j++)for(let i=0;i<V;i++)H[j*V+i]+=hoyo(Math.hypot(i*PASO-LADO/2-CRATER.x,j*PASO-LADO/2-CRATER.z));
+  for(let i=0;i<H.length;i++)alturas.image.data[i]=T.DataUtils.toHalfFloat(H[i]);alturas.needsUpdate=true;
+  for(const [k,l] of casillas)casillas.set(k,l.filter(s=>s.a||Math.hypot(s.x-CRATER.x,s.z-CRATER.z)>6.6))
+ }
+
  // ---- texturas del terreno ----
  // detalle: R hierba, G tierra, B roca, A manchas suaves. Se repite sin costuras.
  const detalle=(()=>{
@@ -98,7 +108,7 @@ const terreno=(()=>{
   const t=new T.DataTexture(d,V,V,T.RedFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})();
  const M=512,color=new Uint8Array(M*M*4),mezcla=new Uint8Array(M*M*4);
  const hex=h=>[h>>16&255,h>>8&255,h&255],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
- const C={hierba:hex(0x6a9440),clara:hex(0x9cb04f),musgo:hex(0x47743d),hojarasca:hex(0x786a3c),tierra:hex(0xa98359),arena:hex(0xb9a679),roca:hex(0x8d8c80),fondo:hex(0x5b6a50)};
+ const C={hierba:hex(0x6a9440),clara:hex(0x9cb04f),musgo:hex(0x47743d),hojarasca:hex(0x786a3c),tierra:hex(0xa98359),arena:hex(0xb9a679),roca:hex(0x8d8c80),fondo:hex(0x5b6a50),quemado:hex(0x3b3029)};
  // sombras: [{x,z,r,f}] manchas oscuras al pie de los árboles
  function pinta(sombras){
   const oscuro=new Float32Array(M*M).fill(1),e=M/LADO;
@@ -116,10 +126,12 @@ const terreno=(()=>{
    const camino=1-ramp(dCamino(x,z)+(n2-.5)*1.15,.42,1.05),claro=(1-ramp(Math.hypot(x,z)+(n2-.5)*5,1.2,4))*.45;
    const tierra=Math.max(camino*(h>.05?1:.5),claro),roca=ramp(m+(n2-.5)*.5,.74,1.05)*(1-.72*ramp(Math.hypot(x,z),66,74)*ramp(n1,.2,.42)),orilla=1-ramp(h+(n2-.5)*.3,.16,.62);
    c=mix3(c,C.tierra,tierra);c=mix3(c,C.arena,orilla*.9);c=mix3(c,C.roca,roca);
+   const dc=Math.hypot(x-CRATER.x,z-CRATER.z),rayas=fbm(Math.atan2(x-CRATER.x,z-CRATER.z)*4+9,dc*.35,2),quema=1-ramp(dc+(rayas-.5)*3.4,2.4,4.3);   // tierra removida y quemada, en rayos
+   c=mix3(c,mix3(C.quemado,C.tierra,ramp(dc+(n2-.5),1.2,3.2)*.62),quema);
    c=mix3(c,C.fondo,ramp(-h,0,.7));const luz=o*(.9+.2*n2)*(h<.1?.82:1);
    for(let q=0;q<3;q++)color[k+q]=clamp(c[q]*luz,0,255);
-   color[k+3]=255*clamp((1-tierra*1.25)*(1-roca*1.3)*(1-orilla*1.5)*(.35+.65*ramp(n2,.2,.5))*(.45+.55*o));   // densidad de hierba
-   mezcla[k]=255*Math.max(tierra,orilla*.8);mezcla[k+1]=255*roca;mezcla[k+2]=255*orilla;mezcla[k+3]=255
+   color[k+3]=255*clamp((1-quema*1.5)*(1-tierra*1.25)*(1-roca*1.3)*(1-orilla*1.5)*(.35+.65*ramp(n2,.2,.5))*(.45+.55*o));   // densidad de hierba
+   mezcla[k]=255*Math.max(tierra,quema,orilla*.8);mezcla[k+1]=255*roca;mezcla[k+2]=255*orilla;mezcla[k+3]=255
   }
   mapaColor.needsUpdate=mapaMezcla.needsUpdate=true
  }
@@ -177,5 +189,5 @@ const terreno=(()=>{
    trozos.push({malla:o,x:(ci+tr/2)*PASO-LADO/2,z:(cj+tr/2)*PASO-LADO/2,r:tr*PASO*.708,tope})
   }
  }
- return {LADO,N,PASO,RADIO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,gradiente,suelo,solido,cerca,contacto,dCamino,dRio,rioX,eLaguna,pinta,construye,trozos,detalle,alturas,mapaColor}
+ return {LADO,N,PASO,RADIO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,gradiente,suelo,solido,cerca,contacto,dCamino,dRio,rioX,eLaguna,pinta,construye,CRATER,abreCrater,trozos,detalle,alturas,mapaColor}
 })();

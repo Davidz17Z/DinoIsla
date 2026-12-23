@@ -29,7 +29,7 @@ async function probar(cual) {
   await p.waitForFunction(() => typeof bosque !== 'undefined' || document.readyState === 'complete');
   console.log(`${cual} · carga en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   if (!await p.evaluate(() => typeof bosque !== 'undefined')) { comprueba(false, 'el juego arranca: ' + errores.join(' | ')); await navegador.close(); return; }
-  await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; });
+  await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene && !e.visto && (e.visto = 1)) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; });
   const avanza = n => p.evaluate(n => __step(n), n);
   await avanza(40);
   const foto = async nombre => {
@@ -41,6 +41,25 @@ async function probar(cual) {
   const anda = (n, giro) => p.evaluate(([n, giro]) => { camYaw = giro; keys.KeyW = true; __step(n); keys.KeyW = false; __step(10); }, [n, giro]);
 
   comprueba(await p.evaluate(() => { const c = document.getElementById('sinGpu'); if (!c) return false; c.querySelector('button').click(); return !document.getElementById('sinGpu'); }), 'avisa si el navegador dibuja sin tarjeta gráfica');
+  // La primera vez: portada, y la escena de la caída entera, con una foto de cada plano. No se guarda nada mientras tanto
+  const espera = () => p.waitForFunction(() => cine.activa, null, {polling: 50}), guardado = () => p.evaluate(() => localStorage.getItem('aventura-partida'));
+  await avanza(600); const portada = await p.evaluate(() => [document.getElementById('partidaTitulo').textContent, !document.getElementById('partida').hidden, partida.activa]), nadaAntes = await guardado(); await foto('portada');
+  comprueba(portada[1] && !portada[2] && !nadaAntes, 'la primera vez sale la portada y no se guarda nada: ' + JSON.stringify(portada));
+  await p.evaluate(() => [...document.querySelectorAll('#partida button')].find(b => b.textContent === 'Empezar').click()); await espera(); await avanza(2);
+  const alEmpezar = await guardado(), planos = await p.evaluate(() => caida.inicio);
+  const tapado = await p.evaluate(() => { const ve = id => { const r = document.getElementById(id)?.getBoundingClientRect(), v = document.getElementById(id); return !!r && r.width > 0 && getComputedStyle(v).visibility !== 'hidden' && +getComputedStyle(v).opacity > 0; }; return [ve('fps'), ve('lugares')]; });
+  comprueba(!tapado.some(Boolean), 'durante la escena no se ven los marcadores: ' + JSON.stringify(tapado));
+  const cuando = [[0, 6.5], [1, 2], [1, 3.4], [2, 3.6], [2, 5.8], [3, 1.9], [3, 2.8], [4, 2.6], [5, 1.2], [5, 1.95], [6, .7], [8, 3.8], [9, 1.6], [9, 5.6], [10, 1], [10, 5], [11, 2.2], [11, 6.8]]; let roto = 0;
+  for (const [i, s] of cuando) {
+    const bien = await p.evaluate(s => { let n = 0; while (cine.activa && cine.segundo < s && n++ < 5000) __step(1); return [pos.x, pos.y, pos.z, cam.position.y, cam.fov].every(Number.isFinite) && cine.plano; }, planos[i] + s); if (bien !== i) roto++;
+    await foto(`cine-${String(cuando.findIndex(c => c[0] === i && c[1] === s) + 1).padStart(2, '0')}`);
+  }
+  const enMedio = await guardado(), acaba = await p.evaluate(() => { let n = 0; while (cine.activa && n++ < 1200) __step(1); __step(60); const a = actorJugador(); return {activa: cine.activa, guarda: partida.activa, x: +pos.x.toFixed(1), z: +pos.z.toFixed(1), ve: player.visible, postura: a.postura, dibuja: mundo.dibuja, arriba: cam.up.y, quien: idJugador(), clase: document.body.className}; });
+  comprueba(!roto && enMedio === alEmpezar, `la escena pasa por todos sus planos (${planos.at(-1).toFixed(0)} s) y no guarda a medias` + (roto ? `: ${roto} fuera de sitio` : ''));
+  comprueba(!acaba.activa && acaba.guarda && acaba.x === 12 && acaba.z === -14.8 && acaba.ve && !acaba.postura && !acaba.dibuja && acaba.arriba === 1 && acaba.quien === 'astreo' && !/cine/.test(acaba.clase), 'al terminar se juega desde el cráter: ' + JSON.stringify(acaba)); await foto('crater');
+  const sale = await p.evaluate(() => { const r = []; for (const g of [0, 1.57, 3.14, 4.71]) { pos.set(12, floorY(), -14.8); vel.set(0, 0, 0); __step(5); camYaw = g; keys.KeyW = true; __step(110); keys.KeyW = false; __step(5); r.push(+Math.hypot(pos.x - 12, pos.z + 14.8).toFixed(1)); } return r; });
+  comprueba(sale.every(d => d > 3.5), 'se sale del cráter andando hacia cualquier lado: ' + sale.join(', '));
+  await p.evaluate(() => { __step(60 * 100); pos.set(0, floorY(), 0); vel.set(0, 0, 0); face = -.19; camYaw = .19; pitch = camPitch = .12; bosque.vistos.clear(); __step(2); });
   await avanza(70); await foto('inicio');
   const fps = await p.evaluate(() => { const c = document.getElementById('fps'), t = c.textContent, tecla = () => document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', bubbles: true})); tecla(); const oculto = c.hidden; tecla(); return [t, oculto, c.hidden]; });
   comprueba(/^(59|60|61) FPS · mín \d+$/.test(fps[0]) && fps[1] && !fps[2], 'contador de FPS: ' + fps[0]);
@@ -293,7 +312,7 @@ async function probar(cual) {
   await p.evaluate(() => { togglePause(false); eligePersonaje('astraver', null); pos.set(-8, floorY(), 9); vel.set(0, 0, 0); vy = 0; __step(40); camYaw = 1.1; dist = 3.7; __step(3); partida.anota('prueba', {a: 1}); });
   const lee = () => p.evaluate(() => ({quien: idJugador(), x: +pos.x.toFixed(1), z: +pos.z.toFixed(1), giro: +camYaw.toFixed(2), lejos: +dist.toFixed(2), lugares: bosque.vistos.size, texto: document.getElementById('lugares').textContent, tiempo: Math.round(partida.tiempo), nota: partida.recuerda('prueba')?.a, panel: !document.getElementById('partida').hidden, titulo: document.getElementById('partidaTitulo').textContent}));
   const boton = t => p.evaluate(t => { const b = [...document.querySelectorAll('#partida button')].find(b => b.textContent.startsWith(t)); if (!b) return false; b.click(); return true; }, t);
-  const recarga = async () => { await p.reload(); await p.waitForFunction(() => typeof partida !== 'undefined' && document.getElementById('partida')); await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; }); await avanza(40); };
+  const recarga = async () => { await p.reload(); await p.waitForFunction(() => typeof partida !== 'undefined' && document.getElementById('partida')); await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene && !e.visto && (e.visto = 1)) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; }); await avanza(40); };
   const antes = await lee(), escrita = await p.evaluate(() => localStorage.getItem('aventura-partida')); await recarga();
   const abre = await lee(), intacta = await p.evaluate(() => { __step(700); dispatchEvent(new Event('pagehide')); return localStorage.getItem('aventura-partida'); });
   comprueba(abre.panel && intacta && JSON.parse(intacta).tiempo === JSON.parse(intacta).tiempo && Math.abs(JSON.parse(intacta).x - JSON.parse(escrita).x) < .3, 'al abrir pregunta si continuar: ' + JSON.stringify(abre)); await foto('continuar');
@@ -307,10 +326,12 @@ async function probar(cual) {
   const malos = await p.evaluate(() => ['', 'hola', '{}', '[1]', '{"juego":"aventura"}', 'null'].every(t => partida.revisa(t) === null) && partida.revisa('{"juego":"aventura","version":99}').futura && (r => r.personaje === 'astreo' && r.x === 0 && r.lugares.length === 0 && r.camara.lejos === 4.14)(partida.revisa({juego: 'aventura', version: 1, x: 'a', z: 1e9, personaje: 'nadie', lugares: ['x', 3], camara: 7, historia: []})));
   await p.evaluate(() => { document.getElementById('partidaCodigo').value = 'cualquier cosa'; }); await boton('Cargar'); const avisa = await p.evaluate(() => document.getElementById('partidaAviso').textContent);
   comprueba(malos && /no es una partida/.test(avisa), 'rechaza partidas que no valen: ' + avisa);
-  await boton('Volver'); await boton('Nueva partida'); await boton('Sí'); await avanza(30); const nueva = await lee();
-  comprueba(nueva.quien === 'astreo' && Math.hypot(nueva.x, nueva.z) < 1 && nueva.lugares <= 1 && nueva.nota === undefined && nueva.tiempo < 3 && !nueva.panel, 'partida nueva: ' + JSON.stringify(nueva));
+  await boton('Volver'); await boton('Nueva partida'); await boton('Sí'); await espera(); await avanza(90); await p.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyE', bubbles: true}))); await avanza(30); const nueva = await lee();
+  comprueba(nueva.quien === 'astreo' && Math.hypot(nueva.x - 12, nueva.z + 14.8) < 1 && !(await p.evaluate(() => cine.activa)) && nueva.lugares <= 1 && nueva.nota === undefined && nueva.tiempo < 3 && !nueva.panel, 'partida nueva, saltando la escena: ' + JSON.stringify(nueva));
   await p.evaluate(() => { togglePause(true); document.getElementById('partidaAbre').click(); }); const hay = await boton('Recuperar'); await avanza(30); const vuelta = await lee();
   comprueba(hay && vuelta.quien === 'astraver' && vuelta.lugares === antes.lugares && Math.hypot(vuelta.x - antes.x, vuelta.z - antes.z) < .5, 'recupera la anterior: ' + JSON.stringify(vuelta));
+  await p.evaluate(() => { togglePause(true); document.getElementById('partidaAbre').click(); }); await boton('Ver la escena'); await espera(); await avanza(700); const durante = await p.evaluate(() => idJugador()); await p.evaluate(() => document.getElementById('cineSalta').click()); await avanza(30); const otraVez = await lee();
+  comprueba(durante === 'astreo' && otraVez.quien === 'astraver' && Math.hypot(otraVez.x - vuelta.x, otraVez.z - vuelta.z) < .5 && otraVez.lugares === vuelta.lugares, 'al volver a ver la escena, la partida se queda como estaba: ' + JSON.stringify(otraVez));
   comprueba(await p.evaluate(c => { const d = partida.revisa(c); return d && d.personaje === 'astraver' && d.historia.prueba.a === 1; }, codigo), 'el código de la partida se puede cargar en otro sitio');
   comprueba(!errores.length, 'sin errores en la consola' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 3).join(' | ') : ''));
   await navegador.close();

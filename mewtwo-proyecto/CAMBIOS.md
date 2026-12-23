@@ -2,6 +2,17 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Escena del principio: la caída
+
+- **Director de escenas** (`aventura/cine.js`, lo que tapa la pantalla en `aventura/interfaz-cine.js`): una escena es una lista de planos y otra de sonidos.
+  Lleva la cámara, los cortes, los fundidos, los párpados y el botón «Saltar» (E). Al acabar, la cámara pasa a ser la del juego sin corte.
+- **La caída** (`aventura/caida.js`): 12 planos, 67 s. Es una **demostración**, no la historia definitiva. No explica qué cae ni por qué. El espacio y el mar
+  de nubes son escenas aparte que se crean al empezar y se borran al terminar.
+- **Cráter** en `12, -14.8` (`terreno.CRATER`): ahí empieza una partida nueva. Los árboles y rocas que caían encima se quitan solos.
+- **Actuar** (`aventura/animaciones.js`): `actor.postura` acepta los canales del cuerpo de Astreo; con `null` vuelve suave a su animación normal.
+- **Portada**: la primera vez sale «Empezar» (el navegador no deja sonar nada sin un toque). En Pausa → Partida se puede volver a ver la escena sin perder nada.
+- **Ganchos nuevos en `mundo`**: `cine` (hay una escena en marcha) y `dibuja` (dibujar otro lugar en vez del mapa). Con una escena no se guarda la partida.
+
 ## 2026-12-23 · Claude · Solo se dibuja lo que se ve, personajes que pasean y cartel nuevo
 
 - **Dibujar solo lo que se ve** (`aventura/vegetacion.js`): el margen fuera de la pantalla baja mucho, lo que tapa una loma no se manda dibujar (plantas y

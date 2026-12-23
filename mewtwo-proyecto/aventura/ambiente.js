@@ -52,7 +52,7 @@ const ambiente=(()=>{
  })();
 
  // ---- sonido: viento, agua cercana y pájaros ----
- let pistas=null,trino=2;
+ let pistas=null,trino=2,volumen=1;   // volumen: lo bajan las escenas
  function suena(dt){
   if(!audio||!master||muted)return;
   if(!pistas){
@@ -60,14 +60,14 @@ const ambiente=(()=>{
    pistas={viento:pista('lowpass',380,.4),agua:pista('bandpass',950,.6)}
   }
   const cerca=Math.min(terreno.dRio(pos.x,pos.z),Math.max(0,terreno.eLaguna(pos.x,pos.z)-1)*13),t=audio.currentTime;
-  pistas.viento.g.gain.setTargetAtTime(.05+.03*Math.sin(simTime*.31)+.02*Math.sin(simTime*.83),t,.6);
+  pistas.viento.g.gain.setTargetAtTime((.05+.03*Math.sin(simTime*.31)+.02*Math.sin(simTime*.83))*volumen,t,volumen?.6:.05);
   pistas.viento.b.frequency.setTargetAtTime(380+150*Math.sin(simTime*.24),t,.6);
-  pistas.agua.g.gain.setTargetAtTime(.085*Math.max(0,1-cerca/17)**2,t,.35);
-  trino-=dt;if(trino<=0){
+  pistas.agua.g.gain.setTargetAtTime(.085*Math.max(0,1-cerca/17)**2*volumen,t,volumen?.35:.05);
+  trino-=dt;if(volumen<.4)trino=Math.max(trino,.8);if(trino<=0){
    trino=1.6+Math.random()*5.5;const f=1900+Math.random()*1900,n=2+Math.floor(Math.random()*4),baja=Math.random()<.5,v=.006+Math.random()*.012;
    for(let i=0;i<n;i++)tone(f*(baja?1.25:.86)*(1+i*.02),f*(1+(Math.random()-.5)*.12),.07+Math.random()*.06,v,'sine',i*(.11+Math.random()*.04))
   }
  }
  function actualiza(dt){hora.value=simTime%3600;cielo.position.set(cam.position.x,cam.position.y-grupo.parent.position.y,cam.position.z);polen.material.uniforms.alto.value=canvas.height;polen.material.uniforms.subida.value=-grupo.parent.position.y;suena(dt)}
- return {grupo,SOL,COL,DENSIDAD,hora,actualiza,polen}
+ return {grupo,SOL,COL,DENSIDAD,hora,actualiza,polen,get volumen(){return volumen},set volumen(v){volumen=v}}
 })();

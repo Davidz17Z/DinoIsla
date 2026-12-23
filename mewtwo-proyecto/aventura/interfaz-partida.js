@@ -27,16 +27,19 @@
  }
  const juega=()=>{caja.hidden=true;togglePause(false)},cierra=()=>{caja.hidden=true};
  // ---- al abrir el juego ----
+ // La escena de la caída. Preparar sus dibujos tarda un momento: antes se pone la pantalla en negro
+ const escena=o=>{const d=o?.vuelve?partida.foto():null;partida.espera(true);unlock();caja.hidden=true;cine.velo.negro=1;cine.alPintar?.();togglePause(false);setTimeout(()=>caida.empieza({vuelve:d}),60)};
+ const portada=()=>{partida.espera(true);pantalla('Aventura','La primera vez empieza con una escena. Sube el volumen: tiene sonido.',[['Empezar',()=>{partida.cambia(null);marcador();escena()},'si'],['Empezar sin la escena',()=>{partida.cambia(null);marcador();juega()}]])};
  const inicio=()=>{const d=partida.hayGuardada;pantalla('Aventura',resumen(d)+'. Guardada '+hace(d.guardada)+'.',[['Continuar',()=>{partida.continua();juega()},'si'],['Nueva partida',()=>nueva(inicio)]])};
  function nueva(vuelve){
   pantalla('¿Empezar de nuevo?','Volverás al principio, sin lugares descubiertos. La partida de ahora se aparta: podrás recuperarla en Pausa → Partida hasta que empieces otra.',
-   [['Sí, empezar de nuevo',()=>{partida.cambia(null);marcador();juega()},'mal'],['No, volver',vuelve]])
+   [['Sí, empezar de nuevo',()=>{partida.cambia(null);marcador();escena()},'mal'],['No, volver',vuelve]])
  }
  // ---- desde la pausa ----
  function menu(){
   const v=partida.anterior;partida.guarda();
   pantalla('Partida',partida.fallo?'Este navegador no deja guardar aquí. Copia el código antes de salir y cárgalo al volver.':resumen(partida.foto())+'. Se guarda sola.',
-   [['Volver',cierra,'si'],['Guardar ahora',()=>aviso(partida.guarda()?'Partida guardada.':'No se ha podido guardar en este navegador.')],['Llevar a otro sitio',llevar],['Nueva partida',()=>nueva(menu)],v&&['Recuperar la anterior ('+dura(v.tiempo)+')',()=>{partida.cambia(v);marcador();juega()}]])
+   [['Volver',cierra,'si'],['Guardar ahora',()=>aviso(partida.guarda()?'Partida guardada.':'No se ha podido guardar en este navegador.')],['Llevar a otro sitio',llevar],['Nueva partida',()=>nueva(menu)],['Ver la escena del principio',()=>escena({vuelve:true})],v&&['Recuperar la anterior ('+dura(v.tiempo)+')',()=>{partida.cambia(v);marcador();juega()}]])
  }
  // Cada navegador guarda lo suyo: para pasar la partida del PC al móvil, o a otra versión del juego, va como texto o como archivo
  function llevar(){
@@ -61,7 +64,7 @@
  const marcador=()=>mundo.alDescubrir?.(bosque.vistos.size,bosque.total);
  $('swap').insertAdjacentHTML('beforebegin','<button id="partidaAbre" type="button">Partida: guardar, llevar o empezar otra</button>');$('partidaAbre').onclick=menu;
  // Con una de estas pantallas abierta, el teclado es suyo
- for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(caja.hidden)return;e.stopImmediatePropagation();if(tipo==='keydown'&&e.code==='Escape'&&partida.activa){e.preventDefault();cierra()}},true);
+ for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(caja.hidden)return;e.stopImmediatePropagation();if(tipo==='keydown'&&e.code==='Escape'&&partida.activa&&!$('overlay').hidden){e.preventDefault();cierra()}},true);
  for(const tipo of ['mousemove','pointermove','wheel'])addEventListener(tipo,e=>{if(!caja.hidden)e.stopImmediatePropagation()},true);
  // Aviso discreto: solo se ve al descubrir algo, al guardar a mano o si falla (no cada pocos segundos)
  let quita=0,vistos=bosque.vistos.size,falló=false;
@@ -70,5 +73,5 @@
   chip.textContent=ok?'Partida guardada':'No se puede guardar aquí: usa Pausa → Partida';chip.className=ok?'on':'on mal';clearTimeout(quita);quita=setTimeout(()=>chip.classList.remove('on'),ok?1800:6000)
  };
  const pausa=$('overlay');new MutationObserver(()=>{if(!pausa.hidden)partida.guarda()}).observe(pausa,{attributes:true,attributeFilter:['hidden']});
- marcador();if(partida.hayGuardada)inicio()
+ marcador();partida.hayGuardada?inicio():portada()
 })();
