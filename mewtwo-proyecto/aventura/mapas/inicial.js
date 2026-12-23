@@ -40,7 +40,7 @@
   sol:[-.62,.6,.5],
   portada:{x:-7,z:54.2,giro:.12,alza:.06,lejos:3.4},
   rayos:[[-52,44],[-30,58],[-44,36],[14,52],[24,44],[48,40],[66,34],[-70,38],[36,60],[-40,-52],[-20,-60],[34,-58],[60,-50],[74,-60],[-8,-54],[10,-66]],
-  caida:{baja:[.72,-.62,.2],cara:-.5,aqui:{x:-46,z:58},alto:{sitio:[-40,10],ojo:[-34,-8],suelo:[-34,-8],mira:[-.35,.05,.9]},golpe:{sitio:[-72,48],ojo:[-81.2,45]}},
+  caida:{baja:[.72,-.62,.2],cara:-.5,aqui:mobile?{x:-51.1,z:62}:{x:-46,z:58},alto:{sitio:[-40,10],ojo:[-34,-8],suelo:[-34,-8],mira:[-.35,.05,.9]},golpe:{sitio:[-72,48],ojo:[-81.2,45]}},
   // Lo que se ve muy lejos: {rumbo (grados; 0 al norte, 90 al este), lejos, ancho, alto, tipo}
   lejanias:[{tipo:'nieve',rumbo:-22,lejos:225,ancho:190,alto:96},{tipo:'nieve',rumbo:8,lejos:255,ancho:170,alto:78},{tipo:'volcan',rumbo:-68,lejos:225,ancho:150,alto:76}],
   // Cascadas: dónde cae el agua, hacia el sur; ancho y alturas
