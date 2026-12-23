@@ -132,11 +132,11 @@ async function probar(cual) {
       const caja = new T.Box3(), v = vec(), m = yo.getMesh(), pie = l => m.skeleton.bones.find(b => b.name === 'Pie' + l).getWorldPosition(vec());
       m.skeleton.update(); for (let i = 0; i < m.geometry.attributes.position.count; i += 3) caja.expandByPoint(m.applyBoneTransform(i, v.fromBufferAttribute(m.geometry.attributes.position, i)).applyMatrix4(m.matrixWorld));
       // el pie apoyado no patina: se mueve mucho menos que el cuerpo
-      keys.KeyW = true; camYaw = .19; __step(60); let fijo = 0, anda = 0; for (let i = 0; i < 90; i++) { const a = [pie('I'), pie('D')], q = pos.clone(), base = Math.min(a[0].y, a[1].y); __step(1); const b = [pie('I'), pie('D')], paso = Math.hypot(pos.x - q.x, pos.z - q.z), k = a[0].y < a[1].y ? 0 : 1; if (base < f.altura * .09) { anda += paso; fijo += Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z); } }
-      keys.KeyW = false; __step(40);
-      return {soy: idJugador() === quien, alto: +(caja.max.y - caja.min.y).toFixed(3), altura: f.altura, patina: +(fijo / anda).toFixed(2), capas: yo.raiz.children[0].children.map(o => o.geometry?.instanceCount).filter(Number.isFinite)[0]};
+      pos.set(6, floorY(), 5); vel.set(0, 0, 0); __step(3); camYaw = Math.PI + .9; keys.KeyW = true; __step(35); let fijo = 0, anda = 0; const sale = pos.clone(); for (let i = 0; i < 60; i++) { const a = [pie('I'), pie('D')], q = pos.clone(), base = Math.min(a[0].y, a[1].y); __step(1); const b = [pie('I'), pie('D')], paso = Math.hypot(pos.x - q.x, pos.z - q.z), k = a[0].y < a[1].y ? 0 : 1; if (base < f.altura * .09) { anda += paso; fijo += Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z); } }
+      const avanza = +Math.hypot(pos.x - sale.x, pos.z - sale.z).toFixed(1); keys.KeyW = false; __step(40);
+      return {soy: idJugador() === quien, alto: +(caja.max.y - caja.min.y).toFixed(3), altura: f.altura, avanza, patina: +(fijo / anda).toFixed(2), capas: yo.raiz.children[0].children.map(o => o.geometry?.instanceCount).filter(Number.isFinite)[0]};
     }, quien);
-    comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.patina < .6 && r.capas > 2, 'protagonista: ' + JSON.stringify(r));
+    comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.avanza > r.altura && r.patina < .6 && r.capas > 2, 'protagonista: ' + JSON.stringify(r));
     const cerca = quien === 'astreo' ? 1.5 : 3.2;
     await p.evaluate(d => { dist = d; }, cerca); await ve(0, 0, .19, .12); await p.evaluate(() => { camYaw = .19 + PI + .5; __step(40); }); await foto('prota-' + quien);
     await p.evaluate(() => { camYaw = .19; keys.KeyW = true; __step(50); }); await foto('prota-corre-' + quien);

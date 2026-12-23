@@ -95,7 +95,7 @@ function creaAstro(ficha,opc={}){
     colorOjo+=vec3(.5,.42,.2)*(1.-smoothstep(.08,.2,length(gA-vec2(-.55,-1.35))));
     float filo=smoothstep(3.5,0.,abs(vA-mix(arriba,abajo,step(vA,junta)))/fA*.6)*tapa;
     diffuseColor.rgb=vec3(1.,.87,.68)*(1.7-1.45*filo*step(.02,cierre));ojoA=tapa<.5;}`).replace('#include <opaque_fragment>',`
-   vec3 luzA=outgoingLight/max(diffuseColor.rgb,vec3(.002));outgoingLight=diffuseColor.rgb*mix(luzA,vec3(dot(luzA,vec3(.4,.4,.2))),.78);   // las luces de color de la escena tiñen menos: su crema sigue siendo crema
+   vec3 luzA=outgoingLight/max(diffuseColor.rgb,vec3(.002));outgoingLight=diffuseColor.rgb*mix(luzA,vec3(dot(luzA,vec3(.4,.4,.2))),.78);if(zonaA>=.5&&zonaA<1.5){float lA=max(dot(outgoingLight,vec3(.3,.59,.11)),.0001);outgoingLight=mix(outgoingLight/lA,vec3(1.13,.98,.757),.85)*.9*(1.-exp(-2.7*lA));}   // las luces de color de la escena tiñen menos: su crema sigue siendo crema
    if(ojoA)outgoingLight=colorOjo;
    if(zonaA>1.5&&zonaA<2.5)outgoingLight+=vec3(1.,.55,.05)*(.05+.9*energia);
    #include <opaque_fragment>`)
@@ -127,7 +127,7 @@ function creaAstro(ficha,opc={}){
     float raizA=mix(.66,1.12,smoothstep(0.,.8,capaA));
     diffuseColor.rgb*=(zonaA<.5?vec3(1.95,1.62,1.36):vec3(2.4,2.32,2.2))*raizA*mix(.86+.32*pA.g,1.,lejos*.7)*(.95+.12*manojo);
     diffuseColor.rgb+=diffuseColor.rgb*capaA*capaA*.3;`).replace('#include <opaque_fragment>',`
-    vec3 luzA=outgoingLight/max(diffuseColor.rgb,vec3(.002));outgoingLight=diffuseColor.rgb*mix(luzA,vec3(dot(luzA,vec3(.4,.4,.2))),.78);
+    vec3 luzA=outgoingLight/max(diffuseColor.rgb,vec3(.002));outgoingLight=diffuseColor.rgb*mix(luzA,vec3(dot(luzA,vec3(.4,.4,.2))),.78);if(zonaA>=.5&&zonaA<1.5){float lA=max(dot(outgoingLight,vec3(.3,.59,.11)),.0001);outgoingLight=mix(outgoingLight/lA,vec3(1.13,.98,.757),.85)*.9*(1.-exp(-2.7*lA));}
     vec3 veA=normalize(vViewPosition),teA=normalize(hebraA);float canto=1.-abs(dot(normalize(vNormal),veA));
     #if NUM_DIR_LIGHTS > 0
      vec3 medioA=normalize(directionalLights[0].direction+veA);float luA=dot(teA,medioA);
