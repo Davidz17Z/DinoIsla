@@ -15,11 +15,13 @@ function leeGuion(texto,pokemon=[]){
  }
  const destino=s=>{const a=id(s,'la escena');if(a&&a!=='fin')destinos.push([a,n]);return a};
  const paso=p=>{if(cerrada)return mal('esto nunca se vería: la escena ya ha terminado o ya ha dado a elegir');escena.pasos.push(p)};
+ const sitio=v=>{const p=v.split(/[,;\s]+/).map(Number);if(p.length!==2||!p.every(Number.isFinite))return mal('el sitio son dos números: «sitio: 3, 6»');if(Math.abs(p[0])>97||Math.abs(p[1])>76)return mal('ese sitio queda fuera del mapa (de -97 a 97 y de -76 a 76)');return p};
  const CAMPOS={
   nombre:v=>ficha.nombre=v,accion:v=>ficha.accion=v,habla:v=>ficha.habla=destino(v),
   pokemon:v=>{const [p,f]=v.split('/').map(plano);if(!pokemon.includes(p))return mal('no existe el Pokémon «'+v+'». Hay: '+pokemon.join(', '));ficha.pokemon=p;ficha.forma=f||null},
   aspecto:v=>{const a=plano(v);if(!['cartel','piedra','nada'].includes(a))return mal('el aspecto puede ser cartel, piedra o nada');ficha.aspecto=a},
-  sitio:v=>{const p=v.split(/[,;\s]+/).map(Number);if(p.length!==2||!p.every(Number.isFinite))return mal('el sitio son dos números: «sitio: 3, 6»');if(Math.hypot(...p)>76)return mal('ese sitio queda fuera del mapa (como mucho, a 76 m del claro)');[ficha.x,ficha.z]=p},
+  sitio:v=>{const p=sitio(v);if(p)[ficha.x,ficha.z]=p},
+  'sitio en bosque-prueba':v=>{const p=sitio(v);if(p)ficha.sitios['bosque-prueba']=p},
   mira:v=>{const g=Number(v.replace('°',''));if(!Number.isFinite(g))return mal('«mira» es un número de grados, de 0 a 360');ficha.mira=g*Math.PI/180},
   pasea:v=>{if(/^(no|nunca)$/i.test(v))return ficha.pasea=0;if(/^s[ií]$/i.test(v))return ficha.pasea=null;const g=Number(v.replace(',','.').replace(/\s*m(etros)?$/i,''));if(!(g>=0&&g<=20))return mal('«pasea» es no, sí o los metros que puede alejarse, de 1 a 20');ficha.pasea=g},
   aparece:v=>{const m=/^si\s+(.+)$/i.exec(v);if(!m)return mal('escribe «aparece: si nota» o «aparece: si no nota»');ficha.aparece=condicion(m[1])}
@@ -43,7 +45,7 @@ function leeGuion(texto,pokemon=[]){
     escena={pasos:[],linea:n};if(!nombre)continue;
     if(nombre==='fin')mal('«fin» ya significa terminar: ponle otro nombre a la escena');else if(escenas[nombre])mal('la escena «'+nombre+'» está dos veces');else escenas[nombre]=escena
    }else{
-    ficha={id:nombre,objeto:m[1]==='OBJETO',nombre:'',accion:'',pokemon:null,forma:null,aspecto:'nada',x:null,z:null,mira:null,pasea:null,habla:null,aparece:null,linea:n};
+    ficha={id:nombre,objeto:m[1]==='OBJETO',nombre:'',accion:'',pokemon:null,forma:null,aspecto:'nada',x:null,z:null,mira:null,pasea:null,sitios:{},habla:null,aparece:null,linea:n};
     if(nombre&&ids.has(nombre))mal('«'+nombre+'» está dos veces');ids.add(nombre);gente.push(ficha)
    }
   }else if(ficha){

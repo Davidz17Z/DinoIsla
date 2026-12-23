@@ -13,7 +13,8 @@
   const otros=$('verFps').closest('.rows');otros.insertAdjacentHTML('beforebegin','<h3>'+(mobile?'Pantalla y sonido':'Sonido y rendimiento')+'</h3>');otros.insertAdjacentHTML('afterbegin','<label>Sonido<select id="verSonido"><option value="1">Sí</option><option value="0">No</option></select></label>');
   camara.after(otros.previousElementSibling,otros);$('verSonido').onchange=e=>{if((e.target.value==='0')!==muted){sound();audio?.suspend().catch(()=>{})}};
   // Modo prueba: todos los personajes y lo que en el guion es de prueba. Con él se puede cambiar el nombre a mano
-  otros.insertAdjacentHTML('afterend','<h3>Pruebas</h3><div class="rows"><label>Modo prueba (todos los personajes)<select id="verPrueba"><option value="0">No</option><option value="1">Sí</option></select></label><label id="filaNombre">Nombre del protagonista<select id="verNombre"><option value="">Sin nombre</option><option>Lumo</option><option>Astreo</option></select></label></div>');
+  otros.insertAdjacentHTML('afterend','<h3>Pruebas</h3><div class="rows"><label>Modo prueba (todos los personajes)<select id="verPrueba"><option value="0">No</option><option value="1">Sí</option></select></label><label id="filaNombre">Nombre del protagonista<select id="verNombre"><option value="">Sin nombre</option><option>Lumo</option><option>Astreo</option></select></label><label>Mapa<select id="verMapa"></select></label></div>');
+  for(const m of Object.values(MAPAS).reverse())$('verMapa').add(new Option(m.nombre,m.id,false,m===MAPA));$('verMapa').value=MAPA.id;$('verMapa').onchange=e=>{partida.guarda();cambiaMapa(e.target.value)};
   $('verPrueba').onchange=e=>{prota.ponPrueba(e.target.value==='1');pintaPrueba()};$('verNombre').onchange=e=>prota.bautiza(e.target.value);
   $('gfxApply').textContent='Aplicar y recargar';$('diagCopia').className='texto';$('diagCopia').before($('gfxGpu'))
  }
@@ -23,7 +24,7 @@
   return opcionesPersonajes().map(o=>{
    const yo=o.id===idJugador()&&(o.forma??null)===(seleccion.forma??null),b=boton(o.nombre,()=>{eligePersonaje(o.id,o.forma);togglePause(false)},yo?estrella():'');if(yo)b.setAttribute('aria-current','true');return b})
  }
- const raiz=()=>[boton('Seguir',()=>togglePause(false)),boton('Partida',()=>$('partidaAbre').click()),...(prota.prueba?[boton('Personaje',()=>ir('PERSONAJE'))]:[]),boton('Controles',()=>ir('CONTROLES')),boton('Ajustes',()=>ir('GRÁFICOS')),...(mobile?[boton('Volver al claro',()=>$('restart').click())]:[])];
+ const raiz=()=>[boton('Seguir',()=>togglePause(false)),boton('Partida',()=>$('partidaAbre').click()),...(prota.prueba?[boton('Personaje',()=>ir('PERSONAJE'))]:[]),boton('Controles',()=>ir('CONTROLES')),boton('Ajustes',()=>ir('GRÁFICOS')),...(mobile?[boton(MAPA.vuelve,()=>$('restart').click())]:[])];
  const PAGINAS={PAUSA:'Pausa',PERSONAJE:'Personaje',CONTROLES:'Controles','GRÁFICOS':'Ajustes'};let antes='';
  function pinta(){
   if(tapa.hidden){antes='';return}

@@ -1,7 +1,7 @@
 // Cielo, montañas lejanas, rayos de sol, polen y sonidos del bosque.
 const ambiente=(()=>{
- const {azar,ruido,fbm,altura}=terreno,SOL=vec(-.5,.6,-.64).normalize();
- const COL={horizonte:new T.Color(0xeef2e4),cenit:new T.Color(0x4a9fd6),niebla:new T.Color(0xbdd3c6)},DENSIDAD=.0076;
+ const {azar,ruido,fbm,altura}=terreno,SOL=vec(...(MAPA.sol||[-.5,.6,-.64])).normalize();
+ const COL={horizonte:new T.Color(0xeef2e4),cenit:new T.Color(0x4a9fd6),niebla:new T.Color(0xbdd3c6)},DENSIDAD=.0076;   // paisaje.js cambia estos colores según dónde se esté
  const grupo=new T.Group(),hora={value:0};
  vegetacion.U.haciaSol.value.copy(SOL);
 
@@ -33,7 +33,7 @@ const ambiente=(()=>{
 
  // ---- rayos de sol entre los árboles ----
  {
-  const p=[],c=[],e=[],ix=[],sitios=[[-3,-9],[4,-13],[-9,-14],[1,-20],[9,-8],[-15,-6],[-22,24],[-30,29],[-38,31],[13,-31],[22,14],[48,-3],[60,-3],[-33,-12],[-12,12],[17,9]];
+  const p=[],c=[],e=[],ix=[],sitios=MAPA.rayos;
   sitios.forEach(([x,z],i)=>{const h=altura(x,z)-.4,k=p.length/3,an=.7+azar()*1.3,l=13+azar()*5;for(const [a,b] of [[-1,0],[1,0],[1,1],[-1,1]]){p.push(x+SOL.x*l*b,h+SOL.y*l*b,z+SOL.z*l*b);c.push(a,b,i*.7);e.push(an*(1-.35*b))}ix.push(k,k+1,k+2,k,k+2,k+3)});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('c',new T.Float32BufferAttribute(c,3));g.setAttribute('ancho',new T.Float32BufferAttribute(e,1));g.setIndex(ix);
   const o=mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{hora,sol:{value:SOL}},
@@ -59,12 +59,12 @@ const ambiente=(()=>{
    const pista=(tipo,f,q)=>{const s=audio.createBufferSource(),b=audio.createBiquadFilter(),g=audio.createGain();s.buffer=noise;s.loop=true;s.playbackRate.value=.8;b.type=tipo;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b);b.connect(g);g.connect(master);s.start();return {g,b}};
    pistas={viento:pista('lowpass',380,.4),agua:pista('bandpass',950,.6)}
   }
-  const cerca=Math.min(terreno.dRio(pos.x,pos.z),Math.max(0,terreno.eLaguna(pos.x,pos.z)-1)*13),t=audio.currentTime;
+  const cerca=Math.max(0,terreno.dAgua(pos.x,pos.z)),t=audio.currentTime;
   pistas.viento.g.gain.setTargetAtTime((.05+.03*Math.sin(simTime*.31)+.02*Math.sin(simTime*.83))*volumen,t,volumen?.6:.05);
   pistas.viento.b.frequency.setTargetAtTime(380+150*Math.sin(simTime*.24),t,.6);
   pistas.agua.g.gain.setTargetAtTime(.085*Math.max(0,1-cerca/17)**2*volumen,t,volumen?.35:.05);
   trino-=dt;if(volumen<.4)trino=Math.max(trino,.8);if(trino<=0){
-   trino=1.6+Math.random()*5.5;const f=1900+Math.random()*1900,n=2+Math.floor(Math.random()*4),baja=Math.random()<.5,v=.006+Math.random()*.012;
+   trino=(1.6+Math.random()*5.5)*(1+2.5*paisaje.peso.media);const f=1900+Math.random()*1900,n=2+Math.floor(Math.random()*4),baja=Math.random()<.5,v=.006+Math.random()*.012;
    for(let i=0;i<n;i++)tone(f*(baja?1.25:.86)*(1+i*.02),f*(1+(Math.random()-.5)*.12),.07+Math.random()*.06,v,'sine',i*(.11+Math.random()*.04))
   }
  }

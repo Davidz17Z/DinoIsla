@@ -2,6 +2,17 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · El bosque inicial (primera versión en 3D)
+
+- **Mapa nuevo**, con el diseño que aprobó el usuario: tres alturas unidas por caminos, un río con dos cascadas, laguna, poza, pantano, hongos que brillan, cueva,
+  ruinas, mirador y un paso de salida. Al fondo, montañas nevadas, un volcán que echa humo y un mar de nubes. Son 9 lugares.
+- Cada altura tiene su luz y su aire: abajo, mañana; en medio, niebla fría; arriba, sol y cielo limpio.
+- La escena de la caída pasa ahora aquí y termina en el cráter, con el surco que deja al caer.
+- **El bosque de prueba sigue**, igual que estaba: Menú → Ajustes → Pruebas → Mapa. Cada mapa guarda su propia partida; las de antes son las del de prueba.
+- Por dentro: los mapas son fichas en `aventura/mapas/`; el agua puede estar a varias alturas; la cámara se acerca en la cueva y junto a las paredes.
+- En el guion, `sitio` es ahora del bosque inicial, y `sitio en bosque-prueba` el del otro.
+- Prueba nueva: `herramientas/probar-mapa.mjs` (parte `mapa`): camina los caminos enteros y comprueba que se llega a pie a todos los lugares.
+
 ## 2026-12-23 · Claude · Imagen del usuario en la pantalla de carga
 
 - La pantalla de carga usa la **imagen que hizo el usuario** (Z-Image-Turbo, en Hugging Face): la cámara baja del cielo a la laguna mientras la estrella cae.

@@ -78,14 +78,16 @@ const gente=(()=>{
  // El sitio del guion o, si ahí hay una roca, un tronco o agua, el hueco más cercano (el bosque no es igual en PC y en móvil)
  const puestos=[];
  function hueco(x,z,radio,flota){
-  const cabe=(x,z)=>(flota||terreno.altura(x,z)>.08)&&terreno.cerca(x,z).every(s=>s.r<=0||terreno.contacto(s,x,z).d>=s.r+radio+.25)&&puestos.every(p=>Math.hypot(p.x-x,p.z-z)>p.r+radio+.3);
+  const cabe=(x,z)=>(flota||terreno.hondo(x,z)<-.08)&&terreno.cerca(x,z).every(s=>s.r<=0||terreno.contacto(s,x,z).d>=s.r+radio+.25)&&puestos.every(p=>Math.hypot(p.x-x,p.z-z)>p.r+radio+.3);
   for(let r=0;r<=4;r+=.25)for(let k=0;k<(r?16:1);k++){const a=k/16*TAU,u=x+Math.sin(a)*r,w=z+Math.cos(a)*r;if(cabe(u,w)){puestos.push({x:u,z:w,r:radio});return [u,w]}}
   return [x,z]
  }
- const lista=GUION.gente.map(d=>{
+ // En otro mapa solo están los que digan su sitio en él («sitio en bosque-prueba: 3, 6»)
+ const aqui=MAPA.id==='bosque-inicial'?GUION.gente:GUION.gente.filter(d=>d.sitios[MAPA.id]).map(d=>({...d,x:d.sitios[MAPA.id][0],z:d.sitios[MAPA.id][1]}));
+ const lista=aqui.map(d=>{
   const ficha=d.pokemon?FICHA(d.pokemon,d.forma??undefined):null,cap=ficha?.capacidades;
   const alto=ficha?ficha.altura:d.aspecto==='cartel'?.9:d.aspecto==='piedra'?.65:.5,radio=ficha?ficha.cuerpo.radio:d.aspecto==='cartel'?.36:d.aspecto==='piedra'?.4:.1;
-  const [x,z]=!ficha&&d.aspecto==='nada'?[d.x,d.z]:hueco(d.x,d.z,radio,!!cap?.levita),y=Math.max(terreno.suelo(x,z,1e9,!!cap?.levita),-.05),cara=d.mira??Math.atan2(-x,-z);
+  const [x,z]=!ficha&&d.aspecto==='nada'?[d.x,d.z]:hueco(d.x,d.z,radio,!!cap?.levita),y=Math.max(terreno.suelo(x,z,1e9,!!cap?.levita),terreno.nivel(x,z)-.05),cara=d.mira??Math.atan2(MAPA.inicio[0]-x,MAPA.inicio[1]-z);
   // Algo invisible puesto en un árbol o una roca se alcanza desde fuera
   const dentro=d.aspecto==='nada'&&!ficha?Math.max(0,...terreno.cerca(x,z).map(s=>{const c=terreno.contacto(s,x,z);return s.r>0&&c.d<s.r?s.r+c.d:0})):0;
   const v={d,alcance:Math.max(radio,dentro),nombre:d.nombre,x,z,y,ficha,alto,radio,pasea:cap?d.pasea??PASEO:0,x0:x,z0:z,va:0,destino:null,quieto:1+3*Math.random(),flota:cap?.levita?flotaDe(cap):0,cara,casa:cara,giro:0,lejos:1e9,esta:false,puesto:false,talla:0,espera:0,pendiente:0,actor:null,cuerpo:null,voz:0,sitio:new T.Group(),
@@ -103,8 +105,8 @@ const gente=(()=>{
  }
  // ---- pasear: anda un poco, se para, mira a otro lado y vuelve a andar, sin alejarse de su sitio más de lo que diga el guion ----
  const pisable=(v,x,z)=>{
-  const h=terreno.altura(x,z),g=terreno.gradiente(x,z);
-  return (v.flota||h>.08)&&Math.hypot(g.x,g.z)<.6&&terreno.cerca(x,z).every(s=>s===v.choca||s.r<=0||terreno.contacto(s,x,z).d>=s.r+v.radio+.15)
+  const g=terreno.gradiente(x,z);
+  return (v.flota||terreno.hondo(x,z)<-.08)&&Math.hypot(g.x,g.z)<.6&&terreno.cerca(x,z).every(s=>s===v.choca||s.r<=0||terreno.contacto(s,x,z).d>=s.r+v.radio+.15)
  };
  function eligeDestino(v){
   for(let k=0;k<10;k++){
@@ -130,7 +132,7 @@ const gente=(()=>{
   if(v.va){
    const x=v.x+Math.sin(v.cara)*v.va*dt,z=v.z+Math.cos(v.cara)*v.va*dt;
    if(pisable(v,x,z)&&Math.hypot(x-pos.x,z-pos.z)>v.radio+fichaJugador().cuerpo.radio){v.x=x;v.z=z}else{v.va=0;v.destino=null;v.quieto=.4+Math.random()}
-   v.choca.x=v.x;v.choca.z=v.z;v.y=Math.max(terreno.altura(v.x,v.z),v.flota?.02:-.05);v.choca.tope=v.y+v.alto;v.sitio.position.set(v.x,v.y,v.z)
+   v.choca.x=v.x;v.choca.z=v.z;v.y=Math.max(terreno.altura(v.x,v.z),terreno.nivel(v.x,v.z)+(v.flota?.02:-.05));v.choca.tope=v.y+v.alto;v.sitio.position.set(v.x,v.y,v.z)
   }
  }
  // «habla»: con quién se está hablando ahora (o null)

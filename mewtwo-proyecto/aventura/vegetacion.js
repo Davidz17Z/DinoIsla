@@ -1,8 +1,8 @@
-// Vegetación del bosque: árboles, arbustos, helechos, rocas, troncos caídos y hierba. Todo se genera al cargar, sin archivos.
+// Vegetación del bosque: árboles, arbustos, helechos, rocas, troncos caídos y hierba. Todo se genera al cargar, sin archivos. Qué crece y dónde lo dice cada mapa (aventura/mapas/, «siembra»).
 // Cada árbol tiene tres versiones de la misma forma: completa, sencilla y, lejos, una imagen plana retratada desde ocho lados. «refresca»
 // decide cuál se dibuja, de cerca a lejos, y deja fuera lo que la cámara no ve; de una versión a otra se pasa fundiéndolas, sin salto. «alivia» baja el detalle si el equipo no llega.
 const vegetacion=(()=>{
- const {azar,ruido,fbm,altura,gradiente,solido,dCamino,dRio,eLaguna,LADO,N,PASO}=terreno;
+ const {azar,ruido,fbm,altura,gradiente,LADO,N,PASO}=terreno;
  const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26}};
  const entre=(a,b)=>a+(b-a)*azar(),tono=h=>new T.Color(h),mezclaC=(a,b,t)=>a.clone().lerp(b,clamp(t));
 
@@ -261,59 +261,7 @@ const vegetacion=(()=>{
 
  // ---- siembra ----
  const sombras=[],hue=(a,b)=>new T.Color().setRGB(entre(a,b),entre(.86,1.08),entre(.75,1.05));
- const lejosDe=(x,z,id,r)=>{const l=terreno.LUGARES.find(q=>q.id===id);return Math.hypot(x-l.x,z-l.z)>r};
- const vista=(x,z)=>{const dx=x+44,dz=z+26,d=Math.hypot(dx,dz);return d>30||(dx*.96-dz*.27)/(d||1)<.8};   // sin árboles delante del mirador
- const libre=(x,z,r)=>dCamino(x,z)>r+.9&&Math.hypot(x,z)>8+r&&lejosDe(x,z,'circulo',9.5+r)&&lejosDe(x,z,'arbol',13+r)&&lejosDe(x,z,'mirador',6.5+r)&&dRio(x,z)>4.4;
- {
-  const paso=4.5,L=92;
-  for(let gx=-L;gx<L;gx+=paso)for(let gz=-L;gz<L;gz+=paso){
-   const x=gx+azar()*paso*.86,z=gz+azar()*paso*.86,r=Math.hypot(x,z),d=fbm(x/22+9,z/22,2),q=azar();
-   if(r>96||!libre(x,z,.9)||!vista(x,z)||q>(r>66?.94:lerp(.3,.98,ramp(d,.3,.62))))continue;
-   const h=altura(x,z),g=gradiente(x,z),m=Math.hypot(g.x,g.z);if(h<.5||m>(r>70?3:1.05)||eLaguna(x,z)<1.22)continue;
-   const mezcla=fbm(x/30+60,z/30+8,2)+(h>7?.24:0)+(azar()-.5)*.16;
-   let tipo,esc;
-   if(mezcla>.56){tipo=pinos[azar()*2|0];esc=entre(.78,1.32)}else if(mezcla<.36){tipo=abedules[azar()*2|0];esc=entre(.85,1.25)}else{tipo=robles[azar()*3|0];esc=entre(.82,1.4)}
-   tipo.pon(x,h-.05,z,azar()*TAU,esc,hue(.8,1.12),entre(-.04,.04),entre(-.04,.04),esc*entre(.92,1.12));
-   if(r<84)solido({x,z,r:.36*esc,tope:h+(pinos.includes(tipo)?9.5:abedules.includes(tipo)?6.5:4.6)*esc});
-   sombras.push({x:x+.3,z:z+.5,r:(pinos.includes(tipo)?2.7:3.5)*esc,f:.5})
-  }
- }
- {const l=terreno.LUGARES[4],h=altura(l.x-2,l.z+2);viejo.pon(l.x-2,h,l.z+2,1.1,1,new T.Color(1,1,1));solido({x:l.x-2,z:l.z+2,r:1.85,tope:h+9});sombras.push({x:l.x-2,z:l.z+2,r:9.5,f:.55})}
- for(let i=0;i<(mobile?230:420);i++){const x=entre(-80,80),z=entre(-80,80),h=altura(x,z);if(h<.6||!libre(x,z,.2)||fbm(x/9,z/9+30,2)<.47)continue;const e=entre(.65,1.35);arbustos.pon(x,h-.06,z,azar()*TAU,e,hue(.8,1.15));sombras.push({x,z,r:1.2*e,f:.42})}
- for(let i=0;i<(mobile?900:1900);i++){const x=entre(-80,80),z=entre(-80,80),h=altura(x,z);if(h<.35||dCamino(x,z)<1.1||Math.hypot(x,z)<5||fbm(x/7+80,z/7,2)<.5)continue;const g=gradiente(x,z);helechos.pon(x,h-.03,z,azar()*TAU,entre(.6,1.35),hue(.8,1.1),clamp(g.z,-.7,.7)*.7,clamp(-g.x,-.7,.7)*.7)}
- // Rocas: sueltas por el bosque, en la orilla, en el vado y en las cuestas
- function unaRoca(x,z,e,hunde=.12){
-  const h=altura(x,z);rocas[azar()*3|0].pon(x,h-hunde*e,z,azar()*TAU,e,new T.Color().setScalar(entre(.85,1.15)));sombras.push({x,z,r:1.5*e,f:.4});
-  if(e>.3)solido({x,z,r:.82*e,alto:h-hunde*e+.6*e})
- }
- for(let i=0;i<330;i++){
-  const x=entre(-82,82),z=entre(-82,82),g=gradiente(x,z),m=Math.hypot(g.x,g.z),h=altura(x,z),orilla=Math.abs(h)<.3;
-  if(dCamino(x,z)<1.7||Math.hypot(x,z)<4||!lejosDe(x,z,'circulo',9)||Math.abs(z-20)<4&&dRio(x,z)<9||h<-.6||!(orilla||m>.6||azar()<.24))continue;
-  unaRoca(x,z,entre(.2,.55)+(azar()<.22?entre(.5,1.3):0),entre(.05,.3))
- }
- for(const [x,z,e] of [[31.4,17.4,.7],[33.2,23.3,.8],[36.3,17,.9],[37.4,22.8,.6],[-46.6,-29,1.5],[-48.6,-25.6,1.2],[-42,-30.5,.9],[4.9,-4.6,1.1],[6.1,-3.6,.55],[-6.6,3.8,.7]])unaRoca(x,z,e);
- // Círculo de piedras
- {
-  const l=terreno.LUGARES[5];
-  for(let i=0;i<9;i++){
-   if(i===4)continue;const a=i/9*TAU+.3,x=l.x+Math.cos(a)*6.4,z=l.z+Math.sin(a)*6.4,h=altura(x,z),e=entre(.9,1.35);if(dCamino(x,z)<1.1)continue;
-   menhires[i%2].pon(x,h+e*1.05,z,-a+PI/2+entre(-.2,.2),e,new T.Color(1,1,1.03),entre(-.09,.09),entre(-.09,.09));solido({x,z,r:.52*e,tope:h+2.6*e});sombras.push({x,z,r:1.4*e,f:.45})
-  }
-  const a=4/9*TAU+.3,x=l.x+Math.cos(a)*6.2,z=l.z+Math.sin(a)*6.2;menhires[0].pon(x,altura(x,z)+.2,z,.4,1.15,new T.Color(1,1,1),0,PI/2-.06);solido({a:[x-1.5*Math.cos(.4),z+1.5*Math.sin(.4)],b:[x+1.5*Math.cos(.4),z-1.5*Math.sin(.4)],r:.5,altoA:altura(x,z)+.62,altoB:altura(x,z)+.62});
-  unaRoca(l.x,l.z,1.25,.3)
- }
- // Troncos caídos en el bosque y el que cruza el río
- function caido(k,x,z,giro,largo,r,ya,yb){
-  const cx=Math.cos(giro)*largo/2,cz=-Math.sin(giro)*largo/2,a=[x-cx,z-cz],b=[x+cx,z+cz],ha=ya??altura(...a)+r*.55,hb=yb??altura(...b)+r*.55;
-  k.pon(x,(ha+hb)/2,z,giro,1,new T.Color(1,1,1),0,Math.atan2(hb-ha,largo));solido({a,b,r:r*.92,altoA:ha+r*.94,altoB:hb+r*.94});sombras.push({x,z,r:largo*.42,f:.25})
- }
- for(const [x,z,g] of [[-14,-7,.5],[13,3,1.9],[-27,-10,2.4],[-12,21,.9],[8,-24,2.8],[45,-12,.7],[42,22,2.2],[-30,24,1.3]])caido(troncos,x,z,g,4.2,.34);
- {  // cruza el río de través, a ras de las dos orillas
-  const g=.685,x=terreno.rioX(-9),c=Math.cos(g),n=Math.sin(g),y=s=>Math.max(.1,Math.min(altura(x+s*c*6.6,-9-s*n*6.6),altura(x+s*c*5.8,-9-s*n*5.8))-.24);
-  caido(puente,x,-9,g,13,.52,y(-1),y(1))
- }
- {const c=terreno.CRATER;terreno.abreCrater();const lejos=(o,d)=>Math.hypot(o.x-c.x,o.z-c.z)>d;for(const k of capas)k.items=k.items.filter(o=>lejos(o,k.arbol||k===rocas[0]||k===rocas[1]||k===rocas[2]?6.6:4.1));
-  terreno.pinta(sombras.filter(o=>lejos(o,6.6)))}
+ MAPA.siembra({capa,taller,tono,mezclaC,entre,hue,piedra,follaje,roca,U,CAL,robles,pinos,abedules,viejo,arbustos,helechos,troncos,puente,rocas,menhires,sombras,capas});
 
  // ---- árboles lejanos: cada tipo se retrata desde cuatro lados (del revés, valen para los otros cuatro) y de lejos se dibuja como una sola
  // tarjeta que mira a la cámara, con el retrato del lado por el que se le ve: así es el mismo árbol que aparece al acercarse ----

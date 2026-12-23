@@ -1,0 +1,100 @@
+// Prueba en navegador del bosque inicial (aventura/mapas/inicial.js), en PC y en móvil. La lanza GitHub Actions (parte mapa).
+// Uso: node herramientas/probar-mapa.mjs [mapa|pc|movil]. El bosque de prueba y todo lo demás de la aventura van en probar-bosque.mjs
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const {chromium} = createRequire(import.meta.url)('playwright');
+const cuales = ['pc', 'movil'].includes(process.argv[2]) ? [process.argv[2]] : ['pc', 'movil'];
+const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
+let fallos = 0;
+
+async function probar(cual) {
+  const comprueba = (ok, texto) => { console.log(`  ${ok ? 'OK ' : 'MAL'} ${cual}: ${texto}`); if (!ok) fallos++; };
+  const movil = cual === 'movil', navegador = await chromium.launch({args, ...(process.env.PROBAR_CANAL ? {channel: process.env.PROBAR_CANAL} : {})});
+  const p = await navegador.newPage(movil ? {viewport: {width: 915, height: 412}, isMobile: true, hasTouch: true} : {viewport: {width: 1120, height: 630}});
+  const errores = [];
+  p.on('pageerror', e => errores.push(e.message));
+  p.on('console', m => { if (m.type() === 'error' || /THREE/.test(m.text())) errores.push(m.text().slice(0, 900)); });
+  await p.addInitScript(() => {   // reloj virtual, como en probar-bosque.mjs
+    localStorage.setItem('aventura-pantalla-completa', '0');
+    let vt = performance.now(); const q = [];
+    performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
+    window.__dibuja = false; window.__step = n => { for (let i = 0; i < n; i++) { vt += 1000 / 60; q.splice(0).forEach(f => f(vt)); } };
+  });
+  const prepara = async () => {
+    await p.waitForFunction(() => typeof bosque !== 'undefined' && document.getElementById('partida'), null, {polling: 50, timeout: 60000});
+    await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; document.querySelector('#sinGpu button')?.click(); __step(40); });
+    await p.waitForFunction(() => !document.getElementById('carga'), null, {polling: 50, timeout: 8000}).catch(() => {});
+  };
+  await p.goto('file://' + path.join(raiz, 'dist', movil ? 'Aventura-Movil.html' : 'Aventura-PC.html')); await prepara();
+  const foto = async nombre => {
+    await p.evaluate(() => { __dibuja = true; __step(1); const g = renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); __dibuja = false; });
+    if (process.env.CI) console.log((await p.screenshot({type: 'jpeg', quality: 62, scale: 'css'})).toString('base64').match(/.{1,3000}/g).map((t, i) => `IMAGEN mapa-${cual}-${nombre} ${i} ${t}`).join('\n'));
+  };
+  comprueba(await p.evaluate(() => MAPA.id === 'bosque-inicial'), 'el juego empieza en el bosque inicial');
+  await p.evaluate(() => __step(90)); await foto('portada');
+
+  // La escena de la caída, en este mapa
+  await p.evaluate(() => [...document.querySelectorAll('#partida button')].find(b => b.textContent === 'Empezar').click());
+  await p.waitForFunction(() => cine.activa, null, {polling: 50});
+  for (const [i, s] of [[4, 2.6], [5, 1.2], [6, .7], [11, 6.8]]) { await p.evaluate(([i, s]) => { let n = 0; while (cine.activa && cine.segundo < caida.inicio[i] + s && n++ < 5000) __step(1); }, [i, s]); await foto('cine-' + i); }
+  const acaba = await p.evaluate(() => { let n = 0; while (cine.activa && n++ < 1200) __step(1); __step(60); return {activa: cine.activa, guarda: partida.activa, lejos: +Math.hypot(pos.x - MAPA.inicio[0], pos.z - MAPA.inicio[1]).toFixed(1), quien: idJugador()}; });
+  comprueba(!acaba.activa && acaba.guarda && acaba.lejos < 1 && acaba.quien === 'astreo', 'la escena acaba en el cráter: ' + JSON.stringify(acaba));
+
+  // Los caminos se andan enteros; los lugares se descubren al llegar, y la cámara no se mete en la tierra
+  const caminos = await p.evaluate(() => {
+    const r = {caminos: [], camara: 0, roto: 0};
+    for (const c of terreno.CAMINOS) {
+      pos.set(c[0][0], 0, c[0][1]); vel.set(0, 0, 0); vy = 0; __step(3); let i = 1, k = 0; keys.KeyW = true;
+      while (i < c.length && !terreno.limite({x: c[i][0], z: c[i][1]}) && k++ < 1500) {
+        const dx = c[i][0] - pos.x, dz = c[i][1] - pos.z; if (Math.hypot(dx, dz) < .6) { i++; continue; }
+        camYaw = Math.atan2(-dx, -dz); __step(4);
+        if (![pos.x, pos.y, pos.z, bosque.base, cam.position.y].every(Number.isFinite)) r.roto++;
+        if (cam.position.y + bosque.base < terreno.altura(cam.position.x, cam.position.z) - .02) r.camara++;
+      }
+      keys.KeyW = false; r.caminos.push(i === c.length || terreno.limite({x: c[i][0], z: c[i][1]}) ? 'bien' : `parado en ${pos.x.toFixed(1)}, ${pos.z.toFixed(1)}`);
+    }
+    return r;
+  });
+  comprueba(caminos.caminos.every(c => c === 'bien') && !caminos.roto && !caminos.camara, 'los caminos se andan enteros: ' + JSON.stringify(caminos));
+  // A cuántos sitios se llega a pie desde el cráter, sin volar: se va llenando el mapa de paso en paso con las mismas reglas del juego
+  const llega = await p.evaluate(() => {
+    const P = .5, n = 470, visto = new Uint8Array(n * n), a = i => (i - n / 2) * P, f = fichaJugador(), radio = f.cuerpo.radio, fondo = f.altura * .42;
+    const puente = (x, z) => { let h = null; for (const s of terreno.cerca(x, z)) if (s.a && s.r > .9) { const c = terreno.contacto(s, x, z); if (c.d < s.r) h = c.alto; } return h; };
+    const alto = (x, z) => Math.max(puente(x, z) ?? -99, terreno.altura(x, z));
+    const libre = (x, z) => !terreno.limite({x, z}) && (puente(x, z) !== null || terreno.hondo(x, z) < fondo && terreno.cerca(x, z).every(s => s.bajo || terreno.contacto(s, x, z).d > s.r + radio));
+    const i0 = Math.round(MAPA.inicio[0] / P + n / 2), j0 = Math.round(MAPA.inicio[1] / P + n / 2), cola = [[i0, j0]]; visto[j0 * n + i0] = 1;
+    for (let q = 0; q < cola.length; q++) { const [i, j] = cola[q], h = alto(a(i), a(j)); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + u, y = j + v, k = y * n + x; if (x < 0 || y < 0 || x >= n || y >= n || visto[k] || !libre(a(x), a(y)) || (alto(a(x), a(y)) - h) / P > terreno.PENDIENTE * .95) continue; visto[k] = 1; cola.push([x, y]); } }
+    return terreno.LUGARES.filter(l => !cola.some(([i, j]) => Math.hypot(a(i) - l.x, a(j) - l.z) < l.r * .8)).map(l => l.id);
+  });
+  comprueba(!llega.length, 'se llega a pie a todos los lugares' + (llega.length ? ', menos a ' + llega : ''));
+  const gentes = await p.evaluate(() => gente.lista.map(v => [v.id, terreno.hondo(v.x0, v.z0) < -.05 && !terreno.limite({x: v.x0, z: v.z0})]));
+  comprueba(gentes.length > 0 && gentes.every(g => g[1]), 'los personajes de prueba están en tierra firme: ' + gentes.length);
+
+  // Una foto de cada lugar
+  const vistas = {cascada: [24, -12, .1, .02], laguna: [-3, 55, .15, .12], cueva: [9, -31, .1, .1], dentro: [6.4, -43, 0, .12], hongos: [54, -9, .3, .15], ruinas: [74, 1.5, -1.4, .12], pantano: [-52, 8, .8, .15], mirador: [-60, -68, .7, .03], salida: [-84, -65, 1.5, .1]};
+  for (const [n, v] of Object.entries(vistas)) {
+    const r = await p.evaluate(([x, z, g, a]) => { pos.set(x, floorY(), z); vel.set(0, 0, 0); vy = 0; face = g + PI; camYaw = g; pitch = camPitch = a; __step(200); return [Math.hypot(pos.x - x, pos.z - z) < 1.5, cam.position.y + bosque.base > terreno.altura(cam.position.x, cam.position.z)]; }, v);
+    if (!r.every(Boolean)) comprueba(false, `${n}: ${r}`); await foto(n);
+  }
+  const vistos = await p.evaluate(() => [bosque.vistos.size, terreno.LUGARES.length]);
+  comprueba(vistos[0] >= 7, `lugares descubiertos: ${vistos.join(' de ')}`);
+  // El agua de cada altura es la suya, y el que no levita no entra donde cubre
+  const agua = await p.evaluate(() => MAPA.AGUA.map((nv, i) => { const [x, z] = [[-3, 40], [26, -20]][i] || [0, 0]; return i > 1 ? 'x' : +(terreno.nivel(x, z) - nv).toFixed(2); }).filter(q => q !== 'x'));
+  comprueba(agua.every(d => d === 0), 'el agua está a su altura: ' + agua);
+  const gasto = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return [renderer.info.render.triangles, renderer.info.render.calls]; });
+  console.log(`  ${cual}: dibuja ${Math.round(gasto[0] / 1000)} mil triángulos en ${gasto[1]} llamadas`);
+
+  // Se guarda en su sitio, y se puede pasar al bosque de prueba y volver sin perder nada
+  const antes = await p.evaluate(() => { pos.set(-3, floorY(), 55); vel.set(0, 0, 0); __step(30); partida.guarda(); return JSON.parse(localStorage.getItem('aventura-partida-bosque-inicial'))?.mapa; });
+  const cambia = async id => { await Promise.all([p.waitForNavigation(), p.evaluate(id => { const s = document.getElementById('verMapa'); s.value = id; s.dispatchEvent(new Event('change')); }, id)]); await prepara(); return p.evaluate(() => MAPA.id); };
+  const ida = await cambia('bosque-prueba'), limpio = await p.evaluate(() => localStorage.getItem('aventura-partida')), vuelta = await cambia('bosque-inicial');
+  const sigue = await p.evaluate(() => { [...document.querySelectorAll('#partida button')].find(b => /Continuar/.test(b.textContent))?.click(); __step(60); return +Math.hypot(pos.x + 3, pos.z - 55).toFixed(1); });
+  comprueba(antes === 'bosque-inicial' && ida === 'bosque-prueba' && !limpio && vuelta === 'bosque-inicial' && sigue < 2, 'cada mapa guarda su partida y se cambia en Ajustes: ' + JSON.stringify([antes, ida, !!limpio, vuelta, sigue]));
+  comprueba(!errores.length, 'sin errores' + (errores.length ? ': ' + errores.join(' | ') : ''));
+  await navegador.close();
+}
+await Promise.all(cuales.map(probar));
+console.log(fallos ? `\n${fallos} fallos` : '\nTodo bien'); process.exit(fallos ? 1 : 0);

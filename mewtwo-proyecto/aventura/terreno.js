@@ -1,7 +1,8 @@
-// Terreno del bosque: alturas, caminos, río, colores y por dónde se puede andar. Alturas en metros; el agua está a 0.
+// Terreno del mapa elegido: alturas, agua, colores y por dónde se puede andar. Alturas en metros. La forma de cada mapa está en aventura/mapas/.
+const MAPA=(()=>{let id='';try{id=localStorage.getItem(GUARDA_MAPA)}catch{}return MAPAS[id]||MAPAS['bosque-inicial']})();
 const vegetacionSol={value:vec(0,1,0)};   // hacia dónde está el sol: lo comparten suelo y plantas (lo pone ambiente.js)
 const terreno=(()=>{
- const LADO=184,N=160,PASO=LADO/N,RADIO=79,V=N+1,SUBE=.34,PENDIENTE=1.02;
+ const {LADO,N,LUGARES,CAMINOS,CRATER}=MAPA,PASO=LADO/N,V=N+1,SUBE=.34,PENDIENTE=1.02;
  // ---- azar con semilla (el bosque es siempre el mismo) y ruido suave ----
  let sem=90210;
  const azar=()=>{sem=sem+0x6D2B79F5|0;let t=Math.imul(sem^sem>>>15,1|sem);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
@@ -15,58 +16,23 @@ const terreno=(()=>{
  }
  function fbm(x,z,o=4){let s=0,a=.5,t=0;for(;o--;){s+=a*ruido(x,z);t+=a;a*=.5;x=x*2.03+17.1;z=z*2.03+9.2}return s/t}
 
- // ---- lugares y caminos ----
- const LUGARES=[
-  {id:'claro',nombre:'El claro',x:0,z:0,r:9},
-  {id:'vado',nombre:'El vado',x:34,z:20,r:7},
-  {id:'laguna',nombre:'La laguna',x:21,z:-44,r:19},
-  {id:'mirador',nombre:'El mirador',x:-44,z:-26,r:7},
-  {id:'arbol',nombre:'El árbol viejo',x:-34,z:36,r:11},
-  {id:'circulo',nombre:'El círculo de piedras',x:56,z:4,r:10}];
- const CAMINOS=[
-  [[0,0],[9,7],[18,15],[27,19.5],[34,20],[42,17],[49,10],[56,4]],
-  [[0,0],[6,-10],[10,-19],[9,-29],[10,-36]],
-  [[0,0],[-10,-3],[-20,-3],[-31,-7],[-38,-15],[-44,-26]],
-  [[0,0],[-7,9],[-16,16],[-22,26],[-34,34]],
-  [[6,-10],[13,-7],[20.6,-4.6],[31.4,-13.4],[41,-10],[49,-2],[56,4]]];
- const rioX=z=>27+8*Math.sin(z*.047+.3)+4*Math.sin(z*.113+1);
- const dRio=(x,z)=>{const p=(rioX(z+.5)-rioX(z-.5));return Math.abs(x-rioX(z))/Math.sqrt(1+p*p)};
- const eLaguna=(x,z)=>Math.hypot((x-21)/15,(z+44)/12);
  function alSegmento(x,z,a,b){
   const ux=b[0]-a[0],uz=b[1]-a[1],t=clamp(((x-a[0])*ux+(z-a[1])*uz)/(ux*ux+uz*uz));
   return {d:Math.hypot(x-a[0]-ux*t,z-a[1]-uz*t),t}
  }
- // Se llama un millón de veces al cargar: los tramos van seguidos en una lista y la raíz se hace una sola vez, al final
- const TRAMOS=new Float64Array(CAMINOS.flatMap(c=>c.slice(1).flatMap((b,i)=>{const a=c[i],x=b[0]-a[0],z=b[1]-a[1];return [a[0],a[1],x,z,x*x+z*z]})));
- function dCamino(x,z){
-  let m=1e18,mx=0,mz=0;
-  for(let i=0;i<TRAMOS.length;i+=5){
-   const px=x-TRAMOS[i],pz=z-TRAMOS[i+1],ux=TRAMOS[i+2],uz=TRAMOS[i+3];let t=(px*ux+pz*uz)/TRAMOS[i+4];t=t<0?0:t>1?1:t;
-   const dx=px-ux*t,dz=pz-uz*t,d=dx*dx+dz*dz;if(d<m){m=d;mx=dx;mz=dz}
-  }
-  return Math.hypot(mx,mz)
- }
-
- function calcula(x,z){
-  let h=2+(fbm(x/34+3,z/34)-.5)*8+(fbm(x/9+40,z/9)-.5)*1.1;
-  h=.6+Math.log(1+Math.exp((h-.6)*1.6))/1.6;                       // sin charcos sueltos
-  const llano=(cx,cz,r0,r1,y)=>{h=lerp(h,y,1-ramp(Math.hypot(x-cx,z-cz),r0,r1))};
-  llano(0,0,6,19,1.5);llano(56,4,8,18,2.5);llano(-34,36,5,18,3.3);llano(-44,-26,4,34,16);
-  const r=Math.hypot(x,z),borde=ramp(r,70,78);
-  const vado=1-ramp(Math.abs(z-20),1.8,5.5),angosto=1-ramp(Math.abs(z+9),4,11),lecho=lerp(-1.15,-.12,vado);
-  h=lerp(h,lecho,(1-ramp(dRio(x,z),2.3-1.1*angosto,9.5-4.7*angosto))*(1-borde));
-  const e=eLaguna(x,z);h=lerp(h,-.35-2.1*(1-ramp(e,.1,.95)),1-ramp(e,.72,1.4));
-  if(r>68)h+=Math.min(30,((r-68)/10)**2*5.5*(.7+.6*fbm(x/14,z/14,2)));
-  return h
- }
+ const dCamino=quebradas(CAMINOS),forma=MAPA.forma({ruido,fbm,dCamino}),{limite}=forma;
+ // Nivel del agua en cada punto de la rejilla: 0 si el mapa solo tiene un nivel; SECO donde no hay agua cerca
+ const SECO=-99,W=new Float32Array(V*V);if(forma.nivel)for(let j=0;j<V;j++)for(let i=0;i<V;i++)W[j*V+i]=forma.nivel(i*PASO-LADO/2,j*PASO-LADO/2)??SECO;
+ const nivel=(x,z)=>W[clamp(Math.round((z+LADO/2)/PASO),0,N)*V+clamp(Math.round((x+LADO/2)/PASO),0,N)];
  const H=new Float32Array(V*V);
- for(let j=0;j<V;j++)for(let i=0;i<V;i++)H[j*V+i]=calcula(i*PASO-LADO/2,j*PASO-LADO/2);
+ for(let j=0;j<V;j++)for(let i=0;i<V;i++)H[j*V+i]=forma.altura(i*PASO-LADO/2,j*PASO-LADO/2);
  // Altura exacta de la malla que se ve (mismos triángulos)
  function altura(x,z){
   const gx=clamp((x+LADO/2)/PASO,0,N-.001),gz=clamp((z+LADO/2)/PASO,0,N-.001),i=Math.floor(gx),j=Math.floor(gz),u=gx-i,v=gz-j,k=j*V+i;
   const a=H[k],b=H[k+1],c=H[k+V],d=H[k+V+1];
   return u+v<=1?a+u*(b-a)+v*(c-a):d+(1-u)*(c-d)+(1-v)*(b-d)
  }
+ const hondo=(x,z)=>nivel(x,z)-altura(x,z);   // cuánta agua hay encima del suelo (negativo: seco)
  const gradiente=(x,z,e=.6)=>({x:(altura(x+e,z)-altura(x-e,z))/(2*e),z:(altura(x,z+e)-altura(x,z-e))/(2*e)});
 
  // ---- cosas sólidas: troncos, rocas y árboles ----
@@ -85,18 +51,17 @@ const terreno=(()=>{
  }
  // Suelo que pisa alguien cuyos pies están a la altura y (puede ser la parte de arriba de una roca o de un tronco)
  function suelo(x,z,y,sobreAgua){
-  let h=altura(x,z);if(sobreAgua)h=Math.max(h,.02);
-  for(const s of cerca(x,z)){const c=contacto(s,x,z);if(c.alto!==undefined&&c.d<s.r&&y>=c.alto-SUBE)h=Math.max(h,c.alto)}
+  let h=altura(x,z);if(sobreAgua)h=Math.max(h,nivel(x,z)+.02);
+  for(const s of cerca(x,z)){const c=contacto(s,x,z);if(c.alto!==undefined&&c.d<s.r&&y>=c.alto-SUBE&&!(s.bajo&&y>1e8))h=Math.max(h,c.alto)}
   return h
  }
 
  // ---- el cráter ----
  // Donde cae el protagonista. Se hace cuando ya está sembrado el bosque, para no cambiar el sitio de nada más
- const CRATER={x:12,z:-14.8,r:2.5};
  const hoyo=d=>d>5.2?0:-.62*(1-smooth(d/2.45))+.3*Math.exp(-(((d-2.95)/.72)**2));
  function abreCrater(){
   for(let j=0;j<V;j++)for(let i=0;i<V;i++)H[j*V+i]+=hoyo(Math.hypot(i*PASO-LADO/2-CRATER.x,j*PASO-LADO/2-CRATER.z));
-  for(let i=0;i<H.length;i++)alturas.image.data[i]=T.DataUtils.toHalfFloat(H[i]);alturas.needsUpdate=true;
+  for(let i=0;i<H.length;i++)alturas.image.data[i*2]=T.DataUtils.toHalfFloat(H[i]);alturas.needsUpdate=true;
   for(const [k,l] of casillas)casillas.set(k,l.filter(s=>s.a||Math.hypot(s.x-CRATER.x,s.z-CRATER.z)>6.6))
  }
 
@@ -115,9 +80,10 @@ const terreno=(()=>{
   const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;
   t.anisotropy=Math.min(gfx.aniso,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t
  })();
- const alturas=(()=>{const d=new Uint16Array(V*V);for(let i=0;i<d.length;i++)d[i]=T.DataUtils.toHalfFloat(H[i]);
-  const t=new T.DataTexture(d,V,V,T.RedFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})();
- const M=512,color=new Uint8Array(M*M*4),mezcla=new Uint8Array(M*M*4);
+ // R, altura del suelo; G, nivel del agua
+ const alturas=(()=>{const d=new Uint16Array(V*V*2);for(let i=0;i<H.length;i++){d[i*2]=T.DataUtils.toHalfFloat(H[i]);d[i*2+1]=T.DataUtils.toHalfFloat(W[i])}
+  const t=new T.DataTexture(d,V,V,T.RGFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})();
+ const M=MAPA.M||512,color=new Uint8Array(M*M*4),mezcla=new Uint8Array(M*M*4);
  const hex=h=>[h>>16&255,h>>8&255,h&255],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
  const C={hierba:hex(0x6a9440),clara:hex(0x9cb04f),musgo:hex(0x47743d),hojarasca:hex(0x786a3c),tierra:hex(0xa98359),arena:hex(0xb9a679),roca:hex(0x8d8c80),fondo:hex(0x5b6a50),quemado:hex(0x3b3029)};
  // sombras: [{x,z,r,f}] manchas oscuras al pie de los árboles
@@ -130,17 +96,17 @@ const terreno=(()=>{
    }
   }
   for(let j=0;j<M;j++)for(let i=0;i<M;i++){
-   const x=(i+.5)/e-LADO/2,z=(j+.5)/e-LADO/2,k=(j*M+i)*4,h=altura(x,z),g=gradiente(x,z,.8),m=Math.hypot(g.x,g.z);
+   const x=(i+.5)/e-LADO/2,z=(j+.5)/e-LADO/2,k=(j*M+i)*4,h=-hondo(x,z),g=gradiente(x,z,.8),m=Math.hypot(g.x,g.z);
    const n1=fbm(x/13+7,z/13,3),n2=fbm(x/3.1,z/3.1+50,2),o=oscuro[j*M+i];
    let c=mix3(C.hierba,C.clara,ramp(n1,.45,.75));c=mix3(c,C.musgo,ramp(n1,.52,.27)*.85);
    c=mix3(c,C.hojarasca,clamp((1-o)*1.5)*ramp(n2,.3,.7));
-   const camino=1-ramp(dCamino(x,z)+(n2-.5)*1.15,.42,1.05),claro=(1-ramp(Math.hypot(x,z)+(n2-.5)*5,1.2,4))*.45;
-   const tierra=Math.max(camino*(h>.05?1:.5),claro),roca=ramp(m+(n2-.5)*.5,.74,1.05)*(1-.72*ramp(Math.hypot(x,z),66,74)*ramp(n1,.2,.42)),orilla=1-ramp(h+(n2-.5)*.3,.16,.62);
+   const camino=1-ramp(dCamino(x,z)+(n2-.5)*1.15,.42,1.05),claro=forma.pelado(x,z,n2);
+   const tierra=Math.max(camino*(h>.05?1:.5),claro),roca=ramp(m+(n2-.5)*.5,.74,1.05)*(1-.72*forma.monte(x,z)*ramp(n1,.2,.42)),orilla=1-ramp(h+(n2-.5)*.3,.16,.62);
    c=mix3(c,C.tierra,tierra);c=mix3(c,C.arena,orilla*.9);c=mix3(c,C.roca,roca);
-   const dc=Math.hypot(x-CRATER.x,z-CRATER.z),rayas=dc>8?.5:fbm(Math.atan2(x-CRATER.x,z-CRATER.z)*4+9,dc*.35,2),quema=1-ramp(dc+(rayas-.5)*3.4,2.4,4.3);   // tierra removida y quemada, en rayos
+   const dc=Math.hypot(x-CRATER.x,z-CRATER.z),rayas=dc>8?.5:fbm(Math.atan2(x-CRATER.x,z-CRATER.z)*4+9,dc*.35,2),quema=Math.max(1-ramp(dc+(rayas-.5)*3.4,2.4,4.3),forma.quema?forma.quema(x,z,n2):0);   // tierra removida y quemada, en rayos
    c=mix3(c,mix3(C.quemado,C.tierra,ramp(dc+(n2-.5),1.2,3.2)*.62),quema);
-   c=mix3(c,C.fondo,ramp(-h,0,.7));const luz=o*(.9+.2*n2)*(h<.1?.82:1);
-   for(let q=0;q<3;q++)color[k+q]=clamp(c[q]*luz,0,255);
+   c=mix3(c,C.fondo,ramp(-h,0,.7));const luz=o*(.9+.2*n2)*(h<.1?.82:1),q3=forma.tinte?.(x,z);
+   for(let q=0;q<3;q++)color[k+q]=clamp(c[q]*luz*(q3?q3[q]:1),0,255);
    color[k+3]=255*clamp((1-quema*1.5)*(1-tierra*1.25)*(1-roca*1.3)*(1-orilla*1.5)*(.35+.65*ramp(n2,.2,.5))*(.45+.55*o));   // densidad de hierba
    mezcla[k]=255*Math.max(tierra,quema,orilla*.8);mezcla[k+1]=255*roca;mezcla[k+2]=255*orilla;mezcla[k+3]=255
   }
@@ -200,5 +166,5 @@ const terreno=(()=>{
    trozos.push({malla:o,x:(ci+tr/2)*PASO-LADO/2,z:(cj+tr/2)*PASO-LADO/2,r:tr*PASO*.708,tope})
   }
  }
- return {LADO,N,PASO,RADIO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,gradiente,suelo,solido,cerca,contacto,dCamino,dRio,rioX,eLaguna,pinta,construye,CRATER,abreCrater,trozos,detalle,alturas,mapaColor}
+ return {...forma,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,pinta,construye,CRATER,abreCrater,trozos,detalle,alturas,mapaColor}
 })();

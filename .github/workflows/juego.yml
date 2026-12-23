@@ -13,8 +13,9 @@ jobs:
   probar:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Las pruebas se reparten en 19 máquinas que trabajan a la vez (GitHub deja 20 y otra compila la app). Las partes largas van en trozos y
-    # las cortas, juntas con +, para que todas tarden parecido. Si añades o quitas trozos, mira tramo() en probar.mjs y probar-bosque.mjs
+    # Las pruebas se reparten en 20 máquinas que trabajan a la vez (GitHub deja 20 y otra compila la app). Las partes largas van en trozos y
+    # las cortas, juntas con +, para que todas tarden parecido. Si añades o quitas trozos, mira tramo() en probar.mjs y probar-bosque.mjs.
+    # mapa: el bosque inicial en PC y en móvil (probar-mapa.mjs)
     strategy:
       fail-fast: false
       matrix:
@@ -35,6 +36,7 @@ jobs:
           - movil-personajes-2
           - movil-rivales
           - movil-bosque
+          - mapa
           - movil-ataques+editor
           - movil-arena+pc-nuevo
           - movil-gardevoir+movil-nuevo
@@ -60,7 +62,8 @@ jobs:
         id: huella
         run: |
           if [[ "${{ matrix.parte }}" == *bosque* ]]; then LISTA="dist/Aventura-*.html herramientas/probar-bosque.mjs"
-          else LISTA="dist/Charmander-*.html dist/Editor-Datos.html $(ls herramientas/* | grep -v probar-bosque)"; fi
+          elif [[ "${{ matrix.parte }}" == mapa ]]; then LISTA="dist/Aventura-*.html herramientas/probar-mapa.mjs"
+          else LISTA="dist/Charmander-*.html dist/Editor-Datos.html $(ls herramientas/* | grep -v 'probar-bosque\|probar-mapa')"; fi
           { cat $LISTA ../.github/workflows/juego.yml; google-chrome --version; node --version; } | sha256sum | sed 's/^\(.\{24\}\).*/h=\1/' | tee -a "$GITHUB_OUTPUT"
       - name: ¿Ya se probó esto mismo?
         id: hecha
@@ -74,7 +77,7 @@ jobs:
         run: npm i --no-save playwright
       - name: Probar en el navegador
         if: steps.hecha.outputs.cache-hit != 'true'
-        run: node herramientas/${{ contains(matrix.parte, 'bosque') && 'probar-bosque' || 'probar' }}.mjs ${{ matrix.parte }}
+        run: node herramientas/${{ matrix.parte == 'mapa' && 'probar-mapa' || contains(matrix.parte, 'bosque') && 'probar-bosque' || 'probar' }}.mjs ${{ matrix.parte }}
         env: { PROBAR_CANAL: chrome }
       - name: Anotar que ha pasado
         run: mkdir -p ../.prueba-hecha && echo '${{ matrix.parte }}' > ../.prueba-hecha/parte

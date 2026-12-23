@@ -73,8 +73,22 @@ PERSONAJE vigia
 ```
 
 - `pokemon`: por ahora hay astreo, astraver, charmander, gardevoir, mewtwo y regigigas. Mewtwo con armadura es `mewtwo/blindado`.
-- `sitio`: metros desde El claro, que es `0, 0`. Si ahí hay una roca o agua, se pone en el hueco libre más cercano.
-- `mira`: hacia dónde mira, en grados. Si no se pone, mira hacia El claro.
+- `sitio`: metros en el mapa del bosque inicial. El primer número crece hacia el este y el segundo hacia el sur; el centro es `0, 0`. Si ahí hay una roca o
+  agua, se pone en el hueco libre más cercano. Para orientarte:
+
+  | Lugar | Sitio aproximado |
+  |---|---|
+  | El cráter (donde se empieza) | `-61, 54` |
+  | La laguna, orilla sur | `-3, 55` |
+  | El pantano | `-52, 8` |
+  | Los hongos | `54, -9` |
+  | Las ruinas | `74, 2` |
+  | La cascada | `24, -12` |
+  | La cueva | `6, -43` |
+  | El mirador | `-60, -68` |
+
+- `sitio en bosque-prueba`: solo si también lo quieres en el bosque de prueba, y dónde. Si no se pone, allí no sale.
+- `mira`: hacia dónde mira, en grados. Si no se pone, mira hacia donde se empieza.
 - `pasea`: si se mueve por su zona.
   - `pasea: no` se queda quieto en su sitio.
   - `pasea: 4` pasea sin alejarse más de 4 metros (de 1 a 20).

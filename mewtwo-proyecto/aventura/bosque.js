@@ -1,7 +1,7 @@
 // El bosque: une terreno, plantas y ambiente, y pone las reglas para moverse por él (ver src/nucleo/mundo.js).
-const LUGARES_VISTOS='aventura-lugares';
+const LUGARES_VISTOS='aventura-lugares'+(MAPA.id==='bosque-prueba'?'':'-'+MAPA.id);
 const bosque=(()=>{
- const {altura,gradiente,suelo,cerca,contacto,RADIO,SUBE,PENDIENTE,LUGARES}=terreno;
+ const {altura,nivel,hondo,gradiente,limite,suelo,cerca,contacto,SUBE,PENDIENTE,LUGARES}=terreno;
  // Fuera la sala: aquí manda el bosque
  for(const o of scene.children)if(o.userData.salaInterior)o.visible=false;
  ground.visible=false;if(gfx.shadows>0)pools.forEach(o=>o.visible=false);
@@ -32,14 +32,14 @@ const bosque=(()=>{
    const h=altura(p.x,p.z),g=gradiente(p.x,p.z),m=Math.hypot(g.x,g.z);
    if(y<h+.3){
     if(m>PENDIENTE)frena(g.x/m,g.z/m,p,vs);                                                    // cuesta demasiado empinada
-    if(!f.capacidades.levita&&-h>f.altura*.42&&m>.02)frena(-g.x/m,-g.z/m,p,vs)                 // agua honda
+    if(!f.capacidades.levita&&hondo(p.x,p.z)>f.altura*.42&&m>.02)frena(-g.x/m,-g.z/m,p,vs)                 // agua honda
    }
   }
   for(const s of cerca(p.x,p.z)){
-   const c=contacto(s,p.x,p.z);if(c.alto!==undefined&&y>=c.alto-SUBE||y>=s.tope||c.d>=s.r+radio)continue;
+   const c=contacto(s,p.x,p.z);if(c.alto!==undefined&&y>=c.alto-SUBE||y>=s.tope||c.d>=s.r+radio||y+f.altura<s.bajo)continue;   // bajo: se pasa por debajo (el techo de una cueva)
    p.x+=c.nx*(s.r+radio-c.d);p.z+=c.nz*(s.r+radio-c.d);quita(-c.nx,-c.nz,vs)
   }
-  const r=Math.hypot(p.x,p.z);if(r>RADIO){p.x*=RADIO/r;p.z*=RADIO/r;quita(p.x/RADIO,p.z/RADIO,vs)}
+  for(const [nx,nz] of limite(p)||[])quita(nx,nz,vs);
   if(p===pos)previo.copy(p)
  }
  // El mundo sube o baja d metros respecto al jugador
@@ -48,7 +48,7 @@ const bosque=(()=>{
   if(conJugador)pos.y-=d
  }
  // ---- volar: mantener Espacio sube, Q (o su botón) baja; por encima de 2,6 m se queda flotando al soltar ----
- const TECHO=38;   // metros sobre el agua
+ const TECHO=MAPA.techo||38;   // metros sobre el agua
  let meta=null,sube=0,bajando=false,ritmo=1.35;
  function vuelo(dt,volando){
   if(!volando){meta=null;sube=0;return 2.05}
@@ -77,16 +77,17 @@ const bosque=(()=>{
   // amplias; en picado gana velocidad y al subir la pierde.
   const arriba=lev?clamp((pos.y-1.2)/3.5):0,v=vel.length(),A=mundo.agarre;let quiere=1.35;
   if(lev)quiere*=lerp(1,1.5,clamp((pos.y-2)/8))*(1+arriba*(vy<0?-.045*Math.max(vy,-8):-.018*Math.min(vy,8)));
-  else if(enPie&&v>.2)quiere*=clamp(1-(encima?0:.42*(g.x*vel.x+g.z*vel.z)/v),.62,1.16)*(encima?1:1-.4*clamp(-h/(f.altura*.4)));
+  else if(enPie&&v>.2)quiere*=clamp(1-(encima?0:.42*(g.x*vel.x+g.z*vel.z)/v),.62,1.16)*(encima?1:1-.4*clamp(hondo(pos.x,pos.z)/(f.altura*.4)));
   ritmo=lerp(ritmo,quiere,1-Math.exp(-dt*(arriba?1.6:5)));mundo.ritmo=ritmo;
   A.acelera=lev?lerp(.7,.27,arriba):enPie?.72:.28;A.frena=lev?lerp(.6,.26,arriba):enPie?.8:.1;A.gira=lev?lerp(1,.3,arriba*clamp(v/5)):enPie?1:.5;
   // Cuerpo inclinado con la cuesta
   const c=Math.cos(face),s=Math.sin(face),k=encima||!enPie&&!lev?0:lev?.25:.6,sua=1-Math.exp(-dt*9);
   mundo.cuesta.x=lerp(mundo.cuesta.x,-Math.atan(clamp(g.x*s+g.z*c,-1,1))*k,sua);mundo.cuesta.z=lerp(mundo.cuesta.z,Math.atan(clamp(g.x*c-g.z*s,-1,1))*k,sua);
   // Si cae en lo hondo, vuelve a la orilla (las olas y salpicaduras están en agua.js)
-  if(!lev&&h<-.02&&!encima&&enPie){
-   if(-h>f.altura*.8){pos.copy(seco);vel.set(0,0,0);say('Demasiado hondo',1.4);hiss(.5,900,240,.3)}
-  }else if(h>.05&&enPie)seco.copy(pos);
+  const agua_=hondo(pos.x,pos.z);
+  if(!lev&&agua_>.02&&!encima&&enPie){
+   if(agua_>f.altura*.8){pos.copy(seco);vel.set(0,0,0);say('Demasiado hondo',1.4);hiss(.5,900,240,.3)}
+  }else if(agua_<-.05&&enPie)seco.copy(pos);
   visita()
  }
 
@@ -95,7 +96,7 @@ const bosque=(()=>{
  const recuerda=()=>{aqui=null;try{localStorage.setItem(LUGARES_VISTOS,JSON.stringify([...vistos]))}catch{}};
  function visita(){
   if(mundo.cine)return;
-  const l=LUGARES.find(l=>pos.y<14&&Math.hypot(pos.x-l.x,pos.z-l.z)<l.r);
+  const l=LUGARES.find(l=>pos.y<14&&Math.hypot(pos.x-l.x,pos.z-l.z)<l.r&&!(base>l.tope));
   if(!l){if(aqui&&Math.hypot(pos.x-aqui.x,pos.z-aqui.z)>aqui.r+3)aqui=null;return}
   if(l===aqui)return;const nuevo=!vistos.has(l.id);
   if(nuevo){vistos.add(l.id);recuerda();[523.25,783.99,1046.5].forEach((q,i)=>tone(q,q,.7,.045,'sine',i*.13))}
@@ -106,16 +107,27 @@ const bosque=(()=>{
  const encuadres=new WeakMap();
  function encuadre(v){
   if(!encuadres.has(v)){const k=lerp(1.6,1.12,clamp((v.tamaño-.5)/1.42));encuadres.set(v,{...v,tamaño:v.tamaño*k,radio:v.radio*1.15,mira:v.mira*1.12+.04,miraVertical:v.miraVertical*1.12+.04,hombro:[0,0],hombroVertical:[0,0]})}
-  return encuadres.get(v)
+  return MAPA.paredes?junto(encuadres.get(v)):encuadres.get(v)
+ }
+ // Al pie de una pared, o dentro de una cueva, la cámara se acerca en lugar de meterse en la roca o subir por encima
+ let brazo=1,relojBrazo=0;const corto={};
+ function junto(v){
+  const r=Math.max(v.radio,camZoom*v.tamaño*1.06),cp=Math.cos(camPitch),sp=Math.sin(camPitch),sx=Math.sin(camYaw)*cp,sz=Math.cos(camYaw)*cp,techos=base+look.y<11.6?cerca(look.x,look.z).filter(s=>s.bajo!==undefined):[];let libre=r;
+  for(let i=1;i<=16;i++){
+   const t=i/16*r,x=look.x+sx*t,z=look.z+sz*t,y=look.y+sp*t;
+   if(altura(x,z)-base-look.y>t*.85+.12||techos.some(s=>base+y>s.bajo-.9&&Math.hypot(x-s.x,z-s.z)<s.r+1.6)){libre=Math.max(.62,t-r/16-.12);break}
+  }
+  const dt=clamp(simTime-relojBrazo,0,.1);relojBrazo=simTime;const k=libre/r;brazo=snapCamera?k:lerp(brazo,k,1-Math.exp(-dt*(k<brazo?16:2.6)));if(brazo>.995)return v;
+  Object.assign(corto,v);for(const c of ['tamaño','radio','radioVertical'])corto[c]=v[c]*brazo;return corto
  }
  function bajoCamara(s,c,r,dt,ya){
-  let m=-r,tope=-r;for(let i=1;i<=7;i++){const t=i/7,x=look.x+s*r*t,z=look.z+c*r*t,h=Math.max(altura(x,z),0)-base-look.y;m=Math.max(m,(h+.1+.2*t)/t);tope=Math.max(tope,(h+.05)/t)}
+  let m=-r,tope=-r;for(let i=1;i<=7;i++){const t=i/7,x=look.x+s*r*t,z=look.z+c*r*t,h=Math.max(altura(x,z),nivel(x,z))-base-look.y;m=Math.max(m,(h+.1+.2*t)/t);tope=Math.max(tope,(h+.05)/t)}
   m=Math.min(m,r*.92);bajo=ya?m:Math.max(Math.min(tope,m),lerp(bajo,m,1-Math.exp(-dt*(m>bajo?14:5))));   // suave, pero nunca bajo tierra
   return look.y+bajo
  }
  // Polvo que levantan los pies al despegar y al caer: más cuanto más fuerte (v, en m/s). En el agua no: ahí salpica (agua.js)
  function polvo(v){
-  if(altura(pos.x,pos.z)<.03&&base<.06)return;
+  if(hondo(pos.x,pos.z)>-.03&&base<nivel(pos.x,pos.z)+.06)return;
   const f=fichaJugador(),r=f.cuerpo.radio,k=clamp(v/8,.2,1.4)*Math.cbrt((f.capacidades.masa||9)/9),n=Math.round((mobile?4:7)*clamp(k+.4,.7,1.6)),giro=Math.random()*TAU;
   for(let i=0;i<n;i++){
    const a=giro+i/n*TAU+.5*Math.random(),t=(.1+.1*Math.random())*(.6+k*.7),d=r*(1.1+1.7*k*Math.random()),x=pos.x+Math.cos(a)*r*.6,z=pos.z+Math.sin(a)*r*.6,o=pinta(toma('humo',()=>new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false}))),i%3?0xa8946c:0x8d8a5c,0),y0=floorY()+t*.35;
@@ -123,7 +135,7 @@ const bosque=(()=>{
    fade(o,.45+.35*Math.random(),u=>{const s=1-(1-u)**3;o.position.x=x+Math.cos(a)*d*s;o.position.z=z+Math.sin(a)*d*s;o.scale.setScalar(t*(1+1.6*s));o.material.opacity=.34*(1-u)*Math.min(1,u*12+.3)})
   }
  }
- Object.assign(mundo,{abierto:true,polvo,limita,paso,vuelo,alivia:vegetacion.alivia,informe:()=>'bosque, detalle reducido '+vegetacion.nivel+' de 3, altura '+Math.round(base+pos.y)+' m',ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro',alto:()=>base});
+ Object.assign(mundo,{abierto:true,polvo,limita,paso,vuelo,alivia:vegetacion.alivia,informe:()=>'bosque, detalle reducido '+vegetacion.nivel+' de 3, altura '+Math.round(base+pos.y)+' m',ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:MAPA.centro,inicio:MAPA.inicio,alto:()=>base});
  // Las teclas del combate no hacen nada aquí
  const SIN_USO=new Set(['KeyT','KeyI','KeyQ','KeyE','KeyR','KeyX','KeyJ','KeyK','KeyL','KeyN','KeyO']);
  addEventListener('keydown',e=>{if(mundo.tecla?.(e)){e.preventDefault();e.stopImmediatePropagation();return}if(SIN_USO.has(e.code)&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
@@ -133,7 +145,7 @@ const bosque=(()=>{
  // parpadea (se nota mucho a 90 o 120 Hz). Si el equipo no llega, dan sombra menos plantas (vegetacion.js)
  function actualiza(dt){
   renderer.shadowMap.needsUpdate=true;
- vegetacion.actualiza();scene.fog.density=ambiente.DENSIDAD*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base)}
+ vegetacion.actualiza();paisaje.actualiza(dt,base);scene.fog.density=ambiente.DENSIDAD*paisaje.densidad*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base)}
  look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
  return {grupo,actualiza,limita,vistos,recuerda,baja,TECHO,get base(){return base},total:LUGARES.length}
 })();

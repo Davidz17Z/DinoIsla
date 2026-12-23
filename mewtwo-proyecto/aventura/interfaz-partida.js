@@ -27,8 +27,8 @@
  // La escena de la caída. Preparar sus dibujos tarda un momento: antes se pone la pantalla en negro
  const escena=o=>{const d=o?.vuelve?partida.foto():null;partida.espera(true);unlock();caja.hidden=true;cine.velo.negro=1;cine.alPintar?.();togglePause(false);setTimeout(()=>caida.empieza({vuelve:d}),60)};
  const portada=()=>{
-  // Todavía no ha caído nadie: detrás solo se ve la laguna
-  partida.espera(true);player.visible=false;pos.set(10,floorY(),-35.5);vel.set(0,0,0);camYaw=-.95;pitch=camPitch=.13;dist=3.4;snapCamera=true;
+  // Todavía no ha caído nadie: detrás solo se ve el mapa
+  partida.espera(true);player.visible=false;const v=MAPA.portada;pos.set(v.x,floorY(),v.z);vel.set(0,0,0);camYaw=v.giro;pitch=camPitch=v.alza;dist=v.lejos;snapCamera=true;
   pantalla('Aventura','Empieza con una escena. Mejor con sonido.',[['Empezar',()=>{partida.cambia(null);marcador();escena()},'si'],['Empezar sin la escena',()=>{player.visible=true;partida.cambia(null);marcador();juega()}]],[],false,true)};
  const inicio=()=>{const d=partida.hayGuardada;pantalla('Aventura',resumen(d)+'. Guardada '+hace(d.guardada)+'.',[['Continuar',()=>{partida.continua();juega()},'si'],['Nueva partida',()=>nueva(inicio)]],[],false,true)};
  function nueva(vuelve){

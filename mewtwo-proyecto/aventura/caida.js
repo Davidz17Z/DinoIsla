@@ -1,7 +1,7 @@
 // La escena del principio: algo cae del espacio, cruza el cielo y se estrella en el bosque; Astreo despierta en el cráter.
 // Doce planos, unos 63 segundos. Las distancias del bosque van en metros del mapa; las del espacio, en unidades con el planeta de radio 100.
 const caida=(()=>{
- const C=terreno.CRATER,FONDO=terreno.altura(C.x,C.z),CENTRO=vec(C.x,FONDO,C.z),BAJA=vec(.273,-.62,-.733).normalize(),SUBE_=BAJA.clone().negate(),CARA=-.5,R=100;
+ const C=terreno.CRATER,FONDO=terreno.altura(C.x,C.z),CENTRO=vec(C.x,FONDO,C.z),Q=MAPA.caida,BAJA=vec(...Q.baja).normalize(),SUBE_=BAJA.clone().negate(),CARA=Q.cara,R=100;
  const {toma,velo}=cine,hora={value:0},ruido={value:terreno.detalle},suave=(t,a,b)=>smooth(clamp((t-a)/(b-a))),pon=(v,x,y,z)=>v.set(x,y,z),v1=vec(),v2=vec(),v3=vec();
  const alza=(x,z,h)=>Math.max(terreno.altura(x,z),0)+h;
 
@@ -210,7 +210,7 @@ const caida=(()=>{
  const actua=t=>{const a=actorJugador();if('postura' in a)a.postura=animaciones.evalua(animaciones.levantarse,t)};
  function alCrater(){cine.sitio(C.x,C.z,true);face=CARA;player.rotation.set(0,CARA,0);mundo.mira=null;brasas.m.visible=true;brasas.U.fuerza.value=1.5;impacto=-1;for(const o of [B.golpe,B.bolas,B.chispa,B.cometa.g])(o.m||o).visible=false;if(!humoT)humoT=.01;B.estela.m.visible=true;desde(B.estela.U.cabeza.value,22,-12,16);B.estela.U.atras.value.copy(AD).multiplyScalar(.45).addScaledVector(IZ,.5).addScaledVector(UP,.74).normalize();B.estela.U.ancho.value=5;B.estela.U.largo.value=190;B.estela.U.opaca.value=.95;relampago(0,FRIO);keyLight.intensity=luzBase.k}
 
- const AQUI=mobile?{x:5,z:-7}:{x:1,z:-1};   // desde donde se ve pasar por encima: cada versión siembra los árboles en otro sitio
+ const AQUI=Q.aqui;   // desde donde se ve pasar por encima
  const planos=[
   // 1. El borde del planeta, de noche. Sale el sol y una luz pequeña cruza hacia él
   {dura:8.6,fuera:dibujaEspacio,entra(){montaFuera();toma.fov=40;fuera.chispas.m.visible=false},va(t,u){
@@ -238,17 +238,17 @@ const caida=(()=>{
    f.UN.fuego.value=t<ta?Math.exp((t-ta)*3.2):Math.exp(-(t-ta)*1.5)*1.5;f.aro.m.visible=t>ta;f.aro.U.t.value=t-ta;f.aro.m.position.copy(foco).setY(7);
    const q=suave(t,2.75,4.7),q2=q*q;toma.ojo.set(lerp(4,-7,q2),lerp(17.5,4,q2),lerp(t*-.6,-38,q2));toma.mira.set(lerp(-3,-9,q),lerp(16,-6,suave(t,1.6,3.6)),lerp(-40,-46,q));toma.giro=-.35*q2;toma.tiembla=.5*Math.exp(-Math.max(0,t-ta)*2)*(t>ta?1:0)+.5*q2}},
   // 5. El bosque en calma, desde lo alto. Algo cruza el cielo
-  {dura:4.4,entra(){montaBosque();cine.sitio(-31,-23);ambiente.volumen=.9;B.estela.U.edad.value=0;snapCamera=true},va(t){
+  {dura:4.4,entra(){montaBosque();cine.sitio(...Q.alto.sitio);ambiente.volumen=.9;B.estela.U.edad.value=0;snapCamera=true},va(t){
    velo.blanco=1-suave(t,0,1.1);toma.fov=52;const d=lerp(300,46,suave(t,1.3,4.9)*.35+clamp((t-1)/3.5)*.65);if(t>1)vuela(d,6.5);else B.cometa.g.visible=B.estela.m.visible=false;
-   toma.ojo.set(-43+t*.9,alza(-44,-26,13)+t*.25,-27);v1.copy(CENTRO).addScaledVector(SUBE_,d).sub(toma.ojo).normalize();v1.y-=.15;v2.set(.58,.05,.82).normalize().lerp(v1,.92*suave(t,.9,2.3)).normalize();toma.mira.copy(toma.ojo).addScaledVector(v2,40);relampago(.5*suave(t,2.4,4.2),CALIDO);toma.tiembla=.22*suave(t,2.6,4.4)}},
+   toma.ojo.set(Q.alto.ojo[0]+t*.9,alza(...Q.alto.suelo,13)+t*.25,Q.alto.ojo[1]);v1.copy(CENTRO).addScaledVector(SUBE_,d).sub(toma.ojo).normalize();v1.y-=.15;v2.set(...Q.alto.mira).normalize().lerp(v1,.92*suave(t,.9,2.3)).normalize();toma.mira.copy(toma.ojo).addScaledVector(v2,40);relampago(.5*suave(t,2.4,4.2),CALIDO);toma.tiembla=.22*suave(t,2.6,4.4)}},
   // 6. Desde el claro: pasa por encima rugiendo y cae detrás de los árboles
-  {dura:2.75,entra(){cine.sitio(lerp(AQUI.x,C.x,.4),lerp(AQUI.z,C.z,.4));toma.fov=62;mirada.set(-.22,.62,.75).normalize()},va(t,u,dt){
+  {dura:2.75,entra(){cine.sitio(lerp(AQUI.x,C.x,.4),lerp(AQUI.z,C.z,.4));toma.fov=62;mirada.copy(SUBE_).setY(.62).normalize()},va(t,u,dt){
    const d=(1.75-t)*76;vuela(d,3.1);toma.ojo.set(AQUI.x,alza(AQUI.x,AQUI.z,.5),AQUI.z);const g=v1.copy(CENTRO).addScaledVector(SUBE_,Math.max(d,5)).sub(toma.ojo).normalize();mirada.lerp(g,1-Math.exp(-dt*(t<.7?5:13))).normalize();toma.mira.copy(toma.ojo).addScaledVector(mirada,10);
    const cerca=Math.exp(-(((d-20)/26)**2));relampago(t<1.75?2.2*cerca:5*Math.exp(-(t-1.75)*3.4),t<1.75?CALIDO:FRIO);toma.tiembla=1.1*cerca+(t>1.75?1.7*Math.exp(-(t-1.75)*1.6):0);
    if(t>=1.75&&impacto<0){impacto=0;B.estela.U.edad.value=.5}if(t>1.75)fogonazo(t-1.75);velo.blanco=t>1.75?.9*Math.exp(-(t-1.75)*7):0;toma.fov=62-6*suave(t,1.2,1.75)}},
   // 7. Otra vez desde lo alto, en silencio casi: la tierra sube por encima de los árboles. Corte a negro
-  {dura:2.1,entra(){cine.sitio(-8,10);impacto=.12;engorda(2.3);B.estela.U.edad.value=1.2;velo.blanco=0},va(t){
-   fogonazo(t*.8+.12,1);relampago(1.6*Math.exp(-t*2.4),FRIO);toma.fov=40-1.5*t;toma.ojo.set(-17,Math.max(13.5,alza(-17,22,11)),22);toma.mira.set(C.x,FONDO+16,C.z);toma.tiembla=.5*Math.exp(-((t-.55)**2)*5)}},
+  {dura:2.1,entra(){cine.sitio(...Q.golpe.sitio);impacto=.12;engorda(2.3);B.estela.U.edad.value=1.2;velo.blanco=0},va(t){
+   fogonazo(t*.8+.12,1);relampago(1.6*Math.exp(-t*2.4),FRIO);toma.fov=40-1.5*t;toma.ojo.set(Q.golpe.ojo[0],Math.max(13.5,alza(...Q.golpe.ojo,11)),Q.golpe.ojo[1]);toma.mira.set(C.x,FONDO+16,C.z);toma.tiembla=.5*Math.exp(-((t-.55)**2)*5)}},
   // 8. Nada. Un pitido y un latido
   {dura:3.7,entra(){velo.negro=1;velo.blanco=0;alCrater();player.visible=false;ambiente.volumen=0},va(){desde(toma.ojo,0,0,1);desde(toma.mira,1,0,1)}},
   // 9. Con sus ojos: abre, no entiende nada, vuelve a cerrar

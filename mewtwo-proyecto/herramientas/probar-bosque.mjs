@@ -22,6 +22,7 @@ async function probar(parte) {
   // Reloj virtual: el juego avanza cuando la prueba lo pide y solo dibuja cuando hace falta
   await p.addInitScript(() => {
     localStorage.setItem('aventura-pantalla-completa', '0');   // se prueba aparte, al final
+    localStorage.setItem('aventura-mapa', 'bosque-prueba');   // el bosque inicial lo prueba probar-mapa.mjs
     let vt = performance.now(); const q = [];
     performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
     window.__dibuja = false; window.__hz = 60;

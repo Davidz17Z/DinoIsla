@@ -7,7 +7,8 @@
 PERSONAJE prueba-charmander
   nombre: Charmander
   pokemon: charmander
-  sitio: 3, 6.5
+  sitio: -45, 61
+  sitio en bosque-prueba: 3, 6.5
   pasea: 3
   mira: 200
   habla: prueba-saludo
@@ -15,7 +16,8 @@ PERSONAJE prueba-charmander
 PERSONAJE prueba-gardevoir
   nombre: Gardevoir
   pokemon: gardevoir
-  sitio: -5.5, 2.5
+  sitio: -40, 66
+  sitio en bosque-prueba: -5.5, 2.5
   pasea: 2
   mira: 110
   habla: prueba-gardevoir
@@ -24,7 +26,8 @@ OBJETO prueba-cartel
   nombre: Cartel
   accion: Leer
   aspecto: cartel
-  sitio: 0.5, 3.2
+  sitio: -49, 62
+  sitio en bosque-prueba: 0.5, 3.2
   mira: 208
   habla: prueba-cartel
 
@@ -33,7 +36,8 @@ OBJETO prueba-piedra
   nombre: Piedra
   accion: Tocar
   aspecto: piedra
-  sitio: 5.6, 2.2
+  sitio: -43, 60.5
+  sitio en bosque-prueba: 5.6, 2.2
   aparece: si prueba-piedra
   habla: prueba-piedra
 

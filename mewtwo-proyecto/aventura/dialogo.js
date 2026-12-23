@@ -85,7 +85,7 @@ const dialogo=(()=>{
   const tan=Math.tan(cam.fov*PI/360),estrecho=cam.aspect<1,a=estrecho?.5:.8,b=Math.sqrt(1-a*a),porAlto=Math.max(1.5,alto/(2*tan*hueco*.6)),porAncho=(L*.5*a+f.cuerpo.radio+.25)/(tan*cam.aspect*.78);
   const D=Math.max(porAlto,Math.min(porAncho,porAlto*2)),cx=uz*l*a-ux*b,cz=-ux*l*a-uz*b,suelo=(pos.y+con.y-bosque.base)/2,y=suelo+alto*.72+.1*D;
   const t=alcance(mx,mz,mx+cx*D,mz+cz*D,y+bosque.base);
-  lugar.set(mx+cx*D*t,y,mz+cz*D*t);lugar.y=Math.max(lugar.y,Math.max(terreno.altura(lugar.x,lugar.z),0)-bosque.base+.4);
+  lugar.set(mx+cx*D*t,y,mz+cz*D*t);lugar.y=Math.max(lugar.y,Math.max(terreno.altura(lugar.x,lugar.z),terreno.nivel(lugar.x,lugar.z))-bosque.base+.4);
   mira.set(pos.x+dx*lerp(.38,.62,haciaQuien),suelo+alto*.5-D*t*tan*(1-hueco)*.96,pos.z+dz*lerp(.38,.62,haciaQuien));return t
  }
  function eligeLado(){   // el lado con más sitio; si dan igual, el que ya mira la cámara

@@ -1,18 +1,20 @@
 // Agua del río y la laguna. Alrededor del jugador es una simulación de olas de verdad: el agua se aparta, sube, rebota en las orillas
-// y se calma sola. Todo está en coordenadas del bosque (el agua en reposo, a altura 0).
+// y se calma sola. Todo está en coordenadas del bosque (el agua en reposo, al nivel que diga el mapa en cada sitio: NV es el de donde está el jugador).
 const agua=(()=>{
- const {altura,LADO,N}=terreno,{SOL,COL,DENSIDAD,hora,grupo}=ambiente;
+ const {altura,nivel,LADO,N}=terreno,{SOL,COL,DENSIDAD,hora,grupo}=ambiente;
  // ---- olas: rejilla de n×n casillas de D metros que sigue al jugador ----
  const n=mobile?88:120,D=mobile?.18:.16,L=n*D,PASO=1/60,ORILLA=.1;   // ORILLA: hasta dónde sube el agua por la arena
  const h=new Float32Array(n*n),v=new Float32Array(n*n),espuma=new Float32Array(n*n),moja=new Float32Array(n*n),K=new Float32Array(n*n),borde=new Float32Array(n*n),fondo=new Float32Array(n*n),copiaH=new Float32Array(n*n);
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)borde[j*n+i]=ramp(Math.min(i,j,n-1-i,n-1-j),0,9);   // las olas mueren antes de llegar al borde de la rejilla
+ let NV=0;const nivelDe=(x,z)=>MAPA.AGUA?MAPA.AGUA[terreno.zona(x,z)]:0;
  let ox=1e9,oz=1e9,mojadas=0,vida=0,resto=0;
  const datos=new Uint16Array(n*n*2),mapa=new T.DataTexture(datos,n,n,T.RGFormat,T.HalfFloatType);mapa.magFilter=mapa.minFilter=T.LinearFilter;mapa.needsUpdate=true;
  // Paso rápido a números de 16 bits, mirando los bits (todos los valores están entre −1 y 1)
  const bitsH=new Int32Array(h.buffer),bitsE=new Int32Array(espuma.buffer),medio=b=>{const e=b&0x7fffffff;return e<0x38800000?0:b>>16&0x8000|e-0x38000000>>13};
 
  function centra(x,z,fuerza=false){
-  const nx=Math.round(x/D)-n/2,nz=Math.round(z/D)-n/2,dx=nx-ox,dz=nz-oz;
+  const nx=Math.round(x/D)-n/2,nz=Math.round(z/D)-n/2,dx=nx-ox,dz=nz-oz,nv=nivelDe(x,z);
+  if(nv!==NV){NV=nv;fuerza=true;ox=oz=1e9;return centra(x,z,true)}   // otra altura: es otra agua
   if(!fuerza&&Math.abs(dx)<10&&Math.abs(dz)<10)return;
   for(const a of [h,v,espuma,moja,K,fondo]){   // lo que ya se movía sigue en su sitio; el fondo solo se mira en las casillas nuevas
    copiaH.set(a);a.fill(a===moja?-1:0);
@@ -21,11 +23,11 @@ const agua=(()=>{
   ox=nx;oz=nz;mojadas=0;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
    const k=j*n+i;if(moja[k]>=0){mojadas+=moja[k];continue}
-   const hondo=-altura((ox+i+.5)*D,(oz+j+.5)*D),w=hondo>-ORILLA?1:0;moja[k]=w;mojadas+=w;
+   const wx=(ox+i+.5)*D,wz=(oz+j+.5)*D,hondo=nivel(wx,wz)===NV?NV-altura(wx,wz):-1,w=hondo>-ORILLA?1:0;moja[k]=w;mojadas+=w;
    K[k]=Math.min(.42,9.8*clamp(hondo+.14,.16,.8)*(PASO/D)**2);fondo[k]=-Math.min(.55,Math.max(.02,hondo*.72));   // en lo hondo las olas corren más
    if(!w)h[k]=v[k]=espuma[k]=0
   }
-  U.rect.value.set(ox*D,oz*D,L,1/L);malla.position.set(ox*D+L/2,0,oz*D+L/2)
+  U.rect.value.set(ox*D,oz*D,L,1/L);malla.position.set(ox*D+L/2,NV,oz*D+L/2)
  }
  function onda(){
   let m=0;const inv=1/PASO;
@@ -62,27 +64,28 @@ const agua=(()=>{
  // Salpica: c gotas en corona, a f m/s; (vx,vz) las arrastra
  function salpica(x,z,r,c,f,vx=0,vz=0,tam=1){
   if(mobile)c=Math.ceil(c*.55);
-  for(let i=0;i<c;i++){const q=gotas[turno++%MAX],a=Math.random()*TAU,s=.35+.65*Math.random();q.x=x+Math.cos(a)*r;q.z=z+Math.sin(a)*r;q.y=.02;q.vx=Math.cos(a)*f*.42*s+vx*.5;q.vz=Math.sin(a)*f*.42*s+vz*.5;q.vy=f*(.45+.6*Math.random());q.t=2;q.s=(.012+.022*Math.random())*tam;if(tam>1.1&&i%4===0){q.s=(.07+.07*Math.random())*tam;q.vx*=.55;q.vz*=.55;q.vy*=.75}}
+  for(let i=0;i<c;i++){const q=gotas[turno++%MAX],a=Math.random()*TAU,s=.35+.65*Math.random();q.x=x+Math.cos(a)*r;q.z=z+Math.sin(a)*r;q.y=NV+.02;q.vx=Math.cos(a)*f*.42*s+vx*.5;q.vz=Math.sin(a)*f*.42*s+vz*.5;q.vy=f*(.45+.6*Math.random());q.t=2;q.s=(.012+.022*Math.random())*tam;if(tam>1.1&&i%4===0){q.s=(.07+.07*Math.random())*tam;q.vx*=.55;q.vz*=.55;q.vy*=.75}}
  }
  function mueveGotas(dt){
   let c=0;
   for(const q of gotas){
    if(q.t<=0)continue;q.t-=dt;q.vy-=9.8*dt;const a=Math.exp(-dt*.7);q.vx*=a;q.vz*=a;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;
-   if(q.y<0&&q.vy<0){const t=altura(q.x,q.z);if(t<0){q.t=0;if(q.s<.07)golpe(q.x,q.z,.1,.2+q.s*5);continue}if(q.y<t){q.t=0;continue}}
+   if(q.y<NV&&q.vy<0){const t=altura(q.x,q.z);if(t<NV){q.t=0;if(q.s<.07)golpe(q.x,q.z,.1,.2+q.s*5);continue}if(q.y<t){q.t=0;continue}}
    gp.set([q.x,q.y,q.z,q.s*1.7],c++*4)
   }
   gg.setDrawRange(0,c);if(c)ga.needsUpdate=true;nubeGotas.visible=c>0
  }
 
  // ---- dibujo: lejos, un plano; en la rejilla, una malla que sube y baja con las olas. Las dos con el mismo color ----
- const U={hora,sol:{value:SOL},horizonte:{value:COL.horizonte},cenit:{value:COL.cenit},niebla:{value:COL.niebla},bruma:{value:DENSIDAD},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle},olas:{value:mapa},rect:{value:new T.Vector4(0,0,L,1/L)},viva:{value:0}};
+ const U={hora,sol:{value:SOL},horizonte:{value:COL.horizonte},cenit:{value:COL.cenit},niebla:{value:COL.niebla},bruma:{value:DENSIDAD},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle},olas:{value:mapa},rect:{value:new T.Vector4(0,0,L,1/L)},viva:{value:0},base:{value:0},caidas:{value:(MAPA.cascadas||[]).map(c=>new T.Vector4(c.x,c.z+2,c.ancho,c.a))}};
  const tinta=cerca=>new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
-  vertexShader:`varying vec3 w;varying vec2 q;uniform sampler2D olas;uniform vec4 rect;
-   void main(){vec4 m=modelMatrix*vec4(position,1.);q=m.xz;${cerca?'m.y+=texture2D(olas,(q-rect.xy)*rect.w).r;':''}w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}`,
-  fragmentShader:`varying vec3 w;varying vec2 q;uniform vec3 sol,horizonte,cenit,niebla;uniform float hora,bruma,viva;uniform sampler2D alturas,detalle,olas;uniform vec4 rect;
+  vertexShader:`varying vec3 w;varying vec2 q;varying float niv;uniform float base;uniform sampler2D olas;uniform vec4 rect;
+   void main(){vec4 m=modelMatrix*vec4(position,1.);q=m.xz;niv=m.y+base;${cerca?'m.y+=texture2D(olas,(q-rect.xy)*rect.w).r;':''}w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}`,
+  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv;uniform vec3 sol,horizonte,cenit,niebla;${U.caidas.value.length?`uniform vec4 caidas[${U.caidas.value.length}];`:''}uniform float hora,bruma,viva;uniform sampler2D alturas,detalle,olas;uniform vec4 rect;
    float ola(vec2 p){return texture2D(detalle,p*.085+vec2(hora*.004,-hora*.021)).a+.6*texture2D(detalle,p*.21+vec2(-hora*.013,-hora*.034)).a+.3*texture2D(detalle,p*.55+vec2(hora*.03,-hora*.06)).a;}
    void main(){
-    float hondo=-texture2D(alturas,(((q/${LADO.toFixed(1)})+.5)*${N.toFixed(1)}+.5)/${(N+1).toFixed(1)}).r;
+    vec2 fondo=texture2D(alturas,(((q/${LADO.toFixed(1)})+.5)*${N.toFixed(1)}+.5)/${(N+1).toFixed(1)}).rg;if(abs(fondo.g-niv)>.6)discard;
+    float hondo=niv-fondo.r;
     vec2 cuesta=vec2(0.);float blanca=0.,junta=0.;
     ${cerca?`{vec2 u=(q-rect.xy)*rect.w;float e=${(1/n).toFixed(6)};vec2 c=texture2D(olas,u).rg;
      float a=texture2D(olas,u-vec2(e,0.)).r,b=texture2D(olas,u+vec2(e,0.)).r,f=texture2D(olas,u-vec2(0.,e)).r,g=texture2D(olas,u+vec2(0.,e)).r;
@@ -105,19 +108,24 @@ const agua=(()=>{
     float orla=texture2D(detalle,q*.4+vec2(0.,-hora*.05)).a,fina=texture2D(detalle,q*1.6+cuesta*.2).a;
     float esp=smoothstep(.1,.02,hondo+(orla-.5)*.12)*.5+smoothstep(.72,.86,orla)*smoothstep(.45,.1,hondo)*.35;
     esp=max(esp,smoothstep(.86-blanca*.8,1.2-blanca*.8,fina*.75+orla*.35)*min(1.,blanca*2.4)*.92);
+    ${U.caidas.value.length?`for(int i=0;i<${U.caidas.value.length};i++){vec4 k=caidas[i];if(abs(k.w-niv)<.5){float d=length((q-k.xy)/vec2(k.z*.72,k.z*.62));esp=max(esp,smoothstep(1.35,.35,d+(texture2D(detalle,q*.55+vec2(0.,-hora*.16)).a-.5)*1.5)*(.55+.45*fina));}}`:''}
     c=mix(c,vec3(.93,.97,.93),esp);
     c=mix(c,niebla,1.-exp(-dist*dist*bruma*bruma));
     gl_FragColor=vec4(c,smoothstep(-.03,.05,hondo)*max(esp,mix(.42,.95,max(smoothstep(0.,1.1,hondo),fres))));
     #include <colorspace_fragment>
    }`});
  const plano=(g,m)=>{g.rotateX(-PI/2);const o=mesh(g,m,grupo);o.renderOrder=2;return o};
- const lejos=plano(new T.PlaneGeometry(LADO-2,LADO-2),tinta(false)),malla=plano(new T.PlaneGeometry(L,L,n/2,n/2),tinta(true));malla.geometry.boundingSphere=new T.Sphere(vec(),L*.72+1);
+ // Si el agua está a varias alturas, cada una es una malla con solo las casillas que tienen agua
+ const deNivel=nv=>{const {PASO:P}=terreno,V=N+1,p=[],ix=[],d=terreno.alturas.image.data,de=T.DataUtils.fromHalfFloat;for(let j=0;j<N;j++)for(let i=0;i<N;i++){let moja=false;for(const k of [j*V+i,j*V+i+1,j*V+V+i,j*V+V+i+1])moja||=Math.abs(de(d[k*2+1])-nv)<.1&&de(d[k*2])<nv+.3;if(!moja)continue;const a=p.length/3,x=i*P-LADO/2,z=j*P-LADO/2;p.push(x,nv,z,x+P,nv,z,x,nv,z+P,x+P,nv,z+P);ix.push(a,a+2,a+1,a+1,a+2,a+3)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);return g};
+ if(MAPA.AGUA){const m=tinta(false);for(const nv of MAPA.AGUA)mesh(deNivel(nv),m,grupo).renderOrder=2}else plano(new T.PlaneGeometry(LADO-2,LADO-2),tinta(false));
+ const malla=plano(new T.PlaneGeometry(L,L,n/2,n/2),tinta(true));malla.geometry.boundingSphere=new T.Sphere(vec(),L*.72+1);
 
  // ---- lo que le hace el jugador al agua ----
  let ultimoPaso=0,enAire=false,cae=0,gotea=0,sopla=0;const pie=vec();
  function pisadas(dt,base){
-  const f=fichaJugador(),c=f.capacidades,y=base+pos.y,suelo=altura(pos.x,pos.z),hondo=Math.min(-suelo,f.altura),va=vel.length(),R=f.cuerpo.radio*.62,peso=Math.cbrt((c.masa||8.5)/8.5),A=R*lerp(1,1.75,clamp((peso-1)/2.6)),mole=clamp((peso-1)/2.6);   // mole: 0 pequeño, 1 gigante
-  const dentro=y<.03&&hondo>.03&&!c.levita,paso=Math.floor(phase/PI);
+  const f=fichaJugador(),c=f.capacidades,y=base+pos.y,suelo=altura(pos.x,pos.z),hay=nivel(pos.x,pos.z),hondo=Math.min(hay-suelo,f.altura),va=vel.length(),R=f.cuerpo.radio*.62,peso=Math.cbrt((c.masa||8.5)/8.5),A=R*lerp(1,1.75,clamp((peso-1)/2.6)),mole=clamp((peso-1)/2.6);   // mole: 0 pequeño, 1 gigante
+  const dentro=y<hay+.03&&hondo>.03&&!c.levita,paso=Math.floor(phase/PI);
   if(dentro){
    const s=.3+.7*clamp(hondo/(f.altura*.3));gotea-=dt;
    if(va>.15)aparta(pos.x+vel.x*.05,pos.z+vel.z*.05,A,vel.x,vel.z,(.6+.75*s)*clamp(.5+R));
@@ -131,17 +139,17 @@ const agua=(()=>{
    }
   }
   // Flotando encima: la fuerza que lo sostiene hunde el agua y la hace latir en círculos; más cuanto más cerca
-  const sobre=y-Math.max(0,suelo),alcance=1.6+f.altura*1.4;
-  if(c.levita&&suelo<0&&sobre<alcance){
+  const sobre=y-Math.max(hay,suelo),alcance=1.6+f.altura*1.4;
+  if(c.levita&&suelo<hay&&sobre<alcance){
    const k=(1-sobre/alcance)**1.4*(.7+.3*peso/3);sopla+=dt;
    golpe(pos.x,pos.z,.26+.16*f.altura,k*(4+36*Math.max(0,Math.sin(sopla*8))**3)*dt*(.65+.35*Math.min(1,hondo*3)));
    if(va>.6)aparta(pos.x,pos.z,.2+.14*f.altura,vel.x,vel.z,.6*k);
    if(va>3.5&&(gotea-=dt)<0){gotea=.045;salpica(pos.x-vel.x*.04,pos.z-vel.z*.04,.2,k>.45?2:1,1.3+k,vel.x*.5,vel.z*.5,.75)}
   }
-  ultimoPaso=paso;enAire=!c.levita&&y>.03&&pos.y>.06;if(enAire)cae=Math.max(0,-vy)
+  ultimoPaso=paso;enAire=!c.levita&&y>hay+.03&&pos.y>.06;if(enAire)cae=Math.max(0,-vy)
  }
  function actualiza(dt,base){
-  centra(pos.x,pos.z);U.bruma.value=scene.fog?.density??DENSIDAD;nubeGotas.material.uniforms.alto.value=canvas.height;
+  U.base.value=base;centra(pos.x,pos.z);U.bruma.value=scene.fog?.density??DENSIDAD;nubeGotas.material.uniforms.alto.value=canvas.height;
   if(!mojadas){vida=0;U.viva.value=0;malla.visible=false;mueveGotas(dt);return}
   resto=Math.min(resto+dt,PASO*4);let algo=0;
   while(resto>=PASO){resto-=PASO;pisadas(PASO,base);if(vida>0){vida-=PASO;algo=onda();if(algo>.004)vida=Math.max(vida,.5)}}

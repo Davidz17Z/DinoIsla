@@ -31,7 +31,13 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
 - `aventura/`: el juego de aventura (`dist/Aventura-*.html`). Usa los módulos de `src/` y añade los suyos (`aventura/orden.json`).
   - En una zona abierta **el suelo bajo el jugador está siempre a 0** y es el mundo el que sube y baja (`bosque.base`). Todo lo del mundo cuelga de
     `bosque.grupo`, con alturas reales; así las animaciones y los saltos no necesitan saber nada del terreno.
-  - Para añadir algo que choque: `terreno.solido({x, z, r, alto})`. Con `alto` se puede subir encima.
+  - Para añadir algo que choque: `terreno.solido({x, z, r, alto})`. Con `alto` se puede subir encima; con `bajo` se pasa por debajo (el techo de una cueva).
+  - **Mapas** (`aventura/mapas/`): `inicial.js` es el bosque inicial y `prueba.js` el de pruebas. Cada uno es una ficha en `MAPAS` con sus medidas, caminos, lugares,
+    forma del terreno (`forma`), lo que crece (`siembra`), las tomas de la caída y la portada. El mapa se elige al cargar (`MAPA`, guardado en `aventura-mapa`), y
+    `cambiaMapa(id)` guarda y recarga. Cada mapa tiene su partida. No escribas coordenadas de un mapa fuera de su ficha.
+  - **El agua puede estar a varias alturas**: usa `terreno.nivel(x, z)` y `terreno.hondo(x, z)` (más de 0 es bajo el agua), nunca «altura menor que 0».
+    El borde del mapa es `terreno.limite(p)`. `paisaje.js` hace las cascadas, la niebla, las montañas del fondo y la luz de cada altura.
+  - El terreno del bosque de prueba no debe cambiar: `probar-bosque.mjs` prueba en él todo lo de la aventura, y `probar-mapa.mjs` prueba el bosque inicial.
   - **Interfaz**: `estilo.js` tiene las letras, los colores y las formas de todas las pantallas; `menu.js`, el menú de pausa; `sonidos.js`, sus sonidos (`SONIDOS.toca`). Lo nuevo usa esas mismas piezas: nada de tarjetas
     oscuras redondeadas, brillos ni otra paleta. Al jugar, la pantalla se queda limpia.
   - **Escenas de cine**: `cine.js` es el director (sirve para cualquier escena) y `caida.js` la escena del principio. Para una nueva, copiar la forma de
