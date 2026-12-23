@@ -42,6 +42,8 @@ async function probar(cual) {
 
   comprueba(await p.evaluate(() => { const c = document.getElementById('sinGpu'); if (!c) return false; c.querySelector('button').click(); return !document.getElementById('sinGpu'); }), 'avisa si el navegador dibuja sin tarjeta gráfica');
   await foto('inicio');
+  const fps = await p.evaluate(() => { const c = document.getElementById('fps'), t = c.textContent, tecla = () => document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', bubbles: true})); tecla(); const oculto = c.hidden; tecla(); return [t, oculto, c.hidden]; });
+  comprueba(/^(59|60|61) FPS · mín \d+$/.test(fps[0]) && fps[1] && !fps[2], 'contador de FPS: ' + fps[0]);
   if (!movil || errores.length) console.log('  errores hasta aquí: ' + (errores.join(' | ') || 'ninguno'));
   const datos = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return {tri: renderer.info.render.triangles, llamadas: renderer.info.render.calls, arboles: vegetacion.capas.slice(0, 7).reduce((a, k) => a + k.items.length, 0), hierba: vegetacion.hierba.matas}; });
   console.log(`  medidas: ${datos.tri} triángulos, ${datos.llamadas} llamadas, ${datos.arboles} árboles, ${datos.hierba} matas de hierba`);
