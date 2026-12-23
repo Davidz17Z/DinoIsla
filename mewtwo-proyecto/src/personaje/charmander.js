@@ -78,18 +78,18 @@ function createCharmander(T,bytes,makeMaterial){
  // Cada pierna alterna apoyo y vuelo. En el apoyo el pie se fija en el suelo y la pierna lo alcanza (IK);
  // en el vuelo el pie se levanta y se adelanta hasta el siguiente apoyo. La cadencia sale del largo del paso.
  const LEG=limbs[0].foot.home.length(),legBones=new Set(limbs.flatMap(l=>[l.leg,l.foot]));
- const gait=limbs.map(()=>({u:0,v:0,lift:0,stance:true,newStance:true,locked:false,plant:V(),q:Q(),liftQ:Q(),liftLen:1,len:1}));
+ const gait=limbs.map(()=>({u:0,v:0,lift:0,stance:true,newStance:true,locked:false,plant:V(),pisa:V(),dx:0,dz:0}));
  const poseLeg=limbs.map(()=>Q()),poseFoot=limbs.map(()=>Q());
  const tailSpring=tail.map(()=>({x:0,vx:0,y:0,vy:0})),lean={x:0,vx:0,z:0,vz:0};
  const lastHipW=V(),hipVelW=V(),hipAccW=V(),lastFlameW=V(),flameVelW=V(),accL=V(),velL=V();
- const qT=Q(),qA=Q(),qB=Q(),vT=V(),vS=V(),vA=V(),eu=new T.Euler(),hipInv=new T.Matrix4();
+ const qT=Q(),qA=Q(),qB=Q(),vT=V(),vS=V(),vA=V(),eu=new T.Euler(),hipInv=new T.Matrix4(),vMat=new T.Matrix4();
  let snap=0,snapS=0,tracked=false,ritmoAntes=0,tira=0,empuje=0,empujeV=0;
  const ease=x=>{x=clamp(x);return x*x*(3-2*x)},lerp=(a,b,k)=>a+(b-a)*k,sole=(s,f=.12)=>V(.023*s,-.12,f);
  // Zancada para una velocidad: S, medio paso apoyado; d, parte del ciclo con el pie en el suelo; w, velocidad de la fase (rad/s).
  // Las piernas son cortas: para ir más deprisa no da más pasos, sino que alarga el salto entre uno y otro (d baja). El pie apoyado
  // recorre siempre justo lo que avanza el cuerpo, así que no patina.
  function stride(pace){
-  const r=clamp(pace/2.5),x=clamp((pace-2.5)/2),S=.1+.1*r+.014*x,k=S*rig.scale.x/PI,w=pace>.02?Math.min(.6*pace/k,9.2+1.7*pace):0;
+  const r=clamp(pace/2.5),x=clamp((pace-2.5)/2),S=.1+.12*r+.014*x,k=S*rig.scale.x/PI,w=pace>.02?Math.min(.6*pace/k,9.2+1.7*pace):0;
   return {r,x,S,w,d:pace>.02?Math.max(.11,Math.min(.6,k*w/pace)):.6}
  }
  function cadence(pace,yawRate=0){
@@ -193,64 +193,54 @@ function createCharmander(T,bytes,makeMaterial){
    memory[b.i].copy(b.quaternion)
   }
   if(!fresh)hip.position.lerp(prevHip,1-follow);prevHip.copy(hip.position);
-  // Piernas en marcha: apoyo (ángulo del ciclo) o vuelo (del despegue al siguiente apoyo, con el pie levantado)
-  for(let k=0;k<2;k++){
-   const {leg,foot,s}=limbs[k],g=gait[k];
-   if(fresh){g.q.copy(poseLeg[k]);g.len=1;g.locked=false}
-   if(!g.newStance&&g.stance){g.locked=false;g.liftQ.copy(g.q);g.liftLen=g.len}
-   if(g.newStance&&!g.stance)g.fresh=true;
-   g.stance=g.newStance;
-   let lenNow=1;
-   if(g.stance)qT.setFromEuler(eu.set(legAngle[k],0,0));
-   else{const e=vuelve(g.v);qT.copy(g.liftQ).slerp(qB.setFromEuler(eu.set(-Math.asin(Math.min(.95,amp/LEG)),0,0)),e);lenNow=lerp(g.liftLen,1,clamp(e))*(1-(.2+.1*prisa)*r*stepW*Math.sin(PI*g.v))}
-   leg.quaternion.copy(poseLeg[k]).slerp(qT,gw);
-   foot.position.copy(foot.home).multiplyScalar(lerp(1,lenNow,gw));
-   foot.position.y+=(.032+.045*r+.02*prisa)*Math.max(stepW,.35*ch)*g.lift*gw;
-   const toe=g.gira;
-   qT.copy(hip.quaternion).multiply(leg.quaternion).invert().multiply(qB.setFromEuler(eu.set(toe,s*.071,0)));
-   foot.quaternion.copy(poseFoot[k]).slerp(qT,gw);
-   g.len=lenNow;
-  }
+  // Las piernas toman primero la postura que no es de marcha (ataque, salto, saludo); la marcha se mezcla encima, más abajo
+  for(let k=0;k<2;k++){const {leg,foot}=limbs[k];leg.quaternion.copy(poseLeg[k]);foot.position.copy(foot.home);foot.quaternion.copy(poseFoot[k])}
   rig.updateMatrixWorld(true);
   // Apoyo en el suelo: el pie apoyado más bajo toca el piso; en el vuelo de la carrera se conserva la altura
   if(!air){
-   const invScale=1/Math.hypot(...rig.matrixWorld.elements.slice(0,3));let min=9,any=false;
-   for(let k=0;k<2;k++){
-    if(gw>.5&&!gait[k].stance)continue;any=true;
-    const {foot,s}=limbs[k];for(const f of [.024,.219])min=Math.min(min,sole(s,f).applyMatrix4(foot.matrixWorld).y-rig.matrixWorld.elements[13])
-   }
-   if(any)snap=Math.min(.09,Math.max(-.035,.003-min*invScale));
+   const invScale=1/Math.hypot(...rig.matrixWorld.elements.slice(0,3));let min=9;
+   for(const {foot,s} of limbs)for(const f of [.024,.219])min=Math.min(min,sole(s,f).applyMatrix4(foot.matrixWorld).y-rig.matrixWorld.elements[13]);
+   // En marcha la cadera va a su altura, y más arriba corriendo, que casi todo el tiempo va por el aire; fuera de ella, a la que deja los pies en el suelo
+   snap=lerp(Math.min(.09,Math.max(-.035,.003-min*invScale)),.12-hip.home.y-limbs[0].leg.position.y-limbs[0].foot.home.y+(.055*r+.012*prisa-.008)*paseo,gw);
    // suavizado del ajuste al suelo: al cambiar de pie de apoyo ya no da tirones
    snapS=lerp(snapS,snap,1-Math.exp(-dt*(snap>snapS?40:22)));
    hip.position.y+=snapS*(1-.89*(spin?all:0))+bounce-.03*ch;rig.updateMatrixWorld(true)
   }else snap=snapS=0;
-  // Pies fijos: la pierna apoyada alcanza su punto del suelo (dirección y largo) y el pie queda plano
+  // Marcha: cada pie sigue un camino continuo y la pierna lo persigue. Apoyado, su punto del suelo queda fijo (no patina); en el aire
+  // sale con la velocidad que llevaba, se recoge por detrás, pasa por debajo y ya retrocede cuando vuelve a tocar el suelo.
   hipInv.copy(hip.matrixWorld).invert();
-  const ground=rig.matrixWorld.elements[13];
+  const alto=(.02+.062*r+.028*prisa)*Math.max(stepW,.35*ch),sale=Math.min(2*amp*(1-d)/d,2.6*amp),centro=hip.home.z-.022*r;
   for(let k=0;k<2;k++){
-   const {leg,foot,s}=limbs[k],g=gait[k];
-   if(!g.stance||gw<.35){g.locked=false;g.fresh=false;g.q.copy(leg.quaternion);continue}
-   if(!g.locked&&gw>.6&&(g.fresh||g.u<d*.5)){
-    g.plant.copy(sole(s)).applyMatrix4(foot.matrixWorld);g.plant.y=ground;g.locked=true;
-    if(g.fresh&&stepW>.2)m.step?.(.16+.11*r,k)
-   }
-   g.fresh=false;
-   if(g.locked){
-    vT.copy(g.plant).applyMatrix4(hipInv).sub(leg.position);
-    const eje=sole(s,g.gira>0?.2:.03);   // sobre qué parte del pie rueda: los dedos o el talón
-    vT.sub(vS.copy(sole(s)).sub(eje).add(eje.applyQuaternion(qA.setFromAxisAngle(vA.set(1,0,0),g.gira))).applyQuaternion(qB.copy(hip.quaternion).invert()));
-    const home=foot.home,ratio=vT.length()/home.length();
-    qT.setFromUnitVectors(vA.copy(home).normalize(),vS.copy(vT).normalize());
-    if(ratio<.68||ratio>1.18||Math.abs(qT.w)<.84)g.locked=false;
-    else{
-     leg.quaternion.copy(poseLeg[k]).slerp(qT,gw);
-     g.len=Math.min(1.14,Math.max(.72,ratio));foot.position.copy(home).multiplyScalar(lerp(1,g.len,gw));
-     qT.copy(hip.quaternion).multiply(leg.quaternion).invert().multiply(qB.setFromEuler(eu.set(g.gira,s*.071,0)));
-     foot.quaternion.copy(poseFoot[k]).slerp(qT,gw)
+   const {leg,foot,s}=limbs[k],g=gait[k],toca=g.newStance&&!g.stance;
+   const x=leg.position.x+foot.home.x+.023*s,z0=centro+leg.position.z+foot.home.z+.12;   // dónde pisa parado
+   if(fresh)g.dx=g.dz=0;
+   let z,y=0;
+   if(g.newStance)z=amp*(1-2*g.u/d);
+   else{const v=g.v,q=v*v,c=q*v;z=amp*(4*c*-1+6*q-1)-sale*(2*c-3*q+v);y=alto*Math.sin(PI*Math.pow(v,.8))}
+   g.pisa.set(x*lerp(1,.86,r*paseo)+g.dx,y,z0+z+g.dz).applyMatrix4(rig.matrixWorld);
+   if(g.newStance&&gw>.6){
+    if(toca||!g.locked){if(toca){g.dx=g.dz=0;g.pisa.set(x*lerp(1,.86,r*paseo),0,z0+z).applyMatrix4(rig.matrixWorld);if(stepW>.2)m.step?.(.16+.11*r,k)}g.plant.copy(g.pisa);g.locked=true}
+    // si el cuerpo gira o se para, el pie fijo se queda donde pisó hasta que ya no llega
+    if(g.plant.distanceTo(g.pisa)>.16*rig.scale.x)g.plant.lerp(g.pisa,1-Math.exp(-dt*9));
+    vT.copy(g.plant)
+   }else{
+    if(g.locked){   // despega desde donde estaba de verdad y se va incorporando a su camino
+     g.locked=false;vT.copy(g.plant).applyMatrix4(vMat.copy(rig.matrixWorld).invert());g.dx=vT.x-x*lerp(1,.86,r*paseo);g.dz=vT.z-z0-z
     }
+    const e=Math.exp(-dt*11);g.dx*=e;g.dz*=e;vT.copy(g.pisa)
    }
-   g.q.copy(leg.quaternion)
+   g.stance=g.newStance;
+   // del punto que pisa a la articulación: el pie rueda sobre el talón o sobre los dedos
+   const eje=sole(s,g.gira>0?.2:.03);
+   vT.applyMatrix4(hipInv).sub(leg.position);
+   vT.sub(vS.copy(sole(s)).sub(eje).add(eje.applyQuaternion(qA.setFromAxisAngle(vA.set(1,0,0),g.gira))).applyQuaternion(qB.copy(hip.quaternion).invert()));
+   const ratio=Math.min(1.2,Math.max(.5,vT.length()/LEG));
+   qT.setFromUnitVectors(vA.copy(foot.home).normalize(),vS.copy(vT).normalize());
+   leg.quaternion.copy(poseLeg[k]).slerp(qT,gw);foot.position.copy(foot.home).multiplyScalar(lerp(1,ratio,gw));
+   qT.copy(hip.quaternion).multiply(leg.quaternion).invert().multiply(qB.setFromEuler(eu.set(g.gira,s*.071,0)));
+   foot.quaternion.copy(poseFoot[k]).slerp(qT,gw)
   }
+  const ground=rig.matrixWorld.elements[13];
   // Ningún pie se mete en el suelo, tampoco la punta al despegar
   if(!air&&gw>.35){
    rig.updateMatrixWorld(true);
@@ -297,7 +287,7 @@ function createCharmander(T,bytes,makeMaterial){
  function fire(){return world(flame,0,.116,0)}
  function contact(a){if(a.i===2)return fire();if(a.i===1)return world(head,0,.2,.27);if(a.id==='upper')return mouth();const j=a.id==='cross'?1:0;return world(limbs[j].hand,j?.067:-.067,-.018,.037)}
  return {rig,hip,bones,obj,geo,limbs,flame,tip,blink,animate,mouth,fire,contact,cadence,flameVel:()=>flameVelW,
-  reset(){fresh=true;tracked=false;snap=0;tira=empuje=empujeV=0;hipAccW.set(0,0,0);hipVelW.set(0,0,0);flameVelW.set(0,0,0);lean.x=lean.z=lean.vx=lean.vz=0;tailSpring.forEach(q=>q.x=q.y=q.vx=q.vy=0);gait.forEach(g=>{g.locked=false;g.len=1})},
+  reset(){fresh=true;tracked=false;snap=0;tira=empuje=empujeV=0;hipAccW.set(0,0,0);hipVelW.set(0,0,0);flameVelW.set(0,0,0);lean.x=lean.z=lean.vx=lean.vz=0;tailSpring.forEach(q=>q.x=q.y=q.vx=q.vy=0);gait.forEach(g=>{g.locked=false;g.dx=g.dz=0})},
   feet:()=>limbs.map(l=>world(l.foot))}
 }
 

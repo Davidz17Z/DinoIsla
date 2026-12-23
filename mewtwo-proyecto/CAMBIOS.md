@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Agua con olas, marcha de Charmander y mejor vista a lo lejos
+
+- **Agua** (`aventura/agua.js`, nuevo; antes era un plano dentro de `ambiente.js`): alrededor del jugador hay una simulación de olas en una
+  rejilla que lo sigue. El agua se aparta delante del cuerpo, deja estela, rebota en las orillas y se calma sola. La fuerza sale de la ficha
+  (`cuerpo.radio`, `altura`, `capacidades.masa`): Regigigas levanta olas de medio metro, espuma y salpicones; Charmander, pequeñas. Quien
+  levita cerca del agua hace círculos y, si avanza, estela. `agua.golpe` y `agua.salpica` sirven para cualquier otra cosa que caiga al agua.
+- **Charmander**: cada pie sigue un camino continuo (talón, planta, dedos, recogida) y la pierna lo persigue; antes se soltaba a media
+  pisada. La cabeza va firme, los brazos bracean al revés que las piernas, y el peso se echa delante al arrancar y atrás al frenar.
+- **A lo lejos**: menos niebla (y menos aún volando alto), pinos con cuerpo, laderas con hierba y matorral en vez de roca gris estirada, y
+  árboles lejanos retratados con luz y sombra.
+- `probar-bosque.mjs`: comprueba las olas de los tres tamaños y que el agua se calma.
+
 ## 2026-12-23 · Claude · Movimiento más natural y mejores gráficos
 - **Cola de Mewtwo:** en el bosque se doblaba contra las paredes de la sala, que allí no existen (`deflect` en `animacion/ataques.js`). Ya no.
 - **Vuelo (`personaje/planeo.js`):** muelles comunes para quien levita: el cuerpo se tumba al avanzar, se ladea en las curvas y se echa atrás al
