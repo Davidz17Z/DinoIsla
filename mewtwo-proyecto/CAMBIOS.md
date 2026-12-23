@@ -8,7 +8,9 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   del cuerpo, brazos que apuntan a donde se diga, piernas que llevan el pie a su sitio y un paso (`creaPaso`) en el que el pie apoyado no patina.
 - **Carpeta `privado/`** (no está en GitHub): si existe, `compilar.mjs` añade sus fichas (`privado/pokemon`), modelos (`privado/modelos`), código (`privado/*.js`) y
   personajes (`privado/guion.txt`) a los juegos de aventura, nunca a la arena. Sin ella todo compila igual. `SIN_PRIVADO=1` la ignora. El paquete zip sí la lleva.
-- La luz de cada sitio también llega a estos modelos.
+- **Una sola paleta para todos** (`luz.js`, `PALETA`): en la aventura cada personaje pasa por el mismo tratamiento: blancos crema, negros de tinta, verdes musgo, amarillos
+  ocre, rojos granate, un grano suave de pincel y el color del suelo subiendo por los pies. Astreo y Astraver llevan menos de la mitad. La arena no cambia.
+- La luz de cada sitio llega ahora a todos los materiales, también a Astreo. Gardevoir ya no saca un color roto en la cola del vestido cuando le falta luz.
 
 ## 2026-12-23 · Claude · Astreo se mueve como un animal, nadar, árboles nuevos y física
 

@@ -100,7 +100,7 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
    float bordeG=1.-smoothstep(.01,.26,caraG);
    ilustracionG+=vec3(.20,.27,.31)*bordeG*max(0.,norG.y+.16)*(.5+peloG);
    ilustracionG=mix(ilustracionG,baseG,irisG*.93);
-   vec3 luzSalaG=min(outgoingLight,baseG*1.15);
+   vec3 luzSalaG=clamp(outgoingLight,vec3(0.),max(baseG*1.15,vec3(0.)));   // sin negativos: en la cola del vestido daban un color roto
    outgoingLight=mix(ilustracionG,luzSalaG,.195*(1.-irisG));
    outgoingLight+=vec3(.29,.048,.136)*pulsoG*(irisG+pow(1.-caraG,2.)*${mundo.abierto?'.1':'.69'});
    #include <opaque_fragment>`)

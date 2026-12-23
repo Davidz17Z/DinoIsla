@@ -42,7 +42,7 @@ function creaEsqueleto(ficha,opc={}){
  patron.huesos.forEach((h,i)=>(h.padre>=0?huesos[h.padre]:cuerpo).add(huesos[i]));
  const inversas=patron.huesos.map(h=>new T.Matrix4().compose(h.p,h.q,vec(1,1,1)).invert()),esqueleto=new T.Skeleton(huesos,inversas),mallas={},materiales=new Map();
  for(const p of patron.partes){
-  const k=p.mapa||p.color.join();if(!materiales.has(k)){const m=new T.MeshLambertMaterial({map:p.mapa,side:T.DoubleSide});if(!p.mapa)m.color.setRGB(...p.color);else if(p.mapa.espera){m.visible=false;p.mapa.espera.push(m)}materiales.set(k,m)}
+  const k=p.mapa||p.color.join();if(!materiales.has(k)){const m=new T.MeshLambertMaterial({map:p.mapa,side:T.DoubleSide});if(!p.mapa)m.color.setRGB(...p.color);else m.color.setScalar(ficha.modelo.brillo??1.35);if(p.mapa?.espera){m.visible=false;p.mapa.espera.push(m)}materiales.set(k,m)}
   const o=new T.SkinnedMesh(p.geo,materiales.get(k));o.userData.conLuz=true;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;cuerpo.add(o);o.bind(esqueleto,new T.Matrix4());mallas[p.nombre]=o
  }
  const e=new T.Euler(0,0,0,'YXZ'),q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),a=vec(),b=vec(),d=vec(),n1=vec(),k1=vec();let fresco=true;

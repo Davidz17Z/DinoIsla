@@ -103,15 +103,44 @@ const luz=(()=>{
 
  // ---- los personajes con su propia manera de pintarse (todos menos Astreo) no saben nada de las luces del bosque: se les da hecha la del sitio donde están ----
  const vestidos=new WeakMap(),BLANCO=vec(1,1,1);
+ // La paleta del juego, igual para todos: blancos crema, negros de tinta, verdes musgo, amarillos ocre y rojos granate, con un grano como de pincel
+ // y el color del suelo subiendo por los pies. fuerza: 0 nada, 1 del todo (el protagonista ya nació con esta paleta y lleva menos)
+ const PALETA=`uniform vec3 luzActor,medidaActor;uniform float paletaActor;varying vec3 vActor;
+float azarActor(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ruidoActor(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(azarActor(i),azarActor(i+vec3(1,0,0)),f.x),mix(azarActor(i+vec3(0,1,0)),azarActor(i+vec3(1,1,0)),f.x),f.y),mix(mix(azarActor(i+vec3(0,0,1)),azarActor(i+vec3(1,0,1)),f.x),mix(azarActor(i+vec3(0,1,1)),azarActor(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 pintaActor(vec3 c){
+ c=max(c,vec3(0.));
+ float M=max(c.r,max(c.g,c.b)),s=M>.0001?(M-min(c.r,min(c.g,c.b)))/M:0.,L=dot(c,vec3(.2126,.7152,.0722));vec3 o=c;
+ float verde=M>.0001?clamp((c.g-max(c.r,c.b))/M*2.2,0.,1.):0.,oro=M>.0001?clamp((min(c.r,c.g)-c.b)/M*1.3,0.,1.)*(1.-verde):0.,rojo=M>.0001?clamp((c.r-max(c.g,c.b))/M*1.3,0.,1.):0.;
+ o=mix(vec3(L),o,1.-.2*s*s);
+ o*=mix(vec3(1.),vec3(1.01,.95,.83),1.-smoothstep(.1,.42,s));
+ o*=mix(vec3(1.),vec3(1.12,.9,.74),verde);o*=mix(vec3(1.),vec3(.97,.86,.9),oro);o*=mix(vec3(1.),vec3(.88,.92,1.04),rojo);
+ o+=vec3(.010,.013,.024)*(1.-smoothstep(0.,.05,L));
+ vec3 p=(vActor-vec3(0.,medidaActor.y,0.))*medidaActor.x;
+ float ancho=length(fwidth(p)),pelo=ruidoActor(p*vec3(74.,24.,74.)+ruidoActor(p*9.)*3.)-.5,mancha=ruidoActor(p*6.5)*.65+ruidoActor(p*15.)*.35-.5;
+ o*=1.+.2*pelo*(1.-smoothstep(.006,.022,ancho));o*=1.+mancha*vec3(.15,.19,.25);
+ float pie=1.-smoothstep(-.04,.42,p.y);o*=mix(vec3(1.),vec3(.86,.8,.68),pie*.75);
+ return mix(c,o,paletaActor);
+}
+`;
+ const vMain=/void\s+main\s*\(\s*(?:void)?\s*\)\s*\{/;
  function viste(raiz){
-  const u={value:vec(1,1,1)},pon=(s,llama)=>{const LINEA=(llama?'if(type<.94)':'')+'gl_FragColor.rgb*=luzActor;\n#include <colorspace_fragment>';s.uniforms.luzActor=u;if(!s.fragmentShader.includes('luzActor'))s.fragmentShader='uniform vec3 luzActor;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',LINEA)};
-  raiz.traverse(o=>{
-   if(!o.isMesh)return;for(const m of [o.material].flat()){
-    if(!m||m.transparent||m.blending!==T.NormalBlending||m.userData.luzActor)continue;
-    if(m.isShaderMaterial){m.userData.luzActor=1;pon(m,o.name==='Charmander');m.needsUpdate=true}
-    else if(o.name==='Gardevoir'||o.userData.conLuz){m.userData.luzActor=1;const antes=m.onBeforeCompile,clave='luz/'+antes.toString();m.onBeforeCompile=(s,r)=>{antes(s,r);pon(s)};m.customProgramCacheKey=()=>clave;m.needsUpdate=true}
-   }
-  });
+  const u={value:vec(1,1,1)},mallas=[];raiz.traverse(o=>{if(o.isMesh)mallas.push(o)});
+  // altura del cuerpo en las medidas de su propia malla: el grano sale igual de fino en un pajarito que en un coloso
+  let alto=0,base=0;for(const o of mallas){const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const h=g.boundingBox.max.y-g.boundingBox.min.y;if(h>alto&&h<1e6){alto=h;base=g.boundingBox.min.y}}
+  const medida={value:vec(1/(alto||1),base,0)},fuerza={value:/astr/.test(raiz.userData.quien||'')?.45:1};
+  const pon=(s,llama)=>{
+   s.uniforms.luzActor=u;if(s.fragmentShader.includes('luzActor'))return;
+   const pinta=vMain.test(s.vertexShader)&&!/gl_Position\s*=\s*vec4/.test(s.vertexShader);
+   if(pinta){s.uniforms.medidaActor=medida;s.uniforms.paletaActor=fuerza;s.vertexShader='varying vec3 vActor;\n'+s.vertexShader.replace(vMain,t=>t+'vActor=position;')}
+   s.fragmentShader=(pinta?PALETA:'uniform vec3 luzActor;\n')+s.fragmentShader.replace('#include <colorspace_fragment>',(llama?'if(type<.94)':'')+'gl_FragColor.rgb='+(pinta?'pintaActor(gl_FragColor.rgb)':'gl_FragColor.rgb')+'*luzActor;\n#include <colorspace_fragment>')
+  };
+  for(const o of mallas)for(const m of [o.material].flat()){
+   if(!m||m.transparent||m.blending!==T.NormalBlending||m.userData.luzActor)continue;
+   m.userData.luzActor=1;
+   if(m.isShaderMaterial){pon(m,o.name==='Charmander');m.needsUpdate=true}
+   else{const antes=m.onBeforeCompile,clave='luz/'+antes.toString();m.onBeforeCompile=(s,r)=>{antes(s,r);pon(s)};m.customProgramCacheKey=()=>clave;m.needsUpdate=true}
+  }
   vestidos.set(raiz,u);return u
  }
  // y: altura en el mapa. Se llama en cada fotograma con cada personaje que se ve

@@ -24,7 +24,7 @@ const PERSONAJE_BASE={
 };
 function creaPersonaje(id,forma,opciones={}){
  const fabrica=fabricaDe(id);if(!fabrica)throw Error('Personaje sin registrar: '+id);
- return Object.setPrototypeOf(fabrica(FICHA(id,forma),{id,forma,...opciones}),PERSONAJE_BASE)
+ const yo=Object.setPrototypeOf(fabrica(FICHA(id,forma),{id,forma,...opciones}),PERSONAJE_BASE);if(yo.raiz)yo.raiz.userData.quien=id;return yo
 }
 // Estado del cuerpo: lo que recibe animate(cuerpo, dt). Es el mismo para el jugador y para el rival; lo rellena quien
 // controla al actor (teclado/táctil o IA) y la simulación. Un solo reloj de pasos por actor: la simulación avanza
