@@ -573,7 +573,7 @@ async function probarEditor() {
   await p.goto('file://' + path.join(raiz, 'dist', 'Editor-Datos.html'));
   await p.setInputFiles('#abrir', juego);
   await p.waitForSelector('#pestanas button', {timeout: 60000});
-  comprueba(await p.locator('#pestanas button').count() === 9, 'abre el juego con las cuatro fichas, Ataques, Combate, Modelos, JSON y ＋ Pokémon');
+  comprueba(await p.locator('#pestanas button').count() === await p.evaluate(() => Object.keys(D.pokemon).length + 5) && await p.evaluate(() => ['astreo', 'astraver', 'charmander', 'mewtwo', 'regigigas', 'gardevoir'].every(k => D.pokemon[k])), 'abre el juego con las fichas de todos los personajes, Ataques, Combate, Modelos, JSON y ＋ Pokémon');
   comprueba(await p.evaluate(() => { const a = D.ataques, antes = !!$('juegoAntiguo'); delete D.ataques; pinta(); const sale = !!$('juegoAntiguo'); D.ataques = a; pinta(); return !antes && sale && !$('juegoAntiguo'); }), 'avisa solo si el juego es anterior al catálogo');
   await p.setInputFiles('#abrir', path.join(raiz, 'dist', 'Editor-Datos.html')); await p.waitForTimeout(300);
   comprueba(/es el editor/.test(await p.locator('#nota').textContent()), 'si eliges el editor en vez del juego, lo dice claro');
@@ -603,9 +603,17 @@ async function probarEditor() {
   // cambiar un color de material
   await p.locator('#pestanas button', {hasText: 'Modelos 3D'}).click();
   await p.waitForSelector('#visor canvas');
+  // El protagonista (piel y pelaje): se le puede cambiar un color sin perder el pelo, y avisa si se intenta cargar otra malla
+  const pinta1 = () => p.locator('.material input[type=color]').first().evaluate(i => { i.value = '#123456'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
+  await p.locator('.fila select').nth(1).selectOption({label: 'Astreo'}); await p.waitForSelector('#visor canvas'); await pinta1();
+  comprueba(await p.evaluate(() => {
+    const k = 'modelos/astreo-pc.glb', a = archivos[0], antes = leeGLB(a.recursos[k]), b = leeGLB(a.cambios[k]), c = j => j.materials.map(m => m.pbrMetallicRoughness.baseColorFactor.join());
+    return b.json.meshes.length === 2 && b.json.meshes[1].primitives[0].attributes._PEINE != null && b.bin.length === antes.bin.length && c(b.json).filter((x, i) => x !== c(antes.json)[i]).length === 1 && FORMATOS.esqueleto.importa(a.recursos[k], a.recursos[k]).bloquea;
+  }), 'Astreo: se recolorea sin perder el pelaje');
+  await p.locator('.fila select').nth(1).selectOption({label: 'Charmander'}); await p.waitForSelector('#visor canvas');
   const mats = await p.locator('.material input[type=color]').count();
   comprueba(mats > 3, `visor 3D y ${mats} materiales de Charmander`);
-  await p.locator('.material input[type=color]').first().evaluate(i => { i.value = '#123456'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
+  await pinta1();
   // Regigigas (formato titan): visor y recoloreado
   await p.locator('.fila select').nth(1).selectOption({label: 'Regigigas'});
   await p.waitForSelector('#visor canvas');
@@ -663,7 +671,7 @@ async function probarEditor() {
   comprueba(datos.pokemon.regigigas.capacidades.masa === 421, 'el juego guardado lleva la masa de Regigigas editada');
   comprueba(datos.pokemon.charmander.velocidad === 3.1, 'el juego guardado lleva el dato cambiado');
   const recursosDe = t => JSON.parse(t.match(/\/\*RECURSOS\*\/([^\n]*?)\/\*FIN-RECURSOS\*\//)[1]), rAntes = recursosDe(fs.readFileSync(juego, 'utf8')), rDespues = recursosDe(texto);
-  comprueba(rDespues['modelos/charmander-pc.glb'] !== rAntes['modelos/charmander-pc.glb'] && rDespues['modelos/clasica-pc.glb'] === rAntes['modelos/clasica-pc.glb'], 'y el modelo recoloreado');
+  comprueba(rDespues['modelos/charmander-pc.glb'] !== rAntes['modelos/charmander-pc.glb'] && rDespues['modelos/astreo-pc.glb'] !== rAntes['modelos/astreo-pc.glb'] && rDespues['modelos/clasica-pc.glb'] === rAntes['modelos/clasica-pc.glb'], 'y el modelo recoloreado');
   const titan = b64 => { let u = Buffer.from(b64, 'base64'); if (u[0] === 31 && u[1] === 139) u = zlib.gunzipSync(u); const L = u.readUInt32LE(0); return {info: JSON.parse(u.subarray(4, 4 + L).toString('utf8')), contenido: u.subarray(4 + L), alineado: (4 + L) % 4 === 0}; };
   const tAntes = titan(rAntes['modelos/regigigas-pc.titan']), tDespues = titan(rDespues['modelos/regigigas-pc.titan']);
   // Los mismos triángulos con los mismos vértices, aunque estén en otro orden
@@ -681,7 +689,7 @@ async function probarEditor() {
   comprueba(await g.evaluate(() => fichaJugador().velocidad) === 3.1 && eg.length === 0, 'el juego guardado arranca con la velocidad nueva' + (eg.length ? ': ' + eg.join(' | ') : ''));
   await g.evaluate(()=>{for(let i=0;i<3;i++)document.querySelector('.id').click()});
   comprueba(await g.evaluate(()=>idJugador()==='regigigas' && efectosJugador().sonidos.jab==='kick' && beamGroup.children[1].material.color.getHex()===0x2fc481) && !eg.length,'color de Hiperrayo y sonido del golpe editados en el juego guardado');
-  await g.evaluate(() => { for (let k = 0; k < 9 && idJugador() !== 'pokemon-de-prueba'; k++) document.querySelector('.id').click(); });
+  await g.evaluate(() => { for (let k = 0; k < 40 && idJugador() !== 'pokemon-de-prueba'; k++) document.querySelector('.id').click(); });
   comprueba(await g.evaluate(() => idJugador() === 'pokemon-de-prueba' && actorJugador().raiz.visible && Object.keys(actorJugador().piezas).length === 7) && !eg.length, 'el Pokémon creado en el editor aparece en el juego guardado' + (eg.length ? ': ' + eg.join(' | ') : ''));
   comprueba(await g.evaluate(() => { const a = creaPersonaje('gardevoir', undefined, {dueño: 'rival'}), b = new T.Box3(); a.raiz.visible = true; a.animate(cuerpoNuevo(), 1 / 60); b.setFromObject(a.raiz); a.dispose(); return Math.abs(b.max.y - b.min.y - 1.6) < .12; }) && !eg.length, 'Gardevoir con el modelo vuelto a cargar mide y se mueve bien' + (eg.length ? ': ' + eg.join(' | ') : ''));
   comprueba(await g.evaluate(() => { const f = FICHA('gardevoir'); return f.ataques.orb.nombre === 'Hoja Mágica' && f.ataques.wave.nombre === 'Surf' && efectosDe(f).esfera.exterior === colorDatos(DATOS.ataques['hoja-magica'].aspecto.color); }), 'el juego guardado lleva el ataque nuevo');
