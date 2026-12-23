@@ -135,10 +135,10 @@ async function probar(cual) {
     for (let i = 0; i < 6 && await p.evaluate(() => idJugador()) !== quien; i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
     olas[quien] = await p.evaluate(quien => {
       const flota = quien === 'gardevoir', x = flota ? 21 : terreno.rioX(18) - 3.4, z = flota ? -40 : 18; let alto = 0, gotas = 0;
-      pos.set(x, floorY(), z); vel.set(0, 0, 0); vy = 0; face = Math.PI / 2; camYaw = -Math.PI / 2; pitch = camPitch = .3; __step(8);
+      pos.set(x, floorY(), z); vel.set(0, 0, 0); vy = 0; face = Math.PI / 2; camYaw = -Math.PI / 2; pitch = camPitch = quien === 'charmander' ? .3 : .42; __step(8);
       const mira = n => { for (let i = 0; i < n; i++) { __step(2); const m = agua.mide(); alto = Math.max(alto, m.alto); gotas = Math.max(gotas, m.gotas); } };
       if (flota) mira(60); else { keys.KeyW = true; mira(quien === 'regigigas' ? 48 : 32); }
-      const t = performance.now(); for (let i = 0; i < 60; i++) agua.actualiza(1 / 60, bosque.base); return {alto: +alto.toFixed(3), gotas, ms: +((performance.now() - t) / 60).toFixed(2)};
+      return {alto: +alto.toFixed(3), gotas};
     }, quien);
     await foto('agua-' + quien); await p.evaluate(() => { keys.KeyW = false; camYaw += .9; __step(20); });
     if (quien === 'gardevoir') { await p.evaluate(() => { keys.KeyW = true; keys.ShiftLeft = true; camYaw = .5; __step(40); }); await foto('estela'); await p.evaluate(() => { keys.KeyW = keys.ShiftLeft = false; __step(10); }); }

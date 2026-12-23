@@ -38,7 +38,7 @@ const agua=(()=>{
    if(!moja[k])continue;
    let y=(copiaH[k]+v[k]*PASO)*.999*borde[k];if(y>.7)y=.7;else if(y<-.55)y=-.55;h[k]=y;v[k]*=borde[k];
    const a=y<0?-y:y;if(a>m)m=a;
-   const b=(v[k]<0?-v[k]:v[k])-1.05;espuma[k]=Math.min(1,espuma[k]*.982+(b>0?b*.055:0))
+   const b=(v[k]<0?-v[k]:v[k])-.95;espuma[k]=Math.min(1,espuma[k]*.986+(b>0?b*.075:0))
   }
   return m
  }
@@ -56,19 +56,19 @@ const agua=(()=>{
  const MAX=mobile?90:200,gotas=Array.from({length:MAX},()=>({x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,s:0})),gp=new Float32Array(MAX*4);let turno=0;
  const gg=new T.BufferGeometry(),ga=new T.InterleavedBuffer(gp,4).setUsage(T.DynamicDrawUsage);gg.setAttribute('position',new T.InterleavedBufferAttribute(ga,3,0));gg.setAttribute('talla',new T.InterleavedBufferAttribute(ga,1,3));gg.setDrawRange(0,0);
  const nubeGotas=new T.Points(gg,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{alto:{value:500}},
-  vertexShader:'uniform float alto;attribute float talla;void main(){vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(40.,alto*talla/max(.3,-m.z));gl_Position=projectionMatrix*m;}',
-  fragmentShader:'void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;gl_FragColor=vec4(mix(vec3(.62,.78,.78),vec3(1.),smoothstep(.5,-.6,p.y+p.x*.4)),(1.-r*r)*.85);\n#include <colorspace_fragment>\n}'}));
+  vertexShader:'uniform float alto;attribute float talla;varying float nube;void main(){nube=smoothstep(.09,.13,talla);vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(mix(40.,150.,nube),alto*talla/max(.3,-m.z));gl_Position=projectionMatrix*m;}',
+  fragmentShader:'varying float nube;void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;gl_FragColor=vec4(mix(vec3(.62,.78,.78),vec3(1.),smoothstep(.5,-.6,p.y+p.x*.4)),mix((1.-r*r)*.85,(1.-r)*(1.-r)*.34,nube));\n#include <colorspace_fragment>\n}'}));
  nubeGotas.frustumCulled=false;nubeGotas.renderOrder=4;grupo.add(nubeGotas);
  // Salpica: c gotas en corona, a f m/s; (vx,vz) las arrastra
  function salpica(x,z,r,c,f,vx=0,vz=0,tam=1){
   if(mobile)c=Math.ceil(c*.55);
-  for(let i=0;i<c;i++){const q=gotas[turno++%MAX],a=Math.random()*TAU,s=.35+.65*Math.random();q.x=x+Math.cos(a)*r;q.z=z+Math.sin(a)*r;q.y=.02;q.vx=Math.cos(a)*f*.42*s+vx*.5;q.vz=Math.sin(a)*f*.42*s+vz*.5;q.vy=f*(.45+.6*Math.random());q.t=2;q.s=(.012+.022*Math.random())*tam}
+  for(let i=0;i<c;i++){const q=gotas[turno++%MAX],a=Math.random()*TAU,s=.35+.65*Math.random();q.x=x+Math.cos(a)*r;q.z=z+Math.sin(a)*r;q.y=.02;q.vx=Math.cos(a)*f*.42*s+vx*.5;q.vz=Math.sin(a)*f*.42*s+vz*.5;q.vy=f*(.45+.6*Math.random());q.t=2;q.s=(.012+.022*Math.random())*tam;if(tam>1.1&&i%4===0){q.s=(.07+.07*Math.random())*tam;q.vx*=.55;q.vz*=.55;q.vy*=.75}}
  }
  function mueveGotas(dt){
   let c=0;
   for(const q of gotas){
    if(q.t<=0)continue;q.t-=dt;q.vy-=9.8*dt;const a=Math.exp(-dt*.7);q.vx*=a;q.vz*=a;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;
-   if(q.y<0&&q.vy<0){const t=altura(q.x,q.z);if(t<0){q.t=0;golpe(q.x,q.z,.1,.16+q.s*4);continue}if(q.y<t){q.t=0;continue}}
+   if(q.y<0&&q.vy<0){const t=altura(q.x,q.z);if(t<0){q.t=0;if(q.s<.07)golpe(q.x,q.z,.1,.2+q.s*5);continue}if(q.y<t){q.t=0;continue}}
    gp.set([q.x,q.y,q.z,q.s*1.7],c++*4)
   }
   gg.setDrawRange(0,c);if(c)ga.needsUpdate=true;nubeGotas.visible=c>0
@@ -90,18 +90,21 @@ const agua=(()=>{
      :'if(viva>.5){vec2 u=(q-rect.xy)*rect.w;if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)discard;}'}
     if(hondo<-.04)discard;
     vec3 v=cameraPosition-w;float dist=length(v);v/=dist;
-    float o=ola(q),ox=ola(q+vec2(.12,0.)),oz=ola(q+vec2(0.,.12));vec3 n=normalize(vec3(vec2(o-ox,o-oz)*.75/(1.+dist*.02)-cuesta*.95,1.).xzy);
-    vec3 r=reflect(-v,n);float fres=.05+.95*pow(1.-max(dot(v,n),0.),4.);
+    float o=ola(q),ox=ola(q+vec2(.12,0.)),oz=ola(q+vec2(0.,.12));vec3 n=normalize(vec3(vec2(o-ox,o-oz)*.75/(1.+dist*.02)-cuesta*1.7,1.).xzy);
+    vec3 r=reflect(-v,n);float fres=.06+.94*pow(1.-max(dot(v,n),0.),3.6);
     vec3 reflejo=mix(vec3(.10,.17,.10),mix(horizonte*vec3(.62,.84,.92),cenit,pow(clamp(r.y,0.,1.),.42))*.95,smoothstep(.1,.46,r.y+(o-.95)*.12));
     vec3 c=mix(vec3(.23,.46,.35),vec3(.015,.135,.155),smoothstep(0.,1.6,hondo));
     // luz que se junta en el fondo bajo las crestas, y la cara de la ola que da al sol
     float red=1.-abs(texture2D(detalle,q*.33+vec2(hora*.02,-hora*.045)).a+texture2D(detalle,q*.27-vec2(hora*.024,hora*.03)).a-1.)*5.;
     c+=vec3(.5,.62,.42)*(max(0.,red)*.16+clamp(junta,0.,1.2)*.34)*exp(-max(hondo,0.)*1.7);
-    c*=1.-clamp(dot(cuesta,sol.xz),-.6,.6)*.7;
-    c=mix(c,reflejo,clamp(fres,0.,1.))+vec3(1.,.86,.6)*(pow(max(dot(r,sol),0.),240.)*2.6+pow(max(dot(r,sol),0.),22.)*.16);
+    // cada ola tiene una cara que refleja el cielo y otra que deja ver el fondo oscuro
+    vec2 mira=v.xz/(length(v.xz)+.05);float cara=dot(cuesta,mira)*1.5+dot(cuesta,sol.xz)*.8;
+    c*=1.-clamp(-cara,0.,.62);
+    c=mix(c,reflejo,clamp(fres,0.,1.));c=mix(c,mix(horizonte,cenit,.35)*.92,clamp(cara,0.,.62));
+    c+=vec3(1.,.86,.6)*(pow(max(dot(r,sol),0.),240.)*2.6+pow(max(dot(r,sol),0.),22.)*.16);
     float orla=texture2D(detalle,q*.4+vec2(0.,-hora*.05)).a,fina=texture2D(detalle,q*1.6+cuesta*.2).a;
     float esp=smoothstep(.1,.02,hondo+(orla-.5)*.12)*.5+smoothstep(.72,.86,orla)*smoothstep(.45,.1,hondo)*.35;
-    esp=max(esp,smoothstep(.95-blanca,1.35-blanca,fina*.75+orla*.35)*min(1.,blanca*2.)*.85);
+    esp=max(esp,smoothstep(.86-blanca*.8,1.2-blanca*.8,fina*.75+orla*.35)*min(1.,blanca*2.4)*.92);
     c=mix(c,vec3(.93,.97,.93),esp);
     c=mix(c,niebla,1.-exp(-dist*dist*bruma*bruma));
     gl_FragColor=vec4(c,smoothstep(-.03,.05,hondo)*max(esp,mix(.42,.95,max(smoothstep(0.,1.1,hondo),fres))));
@@ -123,16 +126,16 @@ const agua=(()=>{
     hiss(.35+.12*peso,1500/peso,260/peso,.2+.1*peso);
    }else if(paso!==ultimoPaso&&va>.3){
     const l=paso%2?1:-1,m=clamp(va/(f.velocidad||2),.4,1.2);pie.set(pos.x+Math.cos(face)*l*R*.6+Math.sin(face)*R*.8,0,pos.z-Math.sin(face)*l*R*.6+Math.cos(face)*R*.8);
-    golpe(pie.x,pie.z,R*.8,(.75+.95*(peso-.6))*m*(.4+.6*s),.14+.22*(peso-1));salpica(pie.x,pie.z,R*.5,3+5*peso,(.9+.62*peso)*m,vel.x,vel.z,.7+.4*peso);
+    golpe(pie.x,pie.z,R*.8,(.75+.95*(peso-.6))*m*(.4+.6*s),.14+.22*(peso-1));salpica(pie.x,pie.z,R*.5,4+7*peso,(.9+.72*peso)*m,vel.x,vel.z,.7+.4*peso);
     hiss(.14+.05*peso,1500/peso,560/peso,.035+.045*peso)
    }
   }
   // Flotando encima: la fuerza que lo sostiene hunde el agua y la hace latir en círculos; más cuanto más cerca
-  const sobre=y-Math.max(0,suelo),alcance=1.1+f.altura*1.25;
+  const sobre=y-Math.max(0,suelo),alcance=1.6+f.altura*1.4;
   if(c.levita&&suelo<0&&sobre<alcance){
    const k=(1-sobre/alcance)**1.4*(.7+.3*peso/3);sopla+=dt;
-   golpe(pos.x,pos.z,.26+.16*f.altura,k*(3+21*Math.max(0,Math.sin(sopla*9.5))**3)*dt*(.65+.35*Math.min(1,hondo*3)));
-   if(va>.6)aparta(pos.x,pos.z,.2+.14*f.altura,vel.x,vel.z,.32*k);
+   golpe(pos.x,pos.z,.26+.16*f.altura,k*(4+36*Math.max(0,Math.sin(sopla*8))**3)*dt*(.65+.35*Math.min(1,hondo*3)));
+   if(va>.6)aparta(pos.x,pos.z,.2+.14*f.altura,vel.x,vel.z,.6*k);
    if(va>3.5&&(gotea-=dt)<0){gotea=.045;salpica(pos.x-vel.x*.04,pos.z-vel.z*.04,.2,k>.45?2:1,1.3+k,vel.x*.5,vel.z*.5,.75)}
   }
   ultimoPaso=paso;enAire=!c.levita&&y>.03&&pos.y>.06;if(enAire)cae=Math.max(0,-vy)
