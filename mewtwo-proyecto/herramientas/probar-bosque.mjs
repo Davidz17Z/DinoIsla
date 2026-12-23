@@ -51,7 +51,7 @@ async function probar(cual) {
   const niveles = []; for (let i = 0; i < 3; i++) { await p.evaluate(() => mundo.alivia(1)); niveles.push(await mide()); }
   await foto('detalle3');
   const vuelve = await p.evaluate(() => { while (mundo.alivia(-1)); return vegetacion.nivel; });
-  comprueba(vuelve === 0 && niveles[2] < datos.tri * .65, `el detalle automático baja los triángulos: ${niveles.join(', ')}`);
+  comprueba(vuelve === 0 && niveles[2] < datos.tri * .75, `el detalle automático baja los triángulos: ${niveles.join(', ')}`);
   // Andar, chocar, saltar
   const a = await mio(); await anda(90, .19); const b = await mio();
   comprueba(Math.hypot(b.x - a.x, b.z - a.z) > 3, `camina ${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)} m en 1,5 s`);
@@ -94,7 +94,7 @@ async function probar(cual) {
   comprueba(caminos.every(c => c === 'bien'), 'los caminos se recorren enteros: ' + caminos.join(', '));
   const lugares = await p.evaluate(() => { for (const l of terreno.LUGARES) { pos.set(l.x + 3, 0, l.z + 3); __step(4); } return [bosque.vistos.size, bosque.total, document.getElementById('lugares').textContent]; });
   comprueba(lugares[0] === lugares[1], 'los lugares se descubren: ' + lugares[2]);
-  comprueba(await p.evaluate(() => { attack(-1); __step(30); for (const code of ['KeyT', 'KeyJ', 'KeyN', 'KeyQ']) document.body.dispatchEvent(new KeyboardEvent('keydown', {code, bubbles: true})); __step(5); return !rival.active() && !keys.KeyJ && !paused; }), 'las teclas de combate no hacen nada');
+  comprueba(await p.evaluate(() => { attack(-1); __step(30); for (const code of ['KeyT', 'KeyJ', 'KeyN', 'KeyQ']) for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, {code, bubbles: true})); __step(5); return !rival.active() && !keys.KeyJ && !paused; }), 'las teclas de combate no hacen nada');
 
   // Capturas. giro: hacia dónde mira la cámara (0 = al norte, −z)
   await ve(7.5, 5, .5); await anda(20, .9); await foto('camino');

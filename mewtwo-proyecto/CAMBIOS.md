@@ -2,6 +2,13 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Aventura: más fluido y vuelo libre
+- **Dibujo:** hierba por casillas de 4 m (solo las que se ven, y más sencilla de lejos); árboles en tres versiones, la última una imagen plana que se
+  retrata al cargar; las sombras usan mallas propias; se pinta de cerca a lejos y el cielo al final. De 699.000 a unos 165.000 triángulos en PC.
+- **Detalle automático:** `mundo.alivia(±1)`. Si el equipo no llega, `bucle.js` quita detalle (cuatro niveles) antes que nitidez. Se recuerda.
+- **Vuelo:** quien tiene `vuela` sube con Espacio hasta 38 m sobre el agua y baja con Q (en el móvil, su botón). Los árboles tienen `tope`: por encima no chocan.
+- **Aviso** si el navegador dibuja sin tarjeta gráfica; el panel de gráficos dice cuál usa y a cuántos FPS va.
+
 ## 2026-12-23 · Claude · Aventura: bosque de prueba
 - **Cambio de rumbo (decisión del usuario):** el juego será de historia y aventura, serio y misterioso, con combates de vez en cuando. El usuario
   está escribiendo el guion: no inventes personajes, misiones ni historia hasta que lo entregue.
