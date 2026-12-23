@@ -150,9 +150,9 @@ const vegetacion=(()=>{
  }
  function pino(lejos){
   const t=taller(),alto=11,pisos=lejos?8:mobile?12:15,o=vec(),R=vec(),A=vec(),nor=vec(),f=vec(),osc=tono(0x3d6b4c),cla=tono(0x9cc472);
-  t.tubo([{x:0,y:-.4,z:0,r:.3},{x:0,y:.25,z:0,r:.26},{x:0,y:1,z:0,r:.23},{x:.05,y:5.5,z:0,r:.15},{x:0,y:alto,z:0,r:.02}].filter((q,i)=>!lejos||i!==2),lejos?5:8,cortezaPino,lejos?0:.6);
+  t.tubo([{x:0,y:-.4,z:0,r:.3},{x:0,y:.25,z:0,r:.26},{x:0,y:1,z:0,r:.23},{x:.05,y:5.5,z:0,r:.13,col:tono(0x5d5340)},{x:0,y:alto-.4,z:0,r:.015,col:tono(0x4d6f42)}].filter((q,i)=>!lejos||i!==2),lejos?5:8,cortezaPino,lejos?0:.6);
   for(let i=0;i<pisos;i++){
-   const k=i/(pisos-1),y=lerp(2.7,alto-.35,k**.93),l=lerp(2.75,.5,k**.85)*entre(.9,1.08),n=Math.round(lerp(lejos?6:9,lejos?3:4,k)),g=i*1.31;
+   const k=i/(pisos-1),y=lerp(2.7,alto-.35,k**.93),l=lerp(2.75,.86,k**.85)*entre(.9,1.08),n=Math.round(lerp(lejos?6:9,lejos?3:4,k)),g=i*1.31;
    for(let j=0;j<n;j++){
     const a=g+j/n*TAU+entre(-.14,.14),cae=lerp(.42,-.2,k)+entre(-.07,.07);f.set(Math.cos(a)*Math.cos(cae),-Math.sin(cae),Math.sin(a)*Math.cos(cae));
     A.copy(f).multiplyScalar(l*.5);o.set(0,y,0).addScaledVector(f,l*.5);nor.set(f.x*.7,.62,f.z*.7).normalize();

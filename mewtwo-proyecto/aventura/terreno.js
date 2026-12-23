@@ -146,7 +146,7 @@ const terreno=(()=>{
     if(cer>.04){
      vec2 u3=vP.xz*1.3+.13;vec4 a3=texture2D(detalle,u3),b3=texture2D(detalle,u3+haciaSol.xz*.02),c3=texture2D(detalle,vP.xz*3.7);
      float h3=mix(a3.r,a3.g,tie),s3=mix(b3.r,b3.g,tie);
-     k+=cer*((h3-.5)*.55+(mix(c3.r,c3.g,tie)-.5)*.3+(h3-s3)*1.5)*(1.-.7*m.g);
+     k+=cer*((h3-.5)*.42+(mix(c3.r,c3.g,tie)-.5)*.2+(h3-s3)*1.2)*(1.-.7*m.g);
     }
     diffuseColor.rgb=texture2D(mapaColor,uvm).rgb*(.58+.84*max(k,0.))*mix(.8+.4*d2.a,1.,m.g*.8);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.05)*(.6+.8*d1.r),m.g*smoothstep(.5,.72,d1.a*.45+capas*.35+vN.y*.35)*.75);`)

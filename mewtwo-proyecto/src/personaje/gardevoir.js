@@ -515,7 +515,7 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
   const axG=clamp((pos.x-prevX)/dt,-2,2),azG=clamp((pos.z-prevZ)/dt,-3,3),ayG=clamp((pos.y-prevY)/dt,-3,3);
   prevX=pos.x;prevY=pos.y;prevZ=pos.z;
   const ang=c.cara+g,cs=Math.cos(ang),sn=Math.sin(ang);
-  const x=clamp(c.vel.x*cs-c.vel.z*sn,-7,7),z=clamp(c.vel.x*sn+c.vel.z*cs,-7,7)*(1-.62*planeo.crucero);   // tumbada, el aire corre a lo largo del vestido
+  const x=clamp(c.vel.x*cs-c.vel.z*sn,-7,7),z=clamp(c.vel.x*sn+c.vel.z*cs,-7,7)*(1-.93*planeo.crucero);   // tumbada, el aire corre a lo largo del vestido
   const ax=clamp((x-antesX)/dt,-34,34),az=clamp((z-antesZ)/dt,-34,34);
   antesX=x;antesZ=z;
   const vx=deriva(-.042*x-.0034*ax-.06*axG,12,.76,dt),vz=arrastre(-.061*z-.0038*az-.06*azG,10,.71,dt);
@@ -524,11 +524,12 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
   const tw=torsion(-.061*rot,14,.67,dt),centrifuga=giroCadera(clamp(rot*rot/135),11,.63,dt);
   const lev=aire(clamp(-.041*c.velocidadVertical,-.076,.25)+.165*c.aterrizaje+.046*c.carga-.036*ayG,9,.67,dt);
   const suelo=.018-c.pos.y-h.Raiz.position.y;
-  const salir=arranque(clamp((c.rapidez||0)/4.4)*(1-.45*planeo.crucero),7.2,.69,dt);
+  const salir=arranque(clamp((c.rapidez||0)/4.4)*(1-.85*planeo.crucero),7.2,.69,dt);
   const colaG=tiron(tw,13,.59,dt),aireG=caidaTela(lev,14,.68,dt),empujeG=empujar(vz,14,.7,dt);
   const soplo=abanico(impulso,16,.72,dt),borde=ecoSeda(soplo,12,.59,dt);
   const giroF=coletazo(clamp(h.Torso.rotation.y,-.7,.7),9,.64,dt);
-  const vuelo=clamp(apertura+.41*centrifuga+.19*salir+.39*lev+.36*soplo);
+  const recta=planeo.crucero;   // volando deprisa el vestido se cierra y ondea a lo largo del cuerpo
+  const vuelo=(1-.8*recta)*clamp(apertura+.41*centrifuga+.19*salir+.39*lev+.36*soplo);
   for(let j=0;j<3;j++){
    const nivel=(j+1)/3,k=nivel*nivel;
    for(let i=0;i<=14;i++){
@@ -538,9 +539,9 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
     const ondula=.010*ola*(1+1.72*salir+.69*centrifuga+.81*borde)
      +.021*Math.cos(a*6+.28*ola)*k*(.31+vuelo)+.026*k*(borde-soplo);
     const giroLocal=(lerp(tw,colaG,k)*(.13+.81*k)+.025*k*ola+(.22*giroF-.155*h.Torso.rotation.y)*nivel)*(1-.95*patada*frente);
-    const radio=b.r+Math.max(-.27*b.r,k*(.206*vuelo+.1*lev+ondula+(vx*sin+lerp(vz,empujeG,k)*cos)*.66));
+    const radio=b.r+Math.max(-.27*b.r,k*(.206*vuelo+.1*lev+ondula+(vx*sin+lerp(vz,empujeG,k)*cos)*.66))*(1-.3*k*recta);
     const dx=radio*Math.sin(a+giroLocal)+k*vx*.35-p.x,dz=radio*Math.cos(a+giroLocal)+k*vz*.35-p.z;
-    const alto=k*(ondula+.15*vuelo+.41*lerp(lev,aireG,k)+.112*salir*cola+.036*centrifuga+.065*lerp(soplo,borde,k)*(.75-.44*cos))+.19*Math.max(0,radio-b.r);
+    const alto=k*(ondula+.15*vuelo+.41*(1-.7*recta)*lerp(lev,aireG,k)+.112*salir*cola+.036*centrifuga+.065*lerp(soplo,borde,k)*(.75-.44*cos))+.19*Math.max(0,radio-b.r);
     const abrir=patada*frente;
 
     b.b.position.set(p.x+b.x(dx,w,.75,dt)+b.s*abrir*(.074+.114*nivel),

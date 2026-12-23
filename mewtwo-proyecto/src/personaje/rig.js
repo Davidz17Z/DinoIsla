@@ -271,7 +271,7 @@ function makeRig(bytes,classicRig=false,exportMesh=false){
   caderaInv.copy(root.quaternion).invert();colaSuma.identity();
   for(let j=0;j<chain.length-1;j++){
    const f=j/(chain.length-1),onda=g.fase-4.4*f;
-   colaMeta.set((.1+.5*f)*Math.sin(onda)+(.25+.9*f)*g.estela+f*g.lado,-.2+.16*f+(.05+.27*f)*Math.cos(onda*.83+.6)+(.3+.8*f)*g.alza,-1-.5*g.frente*f).normalize().applyQuaternion(caderaInv);
+   colaMeta.set((.14+.72*f)*Math.sin(onda)+(.25+.9*f)*g.estela+f*g.lado,-.2+.16*f+(.08+.4*f)*Math.cos(onda*.83+.6)+(.3+.8*f)*g.alza,-1-.5*g.frente*f).normalize().applyQuaternion(caderaInv);
    colaReposo.copy(chain[j+1].home).normalize();
    colaMeta.applyQuaternion(colaInv.copy(colaSuma).invert());
    chain[j].quaternion.slerp(colaQ.setFromUnitVectors(colaReposo,colaMeta),w*(.55+.45*Math.min(1,f*4)));

@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Movimiento más natural y mejores gráficos
+- **Cola de Mewtwo:** en el bosque se doblaba contra las paredes de la sala, que allí no existen (`deflect` en `animacion/ataques.js`). Ya no.
+- **Vuelo (`personaje/planeo.js`):** muelles comunes para quien levita: el cuerpo se tumba al avanzar, se ladea en las curvas y se echa atrás al
+  frenar; brazos, piernas, cola, pelo y vestido llegan más tarde. Lo usan Mewtwo, Gardevoir y el personaje genérico. En los golpes no actúa.
+- **Carrera de Charmander:** `stride(rapidez)` alarga la zancada en vez de añadir pasos (en el bosque, de 8,5 a 4,7 por segundo) y el pie apoyado
+  sigue sin patinar. Recoge la pierna al pasar, se inclina más al correr y se ladea en las curvas.
+- **Física:** `mundo.agarre` (`acelera`, `frena`, `gira`): inercia al volar, poco control en el salto, más lento cuesta arriba y en el agua, picados más
+  rápidos. En la arena vale 1. La caída encoge más o menos el cuerpo según su fuerza (`fuerzaCaida`), también en la arena.
+- **Bosque:** suelo con grano y relieve de cerca, roca con capas y musgo, pinos más tupidos, agua con más color, hierba a contraluz, rachas de viento
+  visibles y aire bajo quien vuela.
+- **Pruebas:** pasos por segundo y patinaje de Charmander; Mewtwo y Gardevoir volando deprisa, en curva, frenando y flotando.
+
 ## 2026-12-23 · Claude · Sin límite de FPS
 - Los FPS llegan a lo que dé la pantalla (también en la arena); el límite de 30 o 60 sigue en Gráficos para quien lo quiera. El 60 que quedó guardado
   de antes se ignora. La calidad automática solo se recorta para llegar a 60.
