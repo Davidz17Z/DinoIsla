@@ -4,7 +4,7 @@ const agua=(()=>{
  const {altura,LADO,N}=terreno,{SOL,COL,DENSIDAD,hora,grupo}=ambiente;
  // ---- olas: rejilla de n×n casillas de D metros que sigue al jugador ----
  const n=mobile?88:120,D=mobile?.18:.16,L=n*D,PASO=1/60,ORILLA=.1;   // ORILLA: hasta dónde sube el agua por la arena
- const h=new Float32Array(n*n),v=new Float32Array(n*n),espuma=new Float32Array(n*n),moja=new Float32Array(n*n),K=new Float32Array(n*n),borde=new Float32Array(n*n),copiaH=new Float32Array(n*n);
+ const h=new Float32Array(n*n),v=new Float32Array(n*n),espuma=new Float32Array(n*n),moja=new Float32Array(n*n),K=new Float32Array(n*n),borde=new Float32Array(n*n),fondo=new Float32Array(n*n),copiaH=new Float32Array(n*n);
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)borde[j*n+i]=ramp(Math.min(i,j,n-1-i,n-1-j),0,9);   // las olas mueren antes de llegar al borde de la rejilla
  let ox=1e9,oz=1e9,mojadas=0,vida=0,resto=0;
  const datos=new Uint16Array(n*n*2),mapa=new T.DataTexture(datos,n,n,T.RGFormat,T.HalfFloatType);mapa.magFilter=mapa.minFilter=T.LinearFilter;mapa.needsUpdate=true;
@@ -14,7 +14,7 @@ const agua=(()=>{
  function centra(x,z,fuerza=false){
   const nx=Math.round(x/D)-n/2,nz=Math.round(z/D)-n/2,dx=nx-ox,dz=nz-oz;
   if(!fuerza&&Math.abs(dx)<10&&Math.abs(dz)<10)return;
-  for(const a of [h,v,espuma,moja,K]){   // lo que ya se movía sigue en su sitio; el fondo solo se mira en las casillas nuevas
+  for(const a of [h,v,espuma,moja,K,fondo]){   // lo que ya se movía sigue en su sitio; el fondo solo se mira en las casillas nuevas
    copiaH.set(a);a.fill(a===moja?-1:0);
    if(Math.abs(dx)<n&&Math.abs(dz)<n)for(let j=Math.max(0,-dz);j<Math.min(n,n-dz);j++){const i0=Math.max(0,-dx),i1=Math.min(n,n-dx);a.set(copiaH.subarray((j+dz)*n+i0+dx,(j+dz)*n+i1+dx),j*n+i0)}
   }
@@ -22,7 +22,7 @@ const agua=(()=>{
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
    const k=j*n+i;if(moja[k]>=0){mojadas+=moja[k];continue}
    const hondo=-altura((ox+i+.5)*D,(oz+j+.5)*D),w=hondo>-ORILLA?1:0;moja[k]=w;mojadas+=w;
-   K[k]=Math.min(.42,9.8*clamp(hondo+.06,.07,.75)*(PASO/D)**2);   // en lo hondo las olas corren más
+   K[k]=Math.min(.42,9.8*clamp(hondo+.14,.16,.8)*(PASO/D)**2);fondo[k]=-Math.min(.55,Math.max(.02,hondo*.72));   // en lo hondo las olas corren más
    if(!w)h[k]=v[k]=espuma[k]=0
   }
   U.rect.value.set(ox*D,oz*D,L,1/L);malla.position.set(ox*D+L/2,0,oz*D+L/2)
@@ -36,7 +36,7 @@ const agua=(()=>{
   }
   for(let j=1;j<n-1;j++)for(let k=j*n+1,f=j*n+n-1;k<f;k++){
    if(!moja[k])continue;
-   let y=(copiaH[k]+v[k]*PASO)*.999*borde[k];if(y>.7)y=.7;else if(y<-.55)y=-.55;h[k]=y;v[k]*=borde[k];
+   let y=(copiaH[k]+v[k]*PASO)*.999*borde[k];if(y>.7)y=.7;else if(y<fondo[k]){y=fondo[k];if(v[k]<0)v[k]*=.6}h[k]=y;v[k]*=borde[k];
    const a=y<0?-y:y;if(a>m)m=a;
    const b=(v[k]<0?-v[k]:v[k])-.95;espuma[k]=Math.min(1,espuma[k]*.986+(b>0?b*.075:0))
   }
@@ -53,7 +53,7 @@ const agua=(()=>{
  function aparta(x,z,r,vx,vz,f){r=talla(r);vida=7;cadaCasilla(x,z,r,(k,dx,dz,g)=>{h[k]+=(dx*vx+dz*vz)*g*f*PASO})}
 
  // ---- gotas ----
- const MAX=mobile?90:200,gotas=Array.from({length:MAX},()=>({x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,s:0})),gp=new Float32Array(MAX*4);let turno=0;
+ const MAX=mobile?130:280,gotas=Array.from({length:MAX},()=>({x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,s:0})),gp=new Float32Array(MAX*4);let turno=0;
  const gg=new T.BufferGeometry(),ga=new T.InterleavedBuffer(gp,4).setUsage(T.DynamicDrawUsage);gg.setAttribute('position',new T.InterleavedBufferAttribute(ga,3,0));gg.setAttribute('talla',new T.InterleavedBufferAttribute(ga,1,3));gg.setDrawRange(0,0);
  const nubeGotas=new T.Points(gg,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{alto:{value:500}},
   vertexShader:'uniform float alto;attribute float talla;varying float nube;void main(){nube=smoothstep(.09,.13,talla);vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(mix(40.,150.,nube),alto*talla/max(.3,-m.z));gl_Position=projectionMatrix*m;}',
@@ -116,17 +116,17 @@ const agua=(()=>{
  // ---- lo que le hace el jugador al agua ----
  let ultimoPaso=0,enAire=false,cae=0,gotea=0,sopla=0;const pie=vec();
  function pisadas(dt,base){
-  const f=fichaJugador(),c=f.capacidades,y=base+pos.y,suelo=altura(pos.x,pos.z),hondo=Math.min(-suelo,f.altura),va=vel.length(),R=f.cuerpo.radio*.62,peso=Math.cbrt((c.masa||8.5)/8.5);
+  const f=fichaJugador(),c=f.capacidades,y=base+pos.y,suelo=altura(pos.x,pos.z),hondo=Math.min(-suelo,f.altura),va=vel.length(),R=f.cuerpo.radio*.62,peso=Math.cbrt((c.masa||8.5)/8.5),A=R*lerp(1,1.75,clamp((peso-1)/2.6)),mole=clamp((peso-1)/2.6);   // mole: 0 pequeño, 1 gigante
   const dentro=y<.03&&hondo>.03&&!c.levita,paso=Math.floor(phase/PI);
   if(dentro){
    const s=.3+.7*clamp(hondo/(f.altura*.3));gotea-=dt;
-   if(va>.15)aparta(pos.x+vel.x*.05,pos.z+vel.z*.05,R,vel.x,vel.z,(.6+.75*s)*clamp(.5+R));
+   if(va>.15)aparta(pos.x+vel.x*.05,pos.z+vel.z*.05,A,vel.x,vel.z,(.6+.75*s)*clamp(.5+R));
    if(enAire){   // cae al agua
-    const k=clamp(cae/6,.25,1.3);golpe(pos.x,pos.z,R*1.25,(1.7+1.5*peso)*k*(.45+.55*s),.8);salpica(pos.x,pos.z,R,16+22*peso,(1.5+.75*peso)*k,vel.x,vel.z,.8+.35*peso);
+    const k=clamp(cae/6,.25,1.3);golpe(pos.x,pos.z,A*1.25,(1.7+1.5*peso)*k*(.45+.55*s),1);if(mole>.5)golpe(pos.x,pos.z,A*2.1,1.6*k,.7);salpica(pos.x,pos.z,A*.9,16+26*peso,(1.5+1.15*peso)*k,vel.x,vel.z,.8+.35*peso);
     hiss(.35+.12*peso,1500/peso,260/peso,.2+.1*peso);
    }else if(paso!==ultimoPaso&&va>.3){
     const l=paso%2?1:-1,m=clamp(va/(f.velocidad||2),.4,1.2);pie.set(pos.x+Math.cos(face)*l*R*.6+Math.sin(face)*R*.8,0,pos.z-Math.sin(face)*l*R*.6+Math.cos(face)*R*.8);
-    golpe(pie.x,pie.z,R*.8,(.75+.95*(peso-.6))*m*(.4+.6*s),.14+.22*(peso-1));salpica(pie.x,pie.z,R*.5,4+7*peso,(.9+.72*peso)*m,vel.x,vel.z,.7+.4*peso);
+    golpe(pie.x,pie.z,A*.85,(.75+.95*(peso-.6))*m*(.4+.6*s),.14+.86*mole);salpica(pie.x,pie.z,A*.55,4+9*peso,(.9+.98*peso)*m,vel.x,vel.z,.7+.4*peso);
     hiss(.14+.05*peso,1500/peso,560/peso,.035+.045*peso)
    }
   }
