@@ -1,7 +1,7 @@
 // Cielo, montañas lejanas, agua, rayos de sol, polen y sonidos del bosque.
 const ambiente=(()=>{
  const {azar,ruido,fbm,altura,LADO,N}=terreno,SOL=vec(-.5,.6,-.64).normalize();
- const COL={horizonte:new T.Color(0xf4e3bd),cenit:new T.Color(0x5f9dba),niebla:new T.Color(0xbfd0bb)},DENSIDAD=.0125;
+ const COL={horizonte:new T.Color(0xfbe9c2),cenit:new T.Color(0x67a9c8),niebla:new T.Color(0xd4dec2)},DENSIDAD=.0115;
  const grupo=new T.Group(),hora={value:0};
  vegetacion.U.haciaSol.value.copy(SOL);
 
@@ -20,7 +20,7 @@ const ambiente=(()=>{
    }`}),grupo);cielo.renderOrder=-20;cielo.frustumCulled=false;
 
  // ---- montañas: tres cordilleras cada vez más claras ----
- for(const [r,alto,col,s] of [[175,46,0x86a69c,3],[215,74,0xa3bcb2,11],[260,104,0xc4cfc0,23]]){
+ for(const [r,alto,col,s] of [[175,30,0x9fbcae,3],[215,46,0xb9cdbf,11],[260,66,0xd2dccb,23]]){
   const p=[],c=[],ix=[],n=220,cima=new T.Color(col);
   for(let i=0;i<=n;i++){
    const a=i/n*TAU,x=Math.cos(a),z=Math.sin(a),k=fbm(x*3.1+s,z*3.1+s*2,3),pico=1-Math.abs(ruido(x*7+s,z*7-s)*2-1),y=alto*(.28+.75*k+.3*pico*k);

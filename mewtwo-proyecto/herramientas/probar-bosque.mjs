@@ -87,16 +87,16 @@ async function probar(cual) {
   comprueba(caminos.every(c => c === 'bien'), 'los caminos se recorren enteros: ' + caminos.join(', '));
   const lugares = await p.evaluate(() => { for (const l of terreno.LUGARES) { pos.set(l.x + 3, 0, l.z + 3); __step(4); } return [bosque.vistos.size, bosque.total, document.getElementById('lugares').textContent]; });
   comprueba(lugares[0] === lugares[1], 'los lugares se descubren: ' + lugares[2]);
-  comprueba(await p.evaluate(() => { attack(-1); __step(30); dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyT'})); dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyJ'})); __step(5); return !rival.active() && !keys.KeyJ; }), 'las teclas de combate no hacen nada');
+  comprueba(await p.evaluate(() => { attack(-1); __step(30); for (const code of ['KeyT', 'KeyJ', 'KeyN', 'KeyQ']) document.body.dispatchEvent(new KeyboardEvent('keydown', {code, bubbles: true})); __step(5); return !rival.active() && !keys.KeyJ && !paused; }), 'las teclas de combate no hacen nada');
 
   // Capturas. giro: hacia dónde mira la cámara (0 = al norte, −z)
   await ve(7.5, 5, .5); await anda(20, .9); await foto('camino');
-  await p.evaluate(() => { dist = 6; }); await ve(29.5, 20, -1.2, .2); await foto('vado');
-  await ve(20.6, -9, -1.55, .2); await foto('tronco');
-  await ve(9, -31, -.75, .16); await foto('laguna');
-  await ve(-44, -25, -2.1, .2); await foto('mirador');
-  await ve(-27.5, 29, 2.35, .06); await foto('arbol');
-  await ve(50, 7, -1.2, .16); await foto('circulo');
+  await p.evaluate(() => { dist = 6; }); await ve(33, 20, -.9, .24); await foto('vado');
+  await ve(22.5, -9, -1.2, .3); await foto('tronco');
+  await ve(10, -35.5, -.95, .16); await foto('laguna');
+  await ve(-41.5, -26.7, -1.35, .1); await foto('mirador');
+  await ve(-25, 27, 2.35, -.12); await foto('arbol');
+  await ve(51.5, 7, -.95, .16); await foto('circulo');
   await p.evaluate(() => { dist = 4.14; });
   await ve(-18, -22, .4, .1); await foto('espesura');
   if (movil) { await p.setViewportSize({width: 412, height: 915}); await p.waitForTimeout(400); await ve(0, 0, .19); await foto('vertical'); await p.setViewportSize({width: 915, height: 412}); await p.waitForTimeout(400); }

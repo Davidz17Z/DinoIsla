@@ -8,6 +8,7 @@
  .aventura #label{background:linear-gradient(90deg,#12241bcc,transparent);text-shadow:0 1px 6px #07130c;border-left-color:#cfe39a}
  .aventura #hint{background:#12241ba8;border-radius:7px;padding:8px 12px}
  .aventura article{background:linear-gradient(145deg,#21382c,#0f1d16)}
+ .aventura #grid{margin-bottom:18px}
  .aventura #pad .minor.on{filter:brightness(1.5);box-shadow:0 0 12px #d8f0a088}
  .aventura #pad .grande svg{width:42%;height:42%}
  </style>`);
@@ -24,7 +25,7 @@
  mundo.alCambiar=textos;textos(fichaJugador());
  if(!mobile)return;
  // Botones del móvil: salto grande y, alrededor, rápido, impulso y saludo o levitar
- $('levitate').insertAdjacentHTML('beforebegin','<button id="rapido" class="minor" aria-label="Rápido"><svg viewBox="0 0 24 24"><path d="M3 7h8M2 12h7M3 17h8M12 5l7 7-7 7"/></svg><span>Rápido</span></button>');
+ $('levitate').insertAdjacentHTML('beforebegin','<button id="rapido" class="minor" aria-label="Rápido"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg><span>Rápido</span></button>');
  $('jump').classList.add('grande');
  const rapido=$('rapido');rapido.onpointerdown=e=>{e.preventDefault();if(paused)return;unlock();keys.ShiftLeft=!keys.ShiftLeft;rapido.classList.toggle('on',keys.ShiftLeft)};
  setInterval(()=>rapido.classList.toggle('on',!!keys.ShiftLeft),300);

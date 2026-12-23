@@ -21,12 +21,13 @@ const vegetacion=(()=>{
   c.restore();
   // rama de pino: nace abajo y termina arriba
   c.save();c.translate(q+256,506);
-  const aguja=(x,y,a,l,v)=>{c.strokeStyle=gris(v);c.lineWidth=5.4;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l);c.stroke()};
+  const aguja=(x,y,a,l,v)=>{c.strokeStyle=gris(v);c.lineWidth=3.4;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l);c.stroke()};
   for(let i=0;i<17;i++){
    const y=-20-i*27,l=lerp(222,34,i/16);
    for(const s of [-1,1]){
     const a=s*entre(.86,1.08);
-    for(let k=0;k<=9;k++){const f=k/9,x=Math.sin(a)*l*f,yy=y-Math.cos(a)*l*f*.72;for(const t of [-1,1])aguja(x,yy,a+t*.72,entre(26,42)*(1-.35*f),Math.round(entre(135,250)))}
+    for(let k=0;k<=15;k++){const f=k/15,x=Math.sin(a)*l*f,yy=y-Math.cos(a)*l*f*.72;for(const t of [-1,1])aguja(x,yy,a+t*entre(.5,.95),entre(20,36)*(1-.4*f),Math.round(entre(165,255)))}
+    c.strokeStyle=gris(140);c.lineWidth=3;c.beginPath();c.moveTo(0,y);c.lineTo(Math.sin(a)*l,y-Math.cos(a)*l*.72);c.stroke();
    }
    aguja(0,y,entre(-.2,.2),36,215)
   }
@@ -139,10 +140,10 @@ const vegetacion=(()=>{
   t.copa(bolas,lejos?11:mobile?30:44,lejos?2.35:1.28,tono(0x2f5a28),tono(0x9fc552));return t.fin()
  }
  function pino(lejos){
-  const t=taller(),alto=11,pisos=lejos?8:mobile?12:15,o=vec(),R=vec(),A=vec(),nor=vec(),f=vec(),osc=tono(0x23483a),cla=tono(0x6d9c5c);
+  const t=taller(),alto=11,pisos=lejos?8:mobile?12:15,o=vec(),R=vec(),A=vec(),nor=vec(),f=vec(),osc=tono(0x3d6b4c),cla=tono(0x9cc472);
   t.tubo([{x:0,y:-.4,z:0,r:.3},{x:0,y:.25,z:0,r:.26},{x:0,y:1,z:0,r:.23},{x:.05,y:5.5,z:0,r:.15},{x:0,y:alto,z:0,r:.02}].filter((q,i)=>!lejos||i!==2),lejos?5:8,cortezaPino,lejos?0:.6);
   for(let i=0;i<pisos;i++){
-   const k=i/(pisos-1),y=lerp(2.1,alto-.35,k**.93),l=lerp(2.75,.5,k**.85)*entre(.9,1.08),n=Math.round(lerp(lejos?6:9,lejos?3:4,k)),g=i*1.31;
+   const k=i/(pisos-1),y=lerp(2.7,alto-.35,k**.93),l=lerp(2.75,.5,k**.85)*entre(.9,1.08),n=Math.round(lerp(lejos?6:9,lejos?3:4,k)),g=i*1.31;
    for(let j=0;j<n;j++){
     const a=g+j/n*TAU+entre(-.14,.14),cae=lerp(.42,-.2,k)+entre(-.07,.07);f.set(Math.cos(a)*Math.cos(cae),-Math.sin(cae),Math.sin(a)*Math.cos(cae));
     A.copy(f).multiplyScalar(l*.5);o.set(0,y,0).addScaledVector(f,l*.5);nor.set(f.x*.7,.62,f.z*.7).normalize();
@@ -157,7 +158,7 @@ const vegetacion=(()=>{
   const t=taller(),dx=entre(-.7,.7),dz=entre(-.4,.4),bolas=[];
   for(let i=0;i<6;i++){const k=i/5,b=vec(dx*(.5+k*.5)+entre(-.8,.8)*(1-k*.6),4+k*3.6,dz+entre(-.8,.8)*(1-k*.6));b.r=lerp(1.25,.8,k);bolas.push(b)}
   t.tubo([0,.25,.9,2.4,4.6,7.4].filter((y,i)=>!lejos||i!==2).map((y,i,l)=>({x:dx*(y/7.4)**1.5,y:i?y:-.4,z:dz*(y/7.4)**1.5,r:lerp(.17,.03,i/(l.length-1)),col:i<2?tono(0x8d857a):abedul})),lejos?5:8,abedul,lejos?0:.5,1.3);
-  t.copa(bolas,lejos?8:mobile?22:32,lejos?1.75:.98,tono(0x5b8432),tono(0xcfd866),1.25);return t.fin()
+  t.copa(bolas,lejos?8:mobile?22:32,lejos?1.75:.98,tono(0x4f8436),tono(0xbfd968),1.25);return t.fin()
  }
  function arbolViejo(){
   const t=taller(),bolas=[],col=tono(0x7f6a55);
@@ -219,12 +220,13 @@ const vegetacion=(()=>{
  // ---- siembra ----
  const sombras=[],hue=(a,b)=>new T.Color().setRGB(entre(a,b),entre(.86,1.08),entre(.75,1.05));
  const lejosDe=(x,z,id,r)=>{const l=terreno.LUGARES.find(q=>q.id===id);return Math.hypot(x-l.x,z-l.z)>r};
+ const vista=(x,z)=>{const dx=x+44,dz=z+26,d=Math.hypot(dx,dz);return d>30||(dx*.96-dz*.27)/(d||1)<.8};   // sin árboles delante del mirador
  const libre=(x,z,r)=>dCamino(x,z)>r+.9&&Math.hypot(x,z)>8+r&&lejosDe(x,z,'circulo',9.5+r)&&lejosDe(x,z,'arbol',9.5+r)&&lejosDe(x,z,'mirador',6.5+r)&&dRio(x,z)>4.4;
  {
   const paso=4.5,L=92;
   for(let gx=-L;gx<L;gx+=paso)for(let gz=-L;gz<L;gz+=paso){
    const x=gx+azar()*paso*.86,z=gz+azar()*paso*.86,r=Math.hypot(x,z),d=fbm(x/22+9,z/22,2),q=azar();
-   if(r>96||!libre(x,z,.9)||q>(r>66?.94:lerp(.3,.98,ramp(d,.3,.62))))continue;
+   if(r>96||!libre(x,z,.9)||!vista(x,z)||q>(r>66?.94:lerp(.3,.98,ramp(d,.3,.62))))continue;
    const h=altura(x,z),g=gradiente(x,z),m=Math.hypot(g.x,g.z);if(h<.5||m>(r>70?3:1.05)||eLaguna(x,z)<1.22)continue;
    const mezcla=fbm(x/30+60,z/30+8,2)+(h>7?.24:0)+(azar()-.5)*.16;
    let tipo,esc;
@@ -264,7 +266,7 @@ const vegetacion=(()=>{
   k.pon(x,(ha+hb)/2,z,giro,1,new T.Color(1,1,1),0,Math.atan2(hb-ha,largo));solido({a,b,r:r*.92,altoA:ha+r*.94,altoB:hb+r*.94});sombras.push({x,z,r:largo*.42,f:.25})
  }
  for(const [x,z,g] of [[-14,-7,.5],[13,3,1.9],[-27,-10,2.4],[-12,21,.9],[8,-24,2.8],[45,-12,.7],[42,22,2.2],[-30,24,1.3]])caido(troncos,x,z,g,4.2,.34);
- {const x=terreno.rioX(-9),ha=altura(x-6.3,-9)+.02,hb=altura(x+6.3,-9)+.02;caido(puente,x,-9,0,13,.52,Math.max(ha,.45),Math.max(hb,.45))}
+ {const x=terreno.rioX(-9),y=(a,b)=>Math.max(.12,Math.min(a,b)-.24);caido(puente,x,-9,0,13,.52,y(altura(x-6.5,-9),altura(x-5.6,-9)),y(altura(x+6.5,-9),altura(x+5.6,-9)))}
  terreno.pinta(sombras);
 
  for(const k of capas){
@@ -289,14 +291,14 @@ const vegetacion=(()=>{
 
  // ---- hierba: un cuadrado de matas que acompaña al jugador; la tarjeta gráfica las coloca sobre el terreno ----
  const hierba=(()=>{
-  const lado=(mobile?25:38)*(ultra>1?1.12:1),matas=Math.round((mobile?5400:17000)*ultra*Math.min(1.3,gfx.fx/112)),p=[],dato=[],ix=[];
+  const lado=(mobile?25:38)*(ultra>1?1.12:1),matas=Math.round((mobile?3900:17000)*ultra*Math.min(1.3,gfx.fx/112)),p=[],dato=[],ix=[];
   for(let b=0;b<6;b++){
    const a=b/6*TAU+entre(-.4,.4),r=entre(.02,.13),x=Math.cos(a)*r,z=Math.sin(a)*r,g=azar()*TAU,cx=Math.cos(g),cz=Math.sin(g),an=entre(.011,.019),al=entre(.15,.31),cu=entre(.05,.15),k=p.length/3;
    for(const [t,q] of [[0,-1],[0,1],[.55,-.8],[.55,.8],[1,0]]){p.push(x+cx*an*q-cz*cu*t*t,al*t,z+cz*an*q+cx*cu*t*t);dato.push(t,0)}
    ix.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)
   }
   // una flor por mata; solo se ve en algunas
-  {const k=p.length/3,y=.27,r=.035;for(let i=0;i<5;i++){const a=i/5*TAU;p.push(Math.cos(a)*r,y+.012,Math.sin(a)*r);dato.push(1,1)}p.push(0,y-.004,0);dato.push(.4,1);for(let i=0;i<5;i++)ix.push(k+5,k+(i+1)%5,k+i)}
+  {const k=p.length/3,y=.29;for(let i=0;i<10;i++){const a=i/10*TAU,r=i%2?.009:.024;p.push(Math.cos(a)*r,y+(i%2?0:.008),Math.sin(a)*r);dato.push(1,1)}p.push(0,y-.003,0);dato.push(.4,1);for(let i=0;i<10;i++)ix.push(k+10,k+(i+1)%10,k+i)}
   const g=new T.InstancedBufferGeometry(),s=new Float32Array(matas*4);for(let i=0;i<s.length;i++)s[i]=azar();
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));g.setAttribute('dato',new T.Float32BufferAttribute(dato,2));g.setAttribute('semilla',new T.InstancedBufferAttribute(s,4));g.setIndex(ix);g.instanceCount=matas;
   const m=new T.MeshLambertMaterial({side:T.DoubleSide}),centro={value:new T.Vector2()};

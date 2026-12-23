@@ -83,8 +83,9 @@ const bosque=(()=>{
   return encuadres.get(v)
  }
  function bajoCamara(s,c,r,dt,ya){
-  let m=-r;for(let i=1;i<=7;i++){const t=i/7,x=look.x+s*r*t,z=look.z+c*r*t;m=Math.max(m,(Math.max(altura(x,z),0)-base+.1+.2*t-look.y)/t)}
-  m=Math.min(m,r*.92);bajo=ya?m:lerp(bajo,m,1-Math.exp(-dt*(m>bajo?14:5)));return look.y+bajo
+  let m=-r,tope=-r;for(let i=1;i<=7;i++){const t=i/7,x=look.x+s*r*t,z=look.z+c*r*t;h=Math.max(altura(x,z),0)-base-look.y;m=Math.max(m,(h+.1+.2*t)/t);tope=Math.max(tope,(h+.05)/t)}
+  m=Math.min(m,r*.92);bajo=ya?m:Math.max(Math.min(tope,m),lerp(bajo,m,1-Math.exp(-dt*(m>bajo?14:5))));   // suave, pero nunca bajo tierra
+  return look.y+bajo
  }
  Object.assign(mundo,{abierto:true,limita,paso,ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro'});
  // Las teclas del combate no hacen nada aquí
