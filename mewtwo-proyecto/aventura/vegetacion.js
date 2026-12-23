@@ -151,6 +151,11 @@ const vegetacion=(()=>{
  function pino(lejos){
   const t=taller(),alto=11,pisos=lejos?8:mobile?12:15,o=vec(),R=vec(),A=vec(),nor=vec(),f=vec(),osc=tono(0x3d6b4c),cla=tono(0x9cc472);
   t.tubo([{x:0,y:-.4,z:0,r:.3},{x:0,y:.25,z:0,r:.26},{x:0,y:1,z:0,r:.23},{x:.05,y:5.5,z:0,r:.13,col:tono(0x5d5340)},{x:0,y:alto-.4,z:0,r:.015,col:tono(0x4d6f42)}].filter((q,i)=>!lejos||i!==2),lejos?5:8,cortezaPino,lejos?0:.6);
+  // Relleno: siluetas de pino de arriba abajo, cruzadas y oscuras. Sin ellas, de lejos los pisos de ramas parecen una escalera
+  for(let i=0;i<(lejos?3:4);i++){
+   const a=i/(lejos?3:4)*PI+.4,an=i%2?1.75:2.05,y0=2.15+.25*(i%2),y1=alto-.1;R.set(Math.cos(a)*an,0,Math.sin(a)*an);A.set(0,(y1-y0)/2,0);
+   t.carta(o.set(0,(y0+y1)/2,0),R,A,nor.set(-Math.sin(a)*.35,.8,Math.cos(a)*.35).normalize(),'pino',mezclaC(osc,cla,lejos?.3:.16),.35)
+  }
   for(let i=0;i<pisos;i++){
    const k=i/(pisos-1),y=lerp(2.7,alto-.35,k**.93),l=lerp(2.75,.86,k**.85)*entre(.9,1.08),n=Math.round(lerp(lejos?6:9,lejos?3:4,k)),g=i*1.31;
    for(let j=0;j<n;j++){
@@ -288,17 +293,23 @@ const vegetacion=(()=>{
 
  // ---- árboles lejanos: cada tipo se retrata una vez y de lejos se dibuja como una sola tarjeta que mira a la cámara ----
  const tarjetas=(()=>{
-  const lista=capas.filter(k=>k.arbol),n=1024,rt=new T.WebGLRenderTarget(n,n,{samples:4,generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter});
+  const lista=capas.filter(k=>k.arbol),n=mobile?1024:2048,rt=new T.WebGLRenderTarget(n,n,{samples:4,generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter});
   const foto=new T.Scene(),ojo=new T.OrthographicCamera(0,4,2,0,-60,60),tinta=new T.MeshBasicMaterial({map:atlas,vertexColors:true,alphaTest:.42,side:T.DoubleSide});
   lista.forEach((k,i)=>{
-   k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,w=Math.max(-b.min.x,b.max.x)*1.03,y0=b.min.y,y1=b.max.y+.1,u=i%4,v=i>>2,o=new T.Mesh(k.cerca,tinta);
+   k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,geo=k.cerca.clone(),cc=geo.attributes.color,nr=geo.attributes.normal,pp=geo.attributes.position;
+   // Se retrata con volumen: la copa clara por arriba y a un lado, y oscura por dentro y por debajo
+   for(let j=0;j<cc.count;j++){
+    const alt=clamp((pp.getY(j)-b.min.y)/(b.max.y-b.min.y)),fuera=clamp(Math.hypot(pp.getX(j),pp.getZ(j))/(b.max.x*.8)),l=(.5+.42*Math.max(0,nr.getY(j)*.75+nr.getX(j)*.45+nr.getZ(j)*.35))*(.74+.34*alt)*(.72+.34*fuera)*1.22;
+    cc.setXYZ(j,cc.getX(j)*l,cc.getY(j)*l,cc.getZ(j)*l)
+   }
+   const w=Math.max(-b.min.x,b.max.x)*1.03,y0=b.min.y,y1=b.max.y+.1,u=i%4,v=i>>2,o=new T.Mesh(geo,tinta);
    o.scale.set(.47/w,.96/(y1-y0),1);o.position.set(u+.5,v+.02-y0*o.scale.y,0);foto.add(o);
    const g=new T.BufferGeometry(),p=[],nn=[],uv=[];
    for(const [a,c] of [[-1,0],[1,0],[1,1],[-1,1]]){p.push(a*w,c?y1:y0,0);nn.push(a,c,0);uv.push((u+.5+a*.47)/4,(v+.02+c*.96)/2)}
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(nn,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex([0,1,2,0,2,3]);k.tarjeta=g
   });
   const fondo=renderer.getClearColor(new T.Color()),alfa=renderer.getClearAlpha();
-  renderer.setClearColor(0,0);renderer.setRenderTarget(rt);renderer.render(foto,ojo);renderer.setRenderTarget(null);renderer.setClearColor(fondo,alfa);tinta.dispose();
+  renderer.setClearColor(0,0);renderer.setRenderTarget(rt);renderer.render(foto,ojo);renderer.setRenderTarget(null);renderer.setClearColor(fondo,alfa);tinta.dispose();foto.children.forEach(o=>o.geometry.dispose());
   const m=new T.MeshLambertMaterial({map:rt.texture,alphaTest:.4,side:T.DoubleSide});
   m.onBeforeCompile=s=>{
    Object.assign(s.uniforms,U);

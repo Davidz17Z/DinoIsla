@@ -114,7 +114,7 @@ const terreno=(()=>{
    let c=mix3(C.hierba,C.clara,ramp(n1,.45,.75));c=mix3(c,C.musgo,ramp(n1,.52,.27)*.85);
    c=mix3(c,C.hojarasca,clamp((1-o)*1.5)*ramp(n2,.3,.7));
    const camino=1-ramp(dCamino(x,z)+(n2-.5)*1.15,.42,1.05),claro=(1-ramp(Math.hypot(x,z)+(n2-.5)*5,1.2,4))*.45;
-   const tierra=Math.max(camino*(h>.05?1:.5),claro),roca=ramp(m+(n2-.5)*.35,.74,1.05),orilla=1-ramp(h+(n2-.5)*.3,.16,.62);
+   const tierra=Math.max(camino*(h>.05?1:.5),claro),roca=ramp(m+(n2-.5)*.5,.74,1.05)*(1-.72*ramp(Math.hypot(x,z),66,74)*ramp(n1,.2,.42)),orilla=1-ramp(h+(n2-.5)*.3,.16,.62);
    c=mix3(c,C.tierra,tierra);c=mix3(c,C.arena,orilla*.9);c=mix3(c,C.roca,roca);
    c=mix3(c,C.fondo,ramp(-h,0,.7));const luz=o*(.9+.2*n2)*(h<.1?.82:1);
    for(let q=0;q<3;q++)color[k+q]=clamp(c[q]*luz,0,255);
@@ -140,6 +140,9 @@ const terreno=(()=>{
     float r=mix(texture2D(detalle,vP.xy*.19).b,texture2D(detalle,vP.zy*.19).b,lados.x);
     float capas=mix(texture2D(detalle,vec2(vP.x*.045,vP.y*.3)).b,texture2D(detalle,vec2(vP.z*.045,vP.y*.3)).b,lados.x);
     r=clamp((mix(r,capas,.55)-.5)*1.7+.52,0.,1.);
+    // En las cuestas, la hierba y la tierra se miran de lado: así no salen estiradas
+    float emp=smoothstep(.86,.62,normalize(vN).y);
+    if(emp>.01){d1=mix(d1,mix(texture2D(detalle,vP.xy*.27),texture2D(detalle,vP.zy*.27),lados.x),emp);d2=mix(d2,mix(texture2D(detalle,vP.xy*.061+.37),texture2D(detalle,vP.zy*.061+.37),lados.x),emp);}
     float tie=smoothstep(.25,.75,m.r+(d1.g-.5)*.5),k=mix(mix(d1.r,d1.g,tie),r,m.g);
     // de cerca: grano fino con relieve, según de dónde viene el sol
     float cer=exp(-length(vViewPosition)*.11);
@@ -148,7 +151,15 @@ const terreno=(()=>{
      float h3=mix(a3.r,a3.g,tie),s3=mix(b3.r,b3.g,tie);
      k+=cer*((h3-.5)*.42+(mix(c3.r,c3.g,tie)-.5)*.2+(h3-s3)*1.2)*(1.-.7*m.g);
     }
-    diffuseColor.rgb=texture2D(mapaColor,uvm).rgb*(.58+.84*max(k,0.))*mix(.8+.4*d2.a,1.,m.g*.8);
+    // De lejos: manchas de matorral y claros, donde ya no se dibujan ni la hierba ni las plantas pequeñas
+    float lej=smoothstep(12.,34.,length(vViewPosition));vec3 sue=texture2D(mapaColor,uvm).rgb;
+    if(lej>.01){
+     vec2 pl=mix(vP.xz,mix(vP.xy,vP.zy,step(.5,lados.x)),step(.5,emp));vec4 g1=texture2D(detalle,pl*.115),g2=texture2D(detalle,pl*.31+.2);
+     float mata=smoothstep(.42,.62,g1.r*.62+g2.r*.38+(d2.a-.5)*.35)*(1.-tie)*(1.-m.g*.75);
+     k+=lej*((g1.r-.5)*.5+(g2.r-.5)*.45)*(1.-.5*tie);
+     sue=mix(sue,sue*vec3(.5,.66,.42)+vec3(.0,.012,.0),mata*lej*.75);sue=mix(sue,sue*vec3(1.12,1.1,.8),(1.-mata)*lej*(1.-tie)*(1.-m.g)*.6);
+    }
+    diffuseColor.rgb=sue*(.58+.84*max(k,0.))*mix(.8+.4*d2.a,1.,m.g*.8);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.05)*(.6+.8*d1.r),m.g*smoothstep(.5,.72,d1.a*.45+capas*.35+vN.y*.35)*.75);`)
   };
   const tr=20;

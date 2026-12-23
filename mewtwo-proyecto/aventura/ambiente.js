@@ -1,7 +1,7 @@
-// Cielo, montañas lejanas, agua, rayos de sol, polen y sonidos del bosque.
+// Cielo, montañas lejanas, rayos de sol, polen y sonidos del bosque.
 const ambiente=(()=>{
- const {azar,ruido,fbm,altura,LADO,N}=terreno,SOL=vec(-.5,.6,-.64).normalize();
- const COL={horizonte:new T.Color(0xeef2e4),cenit:new T.Color(0x4a9fd6),niebla:new T.Color(0xd4dec2)},DENSIDAD=.0115;
+ const {azar,ruido,fbm,altura}=terreno,SOL=vec(-.5,.6,-.64).normalize();
+ const COL={horizonte:new T.Color(0xeef2e4),cenit:new T.Color(0x4a9fd6),niebla:new T.Color(0xbdd3c6)},DENSIDAD=.0076;
  const grupo=new T.Group(),hora={value:0};
  vegetacion.U.haciaSol.value.copy(SOL);
 
@@ -20,7 +20,7 @@ const ambiente=(()=>{
    }`}),grupo);cielo.renderOrder=6;cielo.frustumCulled=false;
 
  // ---- montañas: tres cordilleras cada vez más claras ----
- for(const [r,alto,col,s] of [[175,30,0x9fbcae,3],[215,46,0xb9cdbf,11],[260,66,0xd2dccb,23]]){
+ for(const [r,alto,col,s] of [[175,30,0x86aba4,3],[215,46,0xa2c0bd,11],[260,66,0xbdd2d0,23]]){
   const p=[],c=[],ix=[],n=220,cima=new T.Color(col);
   for(let i=0;i<=n;i++){
    const a=i/n*TAU,x=Math.cos(a),z=Math.sin(a),k=fbm(x*3.1+s,z*3.1+s*2,3),pico=1-Math.abs(ruido(x*7+s,z*7-s)*2-1),y=alto*(.28+.75*k+.3*pico*k);
@@ -30,26 +30,6 @@ const ambiente=(()=>{
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);
   mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),grupo).renderOrder=5
  }
-
- // ---- agua ----
- const agua=mesh(new T.PlaneGeometry(LADO-2,LADO-2),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{hora,sol:{value:SOL},horizonte:{value:COL.horizonte},cenit:{value:COL.cenit},niebla:{value:COL.niebla},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle}},
-  vertexShader:'varying vec3 w;varying vec2 q;void main(){q=vec2(position.x,-position.y);vec4 m=modelMatrix*vec4(position,1.);w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}',
-  fragmentShader:`varying vec3 w;varying vec2 q;uniform vec3 sol,horizonte,cenit,niebla;uniform float hora;uniform sampler2D alturas,detalle;
-   float ola(vec2 p){return texture2D(detalle,p*.085+vec2(hora*.004,-hora*.021)).a+.6*texture2D(detalle,p*.21+vec2(-hora*.013,-hora*.034)).a+.3*texture2D(detalle,p*.55+vec2(hora*.03,-hora*.06)).a;}
-   void main(){
-    float hondo=-texture2D(alturas,(((q/${LADO.toFixed(1)})+.5)*${N.toFixed(1)}+.5)/${(N+1).toFixed(1)}).r;if(hondo<-.04)discard;
-    vec3 v=cameraPosition-w;float dist=length(v);v/=dist;
-    float o=ola(q);vec3 n=normalize(vec3((o-ola(q+vec2(.12,0.)))*.75,1.,(o-ola(q+vec2(0.,.12)))*.75)*vec3(1./(1.+dist*.02),1.,1./(1.+dist*.02)));
-    vec3 r=reflect(-v,n);float fres=.05+.95*pow(1.-max(dot(v,n),0.),4.);
-    vec3 reflejo=mix(vec3(.10,.17,.10),mix(horizonte*vec3(.62,.84,.92),cenit,pow(clamp(r.y,0.,1.),.42))*.95,smoothstep(.1,.46,r.y+(o-.95)*.12));
-    vec3 c=mix(vec3(.23,.46,.35),vec3(.015,.135,.155),smoothstep(0.,1.6,hondo));
-    c=mix(c,reflejo,clamp(fres,0.,1.))+vec3(1.,.86,.6)*(pow(max(dot(r,sol),0.),240.)*2.6+pow(max(dot(r,sol),0.),22.)*.16);
-    float orla=texture2D(detalle,q*.4+vec2(0.,-hora*.05)).a,espuma=smoothstep(.1,.02,hondo+(orla-.5)*.12)*.5+smoothstep(.72,.86,orla)*smoothstep(.45,.1,hondo)*.35;
-    c=mix(c,vec3(.93,.97,.93),espuma);
-    c=mix(c,niebla,1.-exp(-dist*dist*${(DENSIDAD**2).toFixed(7)}));
-    gl_FragColor=vec4(c,smoothstep(-.03,.05,hondo)*max(espuma,mix(.42,.95,max(smoothstep(0.,1.1,hondo),fres))));
-    #include <colorspace_fragment>
-   }`}),grupo);agua.rotation.x=-PI/2;agua.renderOrder=2;
 
  // ---- rayos de sol entre los árboles ----
  {
@@ -89,5 +69,5 @@ const ambiente=(()=>{
   }
  }
  function actualiza(dt){hora.value=simTime%3600;cielo.position.set(cam.position.x,cam.position.y-grupo.parent.position.y,cam.position.z);polen.material.uniforms.alto.value=canvas.height;polen.material.uniforms.subida.value=-grupo.parent.position.y;suena(dt)}
- return {grupo,SOL,COL,DENSIDAD,actualiza,polen}
+ return {grupo,SOL,COL,DENSIDAD,hora,actualiza,polen}
 })();

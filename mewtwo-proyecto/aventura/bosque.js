@@ -20,7 +20,7 @@ const bosque=(()=>{
 
  // ---- el suelo bajo el jugador está siempre a 0: lo que se mueve es el bosque ----
  const levita=()=>fichaJugador().capacidades.levita,previo=vec(),seco=vec();
- let base=suelo(pos.x,pos.z,1e9,levita()),chapoteo=0,bajo=.2,aqui=null,aparece=false;
+ let base=suelo(pos.x,pos.z,1e9,levita()),bajo=.2,aqui=null,aparece=false;
  grupo.position.y=-base;
  const frena=(nx,nz,p,vs)=>{const c=(p.x-previo.x)*nx+(p.z-previo.z)*nz;if(c>0){p.x-=nx*c;p.z-=nz*c}quita(nx,nz,vs)};
  const quita=(nx,nz,vs)=>{for(const v of vs){const c=v.x*nx+v.z*nz;if(c>0){v.x-=nx*c;v.z-=nz*c}}};
@@ -82,10 +82,9 @@ const bosque=(()=>{
   // Cuerpo inclinado con la cuesta
   const c=Math.cos(face),s=Math.sin(face),k=encima||!enPie&&!lev?0:lev?.25:.6,sua=1-Math.exp(-dt*9);
   mundo.cuesta.x=lerp(mundo.cuesta.x,-Math.atan(clamp(g.x*s+g.z*c,-1,1))*k,sua);mundo.cuesta.z=lerp(mundo.cuesta.z,Math.atan(clamp(g.x*c-g.z*s,-1,1))*k,sua);
-  // Agua: ondas al andar; si cae en lo hondo, vuelve a la orilla
+  // Si cae en lo hondo, vuelve a la orilla (las olas y salpicaduras están en agua.js)
   if(!lev&&h<-.02&&!encima&&enPie){
    if(-h>f.altura*.8){pos.copy(seco);vel.set(0,0,0);say('Demasiado hondo',1.4);hiss(.5,900,240,.3)}
-   else if(vel.length()>.4&&(chapoteo-=dt)<0){chapoteo=.27;ring(vec(pos.x,-base+.015,pos.z),UP,0xd9f2ee,.42*Math.max(.8,f.altura),.6,.5);hiss(.16,1500,600,.05)}
   }else if(h>.05&&enPie)seco.copy(pos);
   visita()
  }
@@ -117,7 +116,7 @@ const bosque=(()=>{
  addEventListener('keydown',e=>{if(SIN_USO.has(e.code)&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
  addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation()}},true);
 
- function actualiza(dt){vegetacion.actualiza();ambiente.actualiza(dt)}
+ function actualiza(dt){vegetacion.actualiza();scene.fog.density=ambiente.DENSIDAD*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base)}
  look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
  return {grupo,actualiza,limita,vistos,baja,TECHO,get base(){return base},total:LUGARES.length}
 })();

@@ -93,7 +93,7 @@ async function probar(cual) {
     pasos = (phase - f0) / Math.PI; const r = {pasos: +pasos.toFixed(1), va: +vel.length().toFixed(2), patina: +(patina / Math.max(1, n) * 60).toFixed(2), apoyos: n}; return r;
   });
   comprueba(corre.pasos > 2.5 && corre.pasos < 6 && corre.va > 2, 'corre sin exceso de pasos: ' + JSON.stringify(corre));
-  await foto('corre'); await p.evaluate(() => { __step(4); }); await foto('corre2'); await p.evaluate(() => { keys.KeyW = false; __step(30); });
+  await p.evaluate(() => { camYaw = face - Math.PI + 1.5; __step(1); }); await foto('corre'); await p.evaluate(() => { __step(4); }); await foto('corre2'); await p.evaluate(() => { keys.KeyW = false; __step(30); });
   // Se puede llegar andando del claro a todos los lugares, con Charmander (no pisa el agua honda)
   const ruta = await p.evaluate(() => {
     const P = .5, n = 330, visto = new Uint8Array(n * n), cola = [[n / 2, n / 2]], a = i => (i - n / 2) * P, radio = fichaJugador().cuerpo.radio * .8, hondo = fichaJugador().altura * .42; visto[n / 2 * n + n / 2] = 1;
@@ -129,6 +129,23 @@ async function probar(cual) {
     comprueba(e.ok, `${await p.evaluate(() => idJugador())} funciona en el bosque`);
     if (i === 0 || i === 2) await foto('otro' + i);
   }
+  // Agua: quien la cruza levanta olas y gotas, cuanto más grande más; quien flota encima hace ondas; luego se calma sola
+  const olas = {};
+  for (const quien of ['charmander', 'regigigas', 'gardevoir']) {
+    for (let i = 0; i < 6 && await p.evaluate(() => idJugador()) !== quien; i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
+    olas[quien] = await p.evaluate(quien => {
+      const flota = quien === 'gardevoir', x = flota ? 21 : terreno.rioX(18) - 3.4, z = flota ? -40 : 18; let alto = 0, gotas = 0;
+      pos.set(x, floorY(), z); vel.set(0, 0, 0); vy = 0; face = Math.PI / 2; camYaw = -Math.PI / 2; pitch = camPitch = .3; __step(8);
+      const mira = n => { for (let i = 0; i < n; i++) { __step(2); const m = agua.mide(); alto = Math.max(alto, m.alto); gotas = Math.max(gotas, m.gotas); } };
+      if (flota) mira(60); else { keys.KeyW = true; mira(quien === 'regigigas' ? 48 : 32); }
+      const t = performance.now(); for (let i = 0; i < 60; i++) agua.actualiza(1 / 60, bosque.base); return {alto: +alto.toFixed(3), gotas, ms: +((performance.now() - t) / 60).toFixed(2)};
+    }, quien);
+    await foto('agua-' + quien); await p.evaluate(() => { keys.KeyW = false; camYaw += .9; __step(20); });
+    if (quien === 'gardevoir') { await p.evaluate(() => { keys.KeyW = true; keys.ShiftLeft = true; camYaw = .5; __step(40); }); await foto('estela'); await p.evaluate(() => { keys.KeyW = keys.ShiftLeft = false; __step(10); }); }
+    if (quien === 'regigigas') { await p.evaluate(() => { pos.set(terreno.rioX(18), floorY(), 18); __step(20); keys.Space = true; jumpNow(); for (let i = 0; i < 200 && (i < 20 || pos.y > .02); i++) { __step(1); if (i === 20) keys.Space = waitSpace = false; } __step(9); }); await foto('salpica'); }
+  }
+  const calma = await p.evaluate(() => { pos.set(0, 0, 0); __step(700); return agua.mide(); });
+  comprueba(olas.charmander.alto > .03 && olas.regigigas.alto > olas.charmander.alto * 1.6 && olas.regigigas.gotas > 5 && olas.gardevoir.alto > .03 && calma.alto < .01, 'olas en el agua: ' + JSON.stringify({...olas, calma: +calma.alto.toFixed(4)}));
   // Volar: subir hasta el techo, quedarse, cruzar por encima de los árboles y bajar
   for (let i = 0; i < 6 && !await p.evaluate(() => fichaJugador().capacidades.vuela); i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
   await ve(0, 0, .19, .3);
