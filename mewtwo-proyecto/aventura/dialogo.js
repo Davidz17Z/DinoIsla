@@ -1,0 +1,129 @@
+// Hablar con personajes y mirar objetos: a quién se puede, qué línea toca, qué se contesta y desde dónde lo ve la cámara.
+// Lo que se dice sale del guion (guion.txt); la caja de texto está en interfaz-dialogo.js.
+const dialogo=(()=>{
+ const LETRAS=46,lugar=vec(),mira=vec();
+ let con=null,cerca=null,escena=null,i=0,linea=null,letras=0,avance=0,pausa=0,opciones=null,elegida=0,listo=0,descanso=0,mezcla=0,lado=1,haciaQuien=.5;
+ const prota=()=>fichaJugador().nombre,texto=s=>s.replace(/\{prota\}/gi,prota()),aProta=()=>Math.atan2(con.x-pos.x,con.z-pos.z);
+ const di=(quien,s)=>{linea={quien:quien&&(/^prota$/i.test(quien)?prota():texto(quien)),texto:texto(s)};letras=avance=pausa=0};
+ // Avanza por la escena hasta algo que enseñar
+ function sigue(){
+  opciones=null;
+  for(let k=0;k<400&&con;k++){
+   const p=GUION.escenas[escena].pasos[i++];
+   if(!p)return cierra(true);
+   if(p.t==='dice')return di(p.quien,p.texto);
+   if(p.t==='narra')return di('',p.texto);
+   if(p.t==='opciones'){opciones=p.lista.filter(o=>cumple(o.si)).map(o=>({texto:texto(o.texto),a:o.a}));elegida=0;listo=.22;return opciones.length?undefined:cierra(true)}
+   if(p.t==='recuerda')partida.anota(p.clave,p.valor);
+   else if(p.t==='olvida')partida.anota(p.clave,undefined);
+   else if(p.t==='ir'&&cumple(p.si)&&!va(p.a))return
+  }
+  cierra(true)
+ }
+ const va=a=>{if(a==='fin'){cierra(true);return false}escena=a;i=0;return true};
+ function abre(v,cual=v.d.habla){
+  if(con||!GUION.escenas[cual])return false;
+  clearControls();con=v;cerca=null;linea=opciones=null;va(cual);lado=eligeLado();mundo.mira=aProta();document.body.classList.add('hablando');tone(330,440,.16,.028);sigue();return true
+ }
+ function cierra(entera=false){
+  if(!con)return;const v=con,e=escena;con.voz=0;con=linea=opciones=null;mundo.mira=null;descanso=.35;document.body.classList.remove('hablando');
+  for(const k of aguanta)keys[k]=true;   // si ya estaba pulsando para andar, anda
+  api.alTerminar?.(v,e,entera)
+ }
+ function pulsa(){
+  if(!con)return;
+  if(opciones)return elige(elegida);
+  if(letras<linea.texto.length)letras=linea.texto.length;else{tone(520,560,.05,.014);sigue()}
+ }
+ function elige(k){
+  const o=opciones?.[k];if(!o||listo>0)return;tone(440,587,.11,.026);opciones=null;if(va(o.a))sigue()
+ }
+ const mueve=d=>{if(opciones){elegida=(elegida+d+opciones.length)%opciones.length;tone(480,480,.03,.01)}};
+
+ // ---- a quién se le puede hablar: el más cercano de los que tiene delante ----
+ function busca(){
+  if(paused||!partida.activa||action||descanso>0||pos.y>floorY()+.3)return null;
+  let mejor=null,nota=1e9;const f=fichaJugador().cuerpo.radio;
+  for(const v of gente.lista){
+   if(!v.esta||v.talla<.9||v.lejos>v.radio+f+1.3||Math.abs(v.y-bosque.base)>1.3+v.alto*.3)continue;
+   const frente=((v.x-pos.x)*fwd.x+(v.z-pos.z)*fwd.z)/(v.lejos||1);if(frente<-.35)continue;
+   const n=v.lejos-v.radio-.9*frente;if(n<nota){nota=n;mejor=v}
+  }
+  return mejor
+ }
+ function actualiza(dt){
+  gente.actualiza(dt,con);descanso=Math.max(0,descanso-dt);listo=Math.max(0,listo-dt);
+  if(!con){cerca=busca();return}
+  if(con.lejos>7){cierra();return}   // algo se ha llevado al jugador lejos
+  mundo.mira=aProta();
+  let habla=false;
+  if(linea&&letras<linea.texto.length){
+   habla=true;pausa-=dt;
+   if(pausa<=0)for(avance+=dt*LETRAS;avance>=1&&pausa<=0&&letras<linea.texto.length;avance--){   // respira en los puntos y las comas
+    const c=linea.texto[letras++];if(linea.texto[letras]===' ')pausa=/[.!?…]/.test(c)?.2:/[,;:]/.test(c)?.07:0
+   }
+  }else if(!opciones&&GUION.escenas[escena].pasos[i]?.t==='opciones')sigue();   // las respuestas salen solas al acabar la frase
+  const suyo=linea?.quien===con.nombre;con.voz=lerp(con.voz,habla&&suyo&&pausa<=0?.35+.3*Math.sin(simTime*23)*Math.sin(simTime*9.7):0,1-Math.exp(-dt*22));
+  haciaQuien=lerp(haciaQuien,!linea?.quien?.5:suyo?.7:.3,1-Math.exp(-dt*2.4))
+ }
+
+ // ---- cámara: de lado y un poco por detrás del protagonista, con los dos a la vista y sitio abajo para el texto ----
+ // Hasta dónde llega (0..1) sin meterse en un tronco o una roca
+ function alcance(ax,az,bx,bz,y){
+  for(let k=3;k<=12;k++){
+   const t=k/12,x=lerp(ax,bx,t),z=lerp(az,bz,t);
+   for(const s of terreno.cerca(x,z)){if(s===con.choca)continue;const c=terreno.contacto(s,x,z);if(c.d<s.r+.22&&y<(c.alto??s.tope)+.15)return (k-1.5)/12}
+  }
+  return 1
+ }
+ function plano(l){
+  const f=fichaJugador(),alto=Math.max(f.altura,con.alto),dx=con.x-pos.x,dz=con.z-pos.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,mx=pos.x+dx*.5,mz=pos.z+dz*.5;
+  const tan=Math.tan(cam.fov*PI/360),estrecho=cam.aspect<1,a=estrecho?.5:.8,b=Math.sqrt(1-a*a),porAlto=Math.max(1.5,alto/(2*tan*.43)),porAncho=(L*.5*a+f.cuerpo.radio+.25)/(tan*cam.aspect*.78);
+  const D=Math.max(porAlto,Math.min(porAncho,porAlto*2)),cx=uz*l*a-ux*b,cz=-ux*l*a-uz*b,suelo=(pos.y+con.y-bosque.base)/2,y=suelo+alto*.72+.1*D;
+  const t=alcance(mx,mz,mx+cx*D,mz+cz*D,y+bosque.base);
+  lugar.set(mx+cx*D*t,y,mz+cz*D*t);lugar.y=Math.max(lugar.y,Math.max(terreno.altura(lugar.x,lugar.z),0)-bosque.base+.4);
+  mira.set(pos.x+dx*lerp(.38,.62,haciaQuien),suelo+alto*.3,pos.z+dz*lerp(.38,.62,haciaQuien));return t
+ }
+ function eligeLado(){   // el lado con más sitio; si dan igual, el que ya mira la cámara
+  const ya=((cam.position.x-pos.x)*(con.z-pos.z)-(cam.position.z-pos.z)*(con.x-pos.x))>0?1:-1,t=plano(ya);
+  return t>.95||plano(-ya)<=t+.05?ya:-ya
+ }
+ mundo.plano=(dt,haciaDonde)=>{
+  mezcla=clamp(mezcla+(con?dt:-dt)*1.9);if(mezcla<=0)return;
+  if(con)plano(lado);
+  const k=mezcla*mezcla*(3-2*mezcla);cam.position.lerp(lugar,k);haciaDonde.lerp(mira,k)
+ };
+
+ // ---- mandos ----
+ const ANDAR=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']),aguanta=new Set();
+ // bosque.js pregunta aquí antes que nadie. true: la tecla ya está usada
+ mundo.tecla=e=>{
+  if(paused||!partida.activa||e.ctrlKey||e.metaKey||e.altKey)return false;const k=e.code;
+  if(!con){if(k!=='KeyE'||e.repeat||!cerca)return false;unlock();lockMouse();return abre(cerca)}
+  if(['Escape','KeyG','KeyH','KeyM','KeyP','Tab'].includes(k)||/^F\d+$/.test(k))return false;   // pausa, gráficos, sonido y FPS siguen igual
+  if(ANDAR.has(k)&&!e.repeat)aguanta.add(k);
+  if(k==='ArrowUp'||k==='KeyW')mueve(-1);else if(k==='ArrowDown'||k==='KeyS')mueve(1);
+  else if(/^(Digit|Numpad)[1-6]$/.test(k)){if(!e.repeat)elige(+k.at(-1)-1)}
+  else if(!e.repeat&&['KeyE','Space','Enter','NumpadEnter'].includes(k))pulsa();
+  return true
+ };
+ addEventListener('keyup',e=>aguanta.delete(e.code),true);addEventListener('blur',()=>aguanta.clear());
+ addEventListener('pointerdown',e=>{
+  if(!con||paused||!partida.activa)return;const caja=e.target.closest?.('#dialogo');if(e.target!==canvas&&!caja||e.target.closest?.('button'))return;
+  e.preventDefault();e.stopImmediatePropagation();if(e.button)return;unlock();const fijo=!!document.pointerLockElement;if(!mobile&&!opciones)lockMouse();
+  if(!opciones||fijo)pulsa()   // con el cursor o el dedo sueltos, las respuestas se eligen tocándolas
+ },true);
+ addEventListener('pointermove',e=>{if(con&&!paused&&e.target===canvas)e.stopImmediatePropagation()},true);
+ addEventListener('wheel',e=>{if(!con||paused)return;e.stopImmediatePropagation();if(opciones&&Math.abs(e.deltaY)>3&&performance.now()-rueda>130){rueda=performance.now();mueve(Math.sign(e.deltaY))}},{capture:true,passive:true});let rueda=0;
+
+ const api={
+  abre,cierra,pulsa,elige,señala:k=>{if(opciones&&k<opciones.length)elegida=k},
+  get con(){return con},get cerca(){return cerca},get escena(){return con&&escena},get linea(){return linea},get letras(){return letras},get opciones(){return opciones},get elegida(){return elegida},
+  alPintar:null,      // la caja de texto (interfaz-dialogo.js)
+  alTerminar:null     // (con quién, última escena, si llegó al final): para lo que venga después
+ };
+ partida.alAplicar=()=>cierra();
+ const antes=santuario.actualiza;santuario.actualiza=dt=>{antes(dt);actualiza(dt);api.alPintar?.()};
+ renderer.compile(scene,cam);
+ return api
+})();

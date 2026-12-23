@@ -55,6 +55,12 @@ const esquema = lee('herramientas/esquema-datos.js');
     for (const m of new Set([f.modelo.pc, f.modelo.movil])) for (const [t, x] of piezas(fs.readFileSync(path.join(raiz, 'datos', m)))) if (t === 'mal') errores.push(`${m} (${id}): ${x}`);
   if (errores.length) { console.error('La base de datos tiene errores:\n  · ' + errores.join('\n  · ')); process.exit(1); }
 }
+// El guion de la aventura también se revisa: con un error no se compila, y se dice en qué línea está
+const guion = lee('aventura/guion.txt');
+{
+  const {errores} = vm.runInNewContext(lee('aventura/guion.js') + ';leeGuion')(guion, Object.keys(DATOS.pokemon));
+  if (errores.length) { console.error('El guion (aventura/guion.txt) tiene errores:\n  · ' + errores.join('\n  · ')); process.exit(1); }
+}
 const plantilla = lee('src/ui/plantilla.html');
 fs.mkdirSync(salida, {recursive: true});
 
@@ -62,6 +68,7 @@ for (const s of SALIDAS) {
   let juego = pon(s.aventura ? juegoAventura : juegoBase, '__MOVIL__', String(s.movil));
   juego = pon(juego, '__DATOS__', textoIncrustado(DATOS));
   juego = pon(juego, '__RECURSOS__', JSON.stringify(Object.fromEntries(archivosDe(DATOS, s.movil).map(rel => [rel, b64(rel)]))));
+  if (s.aventura) juego = pon(juego, '__GUION__', JSON.stringify(guion).replace(/</g, '\\u003c'));
   const selector = lee('src/ui/selector-personaje.js') + (s.aventura ? aventura.interfaz.map(m => lee('aventura/' + m)).join('') : '');
   // Comprobación de sintaxis antes de escribir (no ejecuta nada).
   for (const [n, c] of [['juego', juego], ['selector', selector]]) {

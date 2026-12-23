@@ -32,6 +32,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
   - En una zona abierta **el suelo bajo el jugador está siempre a 0** y es el mundo el que sube y baja (`bosque.base`). Todo lo del mundo cuelga de
     `bosque.grupo`, con alturas reales; así las animaciones y los saltos no necesitan saber nada del terreno.
   - Para añadir algo que choque: `terreno.solido({x, z, r, alto})`. Con `alto` se puede subir encima.
+  - **Personajes, objetos y conversaciones** salen de `aventura/guion.txt` (cómo se escribe: `aventura/COMO-ESCRIBIR-EL-GUION.md`). `guion.js` lo lee,
+    `gente.js` los coloca en el mundo, `dialogo.js` lleva la conversación y `interfaz-dialogo.js` la dibuja. El guion lo escribe el usuario: no inventes historia.
 - `editor/`: el editor de la base de datos.
 - `herramientas/`: compilar, separar y verificar.
 - `otros/`: versiones sueltas que todavía no están en el proyecto, como `Regigigas-Movil.html`.

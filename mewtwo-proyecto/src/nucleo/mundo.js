@@ -15,5 +15,8 @@ const mundo={
  fov:0,                   // grados que se suman al campo de visión
  sol:[-3.6,7.4,3.8],      // posición de la luz principal respecto al jugador
  centro:'Centro de la sala',
+ mira:null,               // hacia dónde se gira el jugador si está quieto (rad): al hablar con alguien
+ plano:null,              // (dt, punto): mueve la cámara y el punto al que mira, para una conversación
+ tecla:null,              // (evento) → true si ya la ha usado una conversación
  alCambiar:null           // (ficha): al elegir otro personaje
 };

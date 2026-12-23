@@ -209,7 +209,55 @@ async function probar(cual) {
   const tri = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
   const baja = await p.evaluate(() => { const a = bosque.base + pos.y; bosque.baja(true); __step(500); bosque.baja(false); __step(60); return [a, pos.y - floorY(), levitate]; });
   comprueba(baja[0] > 8 && baja[1] < .1 && !baja[2], `baja volando desde ${baja[0].toFixed(1)} m y se posa (${baja[1].toFixed(2)}); desde el aire, ${tri} triángulos`);
-  await p.evaluate(() => togglePause(true)); await foto('pausa');
+  await p.evaluate(() => togglePause(true)); await foto('pausa'); await p.evaluate(() => togglePause(false));
+  // Hablar: con las teclas en PC y tocando la pantalla en el móvil
+  const tecla = c => p.evaluate(c => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, {code: c, bubbles: true, cancelable: true})); __step(2); }, c);
+  const toca = async (sel, k = 0) => { const q = await p.evaluate(([s, k]) => { const r = document.querySelectorAll(s)[k]?.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2]; }, [sel, k]); if (q) await p.touchscreen.tap(...q); await avanza(2); };
+  const charla = () => p.evaluate(() => ({con: dialogo.con?.d.id ?? null, escena: dialogo.escena, quien: dialogo.linea?.quien, dice: dialogo.linea?.texto, opciones: dialogo.opciones?.map(o => o.texto) ?? null, letras: dialogo.letras, caja: !document.getElementById('dialogo').hidden, aviso: document.getElementById('hablar').hidden ? '' : document.getElementById('hablar').textContent}));
+  const junto = (id, d = 1.05) => p.evaluate(([id, d]) => { const v = gente.lista.find(v => v.d.id === id), a = v.casa; vel.set(0, 0, 0); vy = 0; pos.set(v.x + Math.sin(a) * d, floorY(), v.z + Math.cos(a) * d); face = a + Math.PI; camYaw = a + .5; pitch = .2; __step(60); }, [id, d]);
+  const pasa = async () => { await avanza(3); await (movil ? toca('#dialogoTexto') : tecla('KeyE')); };
+  const hasta = async (cond, n = 24) => { let c = await charla(); while (n-- && !cond(c) && c.con) { await pasa(); await avanza(4); c = await charla(); } return c; };
+  const responde = async k => { await avanza(20); await (movil ? toca('#dialogoOpciones button', k) : tecla('Digit' + (k + 1))); await avanza(2); };
+  const sitios = await p.evaluate(() => gente.lista.map(v => { const mal = []; if (terreno.altura(v.x, v.z) < .1) mal.push('agua'); for (const s of terreno.cerca(v.x, v.z)) if (s !== v.choca && s.r > 0 && terreno.contacto(s, v.x, v.z).d < s.r + v.radio + .2) mal.push('choca'); if (terreno.dCamino(v.x, v.z) < .9) mal.push('camino'); return [v.d.id, mal.join(' ')]; }));
+  comprueba(sitios.length > 0 && sitios.every(s => !s[1]), 'los personajes y objetos caben donde están: ' + JSON.stringify(sitios));
+  for (const quien of ['astraver', 'astreo']) {
+    await p.evaluate(q => { eligePersonaje(q, null); dist = 4.14; }, quien); await junto('prueba-charmander'); const antesDe = await charla();
+    if (quien === 'astreo') await foto('hablar');
+    await (movil ? toca('#hablar') : tecla('KeyE')); await avanza(12); const empieza = await charla();
+    if (quien === 'astreo') await foto('dialogo-escribe');
+    comprueba(/Hablar/.test(antesDe.aviso) && empieza.con === 'prueba-charmander' && empieza.caja && empieza.letras > 2 && empieza.letras < empieza.dice.length, `${quien} habla: ` + JSON.stringify(empieza));
+    await avanza(160); await foto('dialogo-' + quien);
+    // Los dos en pantalla, por encima de la caja, mirándose; andar no hace nada
+    const plano = await p.evaluate(() => {
+      const caja = document.getElementById('dialogo').getBoundingClientRect(), v = dialogo.con, f = fichaJugador(), en = (x, y, z) => { const q = vec(x, y, z).project(cam); return [+((q.x + 1) / 2 * innerWidth).toFixed(), +((1 - q.y) / 2 * innerHeight).toFixed()]; }, ang = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+      const yo = en(pos.x, pos.y + f.altura * .85, pos.z), otro = en(v.x, v.y - bosque.base + v.flota + v.alto * .85, v.z), x = pos.x, z = pos.z;
+      document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyW', bubbles: true})); __step(30); document.body.dispatchEvent(new KeyboardEvent('keyup', {code: 'KeyW', bubbles: true}));
+      return {yo, otro, caja: Math.round(caja.top), meMira: +ang(Math.atan2(pos.x - v.x, pos.z - v.z) - v.cara).toFixed(2), leMiro: +ang(Math.atan2(v.x - pos.x, v.z - pos.z) - face).toFixed(2), anda: +Math.hypot(pos.x - x, pos.z - z).toFixed(3), ancho: innerWidth, bajoTierra: cam.position.y + bosque.base < terreno.altura(cam.position.x, cam.position.z)};
+    });
+    comprueba([plano.yo, plano.otro].every(q => q[0] > 20 && q[0] < plano.ancho - 20 && q[1] > 5 && q[1] < plano.caja) && plano.meMira < .15 && plano.leMiro < .15 && plano.anda < .02 && !plano.bajoTierra, 'la cámara ve a los dos: ' + JSON.stringify(plano));
+    const elige = await hasta(c => c.opciones); await avanza(4); if (quien === 'astreo') await foto('respuestas');
+    comprueba(elige.opciones?.length === 3, 'da a elegir: ' + JSON.stringify(elige.opciones));
+    if (quien === 'astraver') {
+      const cabe = await p.evaluate(() => { const r = document.getElementById('dialogo').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; });
+      await responde(1); const narra = await charla(), sale = await p.evaluate(() => { __step(60); const v = gente.lista.find(v => v.d.id === 'prueba-piedra'); return [v.esta, v.sitio.visible, v.choca.r > 0, JSON.parse(localStorage.getItem('aventura-partida')).historia['prueba-piedra']]; });
+      comprueba(cabe && narra.escena === 'prueba-aparece' && narra.quien === '' && sale.every(Boolean), 'una respuesta hace aparecer la piedra y se guarda: ' + JSON.stringify([narra.dice, ...sale]));
+      const otra = await hasta(c => c.opciones); await p.evaluate(() => togglePause(true)); await avanza(5); await p.evaluate(() => togglePause(false)); await avanza(5);
+      comprueba(/desaparezca/.test(otra.opciones[1]) && (await charla()).opciones?.length === 3, 'las respuestas cambian según lo que se recuerda, y pausar no corta la conversación');
+      await responde(2); await hasta(c => !c.con); await avanza(60);
+    } else {
+      await responde(0); const mia = await charla(); comprueba(mia.quien === 'Astreo' && mia.dice === 'Esto lo digo yo.', 'el protagonista también habla: ' + JSON.stringify([mia.quien, mia.dice]));
+      await hasta(c => c.opciones); await responde(2); await hasta(c => !c.con); await avanza(60);
+    }
+    const fin = await p.evaluate(() => { const x = pos.x, z = pos.z; camYaw = face; keys.KeyW = true; __step(40); keys.KeyW = false; __step(10); return {con: !!dialogo.con, caja: document.getElementById('dialogo').hidden, clase: document.body.classList.contains('hablando'), anda: +Math.hypot(pos.x - x, pos.z - z).toFixed(1)}; });
+    comprueba(!fin.con && fin.caja && !fin.clase && fin.anda > .5, 'al terminar se vuelve a andar: ' + JSON.stringify(fin));
+  }
+  await p.evaluate(() => { eligePersonaje('astreo', null); }); await junto('prueba-piedra', .9); await (movil ? toca('#hablar') : tecla('KeyE')); await hasta(c => c.opciones); await avanza(10); await foto('piedra'); await responde(0); await hasta(c => !c.con); await avanza(30);
+  await junto('prueba-gardevoir', 1.3); await foto('hablar-gardevoir'); await (movil ? toca('#hablar') : tecla('KeyE')); await avanza(90); await foto('dialogo-gardevoir'); await pasa(); await pasa(); const cambia = await charla();
+  comprueba(cambia.escena === 'prueba-gardevoir-piedra', 'lo que se hace en un sitio cambia lo que dicen en otro: ' + JSON.stringify([cambia.escena, cambia.dice])); await hasta(c => !c.con); await avanza(30);
+  await junto('prueba-cartel', .9); await foto('cartel');
+  const gasto = await p.evaluate(() => { const mide = () => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return [renderer.info.render.triangles, renderer.info.render.calls]; }, con = mide(); gente.lista.forEach(v => v.sitio.scale.setScalar(1)); const t = gente.lista.map(v => v.sitio.parent); gente.lista.forEach(v => v.sitio.removeFromParent()); const sin = mide(); gente.lista.forEach((v, i) => t[i].add(v.sitio)); return {con, sin}; });
+  console.log('  medidas: personajes y objetos cuestan ' + (gasto.con[0] - gasto.sin[0]) + ' triángulos y ' + (gasto.con[1] - gasto.sin[1]) + ' llamadas');
+  await p.evaluate(() => togglePause(true));
   // Guardar la partida: se recarga la página y todo sigue como estaba; nada se escribe hasta que el jugador elige
   await p.evaluate(() => { togglePause(false); eligePersonaje('astraver', null); pos.set(-8, floorY(), 9); vel.set(0, 0, 0); vy = 0; __step(40); camYaw = 1.1; dist = 3.7; __step(3); partida.anota('prueba', {a: 1}); });
   const lee = () => p.evaluate(() => ({quien: idJugador(), x: +pos.x.toFixed(1), z: +pos.z.toFixed(1), giro: +camYaw.toFixed(2), lejos: +dist.toFixed(2), lugares: bosque.vistos.size, texto: document.getElementById('lugares').textContent, tiempo: Math.round(partida.tiempo), nota: partida.recuerda('prueba')?.a, panel: !document.getElementById('partida').hidden, titulo: document.getElementById('partidaTitulo').textContent}));

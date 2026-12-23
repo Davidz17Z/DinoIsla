@@ -98,6 +98,7 @@ function updateCamera(dt){
  const sp=Math.max(dashing,clamp((vel.length()/fichaJugador().velocidad-.95)*2.2)*sprintMix);
  const sq=mobile?0:Math.round(sp*10)/10;if(sq!==speedFxShown){speedFxShown=sq;$('speedFx').style.opacity=String(sq*.6)}
  if(sq>0)$('speedFx').style.transform='rotate('+(Math.random()*6).toFixed(1)+'deg)';
+ mundo.plano?.(dt,camFocus);
  if((shake>.0003||camKick>.01)&&camCfg.shake)camFocus.add(camOff.set(Math.sin(simTime*64),Math.cos(simTime*54),Math.sin(simTime*43)).multiplyScalar((shake+camKick*.025)*.34*camCfg.shake));
  shake*=Math.exp(-dt*13);cam.lookAt(camFocus);cam.updateMatrixWorld()
 }

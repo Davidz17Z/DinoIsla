@@ -1,0 +1,69 @@
+// Lee el guion (aventura/guion.txt): quién está en el mundo, dónde, y qué se dice. Cómo se escribe: COMO-ESCRIBIR-EL-GUION.md.
+// Lo usan el juego y el compilador, que no compila si el guion tiene errores. No depende de nada más.
+// Devuelve {gente:[…], escenas:{id:{pasos:[…]}}, errores:['línea 12: …']}. Pasos de una escena:
+//  {t:'dice',quien,texto} · {t:'narra',texto} · {t:'opciones',lista:[{texto,a,si}]} · {t:'ir',a,si} · {t:'recuerda',clave,valor} · {t:'olvida',clave}
+//  «si» es null o {clave,no,valor}; «a» es una escena, o 'fin'.
+function leeGuion(texto,pokemon=[]){
+ const gente=[],escenas=Object.create(null),errores=[],destinos=[],ids=new Set();
+ const plano=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC'),esId=s=>/^[a-z0-9][a-z0-9_-]{0,39}$/.test(s);
+ let n=0,ficha=null,escena=null,cerrada=false;
+ const mal=(t,linea=n)=>{errores.push('línea '+linea+': '+t);return null};
+ const id=(s,que)=>{const i=plano(s).replace(/\s+/g,'-');return esId(i)?i:mal(que+' «'+s.trim()+'» solo puede llevar letras, números y guiones')};
+ function condicion(s){   // «clave», «no clave» o «clave = valor»
+  const m=/^\s*(no\s+)?([^=]+?)\s*(?:=\s*(.+?)\s*)?$/i.exec(s);if(!m)return mal('no entiendo la condición «'+s+'»');
+  const clave=id(m[2],'la nota');return clave&&{clave,no:!!m[1],valor:m[3]??null}
+ }
+ const destino=s=>{const a=id(s,'la escena');if(a&&a!=='fin')destinos.push([a,n]);return a};
+ const paso=p=>{if(cerrada)return mal('esto nunca se vería: la escena ya ha terminado o ya ha dado a elegir');escena.pasos.push(p)};
+ const CAMPOS={
+  nombre:v=>ficha.nombre=v,accion:v=>ficha.accion=v,habla:v=>ficha.habla=destino(v),
+  pokemon:v=>{const [p,f]=v.split('/').map(plano);if(!pokemon.includes(p))return mal('no existe el Pokémon «'+v+'». Hay: '+pokemon.join(', '));ficha.pokemon=p;ficha.forma=f||null},
+  aspecto:v=>{const a=plano(v);if(!['cartel','piedra','nada'].includes(a))return mal('el aspecto puede ser cartel, piedra o nada');ficha.aspecto=a},
+  sitio:v=>{const p=v.split(/[,;\s]+/).map(Number);if(p.length!==2||!p.every(Number.isFinite))return mal('el sitio son dos números: «sitio: 3, 6»');if(Math.hypot(...p)>76)return mal('ese sitio queda fuera del mapa (como mucho, a 76 m del claro)');[ficha.x,ficha.z]=p},
+  mira:v=>{const g=Number(v.replace('°',''));if(!Number.isFinite(g))return mal('«mira» es un número de grados, de 0 a 360');ficha.mira=g*Math.PI/180},
+  aparece:v=>{const m=/^si\s+(.+)$/i.exec(v);if(!m)return mal('escribe «aparece: si nota» o «aparece: si no nota»');ficha.aparece=condicion(m[1])}
+ };
+ function orden(s){   // lo que va entre corchetes
+  let m;
+  if(/^fin$/i.test(s)){paso({t:'ir',a:'fin',si:null});cerrada=true}
+  else if(m=/^ir\s+a\s+(.+)$/i.exec(s)){const a=destino(m[1]);if(a){paso({t:'ir',a,si:null});cerrada=true}}
+  else if(m=/^si\s+(.+?)\s*(?:->|→)\s*(.+)$/i.exec(s)){const si=condicion(m[1]),a=destino(m[2]);if(si&&a)paso({t:'ir',a,si})}
+  else if(m=/^recuerda\s+([^=]+?)\s*(?:=\s*(.+))?$/i.exec(s)){const clave=id(m[1],'la nota');if(clave)paso({t:'recuerda',clave,valor:m[2]??true})}
+  else if(m=/^olvida\s+(.+)$/i.exec(s)){const clave=id(m[1],'la nota');if(clave)paso({t:'olvida',clave})}
+  else mal('no conozco la orden «['+s+']»')
+ }
+ for(const cruda of String(texto).replace(/^\uFEFF/,'').split(/\r?\n/)){
+  n++;const s=cruda.trim();let m;if(!s||s[0]==='#')continue;
+  if(m=/^(PERSONAJE|OBJETO|ESCENA)\s+(.+)$/.exec(s)){
+   const nombre=id(m[2],m[1].toLowerCase());ficha=escena=null;cerrada=false;
+   if(m[1]==='ESCENA'){
+    escena={pasos:[],linea:n};if(!nombre)continue;
+    if(nombre==='fin')mal('«fin» ya significa terminar: ponle otro nombre a la escena');else if(escenas[nombre])mal('la escena «'+nombre+'» está dos veces');else escenas[nombre]=escena
+   }else{
+    ficha={id:nombre,objeto:m[1]==='OBJETO',nombre:'',accion:'',pokemon:null,forma:null,aspecto:'nada',x:null,z:null,mira:null,habla:null,aparece:null,linea:n};
+    if(nombre&&ids.has(nombre))mal('«'+nombre+'» está dos veces');ids.add(nombre);gente.push(ficha)
+   }
+  }else if(ficha){
+   m=/^([^:]+):\s*(.+)$/.exec(s);const campo=m&&plano(m[1]);
+   if(!m||!Object.hasOwn(CAMPOS,campo))mal('aquí van datos como «nombre: …». Se puede usar: '+Object.keys(CAMPOS).join(', '));else CAMPOS[campo](m[2].trim())
+  }else if(!escena)mal('antes de esto hace falta PERSONAJE, OBJETO o ESCENA');
+  else if(m=/^\[(.+)\]$/.exec(s))orden(m[1].trim());
+  else if(m=/^-\s*(?!>)(.+?)\s*(?:->|→)\s*([^>→]+)$/.exec(s)){
+   let texto=m[1],si=null;const c=/^(.*?)\s*\[si\s+(.+?)\]$/i.exec(texto);if(c){texto=c[1];si=condicion(c[2])}
+   const a=destino(m[2]),ultimo=escena.pasos.at(-1),o={texto,a,si};if(!texto)mal('falta el texto de la respuesta');
+   if(ultimo?.t==='opciones'){ultimo.lista.push(o);if(ultimo.lista.length===7)mal('como mucho, 6 respuestas')}else{paso({t:'opciones',lista:[o]});cerrada=true}
+  }else if(s[0]==='-')mal('a esta respuesta le falta a dónde lleva: «- Texto -> escena» o «- Texto -> fin»');
+  else if(m=/^\((.+)\)$/.exec(s))paso({t:'narra',texto:m[1].trim()});
+  else if(m=/^([^:]{1,40}?)\s*:\s*(.+)$/.exec(s))paso({t:'dice',quien:m[1],texto:m[2]});
+  else mal('no sé quién dice esto. Escribe «Nombre: texto» o, si lo cuenta el narrador, ponlo entre paréntesis')
+ }
+ for(const f of gente){
+  if(f.x===null)mal('a «'+f.id+'» le falta el sitio',f.linea);if(!f.objeto&&!f.pokemon)mal('a «'+f.id+'» le falta el pokemon',f.linea);
+  if(!f.habla)mal('a «'+f.id+'» le falta «habla: escena»',f.linea);f.nombre||=f.id;f.accion||=f.objeto?'Mirar':'Hablar'
+ }
+ for(const [a,l] of destinos)if(!escenas[a])mal('no existe la escena «'+a+'»',l);
+ for(const k in escenas)if(!escenas[k].pasos.length)mal('la escena «'+k+'» está vacía',escenas[k].linea);
+ // Vueltas sin fin: escenas que se llaman unas a otras sin decir nada por el camino
+ for(const k in escenas){const vistas=new Set();let e=k;while(e!=='fin'&&escenas[e]&&!vistas.has(e)&&escenas[e].pasos.every(p=>p.t!=='dice'&&p.t!=='narra'&&p.t!=='opciones')){vistas.add(e);e=escenas[e].pasos.find(p=>p.t==='ir'&&!p.si)?.a??'fin'}if(vistas.has(e)&&e===k)mal('la escena «'+k+'» da vueltas sin decir nada',escenas[k].linea)}
+ return {gente,escenas,errores:[...new Set(errores)]}
+}

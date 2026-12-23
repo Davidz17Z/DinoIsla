@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Hablar con personajes y mirar objetos
+
+- **Guion en texto** (`aventura/guion.txt`, guía en `aventura/COMO-ESCRIBIR-EL-GUION.md`): personajes, objetos y escenas con respuestas, saltos y notas que
+  se guardan con la partida. El compilador lo revisa y dice la línea de cada error. Lo que trae ahora es **de prueba**, no es la historia.
+- **En el mundo** (`aventura/gente.js`): cualquier Pokémon del juego puede ser un personaje. Tiene su propio esqueleto, choca, se gira hacia quien se acerca y
+  puede aparecer o desaparecer según las notas. Lejos se mueve con menos detalle; a más de 62 m no se dibuja.
+- **Conversación** (`aventura/dialogo.js`, `aventura/interfaz-dialogo.js`): E o el botón «Hablar»; el texto sale poco a poco y la cámara encuadra a los dos.
+  `dialogo.abre(personaje, escena)` la empieza desde el código y `dialogo.alTerminar` avisa al acabar.
+- **Ganchos nuevos en `mundo`**: `mira` (hacia dónde se gira el jugador quieto), `plano` (cámara) y `tecla` (quién usa antes una tecla). En la arena no se usan.
+
 ## 2026-12-23 · Claude · Guardar la partida y salto nuevo del protagonista
 
 - **Partida** (`aventura/partida.js` la lógica, `aventura/interfaz-partida.js` las pantallas): se guarda sola cada 8 s, al descubrir un lugar, al cambiar de

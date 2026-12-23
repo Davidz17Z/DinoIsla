@@ -1,0 +1,80 @@
+# Cómo escribir el guion
+
+El juego lee `guion.txt`. Es texto normal: se escribe en el Bloc de notas o en el móvil. Las líneas que empiezan por `#` son notas y el juego no las lee.
+
+Hay tres cosas: **PERSONAJE**, **OBJETO** y **ESCENA** (siempre en mayúsculas).
+
+## Una conversación
+
+```
+ESCENA saludo
+Charmander: Hola, {prota}.
+PROTA: Hola.
+(Se hace el silencio.)
+```
+
+- `Nombre: texto` es alguien hablando.
+- `PROTA:` es el protagonista. `{prota}` escribe su nombre, sea Astreo o Astraver.
+- Entre paréntesis habla el narrador.
+
+## Dar a elegir
+
+```
+- Sí, voy contigo. -> aceptar
+- No. -> fin
+```
+
+Lo que va después de `->` es la escena que sigue. `fin` termina. Caben hasta 6 respuestas, y van siempre al final de la escena.
+
+## Recordar cosas
+
+```
+[recuerda conoce-a-charmander]
+[olvida conoce-a-charmander]
+[si conoce-a-charmander -> otra-vez]
+[si no conoce-a-charmander -> primera-vez]
+[ir a otra-escena]
+[fin]
+```
+
+Lo que se recuerda se guarda con la partida. También sirve para respuestas que solo salen a veces:
+
+```
+- ¿Y la llave? [si tiene-llave] -> llave
+```
+
+Si hace falta algo más que sí o no: `[recuerda camino = norte]` y después `[si camino = norte -> escena]`.
+
+## Poner a alguien en el mundo
+
+```
+PERSONAJE vigia
+  nombre: Gardevoir
+  pokemon: gardevoir
+  sitio: 12, -30
+  mira: 180
+  aparece: si puente-abierto
+  habla: vigia-saludo
+```
+
+- `pokemon`: por ahora hay astreo, astraver, charmander, gardevoir, mewtwo y regigigas. Mewtwo con armadura es `mewtwo/blindado`.
+- `sitio`: metros desde El claro, que es `0, 0`.
+- `mira`: hacia dónde mira, en grados. Si no se pone, mira hacia El claro.
+- `aparece`: si no se pone, está siempre.
+- `habla`: la escena con la que empieza.
+
+## Poner un objeto
+
+```
+OBJETO carta
+  nombre: Carta
+  accion: Leer
+  aspecto: cartel
+  sitio: 3, 4
+  habla: carta-texto
+```
+
+- `aspecto`: `cartel`, `piedra` o `nada`. Con `nada` no se dibuja: sirve para algo que ya está en el mapa, como un árbol.
+- `accion`: lo que pone el botón (Leer, Tocar, Abrir…).
+
+Si algo está mal escrito, al compilar se dice en qué línea está y qué falta.

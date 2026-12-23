@@ -37,7 +37,7 @@ function advance(dt){
  const limiteGiro=(cap.aceleracionGiro??96)*agarre.gira*dt,roomEdge=medidas.limiteSala,sombra=medidas.sombra,efecto=efectosJugador();
  const moving=dir.lengthSq()>.003;
  if(moving)$('hint').style.opacity=0;
- let target=a&&a.gyaw!==undefined&&a.p<.92?a.gyaw:moving&&(!a||a.p<.23||a.p>peel(a))?Math.atan2(dir.x,dir.z):face;
+ let target=a&&a.gyaw!==undefined&&a.p<.92?a.gyaw:moving&&(!a||a.p<.23||a.p>peel(a))?Math.atan2(dir.x,dir.z):mundo.mira??face;
  let diff=Math.atan2(Math.sin(target-face),Math.cos(target-face));
  let desired=clamp(diff*(a&&a.i>=3?16:12),-lim,lim);
  yawRate+=clamp(desired-yawRate,-limiteGiro,limiteGiro);

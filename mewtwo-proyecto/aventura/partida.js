@@ -38,7 +38,7 @@ const partida=(()=>{
   bosque.vistos.clear();for(const l of d.lugares)bosque.vistos.add(l);vistos=bosque.vistos.size;bosque.recuerda();
   if(!eligePersonaje(d.personaje,d.forma))seleccion={id:d.personaje,forma:d.forma};   // al arrancar, el selector aún no existe: empezará por este
   quien=d.personaje+'/'+d.forma;pos.set(d.x,floorY(),d.z);segura.x=d.x;segura.z=d.z;vel.set(0,0,0);vy=preparaSalto=0;
-  face=d.cara;camYaw=d.camara.giro;pitch=camPitch=d.camara.alza;dist=d.camara.lejos;energy=d.energia;resetOrbit();snapCamera=true
+  face=d.cara;camYaw=d.camara.giro;pitch=camPitch=d.camara.alza;dist=d.camara.lejos;energy=d.energia;resetOrbit();snapCamera=true;api.alAplicar?.()
  }
  function actualiza(dt){
   if(!activa)return;
@@ -50,10 +50,10 @@ const partida=(()=>{
  const dibuja=santuario.actualiza;santuario.actualiza=dt=>{dibuja(dt);actualiza(dt)};
  addEventListener('pagehide',()=>guarda());document.addEventListener('visibilitychange',()=>{if(document.hidden)guarda()});
  const api={
-  guarda,revisa,foto,aplica,alGuardar:null,
+  guarda,revisa,foto,aplica,alGuardar:null,alAplicar:null,
   get activa(){return activa},get tiempo(){return tiempo},get ultima(){return ultima},get fallo(){return fallo},
   // Lo que recuerde la historia (cuando exista) se guarda con la partida: partida.anota('clave',valor) y partida.recuerda('clave')
-  anota(k,v){v===undefined?delete historia[k]:historia[k]=v;guarda()},recuerda:k=>historia[k],
+  anota(k,v){v===undefined?delete historia[k]:historia[k]=v;guarda()},recuerda:k=>Object.hasOwn(historia,k)?historia[k]:undefined,
   // Guarda la partida que hubiera como «anterior» y sigue con la que se da (o con una nueva)
   cambia(d){
    const vieja=almacen.lee(CLAVE);if(vieja&&revisa(vieja)?.id!==d?.id)almacen.pon(ANTERIOR,vieja);
