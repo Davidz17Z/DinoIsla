@@ -2,6 +2,13 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Pantalla de carga de la aventura
+
+- Al abrir la aventura se veía la interfaz de la arena (Mewtwo, «Santuario del Alba»). Ahora hay una **pantalla de carga** propia (`aventura/carga.html`, la mete
+  `compilar.mjs` al principio del HTML): está desde el primer instante, se mueve aunque el juego esté ocupado y se quita cuando el bosque ya está dibujado.
+  Si algo falla al abrir, lo dice.
+- **El suelo se prepara en la mitad de tiempo** (`dCamino` y `ruido` en `aventura/terreno.js`), con el mismo resultado punto por punto.
+
 ## 2026-12-23 · Claude · Astreo corre a cuatro patas, su nombre y el modo prueba
 
 - **Astreo galopa** (`cuatroPatas` en `src/personaje/astreo.js`): al correr se pone a cuatro, dobla y estira la espalda, se tumba en las curvas, salta como un

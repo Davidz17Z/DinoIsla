@@ -1,0 +1,48 @@
+<style id="cargaEstilo">
+@font-face{font-family:Marcellus;src:url(data:font/woff2;base64,{{letra}})}
+html,body{background:#0c1738}
+#carga{position:fixed;inset:0;z-index:999;overflow:hidden;color:#f6efdc;font-family:Marcellus,Georgia,serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#cargaFondo{position:absolute;inset:0;background:linear-gradient(#0a1230,#13235a 46%,#26479f 74%,#3c62bb 82%);transition:opacity .7s}
+#carga *{pointer-events:none}#carga svg,#carga svg *{stroke:none}#carga svg{position:absolute;left:0;bottom:0;width:100%;height:100%;overflow:visible}
+#cargaCielo{position:absolute;inset:0;animation:cargaBrilla 4.5s ease-in-out infinite alternate}@keyframes cargaBrilla{from{opacity:.55}to{opacity:1}}
+/* La estrella que cae: solo se mueve y se apaga, así sigue fluida aunque el juego esté ocupado preparándose */
+#cargaCae{position:absolute;right:16%;top:12%;width:min(30vw,340px);height:3px;border-radius:9px;transform-origin:0 50%;background:linear-gradient(90deg,#ffd25e,#ffd25e66 22%,#ffd25e00);animation:cargaCae 3.4s cubic-bezier(.45,0,.8,.6) infinite}
+#cargaCae:before{content:'';position:absolute;left:-5px;top:-4px;width:11px;height:11px;border-radius:50%;background:#fff3cf;box-shadow:0 0 18px 7px #ffd25e99}
+@keyframes cargaCae{0%{transform:rotate(-32deg) translateX(46vw) scaleX(.3);opacity:0}18%{opacity:1}62%{opacity:1}78%,100%{transform:rotate(-32deg) translateX(-52vw) scaleX(1.15);opacity:0}}
+#cargaTexto{position:absolute;left:max(clamp(30px,6vw,88px),calc(env(safe-area-inset-left) + 14px));bottom:max(11vh,calc(env(safe-area-inset-bottom) + 24px));text-shadow:0 1px 2px #0a1330e6,0 0 18px #0a1330b3}
+#cargaTexto h1{margin:0;font:400 clamp(54px,15vh,112px)/1 Marcellus,Georgia,serif;letter-spacing:0;transform-origin:0 0}
+#cargaTexto p{display:flex;align-items:center;gap:12px;margin:16px 0 0;font:400 clamp(18px,3.4vh,26px)/1.3 Marcellus,Georgia,serif}
+#cargaTexto small{display:block;margin-top:10px;font:400 clamp(15px,2.6vh,20px)/1.35 Marcellus,Georgia,serif;color:#dbe3ff;opacity:0;animation:cargaSale .8s 7s forwards}@keyframes cargaSale{to{opacity:1}}
+#carga #cargaEstrella{position:static;flex:none;width:1.15em;height:1.15em;animation:cargaGira 1.9s ease-in-out infinite}@keyframes cargaGira{0%{transform:scale(.7) rotate(0)}50%{transform:scale(1.15) rotate(90deg)}100%{transform:scale(.7) rotate(180deg)}}
+#carga.cargada{pointer-events:none}#carga.cargada #cargaFondo,#carga.cargada.sola h1{opacity:0}#carga.cargada h1{transition:transform .7s cubic-bezier(.3,.8,.3,1),opacity .5s}#carga.cargada :is(p,small){animation:none;opacity:0;transition:opacity .2s}
+#carga.mal :is(#cargaCae,#cargaEstrella){display:none}
+@media(orientation:portrait){#cargaTexto h1{font-size:clamp(50px,17vw,92px)}#cargaCae{width:46vw}}
+@media(prefers-reduced-motion:reduce){#carga :is(#cargaCielo,#cargaEstrella){animation:none}#cargaCae{display:none}}
+</style>
+<div id="carga" role="status"><div id="cargaFondo"><div id="cargaCielo"></div><div id="cargaCae"></div><svg id="cargaBosque" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+<div id="cargaTexto"><h1>Aventura</h1><p><svg id="cargaEstrella" viewBox="-12 -12 24 24" aria-hidden="true"><path fill="#ffd25e" d="M0-12C1.6-3.4 3.4-1.6 12 0 3.4 1.6 1.6 3.4 0 12-1.6 3.4-3.4 1.6-12 0-3.4-1.6-1.6-3.4 0-12Z"/></svg><span>Cargando el bosque</span></p><small>En algunos equipos tarda un poco más.</small></div></div>
+<script>
+// Pantalla de carga de la aventura: se ve desde el primer instante y tapa todo hasta que el juego ha dibujado de verdad.
+// El dibujo sale de aquí (estrellas y tres filas de pinos), sin imágenes. La quita interfaz-partida.js con window.cargaLista().
+(()=>{
+ let s=11;const a=()=>(s=s*16807%2147483647)/2147483647,caja=document.getElementById('carga');
+ document.getElementById('cargaCielo').innerHTML='<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice">'+Array.from({length:90},()=>'<circle cx="'+(a()*1600|0)+'" cy="'+(a()**1.5*520|0)+'" r="'+(.7+a()*1.5).toFixed(1)+'" fill="#f6efdc" opacity="'+(.25+a()*.7).toFixed(2)+'"/>').join('')+'</svg>';
+ const pino=(x,y,h)=>{   // cuatro faldas de ramas, cada una más ancha
+  let d='M'+x+' '+(y-h),i='';const w=h*(.19+a()*.05);
+  for(let k=1;k<=4;k++){const yy=y-h+h*k*.235,r=w*(.28+k*.18);d+='L'+(x+r).toFixed(1)+' '+(yy+h*.03).toFixed(1)+'L'+(x+r*.45).toFixed(1)+' '+yy.toFixed(1);i='L'+(x-r*.45).toFixed(1)+' '+yy.toFixed(1)+'L'+(x-r).toFixed(1)+' '+(yy+h*.03).toFixed(1)+i}
+  return d+'L'+(x+w*.09).toFixed(1)+' '+(y+30)+'L'+(x-w*.09).toFixed(1)+' '+(y+30)+i+'Z'};
+ const fila=(base,onda,alto,paso,color)=>{const f=x=>base+Math.sin(x*.0042+base)*onda;let d='M-900 1000';for(let x=-900;x<=2500;x+=40)d+='L'+x+' '+f(x).toFixed(0);d+='L2500 1000Z"/><path fill="'+color+'" d="';for(let x=-880;x<2480;x+=paso*(.55+a()*.9))d+=pino(Math.round(x),Math.round(f(x))+8,alto*(.55+a()*.6));return '<path fill="'+color+'" d="'+d+'"/>'};
+ document.getElementById('cargaBosque').innerHTML=fila(640,26,120,30,'#2a4c9f')+fila(715,30,190,52,'#1b3478')+fila(800,24,290,96,'#101f4d');
+ const falla=()=>{if(caja.classList.contains('cargada'))return;caja.classList.add('mal');caja.querySelector('span').textContent='No se ha podido abrir el juego.';const m=caja.querySelector('small');m.textContent='Cierra otras pestañas y vuelve a abrirlo. Si sigue igual, prueba con otro navegador.';m.style.animationDelay='0s'};
+ addEventListener('error',falla);
+ // El título acaba justo donde lo pone la portada
+ window.cargaLista=()=>{
+  removeEventListener('error',falla);if(caja.classList.contains('cargada'))return;
+  document.getElementById('partida')?.classList.add('recien');   // la portada ya está en su sitio debajo: se descubre, no entra otra vez
+  const t=caja.querySelector('h1'),d=document.getElementById('partidaTitulo'),letras=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},p=letras(t),q=d&&letras(d);
+  caja.classList.add('cargada');const mismo=q?.height&&d.textContent===t.textContent;
+  if(mismo){d.style.opacity=0;t.style.transform='translate('+(q.left-p.left)+'px,'+(q.top-p.top)+'px)'}else caja.classList.add('sola');
+  setTimeout(()=>{if(mismo)d.style.opacity='';caja.remove();document.getElementById('cargaEstilo').remove()},900)
+ }
+})();
+</script>

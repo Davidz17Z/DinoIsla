@@ -2,6 +2,7 @@
 (()=>{
  document.head.insertAdjacentHTML('beforeend',`<style>
  #partidaBotones2:empty,#partidaBotones:empty{display:none}#partida textarea{display:block;width:100%;min-height:52px;height:104px;flex:0 1 auto;box-sizing:border-box;margin:0 0 10px;padding:10px;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}#partida .panel>*{flex-shrink:0}#partida .panel>:is(.lista,textarea){flex-shrink:1}#partida.portada .lista{overflow:visible}
+ #partida.recien,#partida.recien *{animation:none!important}
  #partida .aviso:empty{display:none}#partida .aviso{min-height:1.4em;margin:8px 0 0;color:var(--oro);font:500 19px/1.35 var(--texto)}
  /* La portada: el nombre y las opciones, sobre el paisaje */
  #partida.portada{background:linear-gradient(90deg,#0c1738d9,#0c173899 32%,#0c173800 72%)}#partida.portada .curva{display:none}#partida.portada .panel{justify-content:center;width:min(640px,100%)}.aventura #partida.portada .panel h2{font-size:clamp(54px,15vh,112px);line-height:1;text-shadow:var(--sombra)}#partida.portada header{margin-bottom:clamp(8px,2.4vh,18px)}#partida.portada p{text-shadow:var(--sombra);margin-bottom:clamp(8px,4vh,34px)}#partida.portada .lista button{max-width:min(100%,15em);text-shadow:var(--sombra)}#partida.portada .lista button:focus{text-shadow:none}#partida.portada .aviso{display:none}
@@ -18,7 +19,7 @@
  const resumen=d=>{const n=prota.llama(d.personaje,d.forma,d.historia),t=dura(d.tiempo)+' de viaje';return (n?n+', '+t:t[0].toUpperCase()+t.slice(1))+'. '+d.lugares.length+' de '+bosque.total+' lugares'};
  const pon=(donde,lista)=>$(donde).replaceChildren(...lista.filter(Boolean).map(([t,hace,clase])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(clase)b.className=clase;b.onclick=hace;return b}));
  function pantalla(titulo,texto,botones,botones2=[],codigo=false,portada=false){
-  caja.classList.toggle('portada',portada);caja.classList.toggle('ya',!$('overlay').hidden);const seguido=!caja.hidden&&!portada,clases=()=>caja.firstElementChild.classList.toggle('muchas',botones.length>4||codigo);if(seguido){ESTILO.estira(caja.firstElementChild,clases);ESTILO.anima([$('partidaTitulo'),$('partidaTexto')])}else clases();$('partidaTitulo').textContent=titulo;$('partidaTexto').textContent=texto;pon('partidaBotones',botones);pon('partidaBotones2',botones2);$('partidaCodigo').hidden=!codigo;$('partidaCodigo').value='';aviso('');caja.hidden=false;clearControls();
+  caja.classList.remove('recien');caja.classList.toggle('portada',portada);caja.classList.toggle('ya',!$('overlay').hidden);const seguido=!caja.hidden&&!portada,clases=()=>caja.firstElementChild.classList.toggle('muchas',botones.length>4||codigo);if(seguido){ESTILO.estira(caja.firstElementChild,clases);ESTILO.anima([$('partidaTitulo'),$('partidaTexto')])}else clases();$('partidaTitulo').textContent=titulo;$('partidaTexto').textContent=texto;pon('partidaBotones',botones);pon('partidaBotones2',botones2);$('partidaCodigo').hidden=!codigo;$('partidaCodigo').value='';aviso('');caja.hidden=false;clearControls();
   ($('partidaBotones').firstElementChild||$('partidaBotones2').firstElementChild)?.focus({preventScroll:true})
  }
  const juega=()=>{caja.hidden=true;togglePause(false)},cierra=()=>{caja.hidden=true};
@@ -73,5 +74,13 @@
   if(!nuevo)SONIDOS.toca(ok?'guarda':'mal');chip.innerHTML=ok?ESTILO.estrella()+'Guardado':'Aquí no se puede guardar: copia tu partida desde el menú';chip.className=ok?'on':'on mal';clearTimeout(quita);quita=setTimeout(()=>chip.classList.remove('on'),ok?1800:6000)
  };
  const pausa=$('overlay'),mira=new MutationObserver(ESTILO.enMenu);for(const x of [pausa,caja])mira.observe(x,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(!pausa.hidden)partida.guarda()}).observe(pausa,{attributes:true,attributeFilter:['hidden']});
- marcador();partida.hayGuardada?inicio():portada();ESTILO.enMenu();partida.alLlegar=()=>{player.visible=true;marcador();inicio()}
+ marcador();partida.hayGuardada?inicio():portada();ESTILO.enMenu();
+ // La pantalla de carga se quita cuando la tarjeta gráfica ha terminado de verdad los primeros cuadros, que son los que más tardan
+ {
+  const gl=renderer.getContext(),fin=Date.now()+25000;let n=0;
+  const acaba=s=>{const e=gl.clientWaitSync(s,gl.SYNC_FLUSH_COMMANDS_BIT,0);if(e===gl.TIMEOUT_EXPIRED&&Date.now()<fin)return setTimeout(acaba,40,s);gl.deleteSync(s);window.cargaLista?.()};
+  // bucle.js no dibuja hasta que ha medido la pantalla, así que se cuentan los cuadros dibujados y no los refrescos
+  const dibuja=santuario.actualiza;santuario.actualiza=dt=>{dibuja(dt);if(++n===2){const s=gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);s?acaba(s):window.cargaLista?.()}};setTimeout(()=>window.cargaLista?.(),25000)
+ }
+ partida.alLlegar=()=>{player.visible=true;marcador();inicio()}
 })();

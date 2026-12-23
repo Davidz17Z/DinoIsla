@@ -81,6 +81,10 @@ for (const s of SALIDAS) {
   html = pon(html, '{{three}}', lee('vendor/three/three.min.js'));
   html = pon(html, '{{juego}}', juego);
   html = pon(html, '{{selector}}', selector);
+  if (s.aventura) {   // su propio título y su pantalla de carga, antes que nada de lo demás
+    html = pon(html, '<title>Arena · Santuario del Alba</title>', '<title>Aventura</title>');
+    html = pon(html, '<body><main id="stage">', '<body>' + pon(lee('aventura/carga.html'), '{{letra}}', fs.readFileSync(path.join(raiz, 'aventura/letras/marcellus.woff2')).toString('base64')) + '<main id="stage">');
+  }
   fs.writeFileSync(path.join(salida, s.archivo), html);
   console.log(`${s.archivo}: ${(Buffer.byteLength(html) / 1048576).toFixed(2)} MB`);
 }

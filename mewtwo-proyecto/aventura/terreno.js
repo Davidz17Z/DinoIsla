@@ -8,7 +8,9 @@ const terreno=(()=>{
  const hash=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296};
  // «periodo»: para texturas que se repiten sin costuras
  function ruido(x,z,periodo=0){
-  const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v),q=periodo?n=>((n%periodo)+periodo)%periodo:n=>n;
+  const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
+  if(!periodo)return lerp(lerp(hash(i,j),hash(i+1,j),a),lerp(hash(i,j+1),hash(i+1,j+1),a),b);
+  const q=n=>((n%periodo)+periodo)%periodo;
   return lerp(lerp(hash(q(i),q(j)),hash(q(i+1),q(j)),a),lerp(hash(q(i),q(j+1)),hash(q(i+1),q(j+1)),a),b)
  }
  function fbm(x,z,o=4){let s=0,a=.5,t=0;for(;o--;){s+=a*ruido(x,z);t+=a;a*=.5;x=x*2.03+17.1;z=z*2.03+9.2}return s/t}
@@ -34,7 +36,16 @@ const terreno=(()=>{
   const ux=b[0]-a[0],uz=b[1]-a[1],t=clamp(((x-a[0])*ux+(z-a[1])*uz)/(ux*ux+uz*uz));
   return {d:Math.hypot(x-a[0]-ux*t,z-a[1]-uz*t),t}
  }
- function dCamino(x,z){let m=1e9;for(const c of CAMINOS)for(let i=1;i<c.length;i++)m=Math.min(m,alSegmento(x,z,c[i-1],c[i]).d);return m}
+ // Se llama un millón de veces al cargar: los tramos van seguidos en una lista y la raíz se hace una sola vez, al final
+ const TRAMOS=new Float64Array(CAMINOS.flatMap(c=>c.slice(1).flatMap((b,i)=>{const a=c[i],x=b[0]-a[0],z=b[1]-a[1];return [a[0],a[1],x,z,x*x+z*z]})));
+ function dCamino(x,z){
+  let m=1e18,mx=0,mz=0;
+  for(let i=0;i<TRAMOS.length;i+=5){
+   const px=x-TRAMOS[i],pz=z-TRAMOS[i+1],ux=TRAMOS[i+2],uz=TRAMOS[i+3];let t=(px*ux+pz*uz)/TRAMOS[i+4];t=t<0?0:t>1?1:t;
+   const dx=px-ux*t,dz=pz-uz*t,d=dx*dx+dz*dz;if(d<m){m=d;mx=dx;mz=dz}
+  }
+  return Math.hypot(mx,mz)
+ }
 
  function calcula(x,z){
   let h=2+(fbm(x/34+3,z/34)-.5)*8+(fbm(x/9+40,z/9)-.5)*1.1;
@@ -126,7 +137,7 @@ const terreno=(()=>{
    const camino=1-ramp(dCamino(x,z)+(n2-.5)*1.15,.42,1.05),claro=(1-ramp(Math.hypot(x,z)+(n2-.5)*5,1.2,4))*.45;
    const tierra=Math.max(camino*(h>.05?1:.5),claro),roca=ramp(m+(n2-.5)*.5,.74,1.05)*(1-.72*ramp(Math.hypot(x,z),66,74)*ramp(n1,.2,.42)),orilla=1-ramp(h+(n2-.5)*.3,.16,.62);
    c=mix3(c,C.tierra,tierra);c=mix3(c,C.arena,orilla*.9);c=mix3(c,C.roca,roca);
-   const dc=Math.hypot(x-CRATER.x,z-CRATER.z),rayas=fbm(Math.atan2(x-CRATER.x,z-CRATER.z)*4+9,dc*.35,2),quema=1-ramp(dc+(rayas-.5)*3.4,2.4,4.3);   // tierra removida y quemada, en rayos
+   const dc=Math.hypot(x-CRATER.x,z-CRATER.z),rayas=dc>8?.5:fbm(Math.atan2(x-CRATER.x,z-CRATER.z)*4+9,dc*.35,2),quema=1-ramp(dc+(rayas-.5)*3.4,2.4,4.3);   // tierra removida y quemada, en rayos
    c=mix3(c,mix3(C.quemado,C.tierra,ramp(dc+(n2-.5),1.2,3.2)*.62),quema);
    c=mix3(c,C.fondo,ramp(-h,0,.7));const luz=o*(.9+.2*n2)*(h<.1?.82:1);
    for(let q=0;q<3;q++)color[k+q]=clamp(c[q]*luz,0,255);

@@ -34,7 +34,10 @@ async function probar(parte) {
   if (!await p.evaluate(() => typeof bosque !== 'undefined')) { comprueba(false, 'el juego arranca: ' + errores.join(' | ')); await navegador.close(); return; }
   await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene && !e.visto && (e.visto = 1)) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; });
   const avanza = n => p.evaluate(n => __step(n), n);
-  await avanza(40);
+  // La pantalla de carga: tapa todo desde el principio y se quita sola cuando ya se ha dibujado el bosque, con el título en el sitio de la portada
+  const carga = await p.evaluate(() => { const c = document.getElementById('carga'), r = c.getBoundingClientRect(); return {tapa: r.width >= innerWidth && r.height >= innerHeight && c.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)) || document.elementFromPoint(innerWidth / 2, innerHeight / 2) === c, dice: c.innerText.replace(/\s+/g, ' ').trim(), titulo: document.title}; });
+  await avanza(40); await p.waitForFunction(() => !document.getElementById('carga'), null, {polling: 50, timeout: 8000}).catch(() => {});
+  comprueba(carga.tapa && /Cargando el bosque/.test(carga.dice) && /^Aventura/.test(carga.titulo) && await p.evaluate(() => !document.getElementById('carga') && !document.getElementById('cargaEstilo') && getComputedStyle(document.getElementById('partidaTitulo')).opacity === '1'), 'la pantalla de carga se ve y se quita sola: ' + JSON.stringify(carga));
   const foto = async nombre => {
     await p.evaluate(() => { __dibuja = true; __step(1); const g = renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); __dibuja = false; });
     if (process.env.CI) console.log((await p.screenshot({type: 'jpeg', quality: 62, scale: 'css'})).toString('base64').match(/.{1,3000}/g).map((t, i) => `IMAGEN bosque-${cual}-${nombre} ${i} ${t}`).join('\n'));
