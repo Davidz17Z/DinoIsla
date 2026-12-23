@@ -120,5 +120,7 @@ const bosque=(()=>{
  look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
  return {grupo,actualiza,limita,vistos,baja,TECHO,get base(){return base},total:LUGARES.length}
 })();
+// El protagonista de la aventura. El selector (tecla B o tocar el nombre) empieza por él.
+seleccion={id:'astreo',forma:null};
 // El juego trata al bosque como su escenario (en la sala, este papel lo hace src/escena/santuario.js)
 const santuario={actualiza:bosque.actualiza,reinicia(){},impacto(){},cambiar(){},activo:false,rotas:()=>0};

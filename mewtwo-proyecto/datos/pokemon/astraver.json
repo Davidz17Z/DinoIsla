@@ -1,0 +1,165 @@
+{
+ "nombre": "Astraver",
+ "tipo": "Normal",
+ "orden": 0.5,
+ "nota": "El protagonista. Tipo, ataques y números son provisionales hasta que se decida la historia. Evolución de Astreo.",
+ "altura": 1.8,
+ "velocidad": 4.2,
+ "vida": 100,
+ "energia": "ENERGÍA",
+ "energiaLlena": "¡Energía al máximo!",
+ "color": "#ffcb3a",
+ "saludo": "¡Astraver!",
+ "efectos": {
+  "mira": "#ffd23a",
+  "brilloMira": "#3f7bff",
+  "alApuntar": "#fff3b8",
+  "golpe": "#ffd75a",
+  "destello": "#fff0b0",
+  "salto": "#8fb4ff",
+  "chispa": "#ffe07a",
+  "estela": "#fff1b5",
+  "bordeEstela": "#3f6dff",
+  "anilloSalto": 0.8,
+  "estelaEsquiva": "#7fa6ff",
+  "sonidos": {
+   "jab": "jab",
+   "cross": "cross",
+   "upper": "upper",
+   "kick": "kick",
+   "tail": "tail",
+   "pared": "wall",
+   "aire": "swish",
+   "impulso": "whoosh",
+   "paso": "step",
+   "caida": "land",
+   "carga": "charge",
+   "orb": "launch",
+   "ray": "ray",
+   "wave": "wave"
+  },
+  "rayo": {
+   "ancho": 0.9,
+   "radio": 0.72
+  },
+  "esfera": {
+   "base": 0.15,
+   "extra": 0.2
+  }
+ },
+ "impacto": {
+  "tamaño": 0.9,
+  "fuerza": 0.9,
+  "agrieta": true
+ },
+ "modelo": {
+  "formato": "glb",
+  "pc": "modelos/astraver-pc.glb",
+  "movil": "modelos/astraver-movil.glb"
+ },
+ "cuerpo": {
+  "radio": 0.34,
+  "alto": 1.8,
+  "pecho": 1.08,
+  "limiteSala": 7.9,
+  "sombra": {
+   "base": 1.9,
+   "pie": 0.55,
+   "expansion": 0.5,
+   "inicio": 0.255,
+   "fin": 0.624,
+   "rival": 0.7
+  }
+ },
+ "capacidades": {
+  "salto": 5.9,
+  "aceleracion": 9,
+  "frenado": 9.5,
+  "velocidadGiro": 12,
+  "aceleracionGiro": 90,
+  "velocidadEsquiva": 10.8,
+  "avanceGolpe": [
+   0.9,
+   1,
+   0.86
+  ],
+  "levita": false,
+  "vuela": false,
+  "cola": false,
+  "golpesBajos": true,
+  "resisteInterrupciones": false,
+  "masa": 52,
+  "retroceso": 1,
+  "dañoRecibido": 1,
+  "multiplicadorEspeciales": 1,
+  "esquivaVertical": false,
+  "teletransporte": false,
+  "golpesSueltos": true,
+  "cargaEnAire": false
+ },
+ "ia": {
+  "nombre": "Astraver",
+  "vida": 100,
+  "velocidad": 4.2,
+  "distanciaCuerpo": 1.2,
+  "distanciaBajo": 1.05,
+  "distanciaLejos": [
+   4.4,
+   7.2
+  ],
+  "color": "#ffcb3a"
+ },
+ "ataques": {
+  "jab": {
+   "nombre": "Puño",
+   "boton": "Puño",
+   "coste": 0,
+   "recarga": 0.03,
+   "daño": 4,
+   "dañoIA": 4.5,
+   "alcance": 1.22
+  },
+  "cross": {
+   "nombre": "Puño",
+   "daño": 5,
+   "dañoIA": 5.5,
+   "alcance": 1.24
+  },
+  "upper": {
+   "nombre": "Gancho",
+   "daño": 9,
+   "dañoIA": 9.5,
+   "alcance": 1.2
+  },
+  "kick": {
+   "nombre": "Patada",
+   "boton": "Patada",
+   "coste": 0,
+   "recarga": 1.13,
+   "daño": 9,
+   "dañoIA": 9.5,
+   "alcance": 1.4
+  },
+  "tail": {
+   "nombre": "Patada giratoria",
+   "boton": "Giro",
+   "coste": 0,
+   "recarga": 1.73,
+   "daño": 10,
+   "dañoIA": 10.5,
+   "alcance": 1.45
+  },
+  "orb": {
+   "catalogo": "rapidez"
+  },
+  "ray": {
+   "catalogo": "hiperrayo"
+  },
+  "wave": {
+   "catalogo": "estruendo"
+  },
+  "dash": {
+   "nombre": "Esquiva"
+  }
+ }
+}

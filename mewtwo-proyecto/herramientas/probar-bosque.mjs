@@ -124,6 +124,24 @@ async function probar(cual) {
   await p.evaluate(() => { dist = 4.14; });
   await ve(-18, -22, .4, .1); await foto('espesura');
   if (movil) { await p.setViewportSize({width: 412, height: 915}); await p.waitForTimeout(400); await ve(0, 0, .19); await foto('vertical'); await p.setViewportSize({width: 915, height: 412}); await p.waitForTimeout(400); }
+  // El protagonista: empieza siendo Astreo; quieto de frente, corriendo, saltando y de cerca, y lo mismo Astraver
+  for (const quien of ['astreo', 'astraver']) {
+    if (quien === 'astraver') await p.evaluate(() => document.querySelector('.id').click());
+    const r = await p.evaluate(quien => {
+      const yo = actorJugador(), f = fichaJugador(); pos.set(0, floorY(), 0); vel.set(0, 0, 0); vy = 0; face = .19; __step(70);
+      const caja = new T.Box3(), v = vec(), m = yo.getMesh(), pie = l => m.skeleton.bones.find(b => b.name === 'Pie' + l).getWorldPosition(vec());
+      m.skeleton.update(); for (let i = 0; i < m.geometry.attributes.position.count; i += 3) caja.expandByPoint(m.applyBoneTransform(i, v.fromBufferAttribute(m.geometry.attributes.position, i)).applyMatrix4(m.matrixWorld));
+      // el pie apoyado no patina: se mueve mucho menos que el cuerpo
+      keys.KeyW = true; camYaw = .19; __step(60); let fijo = 0, anda = 0; for (let i = 0; i < 90; i++) { const a = [pie('I'), pie('D')], q = pos.clone(), base = Math.min(a[0].y, a[1].y); __step(1); const b = [pie('I'), pie('D')], paso = Math.hypot(pos.x - q.x, pos.z - q.z), k = a[0].y < a[1].y ? 0 : 1; if (base < f.altura * .09) { anda += paso; fijo += Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z); } }
+      keys.KeyW = false; __step(40);
+      return {soy: idJugador() === quien, alto: +(caja.max.y - caja.min.y).toFixed(3), altura: f.altura, patina: +(fijo / anda).toFixed(2), capas: yo.raiz.children[0].children.map(o => o.geometry?.instanceCount).filter(Number.isFinite)[0]};
+    }, quien);
+    comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.patina < .6 && r.capas > 2, 'protagonista: ' + JSON.stringify(r));
+    const cerca = quien === 'astreo' ? 1.5 : 3.2;
+    await p.evaluate(d => { dist = d; }, cerca); await ve(0, 0, .19, .12); await p.evaluate(() => { camYaw = .19 + PI + .5; __step(40); }); await foto('prota-' + quien);
+    await p.evaluate(() => { camYaw = .19; keys.KeyW = true; __step(50); }); await foto('prota-corre-' + quien);
+    await p.evaluate(() => { keys.Space = true; jumpNow(); __step(16); keys.Space = waitSpace = false; }); await foto('prota-salta-' + quien); await p.evaluate(() => { keys.KeyW = false; __step(60); dist = 4.14; });
+  }
   for (let i = 0; i < 4; i++) {
     await p.evaluate(() => { document.querySelector('.id').click(); }); await ve(-1, 1, .19); const e = await mio();
     comprueba(e.ok, `${await p.evaluate(() => idJugador())} funciona en el bosque`);
@@ -132,7 +150,7 @@ async function probar(cual) {
   // Agua: quien la cruza levanta olas y gotas, cuanto más grande más; quien flota encima hace ondas; luego se calma sola
   const olas = {};
   for (const quien of ['charmander', 'regigigas', 'gardevoir']) {
-    for (let i = 0; i < 6 && await p.evaluate(() => idJugador()) !== quien; i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
+    for (let i = 0; i < 9 && await p.evaluate(() => idJugador()) !== quien; i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
     olas[quien] = await p.evaluate(quien => {
       const flota = quien === 'gardevoir', x = flota ? 21 : terreno.rioX(18) - 3.4, z = flota ? -40 : 18; let alto = 0, gotas = 0;
       pos.set(x, floorY(), z); vel.set(0, 0, 0); vy = 0; face = Math.PI / 2; camYaw = -Math.PI / 2; pitch = camPitch = quien === 'charmander' ? .3 : .42; __step(8);
@@ -147,7 +165,7 @@ async function probar(cual) {
   const calma = await p.evaluate(() => { pos.set(0, 0, 0); __step(700); return agua.mide(); });
   comprueba(olas.charmander.alto > .03 && olas.regigigas.alto > olas.charmander.alto * 1.6 && olas.regigigas.gotas > 5 && olas.gardevoir.alto > .03 && calma.alto < .01, 'olas en el agua: ' + JSON.stringify({...olas, calma: +calma.alto.toFixed(4)}));
   // Volar: subir hasta el techo, quedarse, cruzar por encima de los árboles y bajar
-  for (let i = 0; i < 6 && !await p.evaluate(() => fichaJugador().capacidades.vuela); i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
+  for (let i = 0; i < 9 && !await p.evaluate(() => fichaJugador().capacidades.vuela); i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
   await ve(0, 0, .19, .3);
   const vuelo = await p.evaluate(() => {
     const alto = () => bosque.base + pos.y, r = {quien: idJugador()};
@@ -158,7 +176,7 @@ async function probar(cual) {
   await foto('alto');
   // Volando deprisa, en curva y frenando, con los dos que levitan: el cuerpo se tumba, y la cola sigue entera lejos del centro
   for (const quien of ['mewtwo', 'gardevoir']) {
-    for (let i = 0; i < 6 && await p.evaluate(() => idJugador()) !== quien; i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
+    for (let i = 0; i < 9 && await p.evaluate(() => idJugador()) !== quien; i++) { await p.evaluate(() => document.querySelector('.id').click()); await avanza(5); }
     const v = await p.evaluate(() => {
       pos.set(20, 0, 30); vel.set(0, 0, 0); vy = 0; __step(4); keys.Space = true; jumpNow(); __step(110); keys.Space = waitSpace = false; __step(60);
       dist = 3.2; camYaw = 2.2; pitch = .2; keys.KeyW = true; __step(100); const r = {va: +vel.length().toFixed(1), alto: +pos.y.toFixed(1)};

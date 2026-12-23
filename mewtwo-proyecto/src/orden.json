@@ -40,6 +40,7 @@
   "personaje/tela.js",
   "personaje/generico.js",
   "personaje/gardevoir.js",
+  "personaje/astreo.js",
   "personaje/adaptadores.js",
   "combate/habilidades.js",
   "nucleo/estado.js",

@@ -1,0 +1,165 @@
+{
+ "nombre": "Astreo",
+ "tipo": "Normal",
+ "orden": 0,
+ "nota": "El protagonista. Tipo, ataques y números son provisionales hasta que se decida la historia. Forma inicial.",
+ "altura": 0.7,
+ "velocidad": 2.7,
+ "vida": 100,
+ "energia": "ENERGÍA",
+ "energiaLlena": "¡Energía al máximo!",
+ "color": "#ffcb3a",
+ "saludo": "¡Astreo!",
+ "efectos": {
+  "mira": "#ffd23a",
+  "brilloMira": "#3f7bff",
+  "alApuntar": "#fff3b8",
+  "golpe": "#ffd75a",
+  "destello": "#fff0b0",
+  "salto": "#8fb4ff",
+  "chispa": "#ffe07a",
+  "estela": "#fff1b5",
+  "bordeEstela": "#3f6dff",
+  "anilloSalto": 0.45999999999999996,
+  "estelaEsquiva": "#7fa6ff",
+  "sonidos": {
+   "jab": "golpeS",
+   "cross": "golpeS",
+   "upper": "golpeS",
+   "kick": "golpeS",
+   "tail": "golpeS",
+   "pared": "wall",
+   "aire": "swish",
+   "impulso": "whoosh",
+   "paso": "stepS",
+   "caida": "stepS",
+   "carga": "charge",
+   "orb": "launch",
+   "ray": "ray",
+   "wave": "wave"
+  },
+  "rayo": {
+   "ancho": 0.5175,
+   "radio": 0.414
+  },
+  "esfera": {
+   "base": 0.08625,
+   "extra": 0.11499999999999999
+  }
+ },
+ "impacto": {
+  "tamaño": 0.55,
+  "fuerza": 0.55,
+  "agrieta": false
+ },
+ "modelo": {
+  "formato": "glb",
+  "pc": "modelos/astreo-pc.glb",
+  "movil": "modelos/astreo-movil.glb"
+ },
+ "cuerpo": {
+  "radio": 0.23,
+  "alto": 0.7,
+  "pecho": 0.3,
+  "limiteSala": 8.43,
+  "sombra": {
+   "base": 0.98,
+   "pie": 0.3,
+   "expansion": 0.32,
+   "inicio": 0.255,
+   "fin": 0.624,
+   "rival": 0.34
+  }
+ },
+ "capacidades": {
+  "salto": 4.6,
+  "aceleracion": 11,
+  "frenado": 12,
+  "velocidadGiro": 12.7,
+  "aceleracionGiro": 96,
+  "velocidadEsquiva": 6.6,
+  "avanceGolpe": [
+   0.55,
+   1,
+   0.55
+  ],
+  "levita": false,
+  "vuela": false,
+  "cola": false,
+  "golpesBajos": false,
+  "resisteInterrupciones": false,
+  "masa": 9,
+  "retroceso": 1,
+  "dañoRecibido": 1,
+  "multiplicadorEspeciales": 1,
+  "esquivaVertical": false,
+  "teletransporte": false,
+  "golpesSueltos": true,
+  "cargaEnAire": false
+ },
+ "ia": {
+  "nombre": "Astreo",
+  "vida": 88,
+  "velocidad": 2.6,
+  "distanciaCuerpo": 0.82,
+  "distanciaLejos": [
+   3,
+   5.6
+  ],
+  "color": "#ffcb3a",
+  "limiteSala": 7.72
+ },
+ "ataques": {
+  "jab": {
+   "nombre": "Zarpa",
+   "boton": "Golpe",
+   "coste": 0,
+   "recarga": 0.03,
+   "daño": 3.5,
+   "dañoIA": 4,
+   "alcance": 0.84
+  },
+  "cross": {
+   "nombre": "Zarpa",
+   "daño": 4,
+   "dañoIA": 4.5,
+   "alcance": 0.84
+  },
+  "upper": {
+   "nombre": "Cabezazo",
+   "daño": 7.5,
+   "dañoIA": 8,
+   "alcance": 0.8
+  },
+  "kick": {
+   "nombre": "Patada",
+   "boton": "Patada",
+   "coste": 0,
+   "recarga": 1.13,
+   "daño": 8,
+   "dañoIA": 8.5,
+   "alcance": 0.95
+  },
+  "tail": {
+   "nombre": "Patada giratoria",
+   "boton": "Giro",
+   "coste": 0,
+   "recarga": 1.73,
+   "daño": 9,
+   "dañoIA": 9.5,
+   "alcance": 1
+  },
+  "orb": {
+   "catalogo": "rapidez"
+  },
+  "ray": {
+   "catalogo": "hiperrayo"
+  },
+  "wave": {
+   "catalogo": "estruendo"
+  },
+  "dash": {
+   "nombre": "Esquiva"
+  }
+ }
+}

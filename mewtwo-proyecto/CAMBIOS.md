@@ -2,6 +2,19 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · El protagonista: Astreo y Astraver
+
+- **Dos personajes nuevos** a partir de las hojas del usuario: Astreo (forma inicial, 0,70 m) y Astraver (evolución, 1,80 m). La aventura empieza
+  con Astreo (`aventura/bosque.js`); la arena sigue empezando con Charmander.
+- **Modelos** (`herramientas/esculpe-astreo.mjs`): se esculpen por fórmula y se guardan en `datos/modelos/astreo-*.glb` y `astraver-*.glb` con dos mallas,
+  `Piel` y `Pelaje`. El largo y el peinado del pelo van en el atributo `_PEINE`. Para cambiarlos se edita ese archivo y se vuelve a ejecutar; el editor
+  de datos no admite cargar otro `.glb` en ellos y lo dice.
+- **Movimiento y materiales** (`src/personaje/astreo.js`, los dos con el mismo código): pelaje por capas (menos capas de lejos y en calidad baja), ojos
+  con brillo, parpadeo y mirada, pies que se quedan clavados al apoyar, cuernos y aleta con muelles, y todos los golpes, carga, salto y saludo.
+- **Provisional, a falta de que el usuario lo decida:** tipo Normal, los especiales (Rapidez, Hiperrayo, Estruendo), las estadísticas y la voz. No hay
+  todavía evolución dentro del juego: se cambia de uno a otro con el selector.
+- `probar-bosque.mjs`: altura de los dos, que el pie apoyado no patine, y fotos quieto, corriendo y saltando.
+
 ## Agua con olas, marcha de Charmander y mejor vista a lo lejos
 
 - **Agua** (`aventura/agua.js`, nuevo; antes era un plano dentro de `ambiente.js`): alrededor del jugador hay una simulación de olas en una
