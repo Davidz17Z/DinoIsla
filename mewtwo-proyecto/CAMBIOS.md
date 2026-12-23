@@ -2,6 +2,11 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Sin límite de FPS
+- Los FPS llegan a lo que dé la pantalla (también en la arena); el límite de 30 o 60 sigue en Gráficos para quien lo quiera. El 60 que quedó guardado
+  de antes se ignora. La calidad automática solo se recorta para llegar a 60.
+- El diagnóstico dice el límite, los ajustes y el detalle del bosque.
+
 ## 2026-12-23 · Claude · Aventura: más fluido y vuelo libre
 - **Dibujo:** hierba por casillas de 4 m (solo las que se ven, y más sencilla de lejos); árboles en tres versiones, la última una imagen plana que se
   retrata al cargar; las sombras usan mallas propias; se pinta de cerca a lejos y el cielo al final. De 699.000 a unos 165.000 triángulos en PC.

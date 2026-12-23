@@ -21,8 +21,8 @@ async function probar(cual) {
   await p.addInitScript(() => {
     let vt = performance.now(); const q = [];
     performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
-    window.__dibuja = false;
-    window.__step = n => { for (let i = 0; i < n; i++) { vt += 1000 / 60; q.splice(0).forEach(f => f(vt)); } };
+    window.__dibuja = false; window.__hz = 60;
+    window.__step = n => { for (let i = 0; i < n; i++) { vt += 1000 / __hz; q.splice(0).forEach(f => f(vt)); } };
   });
   const t0 = Date.now();
   await p.goto('file://' + path.join(raiz, 'dist', movil ? 'Aventura-Movil.html' : 'Aventura-PC.html'));
@@ -48,6 +48,13 @@ async function probar(cual) {
   const datos = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return {tri: renderer.info.render.triangles, llamadas: renderer.info.render.calls, arboles: vegetacion.capas.slice(0, 7).reduce((a, k) => a + k.items.length, 0), hierba: vegetacion.hierba.matas}; });
   console.log(`  medidas: ${datos.tri} triángulos, ${datos.llamadas} llamadas, ${datos.arboles} árboles, ${datos.hierba} matas de hierba`);
 
+  // Sin límite: en una pantalla de 120 Hz va a 120; si solo llega a 80 no quita calidad, y si baja a 50 sí
+  const ritmos = await p.evaluate(() => {
+    const r = [], fps = () => parseInt(document.getElementById('fps').textContent);
+    for (const hz of [120, 80, 50]) { __hz = hz; __step(hz * 5); r.push([hz, fps(), vegetacion.nivel, renderScale]); }
+    __hz = 60; __step(60); while (mundo.alivia(-1)); renderScale = 1; resize(); return r;
+  });
+  comprueba(ritmos.every(r => Math.abs(r[1] - r[0]) <= 2) && !ritmos[1][2] && ritmos[1][3] === 1 && ritmos[2][2] > 0, 'sin límite de FPS [Hz, FPS, detalle reducido, escala]: ' + JSON.stringify(ritmos));
   // El detalle automático quita trabajo de verdad, y vuelve
   const mide = () => p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
   const niveles = []; for (let i = 0; i < 3; i++) { await p.evaluate(() => mundo.alivia(1)); niveles.push(await mide()); }

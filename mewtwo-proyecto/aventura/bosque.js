@@ -104,7 +104,7 @@ const bosque=(()=>{
   m=Math.min(m,r*.92);bajo=ya?m:Math.max(Math.min(tope,m),lerp(bajo,m,1-Math.exp(-dt*(m>bajo?14:5))));   // suave, pero nunca bajo tierra
   return look.y+bajo
  }
- Object.assign(mundo,{abierto:true,limita,paso,vuelo,alivia:vegetacion.alivia,ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro'});
+ Object.assign(mundo,{abierto:true,limita,paso,vuelo,alivia:vegetacion.alivia,informe:()=>'bosque, detalle reducido '+vegetacion.nivel+' de 3, altura '+Math.round(base+pos.y)+' m',ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:'El claro'});
  // Las teclas del combate no hacen nada aquí
  const SIN_USO=new Set(['KeyT','KeyI','KeyQ','KeyE','KeyR','KeyX','KeyJ','KeyK','KeyL','KeyN','KeyO']);
  addEventListener('keydown',e=>{if(SIN_USO.has(e.code)&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);

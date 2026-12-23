@@ -1,9 +1,10 @@
 let camTouchAt=0,camFov=41,camRoll=0,camRanged=0;let camTarget=null,tiltTarget=0;let nextHud=0,yawRate=0,landingTime=10;let last=performance.now();
 // Ritmo de fotogramas: primero se mide el refresco real de la pantalla; luego se dibuja cada k refrescos
-// (60 fps en pantallas de 120 Hz, 30 fps estables si el móvil no llega) con un paso de tiempo fijo.
+// con un paso de tiempo fijo. Sin límite de FPS (lo normal) va a todo lo que dé la pantalla; la calidad solo se recorta
+// para llegar a 60, nunca para perseguir 90 o 120. Con límite, si el equipo no llega se queda en 30 estables.
 const calib=[],recent=[];let vsync=1/60,kBase=1,kStep=1,ready=false,acc=0,frames=0,misses=0,windowStart=0,lastChange=0,goodTime=0,need=6,upgradedAt=-1e9;
 const fpsCap=gfx.fps||1e3,minScale=gfx.dyn?(mobile?.72:.67):1,median=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
-function setVsync(v){const interval=kStep*vsync;vsync=clamp(v,1/165,1/24);kBase=Math.max(1,Math.floor((1/fpsCap)/vsync+.08));kStep=ready?Math.max(kBase,Math.round(interval/vsync)):kBase}
+function setVsync(v){const interval=kStep*vsync;vsync=clamp(v,1/500,1/24);kBase=Math.max(1,Math.floor((1/fpsCap)/vsync+.08));kStep=ready?Math.max(kBase,Math.round(interval/vsync)):kBase}
 function measure(raw){
  if(raw<=0||raw>.1)return;
  if(!ready){calib.push(raw);if(calib.length>=30){setVsync(median(calib.slice(6)));ready=true;windowStart=performance.now()}return}
@@ -17,13 +18,13 @@ function govern(missed,now){
  diagnostico.fps=frames*1000/(now-windowStart);if(!paused&&now>transitionUntil&&now-windowStart<4000)diagnostico.peor=Math.min(diagnostico.peor,diagnostico.fps);
  frames=misses=0;windowStart=now;
  if(now<transitionUntil||paused||now-lastChange<(mundo.abierto?1200:2500))return;
- if(rate>.12){
+ if(rate>(mundo.abierto?.07:.12)){
   if(now-upgradedAt<5000)need=Math.min(48,need*2);
   const menos=mundo.alivia?.(1),minimo=mundo.abierto?minScale-.12:minScale;   // en una zona abierta se quita detalle antes que nitidez
   if(renderScale>minimo+.01&&(!menos||rate>.5)){renderScale=Math.max(minimo,renderScale*.88);resize()}
-  else if(!menos&&(kStep+1)*vsync<=.035)kStep++;
+  else if(!menos&&gfx.fps&&(kStep+1)*vsync<=.035)kStep++;
   lastChange=now;goodTime=0
- }else if(rate<.03){
+ }else if(rate<(mundo.abierto?.02:.03)){
   goodTime+=2;
   if(goodTime>=need){
    if(kStep>kBase)kStep--;else if(renderScale<1){renderScale=Math.min(1,renderScale/.88);resize()}else if(!mundo.alivia?.(-1))return;
@@ -37,8 +38,8 @@ function loop(now){
  if(!ready||lost||document.hidden){acc=0;return}
  acc+=Math.min(raw,.1);
  if(acc<(kStep-.5)*vsync)return;
- const n=Math.max(1,Math.round(acc/vsync));let dt=Math.abs(acc-n*vsync)<vsync*.3?n*vsync:acc;acc=0;
- govern(n>kStep,now);dt=Math.min(dt,.0833);
+ const n=Math.max(1,Math.round(acc/vsync)),tarde=gfx.fps?n>kStep:acc>Math.max(1/60,vsync)+.4*vsync;let dt=Math.abs(acc-n*vsync)<vsync*.3?n*vsync:acc;acc=0;
+ govern(tarde,now);dt=Math.min(dt,.0833);
  if(paused){if(viewportDirty){renderer.render(scene,cam);viewportDirty=false}return}
  viewportDirty=false;
  // Efectos de tiempo: congelado breve al impactar (hit-stop) y cámara lenta en los K.O.

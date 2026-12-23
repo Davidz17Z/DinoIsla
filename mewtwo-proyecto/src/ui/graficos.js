@@ -27,7 +27,7 @@ $('gfxOpen').onclick=()=>togglePause(true,'GRÁFICOS');
  }
  for(const b of pre)b.onclick=()=>{Object.assign(draft,gfx.presets[b.dataset.p]);draft.preset=b.dataset.p;show()};
  for(const s of sel)s.onchange=()=>{draft[s.dataset.k]=+s.value;draft.preset=Object.keys(names).find(n=>keysP.every(k=>gfx.presets[n][k]===draft[k]))||'personal';show()};
- $('gfxApply').onclick=()=>{try{localStorage.setItem('mewtwoGraficos',JSON.stringify(draft));localStorage.removeItem('mewtwoCalidad')}catch{}if(location.hash)history.replaceState(null,'',location.pathname+location.search);location.reload()};
+ $('gfxApply').onclick=()=>{try{localStorage.setItem('mewtwoGraficos',JSON.stringify({...draft,sinTope:1}));localStorage.removeItem('mewtwoCalidad')}catch{}if(location.hash)history.replaceState(null,'',location.pathname+location.search);location.reload()};
  const observer=new MutationObserver(()=>{if(!$('overlay').hidden&&$('heading').textContent==='GRÁFICOS')show()});observer.observe($('heading'),{childList:true,characterData:true,subtree:true});
  $('gfxOpen').addEventListener('click',show);
  // Se muestra el texto además de copiarlo: al abrir el juego como archivo, algunos navegadores no dejan copiar.
