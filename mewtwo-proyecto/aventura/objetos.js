@@ -53,7 +53,7 @@ const objetos=(()=>{
    c.fillStyle='#4b423c';c.fillRect(256,y0,128,128);for(let i=0;i<60;i++){c.fillStyle=`rgba(${r()<.5?'132,74,38':'28,26,26'},${e(.2,.5)})`;c.beginPath();c.arc(256+e(0,128),y0+e(0,128),e(3,11),0,7);c.fill()}
   });
   const textura=(l,srgb)=>{const t=new T.CanvasTexture(l);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(gfx.aniso,8);return t};
-  return new T.MeshLambertMaterial({map:textura(color,true),bumpMap:gfx.preset==='baja'?null:textura(alto),bumpScale:2.2,vertexColors:true})
+  return new T.MeshLambertMaterial({color:new T.Color(1.3,1.3,1.3),map:textura(color,true),bumpMap:gfx.preset==='baja'?null:textura(alto),bumpScale:2.2,vertexColors:true})
  }
  let madera=null,malla=null;
  function cartel(){

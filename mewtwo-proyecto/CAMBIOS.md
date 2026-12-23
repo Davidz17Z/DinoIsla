@@ -9,6 +9,8 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   Las sombras se rehacen 60 veces por segundo como mucho, y 30 si el equipo no llega (`bosque.js`).
 - **Personajes** (`aventura/gente.js`): si la cámara no los ve, ni se dibujan ni se mueven sus huesos. Las mallas ligeras se preparan al crearlos (antes, en
   mitad del juego) y dejan enteros los ojos y la boca: antes los de Gardevoir salían rotos.
+- **Sombras con malla propia**: personajes, protagonista y árboles algo alejados usan una versión sencilla solo para la sombra (`conSuSombra` en
+  `gente.js`, `s2` en `vegetacion.js`).
 - **Pasean** por su zona. En el guion: `pasea: no`, `pasea: 4` (metros) o nada (3 metros). Se paran y miran cuando el jugador se acerca.
 - **Cartel** de tablas con textura, relieve, clavos y musgo (`aventura/objetos.js`). Lo tallado es adorno. Un aspecto nuevo se añade ahí y en `guion.js`.
 

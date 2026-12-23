@@ -331,16 +331,14 @@ const vegetacion=(()=>{
  })();
 
  // ---- mallas repetidas ----
- const conSombra=gfx.shadows>0,sombraFina=!mobile&&(preset==='alta'||preset==='ultra'),LADO_SOMBRA=mobile?13:21;
+ const conSombra=gfx.shadows>0,sombraFina=!mobile&&(preset==='alta'||preset==='ultra'),LADO_SOMBRA=mobile?13:21,SOMBRA_FINA=preset==='ultra'?14:9;
  for(const k of capas){
   k.n=k.items.length;k.mat4=new Float32Array(k.n*16);k.col=new Float32Array(k.n*3);k.items.forEach((q,i)=>{k.mat4.set(q.m.elements,i*16);q.c.toArray(k.col,i*3)});
   const hace=(g,mat,orden)=>{const o=new T.InstancedMesh(g,mat,Math.max(1,k.n));o.frustumCulled=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.receiveShadow=mat!==tarjetas;o.renderOrder=orden;grupo.add(o);return o};
   k.a=hace(k.cerca,k.mat,0);if(k.lejos)k.b=hace(k.lejos,k.mat,3);if(k.tarjeta)k.t=hace(k.tarjeta,tarjetas,4);
   // Malla que solo existe para el mapa de sombras: así lo que está fuera de la vista también da sombra, y con menos triángulos
-  if(k.sombra&&conSombra){
-   const o=k.s=hace(!sombraFina&&k.lejos||k.cerca,k.mat,0);o.castShadow=true;if(k.mat===follaje)o.customDepthMaterial=sombraHojas;o.cuantas=0;
-   o.onBeforeShadow=()=>{o.count=o.cuantas};o.onAfterShadow=()=>{o.count=0}
-  }
+  const deSombra=g=>{const o=hace(g,k.mat,0);o.castShadow=true;if(k.mat===follaje)o.customDepthMaterial=sombraHojas;o.cuantas=0;o.onBeforeShadow=()=>{o.count=o.cuantas};o.onAfterShadow=()=>{o.count=0};return o};
+  if(k.sombra&&conSombra){k.s=deSombra(!sombraFina&&k.lejos||k.cerca);if(sombraFina&&k.lejos)k.s2=deSombra(k.lejos)}   // s2: la de los que están algo más lejos
  }
  function sube(o,n){
   for(const [at,t] of [[o.instanceMatrix,16],[o.instanceColor,3]]){at.clearUpdateRanges();if(n){at.addUpdateRange(0,n*t);at.needsUpdate=true}}
@@ -397,13 +395,13 @@ const vegetacion=(()=>{
    // Dan sombra las plantas cuya sombra cae en el cuadro que se calcula alrededor del jugador y a la vista de la cámara
    const L=U.haciaSol.value,l=Math.hypot(L.x,L.z),rx=L.z/l,rz=-L.x/l;SX=-L.x/L.y;SZ=-L.z/L.y;
    for(const k of capas)if(k.s){
-    let n=0;for(let i=0;i<k.n;i++){
+    let n=0,n2=0;for(let i=0;i<k.n;i++){
      const x=k.mat4[i*16+12],z=k.mat4[i*16+14],dx=x-pos.x,dz=z-pos.z;if(Math.abs(dx)>50||Math.abs(dz)>50)continue;
      const h=k.punta[i]-k.pie[i],r=k.r[i],dy=k.pie[i]+h/2-base,R=Math.hypot(r,h/2)+ANDA+LADO_SOMBRA;
      if(Math.abs(dx*rx+dz*rz)>r+ANDA+LADO_SOMBRA||Math.abs(dy*l-(dx*L.x+dz*L.z)*L.y/l)>R||!sombraSeVe(x,z,r,h))continue;
-     copia(k,i,k.s,n++)
+     if(k.s2&&Math.hypot(dx+SX*h*.6,dz+SZ*h*.6)>SOMBRA_FINA)copia(k,i,k.s2,n2++);else copia(k,i,k.s,n++)   // según dónde cae la sombra
     }
-    k.s.cuantas=n;sube(k.s,n)
+    k.s.cuantas=n;sube(k.s,n);if(k.s2){k.s2.cuantas=n2;sube(k.s2,n2)}
    }
   }
   const f=NIVELES[nivel][0],C=CAL.c*f,M=CAL.m*f,sobre=Math.max(0,alto-4);
