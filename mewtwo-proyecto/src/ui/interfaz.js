@@ -1,8 +1,9 @@
 function say(text,d=.8){$('label').textContent=text;noticeUntil=simTime+d}
+let sueltaRaton=false;   // el juego ha soltado el ratón a propósito (al pausar)
 let eligePersonaje=()=>false;    // la pone selector-personaje.js: (id, forma) → true si lo ha puesto
 let refrescaPersonaje=()=>{};   // la pone selector-personaje.js: vuelve a leer la ficha (textos, botones y colores)
 function togglePause(value,heading='PAUSA'){
- paused=value;hoverX=hoverY=null;$('overlay').hidden=!paused;$('heading').textContent=heading;$('overlay').firstElementChild.classList.toggle('gfx',heading==='GRÁFICOS');$('overlay').firstElementChild.classList.toggle('atk',heading==='ATAQUES');if(!mobile){if(paused){if(document.pointerLockElement)document.exitPointerLock()}else lockMouse()}
+ paused=value;hoverX=hoverY=null;$('overlay').hidden=!paused;$('heading').textContent=heading;$('overlay').firstElementChild.classList.toggle('gfx',heading==='GRÁFICOS');$('overlay').firstElementChild.classList.toggle('atk',heading==='ATAQUES');if(!mobile){if(paused){if(document.pointerLockElement){sueltaRaton=true;document.exitPointerLock()}}else lockMouse()}
  clearControls();if(paused)audio?.suspend().catch(()=>{});else{unlock();canvas.focus()}last=performance.now()
 }
 function clearControls(){guardia.soltar();releaseTouch();mouseStrike=mouseRay=false;for(let k in keys)keys[k]=false;aim=drag=holdQ=holdE=waitSpace=chargeHeld=false;queue=null;$('reticle').classList.remove('on')}

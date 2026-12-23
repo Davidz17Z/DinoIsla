@@ -14,6 +14,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   larga (bracea) y caída fuerte (mano al suelo). Los brazos giran alrededor del hombro y el codo tiene un tope de giro.
 - **Fichas**: `capacidades.preparaSalto` (s), lo que tarda en despegar; corriendo es la mitad. Sin ese dato todo sigue igual. El personaje lo ve en `c.prepara`.
 - **Bosque**: al saltar y caer se levanta polvo en lugar del aro de luz (`mundo.polvo`). En la arena sigue el aro.
+- **Ratón (PC)**: abrir y cerrar un menú muy deprisa ya no deja el juego en pausa por su cuenta.
 
 ## 2026-12-23 · Claude · Astreo y Astraver, con los modelos de Meshy
 
