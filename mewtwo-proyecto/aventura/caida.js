@@ -263,7 +263,7 @@ const caida=(()=>{
   {dura:6.3,entra(){alCrater()},va(t,u){
    actua(4.4+t);const k=smooth(u);desde(toma.ojo,lerp(.95,1.3,k),lerp(1.05,.72,k),lerp(.5,.42,k));porEncima(toma.ojo,.14);desde(toma.mira,lerp(-.3,-.08,k),lerp(0,.02,k),lerp(.22,.33,suave(t,2.5,5)));toma.fov=lerp(36,40,k)}},
   // 12. Mira alrededor, se levanta como puede y levanta la vista: arriba sigue la marca de por dónde vino. La cámara pasa a ser la del juego
-  {dura:9.2,entra(){alCrater()},va(t){
+  {dura:9.2,entra(){alCrater();desde(B.estela.U.cabeza.value,24,mobile?-9:-8,9);if(!mobile)B.estela.U.atras.value.copy(AD).multiplyScalar(.6).addScaledVector(IZ,-.06).addScaledVector(UP,.8).normalize()},va(t){
    actua(Math.min(16.99,10.7+t*.93));const k=suave(t,1.4,5.4),g=lerp(.75,PI-.1,k),d=lerp(2.4,1.42,k);desde(toma.ojo,Math.cos(g)*d,Math.sin(g)*d,lerp(.62,.3,suave(t,3,5.6)));porEncima(toma.ojo,.16);
    const alto=suave(t,5.2,6.9)*(1-suave(t,7.8,9.1));desde(toma.mira,lerp(0,.6,alto),lerp(0,-.2,alto),lerp(.36,1.3,alto));toma.fov=lerp(42,60,suave(t,4,6.6));toma.mezcla=1-suave(t,7.6,9.2);velo.barras=1-suave(t,8.2,9.2)}}
  ];
