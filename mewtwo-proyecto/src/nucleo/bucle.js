@@ -4,12 +4,14 @@ let camTouchAt=0,camFov=41,camRoll=0,camRanged=0;let camTarget=null,tiltTarget=0
 // para llegar a 60, nunca para perseguir 90 o 120. Con límite, si el equipo no llega se queda en 30 estables.
 const calib=[],recent=[];let vsync=1/60,kBase=1,kStep=1,ready=false,acc=0,frames=0,misses=0,windowStart=0,lastChange=0,goodTime=0,need=6,upgradedAt=-1e9;
 const fpsCap=gfx.fps||1e3,minScale=gfx.dyn?(mobile?.72:.67):1,median=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
-function setVsync(v){const interval=kStep*vsync;vsync=clamp(v,1/500,1/24);kBase=Math.max(1,Math.floor((1/fpsCap)/vsync+.08));kStep=ready?Math.max(kBase,Math.round(interval/vsync)):kBase}
+function setVsync(v){const interval=kStep*vsync;vsync=clamp(v,1/500,1/24);kBase=Math.max(1,Math.floor((1/fpsCap)/vsync+.08));kStep=ready&&gfx.fps?Math.max(kBase,Math.round(interval/vsync)):kBase}
 function measure(raw){
  if(raw<=0||raw>.1)return;
  if(!ready){calib.push(raw);if(calib.length>=30){setVsync(median(calib.slice(6)));ready=true;windowStart=performance.now()}return}
- recent.push(raw);if(recent.length>12)recent.shift();
- if(recent.length===12&&recent.every(x=>x<vsync*.8)){setVsync(median(recent));recent.length=0}
+ // La pantalla puede ir más deprisa de lo medido al abrir (entonces todo va cargado). Nunca llegan cuadros antes de un refresco, así
+ // que basta con que uno de cada cinco sea más corto; no hace falta que lo sean todos.
+ recent.push(raw);if(recent.length<25)return;
+ const corto=[...recent].sort((x,y)=>x-y)[5];recent.length=0;if(corto<vsync*.8)setVsync(corto)
 }
 function govern(missed,now){
  frames++;if(missed)misses++;
@@ -37,7 +39,7 @@ function loop(now){
  const raw=(now-last)/1000;last=now;measure(raw);
  if(!ready||lost||document.hidden){acc=0;return}
  acc+=Math.min(raw,.1);
- if(acc<(kStep-.5)*vsync)return;
+ if(acc<(gfx.fps?(kStep-.5)*vsync:.002))return;   // sin límite no se salta ningún cuadro
  const n=Math.max(1,Math.round(acc/vsync)),tarde=gfx.fps?n>kStep:acc>Math.max(1/60,vsync)*1.17;let dt=Math.abs(acc-n*vsync)<vsync*.3?n*vsync:acc;acc=0;
  govern(tarde,now);dt=Math.min(dt,.0833);
  if(paused){if(viewportDirty){mundo.dibuja?mundo.dibuja():renderer.render(scene,cam);viewportDirty=false}return}

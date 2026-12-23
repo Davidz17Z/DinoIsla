@@ -75,6 +75,16 @@ async function probar(cual) {
     __hz = 60; __step(60); while (mundo.alivia(-1)); renderScale = 1; resize(); return r;
   });
   comprueba(ritmos.every(r => Math.abs(r[1] - r[0]) <= 2) && !ritmos[1][2] && ritmos[1][3] === 1 && ritmos[2][2] > 0, 'sin límite de FPS [Hz, FPS, detalle reducido, escala]: ' + JSON.stringify(ritmos));
+  // Un teléfono de 120 Hz que al abrir iba a 60 y luego no siempre llega: se dibujan todos los cuadros y, volando, la cámara no da saltitos
+  const desigual = await p.evaluate(() => {
+    setVsync(1 / 60); const antes = santuario.actualiza; let n = 0; santuario.actualiza = dt => { n++; antes(dt); };
+    eligePersonaje('gardevoir', null); pos.set(0, floorY(), 30); vel.set(0, 0, 0); camYaw = 0; __hz = 60; keys.Space = true; __step(110); keys.Space = false; keys.KeyW = true; __step(90);
+    const hz = i => (i * 7) % 5 < 3 ? 120 : 60, L = []; for (let i = 0; i < 60; i++) { __hz = hz(i); __step(1); } n = 0;
+    for (let i = 0; i < 200; i++) { __hz = hz(i); __step(1); L.push(Math.hypot(pos.x - cam.position.x, pos.y - cam.position.y, pos.z - cam.position.z)); }
+    const salto = Math.max(...L.slice(1).map((x, i) => Math.abs(x - L[i]))), va = vel.length(); keys.KeyW = false; __hz = 60; santuario.actualiza = antes;
+    eligePersonaje('astreo', null); levitate = false; pos.set(0, floorY(), 0); vel.set(0, 0, 0); vy = 0; __step(90); while (mundo.alivia(-1)); renderScale = 1; resize(); return {cuadros: n, salto: +(salto * 100).toFixed(2), va: +va.toFixed(1)};
+  });
+  comprueba(desigual.cuadros === 200 && desigual.salto < .6 && desigual.va > 4, 'con cuadros desiguales no se pierde ninguno y el vuelo va suave (salto en cm): ' + JSON.stringify(desigual));
   // El detalle automático quita trabajo de verdad, y vuelve
   const mide = () => p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
   await ve(0, 0, .19, .12); await avanza(160); const entero = await mide();   // con la cámara quieta: si no, se comparan dos vistas distintas

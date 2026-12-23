@@ -31,7 +31,7 @@ const ESTILO=(()=>{
  .aventura #fps{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));color:var(--crema);font:500 16px/1.2 var(--texto);font-variant-numeric:tabular-nums;text-shadow:var(--sombra);pointer-events:none}.aventura #fps[hidden]{display:none}.aventura #fps small{font-size:1em;opacity:.75}.aventura #fps.medio{color:var(--oro)}.aventura #fps.bajo{color:#ff9d86}
  #lugar{position:absolute;left:0;right:0;top:13vh;text-align:center;color:var(--crema);text-shadow:var(--sombra);pointer-events:none;animation:lugar 4.4s both}#lugar[hidden]{display:none}
  #lugar strong{display:block;font:400 clamp(38px,8.4vh,72px)/1.05 var(--titulo)}#lugar small{display:block;font:500 clamp(16px,2.8vh,21px)/1.3 var(--texto);opacity:.92}
- #lugar svg{display:block;width:min(420px,60vw);height:20px;margin:9px auto 5px;fill:none;stroke-width:1.4}#lugar path:first-child{transform-origin:center;animation:raya 1.3s .25s both cubic-bezier(.2,.7,.2,1)}
+ #lugar .raya{display:flex;align-items:center;gap:14px;width:min(420px,60vw);height:20px;margin:9px auto 5px}#lugar .raya i{flex:1;height:1.5px;background:currentColor;transform-origin:right;animation:raya 1.3s .25s both cubic-bezier(.2,.7,.2,1);will-change:transform}#lugar .raya i:last-child{transform-origin:left}#lugar .estrella{width:20px;height:20px}
  @keyframes lugar{0%{opacity:0;transform:translateY(8px)}14%,74%{opacity:1;transform:none}to{opacity:0}}@keyframes raya{from{transform:scaleX(.1)}}
 
  /* ---- botones del móvil: planos, del color de Astreo ---- */
@@ -82,7 +82,7 @@ const ESTILO=(()=>{
  @media(max-height:480px){.aventura .panel{--al:46px;width:clamp(330px,52vw,520px);padding-right:clamp(60px,9vw,96px)}.aventura .panel.ancho{width:min(860px,88vw);padding-right:clamp(110px,21vw,185px)}.aventura .panel.muchas{width:min(800px,84vw);padding-right:clamp(100px,19vw,170px)}.aventura .muchas .lista{display:grid;grid-template-columns:1fr 1fr}.aventura .muchas .lista button{padding-right:20px}.aventura #menuPie{display:none}#partida #partidaCodigo{height:42px;min-height:42px;flex:none;margin-bottom:6px}.aventura #partida .panel p{margin-bottom:8px}.aventura #label{font-size:21px}.aventura #mandos div{font-size:18px}#lugar{top:9vh}}
  @media(max-height:480px) and (orientation:landscape){#sinGpu{width:min(290px,36vw);padding:12px 18px 6px;font-size:16px;line-height:1.3}}
  @media(orientation:portrait){#sinGpu{bottom:auto;top:max(22px,env(safe-area-inset-top))}.aventura .panel,.aventura .panel.ancho{--al:60px;width:100%;padding:max(34px,calc(env(safe-area-inset-top) + 18px)) clamp(58px,17vw,120px) max(24px,env(safe-area-inset-bottom)) 32px}.aventura .panel.ancho{padding-right:clamp(62px,18vw,130px)}.aventura .curva{height:136%}.aventura :is(#overlay,#partida) .panel h2{font-size:clamp(34px,9.5vw,52px)}.aventura .panel header{margin-bottom:18px}.aventura .lista button{font-size:clamp(23px,6.4vw,32px)}.aventura .texto{font-size:20px}#lugar{top:16vh}#lugar strong{font-size:clamp(36px,10.5vw,64px)}}
- @media(prefers-reduced-motion:reduce){.aventura .panel,#lugar path:first-child{animation:none}}
+ @media(prefers-reduced-motion:reduce){.aventura .panel,#lugar .raya i{animation:none}}
  </style>`);
  document.body.classList.add('aventura');
  // Con cualquier menú abierto no asoma nada de lo de jugar

@@ -4,7 +4,7 @@
  const chip=document.querySelector('.id'),info=document.createElement('div');info.className='micro';info.id='lugares';chip.querySelector('h1').after(info);
  mundo.alDescubrir=(n,total)=>{info.textContent='LUGARES '+n+' / '+total};mundo.alDescubrir(bosque.vistos.size,bosque.total);
  // Un lugar nuevo: su nombre en grande, sobre la imagen
- $('hud').insertAdjacentHTML('beforeend','<div id="lugar" role="status" hidden><strong></strong><svg viewBox="-210 -10 420 20"><path d="M-210 0H-24M24 0H210" stroke="#f6efdc"/><path fill="#ffd25e" stroke="none" d="M0-10C1.4-2.8 2.8-1.4 10 0 2.8 1.4 1.4 2.8 0 10-1.4 2.8-2.8 1.4-10 0-2.8-1.4-1.4-2.8 0-10Z"/></svg><small></small></div>');
+ $('hud').insertAdjacentHTML('beforeend','<div id="lugar" role="status" hidden><strong></strong><div class="raya"><i></i>'+ESTILO.estrella()+'<i></i></div><small></small></div>');
  const lugar=$('lugar');lugar.onanimationend=e=>{if(e.target===lugar)lugar.hidden=true};
  mundo.alLlegar=(nombre,nuevo)=>{if(document.body.classList.contains('en-menu'))return;if(!nuevo){say(nombre,1.6);return}lugar.querySelector('strong').textContent=nombre;lugar.querySelector('small').textContent=bosque.vistos.size+' de '+bosque.total+' lugares';lugar.hidden=true;void lugar.offsetWidth;lugar.hidden=false};
  function textos(f){

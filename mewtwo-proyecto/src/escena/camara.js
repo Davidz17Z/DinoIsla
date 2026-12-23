@@ -9,9 +9,10 @@ let camZoom=dist,camR=0,speedFxShown=-1,koMix=0,koAngle=0,camShoulder=0;
 document.head.insertAdjacentHTML('beforeend','<style>#speedFx{position:absolute;inset:-12%;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,#fff0 0deg,#fff0 3.6deg,#ffffff40 4deg,#fff0 4.6deg);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 40%,#000 80%);mask:radial-gradient(circle at 50% 50%,transparent 40%,#000 80%);mix-blend-mode:screen}</style>');
 $('hud').insertAdjacentHTML('afterbegin','<div id="speedFx"></div>');
 $('reticle').style.visibility='visible';
-const camGoal=vec(),camOff=vec(),camFocus=vec(),tmpCam=vec();
+const camAntes=vec(),camGoal=vec(),camOff=vec(),camFocus=vec(),tmpCam=vec();
 // Orbita estable: la altura limitada por el suelo no cambia el zoom.
 // El corte visual de una pared solo afecta al decorado. La sala física sigue a 8,68 m.
+const SIGUE=[['x',19],['y',13],['z',19]];
 let snapCamera=true, followUsed=false, followBudget=0, lastManual=-1e6;
 function resetOrbit(){
  snapCamera=true;camTarget=null;camRanged=koMix=koAngle=camKick=0;
@@ -62,8 +63,11 @@ function updateCamera(dt){
  camShoulder=snapCamera?shiftGoal:lerp(camShoulder,shiftGoal,1-Math.exp(-dt*8));
  camGoal.copy(pos);camGoal.y+=yN-v.agacha*land;
  camGoal.x+=camShoulder*c;camGoal.z-=camShoulder*s;
- const lagH=snapCamera?1:1-Math.exp(-dt*19),lagV=snapCamera?1:1-Math.exp(-dt*13);
- look.x=lerp(look.x,camGoal.x,lagH);look.z=lerp(look.z,camGoal.z,lagH);look.y=lerp(look.y,camGoal.y,lagV);
+ // Solución exacta de seguir a algo que se mueve: la distancia a la que se queda la cámara no depende de lo que dure el cuadro. Si no, con
+ // cuadros desiguales el personaje da saltitos en la pantalla, sobre todo volando.
+ if(snapCamera)look.copy(camGoal);
+ else if(dt>0)for(const [e,k] of SIGUE){const v=(camGoal[e]-camAntes[e])/dt/k;look[e]=camGoal[e]-v+(look[e]-camAntes[e]+v)*Math.exp(-dt*k)}
+ camAntes.copy(camGoal);
  const lag=Math.min(size*.39,.105*radius);
  look.x=clamp(look.x,camGoal.x-lag,camGoal.x+lag);look.z=clamp(look.z,camGoal.z-lag,camGoal.z+lag);
  look.y=clamp(look.y,camGoal.y-lag,camGoal.y+lag);

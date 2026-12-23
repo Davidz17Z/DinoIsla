@@ -44,7 +44,7 @@ const bosque=(()=>{
  }
  // El mundo sube o baja d metros respecto al jugador
  function mueveMundo(d,conJugador){
-  base+=d;grupo.position.y=-base;look.y-=d;for(const q of fx)q.o.position.y-=d;for(const q of embers)q.pos.y-=d;
+  base+=d;grupo.position.y=-base;look.y-=d;camAntes.y-=d;for(const q of fx)q.o.position.y-=d;for(const q of embers)q.pos.y-=d;
   if(conJugador)pos.y-=d
  }
  // ---- volar: mantener Espacio sube, Q (o su botón) baja; por encima de 2,6 m se queda flotando al soltar ----

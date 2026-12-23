@@ -2,6 +2,14 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Ritmo de cuadros: sin tirones al volar en el móvil
+
+- **Cuadros perdidos** (`src/nucleo/bucle.js`): el ritmo de la pantalla se mide al abrir. Si entonces el teléfono iba cargado, una pantalla de 120 Hz se daba
+  por una de 60 y después se tiraba 1 de cada 4 cuadros al azar. Ahora se corrige enseguida, y sin límite de FPS no se salta ninguno.
+- **Cámara y vuelo** (`src/escena/camara.js`, `muelleFisica` en `src/nucleo/fisica.js`): usan la solución exacta de cada tramo, así que no dan saltitos cuando
+  los cuadros duran distinto. Quien mueva `look` a mano debe mover también `camAntes` (como hace `mueveMundo` en `aventura/bosque.js`).
+- El nombre de un lugar nuevo ya no hace recolocar la página en cada cuadro.
+
 ## 2026-12-23 · Claude · Pantalla completa siempre, en el móvil
 
 - `aventura/pantalla.js`: con «Pantalla completa: Siempre» (así viene; se cambia en Ajustes) entra con el primer toque y vuelve a entrar si se sale. El navegador

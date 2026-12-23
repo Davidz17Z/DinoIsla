@@ -10,7 +10,12 @@ function caeFisica(y,vy,dt){
  return {y,vy}
 }
 // Muelle con freno: lleva la altura hacia «meta» (levitación y vuelo).
-function muelleFisica(y,vy,meta,fuerza,freno,dt){vy=(vy+(meta-y)*fuerza*dt)*Math.exp(-freno*dt);return {y:y+vy*dt,vy}}
+// Solución exacta del tramo, para que con cuadros desiguales el vuelo no dé tirones.
+function muelleFisica(y,vy,meta,fuerza,freno,dt){
+ const a=freno/2,x=y-meta,b=vy+a*x,w2=fuerza-a*a,w=Math.sqrt(Math.abs(w2)),e=Math.exp(-a*dt),t=w*dt;
+ const [c,s]=w<1e-4?[1,dt]:w2>0?[Math.cos(t),Math.sin(t)/w]:[Math.cosh(t),Math.sinh(t)/w],n=e*(x*c+b*s);
+ return {y:meta+n,vy:-a*n+e*(b*c-w2*x*s)}
+}
 // Mantiene un punto dentro de la sala y quita a las velocidades dadas la parte que va contra la pared.
 function enSala(p,limite,...velocidades){
  for(const e of ['x','z'])if(Math.abs(p[e])>=limite-.001){
