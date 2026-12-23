@@ -38,7 +38,7 @@ function loop(now){
  if(!ready||lost||document.hidden){acc=0;return}
  acc+=Math.min(raw,.1);
  if(acc<(kStep-.5)*vsync)return;
- const n=Math.max(1,Math.round(acc/vsync)),tarde=gfx.fps?n>kStep:acc>Math.max(1/60,vsync)+.4*vsync;let dt=Math.abs(acc-n*vsync)<vsync*.3?n*vsync:acc;acc=0;
+ const n=Math.max(1,Math.round(acc/vsync)),tarde=gfx.fps?n>kStep:acc>Math.max(1/60,vsync)*1.17;let dt=Math.abs(acc-n*vsync)<vsync*.3?n*vsync:acc;acc=0;
  govern(tarde,now);dt=Math.min(dt,.0833);
  if(paused){if(viewportDirty){renderer.render(scene,cam);viewportDirty=false}return}
  viewportDirty=false;
