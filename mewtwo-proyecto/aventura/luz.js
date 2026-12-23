@@ -1,8 +1,16 @@
 // El color final de la aventura: niebla que se aclara hacia el sol y se posa en lo bajo, y un ajuste de color como el de una película, para que
 // lo que está al sol no se queme. Va dentro de cada material, sin pasadas extra: cuesta casi nada, también en el móvil.
+// También la claridad de cada sitio («carta»): cuánto cielo se ve desde allí (bajo los árboles, al pie de una pared o en la cueva, poco), el brillo
+// de los hongos y las sombras de las nubes que pasan. Se calcula una vez al cargar y se lee por vértice. Y el ojo: tarda un momento en hacerse
+// a la oscuridad de la cueva, y al salir deslumbra.
 const luz=(()=>{
  const S=vec(...(MAPA.sol||[-.5,.6,-.64])).normalize(),n=x=>x.toFixed(4),C=T.ShaderChunk;
  renderer.toneMapping=T.CustomToneMapping;renderer.toneMappingExposure=1;
+ // Lo que comparten todos los materiales. three copia los valores de cada material; aquí se meten sin copiar, para cambiarlos una vez para todos
+ const L={luzCarta:{value:null},luzManchas:{value:terreno.detalle},luzBase:{value:0},luzHora:{value:0},luzNubes:{value:1}},LADO=terreno.LADO.toFixed(1);
+ {const U=T.UniformsUtils,copia=U.clone,suyos=new Set(['lambert','standard','phong','toon'].map(k=>T.ShaderLib[k].uniforms));U.clone=u=>{const r=copia(u);if(suyos.has(u))Object.assign(r,L);return r}}
+ // cuánto sol dejan pasar las nubes en un punto del mapa (xz) a una altura (1, todo). La misma cuenta está en «sol», para el sonido y los rayos
+ const NUBES=`float solNube(vec2 q,float y){q-=vec2(${n(S.x/S.y)},${n(S.z/S.y)})*y;q-=vec2(1.9,.7)*luzHora;return 1.-luzNubes*.62*smoothstep(.57,.72,textureLod(luzManchas,q*.0052,0.).a*.72+textureLod(luzManchas,q*.017+.3,0.).a*.28);}`;
  const CURVA=`vec3 CustomToneMapping(vec3 c){
    c=max(c*toneMappingExposure,0.);c*=(c+.055)/(c+.1)*1.09;float l=dot(c,vec3(.2126,.7152,.0722)),ve=clamp((c.g-max(c.r,c.b))/(c.g+.02),0.,1.);
    c=mix(c,vec3(l)*vec3(1.03,1.,.82),ve*.28);   // los verdes, menos chillones
@@ -13,14 +21,30 @@ const luz=(()=>{
   }`;
  const antes=C.tonemapping_pars_fragment;C.tonemapping_pars_fragment=antes.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{\s*return color;\s*\}/,CURVA);
  if(C.tonemapping_pars_fragment===antes)console.error('luz.js: no encuentra dónde poner el ajuste de color');
- C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogVista;varying float vPiel;\n#endif';C.fog_vertex='#ifdef USE_FOG\nvFogVista=mvPosition.xyz;\n#ifdef USE_SKINNING\nvPiel=1.;\n#else\nvPiel=0.;\n#endif\n#endif';
- C.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFogVista;varying float vPiel;\n#ifdef FOG_EXP2\nuniform float fogDensity;\n#else\nuniform float fogNear;uniform float fogFar;\n#endif\n#endif';
+ const CON_LUZ='#if defined(LAMBERT)||defined(STANDARD)||defined(PHONG)||defined(TOON)\n';
+ // vAire: cuánto cielo se ve, cuánto sol dejan las nubes y cuánta luz llega de los hongos
+ C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogVista;varying float vPiel;\n'+CON_LUZ+'varying vec3 vAire;uniform sampler2D luzCarta,luzManchas;uniform float luzBase,luzHora,luzNubes;\n'+NUBES+'\n#endif\n#endif';
+ C.fog_vertex='#ifdef USE_FOG\nvFogVista=mvPosition.xyz;\n#ifdef USE_SKINNING\nvPiel=1.;\n#else\nvPiel=0.;\n#endif\n'+CON_LUZ+`{vec3 lm=mvPosition.xyz*mat3(viewMatrix)+cameraPosition;float ly=lm.y+luzBase;vec4 lc=textureLod(luzCarta,lm.xz/${LADO}+.5,0.);
+   vAire=vec3(mix(1.,lc.r,smoothstep(-.6,4.2,lc.g*48.-8.-ly)),solNube(lm.xz,ly),lc.b*exp(-max(0.,ly-lc.a*48.+8.)*.42));}\n#endif\n#endif`;
+ C.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFogVista;varying float vPiel;\n'+CON_LUZ+'varying vec3 vAire;\n#endif\n#ifdef FOG_EXP2\nuniform float fogDensity;\n#else\nuniform float fogNear;uniform float fogFar;\n#endif\n#endif';
  C.fog_fragment='';C.tonemapping_fragment='';
+ // El sol: lo tapan las nubes y, donde ya no llegan las sombras dibujadas, también las copas. El cielo: llega menos bajo los árboles, y más verde
+ {
+  const f=C.lights_fragment_begin,g=f.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );
+  #ifdef USE_FOG
+  directLight.color*=vAire.y*mix(1.,smoothstep(.18,.8,vAire.x),smoothstep(${mobile?'8.,15.':'14.,24.'},length(vFogVista)));
+  #endif`);if(g===f)console.error('luz.js: no encuentra la luz del sol');
+  C.lights_fragment_begin=g+`
+  #if defined(USE_FOG)&&defined(RE_IndirectDiffuse)
+  irradiance*=mix(vec3(.20,.27,.26),vec3(1.12,1.13,1.17),vAire.x*(1.6-.6*vAire.x))*(.84+.16*vAire.y);
+  irradiance+=vec3(.10,.95,1.25)*vAire.z*(1.35-.35*geometryNormal.y);
+  #endif`
+ }
  // La niebla se mezcla con la luz de verdad (lineal) y antes del ajuste de color, igual que en el cielo
  C.colorspace_fragment=`#if defined(USE_FOG)&&defined(FOG_EXP2)
   {float fd=length(vFogVista);vec3 fv=vFogVista/fd,fl=(viewMatrix*vec4(${n(S.x)},${n(S.y)},${n(S.z)},0.)).xyz;
    #if defined(LAMBERT)||defined(STANDARD)
-   if(vPiel>.5){float rb=pow(1.-abs(dot(fv,normal)),3.);gl_FragColor.rgb+=(gl_FragColor.rgb*1.4+.03)*rb*(vec3(.30,.40,.50)*(.5+.5*dot(normal,viewMatrix[1].xyz))+vec3(1.5,1.15,.72)*max(dot(normal,fl)+.25,0.));}   // borde de luz de los personajes
+   if(vPiel>.5){float rb=pow(1.-abs(dot(fv,normal)),3.);gl_FragColor.rgb+=(gl_FragColor.rgb*1.4+.03)*rb*(.2+.8*vAire.x)*(vec3(.30,.40,.50)*(.5+.5*dot(normal,viewMatrix[1].xyz))+vec3(1.5,1.15,.72)*vAire.y*max(dot(normal,fl)+.25,0.));}   // borde de luz de los personajes
    #endif
    float fs=max(dot(fv,fl),0.),fy=dot(viewMatrix[1].xyz,vFogVista)+cameraPosition.y;
    vec3 fc=fogColor;
@@ -47,5 +71,47 @@ const luz=(()=>{
   const t=new T.CanvasTexture(l);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipMapLinearFilter;t.anisotropy=Math.min(gfx.aniso,renderer.capabilities.getMaxAnisotropy());return t
  })();
  terreno.cesped.value=cesped;
- return {cesped}
+
+ // ---- la carta: R, cuánto cielo se ve; G, hasta qué altura cuenta; B, brillo de los hongos; A, altura del suelo (G y A: de −8 a 40 m) ----
+ const Q=256,E=Q/terreno.LADO,{altura}=terreno;let carta=null;
+ // copas: [{x,z,r,alto}] de los árboles
+ function traza(copas){
+  const {N,LADO:G}=terreno,V=N+1,de=T.DataUtils.fromHalfFloat,al=terreno.alturas.image.data,H=new Float32Array(V*V);for(let i=0;i<H.length;i++)H[i]=de(al[i*2]);
+  const cielo=new Float32Array(Q*Q).fill(1),tope=new Float32Array(Q*Q),brillo=new Float32Array(Q*Q),suelo=new Float32Array(Q*Q),DIR=[[1,0],[.7,.7],[0,1],[-.7,.7],[-1,0],[-.7,-.7],[0,-1],[.7,-.7]];
+  // paredes y lomas de alrededor
+  for(let j=0;j<Q;j++)for(let i=0;i<Q;i++){
+   const gx=(i+.5)/Q*N,gz=(j+.5)/Q*N,h0=H[Math.round(gz)*V+Math.round(gx)],k=j*Q+i;let tapa=0,sube=0;
+   for(const [a,b] of DIR){let m=0;for(const d of [2,4.5,9]){const h=H[clamp(Math.round(gz+b*d),0,N)*V+clamp(Math.round(gx+a*d),0,N)]-h0,t=h/(d*G/N);if(t>m)m=t;if(h>sube)sube=h}tapa+=m/Math.hypot(1,m)}
+   suelo[k]=h0;cielo[k]=1-.8*tapa/8;tope[k]=h0+Math.min(sube+1,9)
+  }
+  const mancha=(x,z,r,hace)=>{const cx=(x+G/2)*E,cz=(z+G/2)*E,R=Math.max(1.2,r*E);for(let j=Math.max(0,Math.floor(cz-R));j<=Math.min(Q-1,cz+R);j++)for(let i=Math.max(0,Math.floor(cx-R));i<=Math.min(Q-1,cx+R);i++){const d=Math.hypot(i+.5-cx,j+.5-cz)/R;if(d<1)hace(j*Q+i,1-d*d)}};
+  for(const c of copas)mancha(c.x,c.z,c.r*1.35,(k,q)=>{cielo[k]*=1-.58*q;tope[k]=Math.max(tope[k],c.alto*(.4+.6*q)+suelo[k]*(.6-.6*q))});
+  if(terreno.enCueva)mancha(MAPA.CUEVA.x,MAPA.CUEVA.z,12,k=>{const x=(k%Q+.5)/E-G/2,z=(Math.floor(k/Q)+.5)/E-G/2,q=1-ramp(terreno.enCueva(x,z),.62,1.25);cielo[k]*=1-.97*q;if(q>.02)tope[k]=Math.max(tope[k],15)});
+  for(const [x,,z,e] of MAPA.luces||[])mancha(x,z,1.6+e*3.6,(k,q)=>{brillo[k]=Math.min(1,brillo[k]+q*q*(.2+.42*e))});
+  // difuminado: la luz no tiene bordes
+  const suaviza=a=>{const b=new Float32Array(a.length);for(const [p,o] of [[1,Q],[Q,1]]){for(let j=0;j<Q;j++)for(let i=0;i<Q;i++){const k=j*o+i*p;let s=0;for(let d=-2;d<=2;d++)s+=a[j*o+clamp(i+d,0,Q-1)*p]*[.12,.24,.28,.24,.12][d+2];b[k]=s}a.set(b)}};
+  suaviza(cielo);suaviza(tope);
+  const px=new Uint8Array(Q*Q*4),m=y=>255*clamp((y+8)/48);for(let k=0;k<Q*Q;k++){px[k*4]=255*clamp(cielo[k]);px[k*4+1]=m(tope[k]);px[k*4+2]=255*brillo[k];px[k*4+3]=m(suelo[k])}
+  const t=new T.DataTexture(px,Q,Q);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;L.luzCarta.value=t;carta=px
+ }
+ // ---- lo mismo, para preguntarlo desde el juego ----
+ const lee=(x,z)=>(clamp(Math.floor((z+terreno.LADO/2)*E),0,Q-1)*Q+clamp(Math.floor((x+terreno.LADO/2)*E),0,Q-1))*4;
+ const cielo=(x,z,y)=>{if(!carta)return 1;const k=lee(x,z);return lerp(1,carta[k]/255,ramp(carta[k+1]/255*48-8-y,-.6,4.2))},brillo=(x,z)=>carta?carta[lee(x,z)+2]/255:0;
+ const det=terreno.detalle.image,mancha=(u,v)=>{const w=det.width,x=(u-Math.floor(u))*w-.5,y=(v-Math.floor(v))*w-.5,i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,g=(p,q)=>det.data[(((q%w+w)%w)*w+(p%w+w)%w)*4+3]/255;return lerp(lerp(g(i,j),g(i+1,j),a),lerp(g(i,j+1),g(i+1,j+1),a),b)};
+ function sol(x,z,y){const h=L.luzHora.value,a=x-S.x/S.y*y-1.9*h,b=z-S.z/S.y*y-.7*h;return 1-L.luzNubes.value*.62*ramp(mancha(a*.0052,b*.0052)*.72+mancha(a*.017+.3,b*.017+.3)*.28,.57,.72)}
+
+ // ---- el viento: un solo valor (0 a 1) para los árboles, la hierba, las hojas que vuelan y el sonido. A ratos viene una racha ----
+ const golpe=t=>{const i=Math.floor(t),f=t-i,a=k=>{const s=Math.sin(k*127.1+31.7)*43758.5453;return s-Math.floor(s)};return lerp(a(i),a(i+1),f*f*(3-2*f))};
+ let racha=.3,ojo=1,aqui=1,suSol=1;
+ // se empieza con sol: de entre varios momentos del cielo, el que deja más rato despejado el principio
+ let desfase=null;const despeja=()=>{const [x,z]=MAPA.inicio||[0,0],y=altura(x,z);let mejor=-1;for(let k=0;k<40;k++){let s=0;for(let i=0;i<8;i++){L.luzHora.value=k*37+i*14;s+=sol(x,z,y)}if(s>mejor){mejor=s;desfase=k*37}}};
+ function actualiza(dt,base){
+  if(desfase===null)despeja();const t=simTime;L.luzBase.value=base;L.luzHora.value=(t+desfase)%5400;
+  racha=.16+.24*golpe(t*.31)+.6*ramp(golpe(t*.085+7),.52,.95)*(.75+.25*golpe(t*.9+3));
+  aqui=cielo(pos.x,pos.z,base+pos.y+.4);suSol=sol(pos.x,pos.z,base+pos.y);
+  // el ojo: se abre despacio en lo oscuro y se cierra deprisa al salir a la luz
+  const quiere=mundo.cine?1:lerp(1.75,1,ramp(aqui,.02,.42))*lerp(1.1,1,ramp(aqui,.3,.85))*lerp(1.07,1,suSol),k=snapCamera||dt>=1?1:1-Math.exp(-dt*(quiere>ojo?.75:1.5));
+  ojo=lerp(ojo,quiere,mundo.cine?1:k);renderer.toneMappingExposure=ojo
+ }
+ return {cesped,traza,cielo,brillo,sol,actualiza,L,NUBES,get racha(){return racha},get aqui(){return aqui},get suSol(){return suSol}}
 })();

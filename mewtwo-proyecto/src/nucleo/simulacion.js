@@ -69,7 +69,7 @@ function advance(dt){
  const metaVuelo=mundo.vuelo?mundo.vuelo(dt,hover):2.05,caida=hover?muelleFisica(pos.y,vy,metaVuelo,27,8.3,dt):caeFisica(pos.y,vy,dt);pos.y=caida.y;vy=caida.vy;
  const impacto=pos.y<=fl&&vy<-(cap.aterrizajeMinimo??2.1)?-vy:0;
  if(pos.y<=fl){
-  if(impacto){landingTime=0;fuerzaCaida=clamp(impacto/6.5,.45,1);if(actor.aterriza()!==false){if(mundo.polvo){mundo.polvo(impacto);camKick=Math.max(camKick,clamp((impacto-3)/9,0,.6))}else{ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}}}
+  if(impacto){landingTime=0;fuerzaCaida=clamp(impacto/6.5,.45,1);mundo.caida?.(impacto);if(actor.aterriza()!==false){if(mundo.polvo){mundo.polvo(impacto);camKick=Math.max(camKick,clamp((impacto-3)/9,0,.6))}else{ring(vec(pos.x,.019,pos.z),UP,efecto.salto,.89,.33,.58);camKick=Math.max(camKick,.5)}}}
   pos.y=fl;vy=airTime=0
  }
  flight=!cap.levita?lerp(flight,clamp(pos.y*2.8),1-Math.exp(-10*dt)):1;landingTime+=dt;land=fuerzaCaida*pulse(landingTime,0,.086,.093,.3+.12*fuerzaCaida);

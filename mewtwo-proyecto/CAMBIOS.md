@@ -2,6 +2,19 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Luz, ambiente, sonido con sitio y sensaciones
+
+- **Luz de cada sitio** (`luz.js`, la «carta»): bajo los árboles, al pie de las paredes y en la cueva llega menos cielo; los hongos alumbran el suelo, los troncos y a
+  quien pasa. Las **nubes** dan sombra al pasar. El **ojo se adapta**: al entrar en la cueva tarda en ver y al salir deslumbra. Se calcula al cargar y se lee por vértice.
+- **Rayos de sol** donde hay claros entre las copas; se apagan con las nubes. Resplandor al mirar al sol si nada lo tapa.
+- **Vida** (`vida.js`): hojas que se lleva el viento, luciérnagas en la niebla, pájaros que salen volando al correr cerca. Los hongos se encienden al acercarse.
+- **Sonido con sitio** (`espacio.js`, nuevo): cada cosa suena desde donde está, más apagada de lejos o detrás de una loma, con eco de bosque o de cueva. Cascadas, arroyo,
+  orilla, hongos, grillos, siete clases de aves, ranas, gotas, crujidos y hojas. El viento que se oye es el mismo que mueve los árboles.
+- **Pasos según el suelo**: hierba, hojarasca, tierra, roca y barro. Caer fuerte hace vibrar el móvil y calla a los pájaros.
+- **Música** (`musica.js`, nuevo): pocas notas y mucho silencio, distinta en cada altura. Se compone sola, sin archivos.
+- Ajustes nuevos: Música, Escucho con (altavoces o auriculares) y Vibración.
+- Arreglado: el humo del golpe, en la escena, tenía un borde recto. La arena no cambia.
+
 ## 2026-12-23 · Claude · Mejores gráficos en la aventura, con el mismo gasto
 
 - **Color de película** (`aventura/luz.js`): lo que está al sol ya no se quema en amarillo neón, las sombras tienen cuerpo y los verdes son más naturales.

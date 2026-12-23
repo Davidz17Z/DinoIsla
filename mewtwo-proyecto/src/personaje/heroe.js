@@ -1,7 +1,7 @@
 // Piezas del jugador para Mewtwo y Charmander. «classic» solo lo usan las piezas de Mewtwo (cola y combate).
 let classic=false,joyTime=-100;
 const baked=archivoDe(FICHA('mewtwo','blindado').sombreado);
-const pasoJugador=(v,k)=>play(efectosJugador().sonidos.paso,.85*v,(k?.96:1.05)*(.97+.06*Math.random()));
+const pasoJugador=(v,k)=>mundo.pisada?.(v,k)||play(efectosJugador().sonidos.paso,.85*v,(k?.96:1.05)*(.97+.06*Math.random()));
 
 const formGeo=[];
 function originalHero(){return makeRig(archivoDe(FICHA('mewtwo','blindado').modelo))}

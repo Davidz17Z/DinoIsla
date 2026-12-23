@@ -1,4 +1,4 @@
-// Cielo, montañas lejanas, rayos de sol, polen y sonidos del bosque.
+// Cielo, montañas lejanas, rayos de sol y polen. Los sonidos están en espacio.js, y las hojas, luciérnagas y pájaros en vida.js.
 const ambiente=(()=>{
  const {azar,ruido,fbm,altura}=terreno,SOL=vec(...(MAPA.sol||[-.5,.6,-.64])).normalize();
  const COL={horizonte:new T.Color(0xeef2e4),cenit:new T.Color(0x4a9fd6),niebla:new T.Color(0xbdd3c6)},DENSIDAD=.0076;   // paisaje.js cambia estos colores según dónde se esté
@@ -38,14 +38,19 @@ const ambiente=(()=>{
   mesh(g,m,grupo).renderOrder=5
  }
 
- // ---- rayos de sol entre los árboles ----
+ // ---- rayos de sol: salen donde hay un claro entre las copas; se apagan cuando pasa una nube y se ven más mirando hacia el sol ----
  {
-  const p=[],c=[],e=[],ix=[],sitios=MAPA.rayos;
-  sitios.forEach(([x,z],i)=>{const h=altura(x,z)-.4,k=p.length/3,an=.7+azar()*1.3,l=13+azar()*5;for(const [a,b] of [[-1,0],[1,0],[1,1],[-1,1]]){p.push(x+SOL.x*l*b,h+SOL.y*l*b,z+SOL.z*l*b);c.push(a,b,i*.7);e.push(an*(1-.35*b))}ix.push(k,k+1,k+2,k,k+2,k+3)});
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('c',new T.Float32BufferAttribute(c,3));g.setAttribute('ancho',new T.Float32BufferAttribute(e,1));g.setIndex(ix);
-  const o=mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{hora,sol:{value:SOL}},
-   vertexShader:`attribute vec3 c;attribute float ancho;uniform vec3 sol;varying vec3 k;varying float d;void main(){k=c;vec3 w=(modelMatrix*vec4(position,1.)).xyz;d=length(w-cameraPosition);w+=normalize(cross(sol,cameraPosition-w))*c.x*ancho;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-   fragmentShader:`varying vec3 k;varying float d;uniform float hora;void main(){float a=pow(max(0.,1.-k.x*k.x),1.5)*smoothstep(0.,.22,k.y)*smoothstep(1.,.45,k.y)*(.7+.3*sin(hora*.35+k.z*5.));a*=.6+.4*sin(k.x*7.+k.z*9.+hora*.2);gl_FragColor=vec4(vec3(1.,.86,.58)*a*.16*smoothstep(1.5,6.,d)*smoothstep(48.,24.,d),1.);}`}),grupo);
+  const p=[],c=[],e=[],ix=[],sitios=(MAPA.rayos||[]).map(q=>[...q]);let sem=11;const az=()=>(sem=(sem*16807)%2147483647)/2147483647;
+  const total=sitios.length+(mobile?14:34);for(let i=0;i<4000&&sitios.length<total;i++){
+   const x=(az()-.5)*180,z=(az()-.5)*146,y=altura(x,z)+1,k=luz.cielo(x,z,y),a=luz.cielo(x+SOL.x*6,z+SOL.z*6,y+3),b=luz.cielo(x+4,z-3,y);
+   if(k>.5&&k<.86&&(a<.6||b<.55)&&terreno.dCamino(x,z)<13&&!sitios.some(q=>Math.hypot(q[0]-x,q[1]-z)<6))sitios.push([x,z])
+  }
+  sitios.forEach(([x,z],i)=>{const h=altura(x,z)-.4,k=p.length/3,an=.5+az()*1.15,l=11+az()*6;for(const [a,b] of [[-1,0],[1,0],[1,1],[-1,1]]){p.push(x+SOL.x*l*b,h+SOL.y*l*b,z+SOL.z*l*b);c.push(a,b,i*.7);e.push(an*(1-.35*b),x,z,h)}ix.push(k,k+1,k+2,k,k+2,k+3)});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('c',new T.Float32BufferAttribute(c,3));g.setAttribute('ancho',new T.Float32BufferAttribute(e,4));g.setIndex(ix);
+  const o=mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{hora,sol:{value:SOL},luzManchas:luz.L.luzManchas,luzHora:luz.L.luzHora,luzNubes:luz.L.luzNubes},
+   vertexShader:`attribute vec3 c;attribute vec4 ancho;uniform vec3 sol;uniform sampler2D luzManchas;uniform float luzHora,luzNubes;varying vec3 k;varying float d;varying float s;${luz.NUBES}
+    void main(){k=c;vec3 w=(modelMatrix*vec4(position,1.)).xyz,v=w-cameraPosition;d=length(v);s=max(0.,(solNube(ancho.yz,ancho.w)-.3)/.7)*(.42+1.05*pow(max(0.,dot(v/d,sol)),2.));w+=normalize(cross(sol,-v))*c.x*ancho.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+   fragmentShader:`varying vec3 k;varying float d;varying float s;uniform float hora;void main(){float a=pow(max(0.,1.-k.x*k.x),1.5)*smoothstep(0.,.22,k.y)*smoothstep(1.,.45,k.y)*(.7+.3*sin(hora*.35+k.z*5.));a*=.55+.3*sin(k.x*7.+k.z*9.+hora*.2)+.15*sin(k.x*17.-k.z*5.-hora*.13);gl_FragColor=vec4(vec3(1.,.86,.58)*a*s*.46*smoothstep(1.5,6.,d)*smoothstep(48.,24.,d),1.);}`}),grupo);
   o.frustumCulled=false;o.renderOrder=4
  }
  // ---- polen: puntos que flotan alrededor de la cámara ----
@@ -58,23 +63,7 @@ const ambiente=(()=>{
   o.frustumCulled=false;o.renderOrder=5;scene.add(o);return o
  })();
 
- // ---- sonido: viento, agua cercana y pájaros ----
- let pistas=null,trino=2,volumen=1;   // volumen: lo bajan las escenas
- function suena(dt){
-  if(!audio||!master||muted)return;
-  if(!pistas){
-   const pista=(tipo,f,q)=>{const s=audio.createBufferSource(),b=audio.createBiquadFilter(),g=audio.createGain();s.buffer=noise;s.loop=true;s.playbackRate.value=.8;b.type=tipo;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b);b.connect(g);g.connect(master);s.start();return {g,b}};
-   pistas={viento:pista('lowpass',380,.4),agua:pista('bandpass',950,.6)}
-  }
-  const cerca=Math.max(0,terreno.dAgua(pos.x,pos.z)),t=audio.currentTime;
-  pistas.viento.g.gain.setTargetAtTime((.05+.03*Math.sin(simTime*.31)+.02*Math.sin(simTime*.83))*volumen,t,volumen?.6:.05);
-  pistas.viento.b.frequency.setTargetAtTime(380+150*Math.sin(simTime*.24),t,.6);
-  pistas.agua.g.gain.setTargetAtTime(.085*Math.max(0,1-cerca/17)**2*volumen,t,volumen?.35:.05);
-  trino-=dt;if(volumen<.4)trino=Math.max(trino,.8);if(trino<=0){
-   trino=(1.6+Math.random()*5.5)*(1+2.5*paisaje.peso.media);const f=1900+Math.random()*1900,n=2+Math.floor(Math.random()*4),baja=Math.random()<.5,v=.006+Math.random()*.012;
-   for(let i=0;i<n;i++)tone(f*(baja?1.25:.86)*(1+i*.02),f*(1+(Math.random()-.5)*.12),.07+Math.random()*.06,v,'sine',i*(.11+Math.random()*.04))
-  }
- }
- function actualiza(dt){hora.value=simTime%3600;cielo.position.set(cam.position.x,cam.position.y-grupo.parent.position.y,cam.position.z);polen.material.uniforms.alto.value=canvas.height;polen.material.uniforms.subida.value=-grupo.parent.position.y;suena(dt)}
+ let volumen=1;   // el del sonido del lugar (espacio.js): lo bajan las escenas
+ function actualiza(dt){hora.value=simTime%3600;cielo.position.set(cam.position.x,cam.position.y-grupo.parent.position.y,cam.position.z);polen.material.uniforms.alto.value=canvas.height;polen.material.uniforms.subida.value=-grupo.parent.position.y}
  return {grupo,SOL,COL,DENSIDAD,hora,actualiza,polen,get volumen(){return volumen},set volumen(v){volumen=v}}
 })();

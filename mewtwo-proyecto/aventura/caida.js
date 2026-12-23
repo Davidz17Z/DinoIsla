@@ -59,7 +59,7 @@ const caida=(()=>{
     void main(){float e=t-datos.x;${bucle?'e=e<0.?-1.:mod(e,datos.y);':''}float u=e/datos.y;c=tono;z=azar;vec3 p=position+vel*(1.-exp(-${frena.toFixed(2)}*e))/${frena.toFixed(2)}+vec3(${viento.map(x=>x.toFixed(2)).join()})*e*e*.5;p.y-=${cae.toFixed(2)}*e*e*.5;
      vec4 v=modelViewMatrix*vec4(p,1.);c.a*=smoothstep(0.,.08,u)*pow(max(0.,1.-u),1.2)*smoothstep(.15,.9,-v.z);gl_Position=projectionMatrix*v;gl_PointSize=min(1000.,mix(datos.z,datos.w,sqrt(clamp(u,0.,1.)))*alto*projectionMatrix[1][1]*.5/max(.1,-v.z));if(u<0.||u>1.)gl_Position=vec4(2.,2.,2.,0.);}`,
    fragmentShader:suma?`varying vec4 c;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c.rgb*c.a*(exp(-r*r*5.)-.007),1.);
-    }`:`varying vec4 c;varying float z;uniform sampler2D ruido;uniform float opaca;void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.,g=z*6.28;q=mat2(cos(g),sin(g),-sin(g),cos(g))*q;float n=texture2D(ruido,q*.42+z*7.).a,a=smoothstep(1.,.15,r+(n-.5)*1.1)*c.a*opaca;if(a<.004)discard;gl_FragColor=vec4(c.rgb*(.72+.5*n-.16*(gl_PointCoord.y-.5)),a);
+    }`:`varying vec4 c;varying float z;uniform sampler2D ruido;uniform float opaca;void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.,g=z*6.28;q=mat2(cos(g),sin(g),-sin(g),cos(g))*q;float n=texture2D(ruido,q*.42+z*7.).a,a=smoothstep(1.,.15,r+(n-.5)*1.1)*smoothstep(1.,.7,r)*c.a*opaca;if(a<.004)discard;gl_FragColor=vec4(c.rgb*(.72+.5*n-.16*(gl_PointCoord.y-.5)),a);
     #include <colorspace_fragment>
     }`}));
   m.frustumCulled=false;m.renderOrder=suma?12:11;m.visible=false;return {m,U}

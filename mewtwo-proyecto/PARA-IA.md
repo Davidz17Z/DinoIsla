@@ -39,6 +39,10 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
     El borde del mapa es `terreno.limite(p)`. `paisaje.js` hace las cascadas, la niebla, las montañas del fondo y la luz de cada altura.
   - **El color final** está en `luz.js`: cambia trozos de los sombreadores de three (`ShaderChunk`) para todos los materiales. Un `ShaderMaterial` nuevo debe acabar con
     `#include <colorspace_fragment>` para llevar el mismo ajuste. Antes de añadir lecturas de textura al suelo o a las hojas, mide: es lo que más se dibuja.
+  - **La luz de cada sitio** es la «carta» de `luz.js` (R cielo que se ve, G hasta qué altura cuenta, B brillo de hongos, A suelo). Llega a todos los materiales con luz por
+    `vAire`; desde el juego se pregunta con `luz.cielo(x, z, y)`, `luz.sol(x, z, y)` y `luz.racha` (el viento, de 0 a 1: úsalo para todo lo que mueva el aire).
+  - **El sonido del lugar** es `espacio.js`: `espacio.suena('cruje', {x, y, z, vol})` (y: altura del mapa) para algo suelto; para algo fijo, `fuente(...)` dentro de `lugar`.
+    Los sonidos nuevos se escriben en `HACE`. `ambiente.volumen` lo baja en las escenas. `musica.js` lleva la música y `vida.js` hojas, luciérnagas y pájaros.
   - El terreno del bosque de prueba no debe cambiar: `probar-bosque.mjs` prueba en él todo lo de la aventura, y `probar-mapa.mjs` prueba el bosque inicial.
   - **Interfaz**: `estilo.js` tiene las letras, los colores y las formas de todas las pantallas; `menu.js`, el menú de pausa; `sonidos.js`, sus sonidos (`SONIDOS.toca`). Lo nuevo usa esas mismas piezas: nada de tarjetas
     oscuras redondeadas, brillos ni otra paleta. Al jugar, la pantalla se queda limpia.

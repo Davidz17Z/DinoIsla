@@ -1,6 +1,6 @@
 {
  "nota": "El juego de aventura usa los módulos de src/orden.json, menos los de «quita», y después los de «añade» (de esta carpeta).",
  "quita": ["escena/santuario.js"],
- "añade": ["mapa.js", "mapas/prueba.js", "mapas/inicial.js", "terreno.js", "luz.js", "vegetacion.js", "ambiente.js", "agua.js", "paisaje.js", "bosque.js", "prota.js", "partida.js", "guion.js", "objetos.js", "gente.js", "dialogo.js", "animaciones.js", "cine.js", "caida.js"],
+ "añade": ["mapa.js", "mapas/prueba.js", "mapas/inicial.js", "terreno.js", "luz.js", "vegetacion.js", "ambiente.js", "agua.js", "paisaje.js", "espacio.js", "vida.js", "musica.js", "bosque.js", "prota.js", "partida.js", "guion.js", "objetos.js", "gente.js", "dialogo.js", "animaciones.js", "cine.js", "caida.js"],
  "interfaz": ["sonidos.js", "estilo.js", "interfaz.js", "menu.js", "pantalla.js", "interfaz-partida.js", "interfaz-dialogo.js", "interfaz-cine.js"]
 }

@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const {chromium} = createRequire(import.meta.url)('playwright');
 const cuales = ['pc', 'movil'].includes(process.argv[2]) ? [process.argv[2]] : ['pc', 'movil'];
-const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
+const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 let fallos = 0;
 
 async function probar(cual) {
@@ -81,6 +81,23 @@ async function probar(cual) {
   }
   const vistos = await p.evaluate(() => [bosque.vistos.size, terreno.LUGARES.length]);
   comprueba(vistos[0] >= 7, `lugares descubiertos: ${vistos.join(' de ')}`);
+  // La luz de cada sitio: la cueva es lo más oscuro, bajo los árboles llega menos cielo que en un claro, y el ojo se adapta
+  const claridad = await p.evaluate(() => {
+    const va = (x, z, n = 240) => { pos.set(x, floorY(), z); vel.set(0, 0, 0); __step(n); return [luz.aqui, renderer.toneMappingExposure].map(v => +v.toFixed(2)); };
+    const claro = va(-3, 55), dentro = va(MAPA.CUEVA.x, MAPA.CUEVA.z), al_salir = va(-3, 55, 6), despues = va(-3, 55), sombra = []; for (const k of vegetacion.capas) if (k.arbol) for (const q of k.items.slice(0, 40)) sombra.push(luz.cielo(q.x, q.z, terreno.altura(q.x, q.z)));
+    return {claro, dentro, al_salir, despues, bajoArbol: +(sombra.reduce((a, b) => a + b, 0) / sombra.length).toFixed(2), hongo: +Math.max(...MAPA.luces.map(l => luz.brillo(l[0], l[2]))).toFixed(2)};
+  });
+  comprueba(claridad.dentro[0] < .15 && claridad.claro[0] > .7 && claridad.bajoArbol < .6 && claridad.hongo > .4 && claridad.dentro[1] > 1.4 && Math.abs(claridad.despues[1] - claridad.claro[1]) < .12, 'la luz de cada sitio y el ojo que se adapta: ' + JSON.stringify(claridad));
+  // El sonido: se prepara solo, cada sitio tiene lo suyo y los pasos dependen del suelo
+  await p.evaluate(() => unlock()); await p.waitForFunction(() => { __step(12); return espacio.listo && audio.state === 'running'; }, null, {polling: 40, timeout: 15000}).catch(() => {});
+  const sonido = await p.evaluate(() => {
+    const va = (x, z) => { pos.set(x, floorY(), z); vel.set(0, 0, 0); __step(150); return espacio.fuentes; }, r = {listo: espacio.listo};
+    r.cascada = va(24, -16).includes('salto0'); r.laguna = va(-3, 53).includes('salto1'); r.fuera = +espacio.cueva.toFixed(2); r.cueva = (va(MAPA.CUEVA.x, MAPA.CUEVA.z), +espacio.cueva.toFixed(2));
+    const suelo = {cueva: espacio.piso()}; va(...terreno.CAMINOS[0][20]); suelo.camino = espacio.piso(); va(-3, 58); suelo.claro = espacio.piso(); r.suelo = suelo;
+    const antes = espacio.cuenta.paso || 0; keys.KeyW = true; __step(120); keys.KeyW = false; __step(20); r.pasos = (espacio.cuenta.paso || 0) - antes; r.musica = musica.frase();
+    r.ajustes = ['verMusica', 'verCascos'].every(i => document.getElementById(i)); espacio.cascos = true; r.auriculares = va(24, -16).includes('salto0'); espacio.cascos = false; return r;
+  });
+  comprueba(sonido.listo && sonido.cascada && sonido.laguna && sonido.fuera < .1 && sonido.cueva > .9 && sonido.suelo.cueva === 'roca' && sonido.suelo.camino === 'tierra' && ['hierba', 'hojarasca'].includes(sonido.suelo.claro) && sonido.pasos > 3 && sonido.musica && sonido.ajustes && sonido.auriculares, 'el sonido de cada sitio: ' + JSON.stringify(sonido));
   // El agua de cada altura es la suya, y el que no levita no entra donde cubre
   const agua = await p.evaluate(() => MAPA.AGUA.map((nv, i) => { const [x, z] = [[-3, 40], [26, -20]][i] || [0, 0]; return i > 1 ? 'x' : +(terreno.nivel(x, z) - nv).toFixed(2); }).filter(q => q !== 'x'));
   comprueba(agua.every(d => d === 0), 'el agua está a su altura: ' + agua);

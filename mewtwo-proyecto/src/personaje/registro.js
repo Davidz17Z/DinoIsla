@@ -19,7 +19,7 @@ const PERSONAJE_BASE={
  updateAttack(){},stopEffects(){},getContact:()=>[],
  entra(){},sale(){},                     // al elegirlo y al dejarlo
  // sonido al caer; si devuelve false, el personaje pone también los efectos (los hace en animate con impactoAterrizaje)
- aterriza(){play(efectosJugador().sonidos.caida,.9)},
+ aterriza(){if(!mundo.abierto)play(efectosJugador().sonidos.caida,.9)},
  reset(){},dispose(){}
 };
 function creaPersonaje(id,forma,opciones={}){

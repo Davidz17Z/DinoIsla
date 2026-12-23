@@ -99,7 +99,7 @@ const bosque=(()=>{
   const l=LUGARES.find(l=>pos.y<14&&Math.hypot(pos.x-l.x,pos.z-l.z)<l.r&&!(base>l.tope));
   if(!l){if(aqui&&Math.hypot(pos.x-aqui.x,pos.z-aqui.z)>aqui.r+3)aqui=null;return}
   if(l===aqui)return;const nuevo=!vistos.has(l.id);
-  if(nuevo){vistos.add(l.id);recuerda();[523.25,783.99,1046.5].forEach((q,i)=>tone(q,q,.7,.045,'sine',i*.13))}
+  if(nuevo){vistos.add(l.id);recuerda();if(!musica.frase(true))[523.25,783.99,1046.5].forEach((q,i)=>tone(q,q,.7,.045,'sine',i*.13));espacio.tiembla(18)}
   aqui=l;mundo.alDescubrir?.(vistos.size,LUGARES.length);mundo.alLlegar?mundo.alLlegar(l.nombre,nuevo):say(l.nombre,1.6)
  }
 
@@ -145,7 +145,8 @@ const bosque=(()=>{
  // parpadea (se nota mucho a 90 o 120 Hz). Si el equipo no llega, dan sombra menos plantas (vegetacion.js)
  function actualiza(dt){
   renderer.shadowMap.needsUpdate=true;
- vegetacion.actualiza();paisaje.actualiza(dt,base);scene.fog.density=ambiente.DENSIDAD*paisaje.densidad*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base)}
+  luz.actualiza(dt,base);vegetacion.actualiza();paisaje.actualiza(dt,base);scene.fog.density=ambiente.DENSIDAD*paisaje.densidad*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base);vida.actualiza(dt,base);espacio.actualiza(dt,base);musica.actualiza(dt)
+ }
  look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
  return {grupo,actualiza,limita,vistos,recuerda,baja,TECHO,get base(){return base},total:LUGARES.length}
 })();

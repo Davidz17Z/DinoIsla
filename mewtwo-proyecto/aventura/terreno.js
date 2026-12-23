@@ -112,6 +112,8 @@ const terreno=(()=>{
   }
   mapaColor.needsUpdate=mapaMezcla.needsUpdate=true
  }
+ // qué hay en el suelo: [tierra, roca, orilla], de 0 a 1 (para los pasos)
+ const piso=(x,z)=>{const k=(clamp(Math.floor((z/LADO+.5)*M),0,M-1)*M+clamp(Math.floor((x/LADO+.5)*M),0,M-1))*4;return [mezcla[k]/255,mezcla[k+1]/255,mezcla[k+2]/255]};
  const mapa=(d,srgb)=>{const t=new T.DataTexture(d,M,M);if(srgb)t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,8);return t};
  const mapaColor=mapa(color,true),mapaMezcla=mapa(mezcla);
 
@@ -171,5 +173,5 @@ const terreno=(()=>{
    trozos.push({malla:o,x:(ci+tr/2)*PASO-LADO/2,z:(cj+tr/2)*PASO-LADO/2,r:tr*PASO*.708,tope})
   }
  }
- return {...forma,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,pinta,construye,CRATER,abreCrater,trozos,cesped,copas,detalle,alturas,mapaColor}
+ return {...forma,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,piso,pinta,construye,CRATER,abreCrater,trozos,cesped,copas,detalle,alturas,mapaColor}
 })();

@@ -7,6 +7,8 @@ const mundo={
  vuelo:null,              // (dt, volando) → altura a la que tiende quien vuela; sin ella, 2,05 m
  alivia:null,             // (1 menos detalle, −1 más) → true si cambió algo; lo pide bucle.js cuando el equipo no llega
  paso:null,               // (dt): después de mover al jugador
+ pisada:null,             // (fuerza, pie) → true si el lugar pone su propio sonido de pasos
+ caida:null,              // (m/s): al tocar el suelo
  ritmo:1,                 // multiplica la velocidad al moverse
  agarre:{acelera:1,frena:1,gira:1},   // cuánto responde el cuerpo: menos de 1, más inercia (en el aire, volando deprisa…)
  cuesta:{x:0,z:0},        // inclinación del cuerpo en las pendientes

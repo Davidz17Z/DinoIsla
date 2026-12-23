@@ -3,7 +3,7 @@
 // decide cuál se dibuja, de cerca a lejos, y deja fuera lo que la cámara no ve; de una versión a otra se pasa fundiéndolas, sin salto. «alivia» baja el detalle si el equipo no llega.
 const vegetacion=(()=>{
  const {azar,ruido,fbm,altura,gradiente,LADO,N,PASO}=terreno;
- const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26}};
+ const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26},racha:{value:.3}};
  const entre=(a,b)=>a+(b-a)*azar(),tono=h=>new T.Color(h),mezclaC=(a,b,t)=>a.clone().lerp(b,clamp(t));
 
  // ---- calidad: c = hasta dónde llega la malla completa, m = la sencilla; h = matas de hierba por m²; r = radio de la hierba ----
@@ -81,17 +81,17 @@ const vegetacion=(()=>{
  const follaje=new T.MeshLambertMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,alphaTest:.42});follaje.customProgramCacheKey=()=>'follaje'+paso;
  follaje.onBeforeCompile=s=>{
   Object.assign(s.uniforms,U);
-  s.vertexShader='attribute float viento;varying vec3 vMundo;varying float vHoja;uniform float hora;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  s.vertexShader='attribute float viento;varying vec3 vMundo;varying float vHoja;uniform float hora,racha;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    vHoja=step(.001,viento);
    {float f=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;
-   transformed.xz+=viento*(vec2(sin(hora*1.1+f),cos(hora*.83+f*1.3))*.07+vec2(sin(hora*2.9+position.y*1.7+position.x*2.+f),cos(hora*2.5+position.z*2.3+f))*.032);}`)
+   transformed.xz+=viento*(vec2(sin(hora*1.1+f),cos(hora*.83+f*1.3))*.07+vec2(sin(hora*2.9+position.y*1.7+position.x*2.+f),cos(hora*2.5+position.z*2.3+f))*(.014+.062*racha))*(.62+1.3*racha);}`)
    .replace('#include <project_vertex>','#include <project_vertex>\nvMundo=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader='varying float vHoja;\n'+CABEZA+s.fragmentShader
    .replace('#include <map_fragment>',DESPEJA+`
    #include <map_fragment>
    {vec2 tx=dFdx(vMapUv)*1024.,ty=dFdy(vMapUv)*1024.;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(tx,tx),dot(ty,ty))))*.3;}`)
    .replace('#include <normal_fragment_begin>',NORMAL)
-   .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*vHoja*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
+   .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*vHoja*vAire.y*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
    #include <opaque_fragment>`);
   conFundido(s,paso)
  };return follaje};
@@ -330,12 +330,13 @@ const vegetacion=(()=>{
 
  // ---- copas vistas desde arriba, para que el agua las refleje ----
  {
-  const Q=256,px=new Uint8Array(Q*Q),e=Q/LADO;
+  const Q=256,px=new Uint8Array(Q*Q),e=Q/LADO,deLuz=[];
   for(const k of capas)if(k.arbol)for(const q of k.items){
-   const M=q.m.elements,ey=Math.hypot(M[4],M[5],M[6]),ex=Math.hypot(M[0],M[1],M[2]);k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,r=Math.max(b.max.x,b.max.z)*ex*.9,h=b.max.y*ey,cx=(q.x+LADO/2)*e,cz=(q.z+LADO/2)*e,R=Math.max(1,r*e);
+   const M=q.m.elements,ey=Math.hypot(M[4],M[5],M[6]),ex=Math.hypot(M[0],M[1],M[2]);k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,r=Math.max(b.max.x,b.max.z)*ex*.9,h=b.max.y*ey,cx=(q.x+LADO/2)*e,cz=(q.z+LADO/2)*e,R=Math.max(1,r*e);deLuz.push({x:q.x,z:q.z,r,alto:M[13]+h});
    for(let j=Math.max(0,Math.floor(cz-R));j<=Math.min(Q-1,cz+R);j++)for(let i=Math.max(0,Math.floor(cx-R));i<=Math.min(Q-1,cx+R);i++){const d=Math.hypot(i+.5-cx,j+.5-cz)/R;if(d<1){const y=(M[13]+h*(1-.62*d*d))/40*255;if(y>px[j*Q+i])px[j*Q+i]=Math.min(255,y)}}
   }
   const t=new T.DataTexture(px,Q,Q,T.RedFormat);t.unpackAlignment=1;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;terreno.copas.value=t
+  luz.traza(deLuz)
  }
 
  // ---- qué se ve ----
@@ -452,7 +453,7 @@ const vegetacion=(()=>{
   const m=new T.MeshLambertMaterial({side:T.DoubleSide});
   m.onBeforeCompile=q=>{
    Object.assign(q.uniforms,U,{centro,alto,alturas:{value:terreno.alturas},mapaColor:{value:terreno.mapaColor}});
-   q.vertexShader=`attribute vec2 dato,casilla;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla,alto,soplo;uniform vec3 haciaSol;varying vec3 vCol;\n`+q.vertexShader
+   q.vertexShader=`attribute vec2 dato,casilla;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla,alto,soplo,racha;uniform vec3 haciaSol;varying vec3 vCol;\n`+q.vertexShader
     .replace('#include <beginnormal_vertex>',`
      const float R=${R.toFixed(2)};float az=fract(sin(dot(casilla,vec2(12.9898,78.233)))*43758.5453),gz=floor(az*4.)*1.570796,sw=fract(semilla.w+az*7.);
      vec2 w=(casilla+.5+mat2(cos(gz),sin(gz),-sin(gz),cos(gz))*(semilla.xy-.5))*${C.toFixed(1)},rel=w-centro,g=clamp((w/${LADO.toFixed(1)}+.5)*${N.toFixed(1)},0.,${(N-.01).toFixed(2)}),fr=fract(g);
@@ -462,8 +463,8 @@ const vegetacion=(()=>{
      float e=(.62+.75*sw)*smoothstep(.12,.6,suelo.a)*step(fract(sw*7.3+.13),suelo.a*1.25)*(1.-smoothstep(.72*R,.98*R,dl))*(1.-smoothstep(8.,15.,alto))*(dato.y>.5?step(.55,suelo.a):1.);
      e*=smoothstep(.35,1.4,length(vec3(w.x,h+.15+modelMatrix[3].y,w.y)-cameraPosition));   // que no tape la cámara
      float t=dato.x,co=cos(semilla.z*6.283),si=sin(semilla.z*6.283);vec3 q=position;q.xz=mat2(co,si,-si,co)*q.xz;q*=vec3(1.15,1.,1.15)*e;
-     float racha=sin(hora*1.3+w.x*.35+w.y*.22)*.5+.5;
-     q.xz+=t*t*e*(vec2(.05,.03)*racha*1.6+vec2(sin(hora*4.1+w.x*3.+sw*9.),cos(hora*3.7+w.y*3.))*.012);
+     float ola=(sin(hora*1.3+w.x*.35+w.y*.22)*.5+.5)*(.45+1.5*racha);
+     q.xz+=t*t*e*(vec2(.05,.03)*ola*1.6+vec2(sin(hora*4.1+w.x*3.+sw*9.),cos(hora*3.7+w.y*3.))*.012);
      // se aparta y se aplasta al pasar
      float pisa=(1.-smoothstep(.12,.62*max(.7,talla),dl))*(1.-smoothstep(.5,1.5,alto));q.xz+=normalize(rel+.0001)*pisa*.13*t;q.y*=1.-.62*pisa;
      // aire de quien pasa volando bajo: círculos que se abren
@@ -473,7 +474,7 @@ const vegetacion=(()=>{
      if(dato.y>.5&&dato.y<1.5){float f=fract(sw*91.);vCol=mix(vec3(1.,.78,.2),f<.4?vec3(.95,.93,.88):f<.7?vec3(.98,.83,.25):vec3(.6,.46,.92),smoothstep(.5,.9,t));}
      vec3 lugar=vec3(w.x,h-.01,w.y)+q;
      // a contraluz las puntas dejan pasar el sol, y las rachas de viento se ven correr por el prado
-     vCol*=1.+t*(.17*racha-.05+.8*pow(max(0.,dot(normalize(lugar+modelMatrix[3].xyz-cameraPosition),haciaSol)),4.));`)
+     vCol*=1.+t*(.17*ola-.05+.8*pow(max(0.,dot(normalize(lugar+modelMatrix[3].xyz-cameraPosition),haciaSol)),4.));`)
     .replace('#include <begin_vertex>','vec3 transformed=lugar;');
    q.fragmentShader='varying vec3 vCol;\n'+q.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=vCol;').replace('#include <normal_fragment_begin>',NORMAL)
   };
@@ -494,7 +495,7 @@ const vegetacion=(()=>{
   return true
  }
  function actualiza(){
-  U.hora.value=simTime%3600;U.talla.value=Math.max(.6,fichaJugador().altura*.62);U.jugador.value.copy(pos);U.jugador.value.y+=fichaJugador().altura*.6;
+  U.hora.value=simTime%3600;U.racha.value=luz.racha;U.talla.value=Math.max(.6,fichaJugador().altura*.62);U.jugador.value.copy(pos);U.jugador.value.y+=fichaJugador().altura*.6;
   U.soplo.value=fichaJugador().capacidades.levita?.35+clamp(vel.length()/6)*.9:0;
   hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;
   const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);

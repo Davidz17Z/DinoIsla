@@ -1,11 +1,11 @@
 const library=new Map();
-let master,noise;
+let master,noise,mezcla=null;   // mezcla: {limitador, eco}, para que una zona abierta ponga su propio eco (aventura/espacio.js)
 function initMix(){
  if(!audio||master)return;
  master=audio.createGain();master.gain.value=.74;
  let limiter=audio.createDynamicsCompressor();limiter.threshold.value=-11;limiter.ratio.value=5;limiter.attack.value=.003;limiter.release.value=.145;
- master.connect(limiter);limiter.connect(audio.destination);
- try{const sr=audio.sampleRate,len=Math.floor(sr*1.5),ir=audio.createBuffer(2,len,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++){const t=i/sr;d[i]=(Math.random()*2-1)*Math.exp(-t*4.6)*(t<.006?t/.006:1)*.55}for(const [ms,g] of [[11,.7],[23,.5],[37,.42],[52,.3],[71,.22]]){const j=Math.floor(sr*(ms+(c?4:0))/1000);d[j]+=g*(c?-1:1)}}const verb=audio.createConvolver();verb.buffer=ir;const wet=audio.createGain();wet.gain.value=mobile?.2:.26;const tone_=audio.createBiquadFilter();tone_.type='highpass';tone_.frequency.value=160;master.connect(tone_);tone_.connect(verb);verb.connect(wet);wet.connect(limiter)}catch{}
+ master.connect(limiter);limiter.connect(audio.destination);mezcla={limitador:limiter,eco:null};
+ try{const sr=audio.sampleRate,len=Math.floor(sr*1.5),ir=audio.createBuffer(2,len,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++){const t=i/sr;d[i]=(Math.random()*2-1)*Math.exp(-t*4.6)*(t<.006?t/.006:1)*.55}for(const [ms,g] of [[11,.7],[23,.5],[37,.42],[52,.3],[71,.22]]){const j=Math.floor(sr*(ms+(c?4:0))/1000);d[j]+=g*(c?-1:1)}}const verb=audio.createConvolver();verb.buffer=ir;const wet=audio.createGain();wet.gain.value=mobile?.2:.26;const tone_=audio.createBiquadFilter();tone_.type='highpass';tone_.frequency.value=160;master.connect(tone_);mezcla.eco=tone_;tone_.connect(verb);verb.connect(wet);wet.connect(limiter)}catch{}
  noise=audio.createBuffer(1,33075,22050);let samples=noise.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
 }
 function soundSample(kind){

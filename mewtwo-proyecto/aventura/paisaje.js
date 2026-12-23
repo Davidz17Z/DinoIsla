@@ -72,15 +72,15 @@ const paisaje=(()=>{
  // ---- el brillo de los hongos ----
  const halos=(()=>{
   if(!MAPA.luces?.length)return null;const p=[],s=[];for(const [x,y,z,e] of MAPA.luces){p.push(x,y,z,x,y-.35*e,z);s.push(.8+e*1.5,1.6+e*3.2)}
-  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{hora,alto:{value:500}},
-   vertexShader:'attribute float s;uniform float hora,alto;varying float a;void main(){vec4 m=modelViewMatrix*vec4(position,1.);float d=-m.z;gl_PointSize=min(420.,alto*s/max(.4,d)*1.1);a=(.8+.2*sin(hora*1.1+(position.x+position.z)*2.3))*smoothstep(.3,1.6,d)*exp(-d*.022);if(d<.1)gl_PointSize=0.;gl_Position=projectionMatrix*m;}',
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{hora,alto:{value:500},quien:{value:vec()}},
+   vertexShader:'attribute float s;uniform float hora,alto;uniform vec3 quien;varying float a;void main(){vec4 m=modelViewMatrix*vec4(position,1.);float d=-m.z;gl_PointSize=min(420.,alto*s/max(.4,d)*1.1);a=(.8+.2*sin(hora*1.1+(position.x+position.z)*2.3))*smoothstep(.3,1.6,d)*exp(-d*.022);vec3 q=position-quien;a*=1.+1.1*exp(-dot(q,q)*.22);if(d<.1)gl_PointSize=0.;gl_Position=projectionMatrix*m;}',
    fragmentShader:'varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.10,.46,.58)*a*pow(max(0.,1.-r),2.)*.62,1.);}'});
   const o=new T.Points(malla(p,null,{s:[s,1]}),m);o.renderOrder=5;grupo.add(o);return o
  })();
 
  // ---- la luz y el aire de cada altura: abajo, la mañana; en medio, niebla fría; arriba, sol y cielo limpio ----
  const hemi=scene.children.find(o=>o.isHemisphereLight),C=h=>new T.Color(h),tres=(a,b,c)=>[C(a),C(b),C(c)],AIRE={
-  niebla:tres(COL.niebla,0x8fabb0,0xc4dbe8),horizonte:tres(COL.horizonte,0xaec4c6,0xf4f4ea),cenit:tres(COL.cenit,0x6c93a3,0x2c82d0),hemi:tres(0xcfe4ee,0x9cc4d8,0xdcebf6),llave:tres(0xffe6c2,0xcfe2ea,0xffecca),
+  niebla:tres(COL.niebla,0x8fabb0,0xc4dbe8),horizonte:tres(COL.horizonte,0xaec4c6,0xf4f4ea),cenit:tres(COL.cenit,0x6c93a3,0x2c82d0),hemi:tres(0xc4def2,0x9cc4d8,0xd0e6fa),llave:tres(0xffe0b4,0xd6e4e6,0xffe8c2),
   densidad:[1,2.7,.5],cielo:[2.05,1.8,2.25],sol:[4.3,1.7,4.4]};
  const peso={media:0,alta:0};let listo=false,densidad=1,enCine=false;
  const color=(o,l)=>o.copy(l[0]).lerp(l[1],peso.media).lerp(l[2],peso.alta),num=l=>lerp(lerp(l[0],l[1],peso.media),l[2],peso.alta);
@@ -93,18 +93,10 @@ const paisaje=(()=>{
   if(!cine||!enCine){color(hemi.color,AIRE.hemi);hemi.intensity=num(AIRE.cielo);color(keyLight.color,AIRE.llave);keyLight.intensity=num(AIRE.sol)}   // en una escena la luz es de ella
   enCine=cine
  }
- // ---- el ruido del agua al caer ----
- let pista=null;
- function suena(){
-  if(!saltos.length||!audio||!master||muted)return;
-  if(!pista){const s=audio.createBufferSource(),b=audio.createBiquadFilter(),g=audio.createGain();s.buffer=noise;s.loop=true;s.playbackRate.value=.55;b.type='lowpass';b.frequency.value=900;b.Q.value=.3;g.gain.value=0;s.connect(b);b.connect(g);g.connect(master);s.start();pista={g,b}}
-  let d=1e9;for(const s of saltos)d=Math.min(d,Math.hypot(pos.x-s.x,pos.z-s.z-2,Math.max(0,mundo.alto()+pos.y-s.de,s.a-mundo.alto()-pos.y)*1.5));
-  const v=Math.max(0,1-d/42)**2.4;pista.g.gain.setTargetAtTime(.34*v*ambiente.volumen,audio.currentTime,ambiente.volumen?.3:.05);pista.b.frequency.setTargetAtTime(500+1500*v,audio.currentTime,.3)
- }
  let turno=0;
  function actualiza(dt,base){
-  aire(dt,pos.x,pos.z,base+pos.y);suena();
-  const px=canvas.height;if(halos)halos.material.uniforms.alto.value=px;
+  aire(dt,pos.x,pos.z,base+pos.y);
+  const px=canvas.height;if(halos){halos.material.uniforms.alto.value=px;halos.material.uniforms.quien.value.set(pos.x,base+pos.y+.5,pos.z)}
   for(const s of saltos){
    s.nube.material.uniforms.alto.value=px;if(paused||Math.hypot(pos.x-s.x,pos.z-s.z-2)>13||Math.abs(base+pos.y-s.a)>4)continue;   // al caer mueve el agua de alrededor
    turno+=dt;for(let i=0;i<2;i++)agua.golpe(s.x+(Math.random()-.5)*s.ancho*.8,s.z+1.9+Math.random()*.8,.32,34*dt*(.6+Math.random()),.09)

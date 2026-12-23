@@ -113,7 +113,7 @@ registraPersonaje('charmander',(ficha,opc={})=>{
   efectosPropios:true,sabe:['llamas'],id:'charmander',raiz,getMesh:()=>d.obj,
   vozNivel:()=>rival?0:voz.level(),
   entra(){voz.say(['saludo1','saludo3'],{prio:3,vol:.55,delay:.12})},sale(){voz.stop(.1)},
-  aterriza(){play(efectosJugador().sonidos.caida,.75,.82)},
+  aterriza(){if(!mundo.abierto)play(efectosJugador().sonidos.caida,.75,.82)},
   saludo:{nombre:'Saludo',ayuda:'Saluda mientras estás quieto.',duracion:2.54,curva:.6,
    icono:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14Q12 20 16 14M8 9v1m8-1v1"/></svg>',
    hace(){voz.say(['saludo1','saludo2','saludo3'],{prio:3,vol:.7});tone(514,758,.116,.061);tone(752,984,.179,.051,'sine',.124)}},
