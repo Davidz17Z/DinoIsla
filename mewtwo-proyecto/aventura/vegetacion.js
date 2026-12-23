@@ -107,7 +107,7 @@ const vegetacion=(()=>{
      // musgo: abajo, en lo que mira hacia arriba y a manchas; llena antes las placas que las grietas
      vec3 nM=normalize((vec4(vNormal,0.)*viewMatrix).xyz);
      float mus=smoothstep(.5,.72,kor.a*.62+.36*exp(-max(0.,vAlto)*1.35)+.3*max(0.,nM.y)+.1*nM.z+.1*kor.b+.05)*(1.-.8*blanca);
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.18,.035)*(.55+.9*kor.b),mus*.85);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.215,.05)*(.6+.95*kor.b),mus*.85);
      diffuseColor.rgb*=mix(.55,1.,smoothstep(-.05,.55,vAlto+vPlano));
     }
    }else{vec4 hj=textureGrad(map,vMapUv,gU,gV);diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*1048576.))*.3;}`;
@@ -296,7 +296,7 @@ const vegetacion=(()=>{
  }
  function tronco(l,r){   // caído a lo largo de X
   const t=taller(),pts=[];for(let i=0;i<=8;i++)pts.push({x:(i/8-.5)*l,y:Math.sin(i*1.7)*r*.05,z:Math.sin(i*1.1)*r*.09,r:r*(1+.07*Math.sin(i*2.3))*(i%8?1:.94)});
-const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,corte:1}],LADOS,q);t.tubo(pts,LADOS,tono(0x8a7058),0,0,mobile?1:2);t.tubo([{...pts[8],col:q,corte:1},{...pts[8],r:.01,col:q,corte:1}],LADOS,q);return t.fin()
+const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,corte:1}],LADOS,q);t.tubo(pts,LADOS,tono(0xa88d6e),0,0,mobile?1:2);t.tubo([{...pts[8],col:q,corte:1},{...pts[8],r:.01,col:q,corte:1}],LADOS,q);return t.fin()
  }
  // piedra: icosaedro deformado; «plana» recorta la parte de arriba para poder subirse
  function piedra(det,sem,sx,sy,sz,plana=9){
