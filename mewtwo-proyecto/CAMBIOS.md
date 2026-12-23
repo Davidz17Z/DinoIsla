@@ -2,6 +2,11 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Imagen del usuario en la pantalla de carga
+
+- La pantalla de carga usa la **imagen que hizo el usuario** (Z-Image-Turbo, en Hugging Face): la cámara baja del cielo a la laguna mientras la estrella cae.
+  Está en `aventura/imagenes`: `bosque-noche.webp` y `estrella.webp`, que es la misma estrella recortada para poder moverla. Pesan 76 KB entre las dos.
+
 ## 2026-12-23 · Claude · Pantalla de carga de la aventura
 
 - Al abrir la aventura se veía la interfaz de la arena (Mewtwo, «Santuario del Alba»). Ahora hay una **pantalla de carga** propia (`aventura/carga.html`, la mete
