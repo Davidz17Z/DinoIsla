@@ -1,7 +1,7 @@
 // Pantallas de la partida: «Continuar / Nueva partida» al abrir el juego y el apartado «Partida» de la pausa.
 (()=>{
  document.head.insertAdjacentHTML('beforeend',`<style>
- #partida{position:fixed;inset:0;z-index:40;display:grid;place-items:center;overflow:auto;padding:14px max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));background:linear-gradient(#0a1a12a8,#0a1a1266 45%,#0a1a12c4);touch-action:pan-y}
+ #partida{position:fixed;inset:0;z-index:70;display:grid;place-items:center;overflow:auto;padding:14px max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));background:linear-gradient(#0a1a12a8,#0a1a1266 45%,#0a1a12c4);touch-action:pan-y}
  #partida[hidden],#partida [hidden],#guardado[hidden]{display:none!important}
  #partida section{width:min(430px,100%);padding:24px 26px;border-radius:16px;border:1px solid #cfe39a40;background:linear-gradient(145deg,#21382cf2,#0f1d16f2);box-shadow:0 24px 90px #04120aa8;color:#eef6e2}
  #partida h2{margin:0 0 4px;font-size:23px;letter-spacing:.02em}#partida p{margin:0 0 14px;font-size:14px;line-height:1.45;color:#cfe0c4}

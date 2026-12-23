@@ -99,12 +99,14 @@ function creaAstro(ficha,opc={}){
  // ---- herramientas de animación ----
  const Q=()=>new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),m4=new T.Matrix4(),q1=Q(),q2=Q(),q3=Q(),X=vec(),Y=vec(),Z=vec(),v1=vec(),v2=vec(),v3=vec(),v4=vec(),w1=vec(),w2=vec(),w3=vec(),w4=vec(),frente=vec(0,0,1);
  const base=(sale,d,polo)=>{Y.copy(d).normalize().negate();Z.copy(polo).addScaledVector(Y,-polo.dot(Y)).normalize();X.crossVectors(Y,Z);return sale.setFromRotationMatrix(m4.makeBasis(X,Y,Z))};
+ // En una articulación muy doblada, la referencia de cada hueso gira con él: así no cambia de lado al pasar de 90°
+ const recto=(x,d,polo)=>w4.copy(polo).multiplyScalar(x.dot(d)).addScaledVector(d,-x.dot(polo));
  const muelles=[],muelle=(k,z)=>{const s={x:0,v:0};muelles.push(s);return (meta,dt)=>{const n=Math.ceil(dt*120),d=dt/n;for(let i=0;i<n;i++){s.v+=((meta-s.x)*k*k-2*z*k*s.v)*d;s.x+=s.v*d}return s.x}};
  const LADO=[['I',1],['D',-1]].map(([l,s])=>{
   const d=(a,b)=>sitio[b+l].clone().sub(sitio[a+l]),mu=d('Muslo','Pant'),pa=d('Pant','Pie'),br=d('Brazo','Ante'),an=d('Ante','Mano'),de=d('Pie','Dedos'),ad=vec(0,0,1),at=vec(0,0,-1);
   return {l,s,Lm:mu.length(),Lp:pa.length(),La:br.length(),Lb:an.length(),punta:de.z,qm:base(Q(),mu,ad).invert(),qp:base(Q(),pa,ad).invert(),qa:base(Q(),br,at).invert(),qb:base(Q(),an,at).invert(),
    pie:sitio['Pie'+l].clone(),cadera:casa['Muslo'+l].clone(),hombro:casa['Brazo'+l].clone(),
-   u:0,v:0,apoya:true,fijo:false,dx:0,dz:0,planta:vec(),meta:vec(),pose:vec(),gira:0,giraPose:0,ult:vec(),polo:vec(0,0,-1),dy:0,dg:0,agarra:false,mano:vec(s*.5,-.8,0),codo:vec(s*.4,-.3,-1),muñeca:0}
+   u:0,v:0,apoya:true,fijo:false,dx:0,dz:0,planta:vec(),meta:vec(),pose:vec(),gira:0,giraPose:0,ult:vec(),polo:vec(0,0,-1),dir:vec(0,-1,0),dy:0,dg:0,agarra:false,mano:vec(s*.5,-.8,0),codo:vec(s*.4,-.3,-1),muñeca:0}
  });
  const L=LADO[0].Lm+LADO[0].Lp,A=LADO[0].La+LADO[0].Lb,ALTO=sitio.Cadera.y,PIERNA=L*E,talonZ=grande?-.24:-.2,HOMBROS=sitio.BrazoI.y-sitio.Pecho.y;
  const P={c:vec(),t:vec(),p:vec(),n:vec()},R={c:Q(),t:Q(),p:Q(),n:Q(),cab:Q()};
@@ -305,8 +307,8 @@ function creaAstro(ficha,opc={}){
    const polo=v3.set(s*(.16+.1*carga),d.z+.12,Math.max(.05,-d.y)).applyAxisAngle(Y.set(0,1,0),guiña*.6);polo.addScaledVector(d,-polo.dot(d)).normalize();
    const u=(g.Lm*g.Lm-g.Lp*g.Lp+n*n)/(2*n),r=Math.sqrt(Math.max(0,g.Lm*g.Lm-u*u));
    const muslo=v4.copy(d).multiplyScalar(u).addScaledVector(polo,r),pant=j.copy(d).multiplyScalar(n).sub(muslo);   // j ya no se usa
-   base(q1,muslo,polo).multiply(g.qm);h['Muslo'+g.l].quaternion.copy(q3.copy(R.c).invert().multiply(q1));
-   base(q2,pant,polo).multiply(g.qp);h['Pant'+g.l].quaternion.copy(q3.copy(q1).invert().multiply(q2));
+   base(q1,muslo,recto(muslo,d,polo)).multiply(g.qm);h['Muslo'+g.l].quaternion.copy(q3.copy(R.c).invert().multiply(q1));
+   base(q2,pant,recto(pant,d,polo)).multiply(g.qp);h['Pant'+g.l].quaternion.copy(q3.copy(q1).invert().multiply(q2));
    q1.setFromEuler(e.set(g.gira,s*(.1-.06*cor),0));h['Pie'+g.l].quaternion.copy(q3.copy(q2).invert().multiply(q1));
    h['Dedos'+g.l].quaternion.setFromAxisAngle(X.set(1,0,0),-clamp(g.gira,-.1,.9)*.85*smooth(1-(g.meta.y-S.suelo-g.pie.y)/(.3*L))+.3*empuja*(g.agarra?0:1)-.14*busca)
   }
@@ -366,13 +368,13 @@ function creaAstro(ficha,opc={}){
    const hb=v1.copy(g.hombro).applyQuaternion(R.p).add(P.p),d=v2.copy(g.mano).multiplyScalar(A).add(C0).sub(hb),n=clamp(d.length(),.34*A,.997*A);d.normalize();
    const polo=v3.copy(g.codo);polo.addScaledVector(d,-polo.dot(d)).normalize();
    if(!fresco){   // el codo nunca se da la vuelta de golpe: gira alrededor del brazo con un tope de velocidad
-    const antes=w4.copy(g.polo).addScaledVector(d,-g.polo.dot(d));
+    const antes=w4.copy(g.polo).applyQuaternion(q1.setFromUnitVectors(g.dir,d));antes.addScaledVector(d,-antes.dot(d));
     if(antes.lengthSq()>1e-4){antes.normalize();const w=Math.atan2(X.crossVectors(antes,polo).dot(d),antes.dot(polo)),tope=dt*(a?45:15);if(Math.abs(w)>tope)polo.copy(antes).applyAxisAngle(d,clamp(w,-tope,tope))}
    }
-   g.polo.copy(polo);
+   g.polo.copy(polo);g.dir.copy(d);
    const u=(g.La*g.La-g.Lb*g.Lb+n*n)/(2*n),r=Math.sqrt(Math.max(0,g.La*g.La-u*u)),alto=v4.copy(d).multiplyScalar(u).addScaledVector(polo,r),ante=hb.copy(d).multiplyScalar(n).sub(alto);
-   base(q1,alto,polo).multiply(g.qa);h['Brazo'+g.l].quaternion.copy(q3.copy(invP).multiply(q1));
-   base(q2,ante,polo).multiply(g.qb);h['Ante'+g.l].quaternion.copy(q3.copy(q1).invert().multiply(q2));
+   base(q1,alto,recto(alto,d,polo)).multiply(g.qa);h['Brazo'+g.l].quaternion.copy(q3.copy(invP).multiply(q1));
+   base(q2,ante,recto(ante,d,polo)).multiply(g.qb);h['Ante'+g.l].quaternion.copy(q3.copy(q1).invert().multiply(q2));
    h['Mano'+g.l].quaternion.setFromEuler(e.set(g.muñeca,0,-s*.12*cor))
   }
   // ---- cuello y cabeza: van firmes aunque el cuerpo se mueva, y miran ----
