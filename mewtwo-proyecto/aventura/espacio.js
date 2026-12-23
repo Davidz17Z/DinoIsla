@@ -146,7 +146,7 @@ const espacio=(()=>{
   fondo('cueva',.34*dentro);
   // agua
   cascadas.forEach((s,i)=>{fuente('salto'+i,'salto',s.x,s.a+1,s.z+2,.8,58)});
-  const d=dAgua(aqui.x,aqui.z);if(d<26){orillaCerca(d);const rio=terreno.dRio?1-ramp(terreno.dRio(rx,rz)-terreno.dRio.punto,.6,4):1,y=terreno.nivel(rx,rz);fuente('arroyo','arroyo',rx,y,rz,.95,24,rio);fuente('orilla','orilla',rx,y,rz,.75,14,1-rio)}else{fuente('arroyo','arroyo',0,1e4,0,.42,24);fuente('orilla','orilla',0,1e4,0,.2,14)}
+  const d=dAgua(aqui.x,aqui.z);if(d<26){orillaCerca(d);const rio=terreno.dRio?1-ramp(terreno.dRio(rx,rz)-(terreno.dRio.punto??2.3),.6,4):1,y=terreno.nivel(rx,rz);fuente('arroyo','arroyo',rx,y,rz,.95,24,rio);fuente('orilla','orilla',rx,y,rz,.75,14,1-rio)}else{fuente('arroyo','arroyo',0,1e4,0,.42,24);fuente('orilla','orilla',0,1e4,0,.2,14)}
   setas.forEach(([x,y,z],i)=>fuente('hongo'+i,'hongo',x,y,z,.13,13,1,[1,.75,1.125,.5,1.5][i%5]));
   // grillos: en lo oscuro, entre la hierba; se callan si uno se acerca
   for(let i=0;i<2;i++){const n=nota['g'+i]??={x:1e5,z:0};if(Math.hypot(n.x-aqui.x,n.z-aqui.z)>22){const a=random()*TAU;n.x=aqui.x+cos(a)*rnd(8,17);n.z=aqui.z+sin(a)*rnd(8,17)}const c=Math.hypot(n.x-aqui.x,n.z-aqui.z);fuente('grillo'+i,'grillo',n.x,altura(n.x,n.z)+.2,n.z,.06,20,Math.max(media,.25*bosqueCerca)*ramp(c,2.5,5)*(1-dentro),1-.07*i)}
