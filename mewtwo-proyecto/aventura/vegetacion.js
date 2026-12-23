@@ -383,7 +383,7 @@ const vegetacion=(()=>{
  // ---- qué se ve ----
  // Solo se manda dibujar lo que entra en la pantalla y no queda detrás de una loma. La lista se rehace en cuanto la cámara gira unos
  // grados o anda un paso, y lleva justo ese margen: lo que aparece ya estaba puesto, y lo que se deja de mirar desaparece.
- const GIRO=.1,ANDA=.8,SUBE=.5,orden=new Float64Array(4096),MIRA=vec(),V={x:1e9,y:1e9,z:1e9,giro:9,ancho:0,alto:0,dx:0,dz:1,cos:0,sin:1};
+ const GIRO=.1,ANDA=.8,SUBE=.5,orden=new Float64Array(4096),MIRA=vec(),V={x:1e9,y:1e9,z:1e9,giro:9,ancho:0,alto:0,extra:0,dx:0,dz:1,cos:0,sin:1};
  // ¿Entra en la vista un círculo de radio r? (visto desde arriba)
  function seVe(x,z,r){const a=x-V.x,b=z-V.z;return Math.abs(a*V.dz-b*V.dx)*V.cos-(a*V.dx+b*V.dz)*V.sin<=r+ANDA}
  // Horizonte: en cada dirección, lo que levanta el terreno hasta cada distancia (tangente del ángulo). Los árboles no cuentan: tienen huecos
@@ -427,8 +427,9 @@ const vegetacion=(()=>{
   const entre2=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b))),dg=entre2(giro,V.giro);
   // Lo que ha girado y andado la cámara en este cuadro lo hará también en el siguiente: se cuenta con ello, y nada llega tarde al borde
   if(simTime!==ultima.t){ultima.dg=Math.min(.6,entre2(giro,ultima.giro));ultima.da=Math.min(3,Math.hypot(cam.position.x-ultima.x,cam.position.z-ultima.z));Object.assign(ultima,{t:simTime,giro,x:cam.position.x,z:cam.position.z})}
-  if(!fuerza&&dg+ultima.dg<GIRO&&Math.abs(ancho-V.ancho)<.03&&Math.abs(alto-V.alto)<1&&Math.abs(cy-V.y)<SUBE&&Math.hypot(cam.position.x-V.x,cam.position.z-V.z)+ultima.da<ANDA)return;
-  const a=Math.min(PI,ancho+GIRO+.035+ultima.dg);Object.assign(V,{x:cam.position.x,y:cy,z:cam.position.z,giro,ancho,alto,dx:Math.sin(giro),dz:Math.cos(giro),cos:Math.cos(a),sin:Math.sin(a)});
+  // (al dejar de girar, la lista vuelve a quedarse en lo justo)
+  if(!fuerza&&V.extra<ultima.dg+.06&&dg+ultima.dg<GIRO&&Math.abs(ancho-V.ancho)<.03&&Math.abs(alto-V.alto)<1&&Math.abs(cy-V.y)<SUBE&&Math.hypot(cam.position.x-V.x,cam.position.z-V.z)+ultima.da<ANDA)return;
+  const a=Math.min(PI,ancho+GIRO+.035+ultima.dg);Object.assign(V,{x:cam.position.x,y:cy,z:cam.position.z,giro,ancho,alto,extra:ultima.dg,dx:Math.sin(giro),dz:Math.cos(giro),cos:Math.cos(a),sin:Math.sin(a)});
   mideHorizonte();for(const t of terreno.trozos)t.malla.visible=!tapado(t.x,t.z,t.r,t.tope);
   if(conSombra){
    // Dan sombra las plantas cuya sombra cae en el cuadro que se calcula alrededor del jugador y a la vista de la cámara
