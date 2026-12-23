@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Interfaz nueva de la aventura
+
+- **Una sola regla**: al explorar y al hablar, solo letras sobre la imagen; en los menús y en lo que se elige, las formas de Astreo (azul, crema, amarillo de
+  sus ojos y puntas de sus cuernos). Letras, colores y formas están en `aventura/estilo.js`: lo nuevo debe usarlas de ahí (`--oro`, `--hoja-azul`, `.panel`…).
+- **Menú de pausa** (`aventura/menu.js`): Seguir, Partida, Personaje, Controles y Ajustes. Con ratón, dedo o flechas; Esc vuelve atrás. `togglePause(true,
+  'CONTROLES')` y los demás títulos siguen abriendo su página.
+- **Pantalla limpia**: el nombre, los FPS, el sonido y los gráficos pasan al menú. El contador de FPS empieza apagado (Ajustes o tecla P) y la ayuda de abajo se
+  va sola a los 16 s.
+- **Lugares**: al descubrir uno sale su nombre en grande. Gancho nuevo: `mundo.alLlegar(nombre, nuevo)`.
+- **Móvil**: palanca y botones con el mismo estilo, sin letreros. Probado también en pantallas bajas y de pie.
+- **Letras** libres (licencia OFL) dentro del juego, en `aventura/letras`: Marcellus y Alegreya Sans. La arena no cambia.
+
 ## 2026-12-23 · Claude · Escena del principio: la caída
 
 - **Director de escenas** (`aventura/cine.js`, lo que tapa la pantalla en `aventura/interfaz-cine.js`): una escena es una lista de planos y otra de sonidos.

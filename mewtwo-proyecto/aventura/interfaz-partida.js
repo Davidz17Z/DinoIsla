@@ -1,38 +1,37 @@
 // Pantallas de la partida: «Continuar / Nueva partida» al abrir el juego y el apartado «Partida» de la pausa.
 (()=>{
  document.head.insertAdjacentHTML('beforeend',`<style>
- #partida{position:fixed;inset:0;z-index:70;display:grid;place-items:center;overflow:auto;padding:14px max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));background:linear-gradient(#0a1a12a8,#0a1a1266 45%,#0a1a12c4);touch-action:pan-y}
- #partida[hidden],#partida [hidden],#guardado[hidden]{display:none!important}
- #partida section{width:min(430px,100%);padding:24px 26px;border-radius:16px;border:1px solid #cfe39a40;background:linear-gradient(145deg,#21382cf2,#0f1d16f2);box-shadow:0 24px 90px #04120aa8;color:#eef6e2}
- #partida h2{margin:0 0 4px;font-size:23px;letter-spacing:.02em}#partida p{margin:0 0 14px;font-size:14px;line-height:1.45;color:#cfe0c4}
- #partida button{display:block;width:100%;min-height:46px;height:auto;margin:0 0 9px;padding:11px 16px;border-radius:10px;border:1px solid #cfe39a55;background:#1c3125;color:#eef6e2;font:600 15px "Segoe UI",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
- #partida button:hover,#partida button:focus-visible{background:#2a4a37;outline:2px solid #cfe39a80}#partida button.si{background:#cfe39a;color:#12241b;border-color:#cfe39a}#partida button.si:hover{background:#dcedb2}#partida button.mal{border-color:#ff9b8899;color:#ffc9bd}
- #partida .dos{display:grid;grid-template-columns:1fr 1fr;gap:0 9px}#partida textarea{display:block;width:100%;height:84px;margin:0 0 9px;padding:9px;border-radius:9px;border:1px solid #cfe39a40;background:#0c1811;color:#dfeccf;font:12px/1.35 ui-monospace,Consolas,monospace;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}
- #partida .aviso{min-height:19px;margin:2px 0 0;font-size:13px;color:#ffe19a}
- #partidaAbre{padding:9px 17px;width:100%;height:auto;margin:0 0 11px;background:#24402f;border-color:#cfe39a66;color:#eef6e2;touch-action:manipulation}article.gfx #partidaAbre,article.atk #partidaAbre{display:none}
- #guardado{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:#12241bc4;color:#cfe39a;font:600 12px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .4s}#guardado.on{opacity:1}#guardado.mal{color:#ff9b88}
- @media(max-height:480px){#partida section{width:min(640px,100%);padding:14px 18px}#partida h2{font-size:19px}#partida p{margin-bottom:9px;font-size:13px}#partida button{min-height:42px;padding:7px 12px;margin-bottom:7px}#partida textarea{height:52px}#partida .botones{display:grid;grid-template-columns:1fr 1fr;gap:0 9px}}
+ #partidaBotones2:empty,#partidaBotones:empty{display:none}#partida textarea{display:block;width:100%;min-height:52px;height:104px;flex:0 1 auto;box-sizing:border-box;margin:0 0 10px;padding:10px;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}#partida .panel>*{flex-shrink:0}#partida .panel>:is(.lista,textarea){flex-shrink:1}#partida.portada .lista{overflow:visible}
+ #partida .aviso:empty{display:none}#partida .aviso{min-height:1.4em;margin:8px 0 0;color:var(--oro);font:500 19px/1.35 var(--texto)}
+ /* La portada: el nombre y las opciones, sobre el paisaje */
+ #partida.portada{background:linear-gradient(90deg,#0c1738d9,#0c173899 32%,#0c173800 72%)}#partida.portada .curva{display:none}#partida.portada .panel{justify-content:center;width:min(640px,100%)}.aventura #partida.portada .panel h2{font-size:clamp(54px,15vh,112px);line-height:1;text-shadow:var(--sombra)}#partida.portada header{margin-bottom:clamp(8px,2.4vh,18px)}#partida.portada p{text-shadow:var(--sombra);margin-bottom:clamp(8px,4vh,34px)}#partida.portada .lista button{text-shadow:var(--sombra)}#partida.portada .lista button:focus{text-shadow:none}#partida.portada .aviso{display:none}
+ #partidaAbre{display:none}
+ #guardado{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:9px;color:var(--crema);font:500 18px/1.2 var(--texto);text-shadow:var(--sombra);pointer-events:none;opacity:0;transition:opacity .5s}#guardado.on{opacity:1}#guardado.mal{color:#ffb3a0}.touch #guardado{left:0;right:0;justify-content:center}
+ @media(orientation:portrait){#partida.portada{background:linear-gradient(#0c173866,#0c173899 45%,#0c1738e6)}#partida.portada .panel{justify-content:flex-end}.aventura #partida.portada .panel h2{font-size:clamp(50px,17vw,92px)}}
  </style>`);
  const caja=document.createElement('div'),chip=document.createElement('div');caja.id='partida';caja.hidden=true;caja.setAttribute('role','dialog');caja.setAttribute('aria-modal','true');caja.setAttribute('aria-labelledby','partidaTitulo');
- caja.innerHTML='<section><h2 id="partidaTitulo"></h2><p id="partidaTexto"></p><div class="botones" id="partidaBotones"></div><textarea id="partidaCodigo" hidden spellcheck="false" aria-label="Código de la partida"></textarea><div class="botones" id="partidaBotones2"></div><div class="aviso" id="partidaAviso" role="status"></div></section>';
+ caja.innerHTML='<section class="panel">'+ESTILO.curva+'<header><h2 id="partidaTitulo"></h2></header><p id="partidaTexto"></p><div class="lista" id="partidaBotones"></div><textarea id="partidaCodigo" hidden spellcheck="false" aria-label="Código de la partida"></textarea><div class="lista" id="partidaBotones2"></div><div class="aviso" id="partidaAviso" role="status"></div></section>';
  chip.id='guardado';document.body.append(caja);$('hud').append(chip);
  const archivo=document.createElement('input');archivo.type='file';archivo.accept='.json,.txt,application/json,text/plain';archivo.hidden=true;caja.append(archivo);
  const aviso=t=>$('partidaAviso').textContent=t,dura=s=>s<60?'menos de un minuto':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
  const hace=t=>{const s=(Date.now()-t)/1000;return s<8?'ahora mismo':s<60?'hace '+Math.round(s)+' s':s<3600?'hace '+Math.round(s/60)+' min':s<86400?'hace '+Math.round(s/3600)+' h':'el '+new Date(t).toLocaleDateString('es')};
- const nombre=d=>opcionesPersonajes().find(o=>o.id===d.personaje&&(o.forma??null)===d.forma)?.nombre||d.personaje,resumen=d=>nombre(d)+' · '+dura(d.tiempo)+' de juego · '+d.lugares.length+' de '+bosque.total+' lugares';
+ const nombre=d=>opcionesPersonajes().find(o=>o.id===d.personaje&&(o.forma??null)===d.forma)?.nombre||d.personaje,resumen=d=>nombre(d)+', '+dura(d.tiempo)+' de viaje. '+d.lugares.length+' de '+bosque.total+' lugares';
  const pon=(donde,lista)=>$(donde).replaceChildren(...lista.filter(Boolean).map(([t,hace,clase])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(clase)b.className=clase;b.onclick=hace;return b}));
- function pantalla(titulo,texto,botones,botones2=[],codigo=false){
-  $('partidaTitulo').textContent=titulo;$('partidaTexto').textContent=texto;pon('partidaBotones',botones);pon('partidaBotones2',botones2);$('partidaCodigo').hidden=!codigo;$('partidaCodigo').value='';aviso('');caja.hidden=false;clearControls();
-  $('partidaBotones').firstElementChild?.focus({preventScroll:true})
+ function pantalla(titulo,texto,botones,botones2=[],codigo=false,portada=false){
+  caja.classList.toggle('portada',portada);caja.firstElementChild.classList.toggle('muchas',botones.length>4||codigo);$('partidaTitulo').textContent=titulo;$('partidaTexto').textContent=texto;pon('partidaBotones',botones);pon('partidaBotones2',botones2);$('partidaCodigo').hidden=!codigo;$('partidaCodigo').value='';aviso('');caja.hidden=false;clearControls();
+  ($('partidaBotones').firstElementChild||$('partidaBotones2').firstElementChild)?.focus({preventScroll:true})
  }
  const juega=()=>{caja.hidden=true;togglePause(false)},cierra=()=>{caja.hidden=true};
  // ---- al abrir el juego ----
  // La escena de la caída. Preparar sus dibujos tarda un momento: antes se pone la pantalla en negro
  const escena=o=>{const d=o?.vuelve?partida.foto():null;partida.espera(true);unlock();caja.hidden=true;cine.velo.negro=1;cine.alPintar?.();togglePause(false);setTimeout(()=>caida.empieza({vuelve:d}),60)};
- const portada=()=>{partida.espera(true);pantalla('Aventura','La primera vez empieza con una escena. Sube el volumen: tiene sonido.',[['Empezar',()=>{partida.cambia(null);marcador();escena()},'si'],['Empezar sin la escena',()=>{partida.cambia(null);marcador();juega()}]])};
- const inicio=()=>{const d=partida.hayGuardada;pantalla('Aventura',resumen(d)+'. Guardada '+hace(d.guardada)+'.',[['Continuar',()=>{partida.continua();juega()},'si'],['Nueva partida',()=>nueva(inicio)]])};
+ const portada=()=>{
+  // Todavía no ha caído nadie: detrás solo se ve la laguna
+  partida.espera(true);player.visible=false;pos.set(10,floorY(),-35.5);vel.set(0,0,0);camYaw=-.95;pitch=camPitch=.13;dist=3.4;snapCamera=true;
+  pantalla('Aventura','Empieza con una escena. Mejor con sonido.',[['Empezar',()=>{partida.cambia(null);marcador();escena()},'si'],['Empezar sin la escena',()=>{player.visible=true;partida.cambia(null);marcador();juega()}]],[],false,true)};
+ const inicio=()=>{const d=partida.hayGuardada;pantalla('Aventura',resumen(d)+'. Guardada '+hace(d.guardada)+'.',[['Continuar',()=>{partida.continua();juega()},'si'],['Nueva partida',()=>nueva(inicio)]],[],false,true)};
  function nueva(vuelve){
-  pantalla('¿Empezar de nuevo?','Volverás al principio, sin lugares descubiertos. La partida de ahora se aparta: podrás recuperarla en Pausa → Partida hasta que empieces otra.',
+  pantalla('¿Empezar de nuevo?','Volverás al principio, sin lugares descubiertos. La partida de ahora no se pierde: podrás recuperarla desde el menú hasta que empieces otra.',
    [['Sí, empezar de nuevo',()=>{partida.cambia(null);marcador();escena()},'mal'],['No, volver',vuelve]])
  }
  // ---- desde la pausa ----
@@ -43,7 +42,7 @@
  }
  // Cada navegador guarda lo suyo: para pasar la partida del PC al móvil, o a otra versión del juego, va como texto o como archivo
  function llevar(){
-  pantalla('Llevar la partida','Copia este código y pégalo en el otro juego, o pega aquí uno y pulsa «Cargar».',[],[['Copiar',copia,'si'],['Cargar',()=>carga($('partidaCodigo').value)],['Guardar archivo',baja],['Abrir archivo',()=>archivo.click()],['Volver',menu]],true);
+  pantalla('Llevar la partida','Pega este código en el otro juego, o pon aquí el suyo y pulsa «Cargar».',[],[['Copiar',copia,'si'],['Cargar',()=>carga($('partidaCodigo').value)],['Guardar archivo',baja],['Abrir archivo',()=>archivo.click()],['Volver',menu]],true);
   $('partidaCodigo').value=JSON.stringify(partida.foto())
  }
  async function copia(){
@@ -64,14 +63,15 @@
  const marcador=()=>mundo.alDescubrir?.(bosque.vistos.size,bosque.total);
  $('swap').insertAdjacentHTML('beforebegin','<button id="partidaAbre" type="button">Partida: guardar, llevar o empezar otra</button>');$('partidaAbre').onclick=menu;
  // Con una de estas pantallas abierta, el teclado es suyo
- for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(caja.hidden)return;e.stopImmediatePropagation();if(tipo==='keydown'&&e.code==='Escape'&&partida.activa&&!$('overlay').hidden){e.preventDefault();cierra()}},true);
+ for(const tipo of ['keydown','keyup'])addEventListener(tipo,e=>{if(caja.hidden)return;e.stopImmediatePropagation();if(tipo==='keydown'&&ESTILO.mueve(caja,e))return;if(tipo==='keydown'&&e.code==='Escape'&&partida.activa&&!$('overlay').hidden){e.preventDefault();cierra()}},true);
+ ESTILO.señala(caja);
  for(const tipo of ['mousemove','pointermove','wheel'])addEventListener(tipo,e=>{if(!caja.hidden)e.stopImmediatePropagation()},true);
  // Aviso discreto: solo se ve al descubrir algo, al guardar a mano o si falla (no cada pocos segundos)
  let quita=0,vistos=bosque.vistos.size,falló=false;
  partida.alGuardar=ok=>{
   const nuevo=bosque.vistos.size!==vistos;vistos=bosque.vistos.size;if(ok&&!nuevo&&!falló||!ok&&falló)return;falló=!ok;
-  chip.textContent=ok?'Partida guardada':'No se puede guardar aquí: usa Pausa → Partida';chip.className=ok?'on':'on mal';clearTimeout(quita);quita=setTimeout(()=>chip.classList.remove('on'),ok?1800:6000)
+  chip.innerHTML=ok?ESTILO.estrella()+'Guardado':'Aquí no se puede guardar: copia tu partida desde el menú';chip.className=ok?'on':'on mal';clearTimeout(quita);quita=setTimeout(()=>chip.classList.remove('on'),ok?1800:6000)
  };
- const pausa=$('overlay');new MutationObserver(()=>{if(!pausa.hidden)partida.guarda()}).observe(pausa,{attributes:true,attributeFilter:['hidden']});
- marcador();partida.hayGuardada?inicio():portada()
+ const pausa=$('overlay'),mira=new MutationObserver(ESTILO.enMenu);for(const x of [pausa,caja])mira.observe(x,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(!pausa.hidden)partida.guarda()}).observe(pausa,{attributes:true,attributeFilter:['hidden']});
+ marcador();partida.hayGuardada?inicio():portada();ESTILO.enMenu()
 })();

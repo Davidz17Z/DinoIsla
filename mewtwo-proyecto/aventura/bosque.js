@@ -99,7 +99,7 @@ const bosque=(()=>{
   if(!l){if(aqui&&Math.hypot(pos.x-aqui.x,pos.z-aqui.z)>aqui.r+3)aqui=null;return}
   if(l===aqui)return;const nuevo=!vistos.has(l.id);
   if(nuevo){vistos.add(l.id);recuerda();[523.25,783.99,1046.5].forEach((q,i)=>tone(q,q,.7,.045,'sine',i*.13))}
-  aqui=l;say((nuevo?'Descubres: ':'')+l.nombre,nuevo?2.6:1.6);mundo.alDescubrir?.(vistos.size,LUGARES.length)
+  aqui=l;mundo.alDescubrir?.(vistos.size,LUGARES.length);mundo.alLlegar?mundo.alLlegar(l.nombre,nuevo):say(l.nombre,1.6)
  }
 
  // ---- cámara para explorar: más atrás, centrada y sin mira ----

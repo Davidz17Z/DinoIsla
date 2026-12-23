@@ -7,12 +7,12 @@
  #cine .tapa{inset:0;will-change:opacity}#cineNegro{background:#000}#cineBlanco{background:#f4f8ff}
  #cine .parpado{left:-30%;right:-30%;height:75%;background:#050304;will-change:transform;box-shadow:0 0 6vh 5vh #050304}
  #cine .p1{bottom:100%;border-radius:0 0 50% 50%/0 0 34% 34%}#cine .p2{top:100%;border-radius:50% 50% 0 0/26% 26% 0 0}
- #cineSalta{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));height:auto;min-height:44px;padding:8px 17px;border-radius:99px;border:1px solid #ffffff3d;background:#0009;color:#fff;font:600 14px "Segoe UI",system-ui,sans-serif;pointer-events:auto;opacity:.62;transition:opacity .5s;touch-action:manipulation}
- #cineSalta:hover,#cineSalta:focus-visible{opacity:1}#cineSalta kbd{margin-left:7px;background:#fff2;border-color:#fff4}
+ #cineSalta{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));height:auto;min-height:44px;padding:6px 8px;border:0;background:none;color:var(--crema);font:400 21px/1 var(--titulo);text-shadow:var(--sombra);pointer-events:auto;opacity:.72;touch-action:manipulation}#cineSalta[hidden]{display:none}
+ #cineSalta:is(:hover,:focus-visible){background:none;opacity:1;color:var(--oro)}#cineSalta kbd{margin-right:9px;color:var(--oro);background:none;padding:0;min-width:0;font:inherit}
  @media(orientation:portrait){#cine .banda{height:17%}}
  </style>`);
  const caja=document.createElement('div');caja.id='cine';caja.hidden=true;
- caja.innerHTML='<i class="parpado p1"></i><i class="parpado p2"></i><i class="tapa" id="cineBlanco"></i><i class="tapa" id="cineNegro"></i><i class="banda b1"></i><i class="banda b2"></i><button id="cineSalta" type="button">Saltar'+(mobile?'':' <kbd>E</kbd>')+'</button>';
+ caja.innerHTML='<i class="parpado p1"></i><i class="parpado p2"></i><i class="tapa" id="cineBlanco"></i><i class="tapa" id="cineNegro"></i><i class="banda b1"></i><i class="banda b2"></i><button id="cineSalta" type="button">'+(mobile?'':'<kbd>E</kbd>')+'Saltar</button>';
  $('stage').insertBefore(caja,$('overlay'));
  const [p1,p2,blanco,negro,b1,b2]=caja.querySelectorAll('i'),antes={};
  $('cineSalta').onclick=()=>{unlock();cine.salta()};

@@ -47,7 +47,7 @@ async function probar(cual) {
   comprueba(portada[1] && !portada[2] && !nadaAntes, 'la primera vez sale la portada y no se guarda nada: ' + JSON.stringify(portada));
   await p.evaluate(() => [...document.querySelectorAll('#partida button')].find(b => b.textContent === 'Empezar').click()); await espera(); await avanza(2);
   const alEmpezar = await guardado(), planos = await p.evaluate(() => caida.inicio);
-  const tapado = await p.evaluate(() => { const ve = id => { const r = document.getElementById(id)?.getBoundingClientRect(), v = document.getElementById(id); return !!r && r.width > 0 && getComputedStyle(v).visibility !== 'hidden' && +getComputedStyle(v).opacity > 0; }; return [ve('fps'), ve('lugares')]; });
+  const tapado = await p.evaluate(() => { const ve = id => { const r = document.getElementById(id)?.getBoundingClientRect(), v = document.getElementById(id); return !!r && r.width > 0 && getComputedStyle(v).visibility !== 'hidden' && +getComputedStyle(v).opacity > 0; }; return [ve('fps'), ve('lugares'), ve('pause'), ve('hint')]; });
   comprueba(!tapado.some(Boolean), 'durante la escena no se ven los marcadores: ' + JSON.stringify(tapado));
   const cuando = [[0, 6.5], [1, 2], [1, 3.4], [2, 3.6], [2, 5.8], [3, 1.9], [3, 2.8], [4, 2.6], [5, 1.2], [5, 1.95], [6, .7], [8, 3.8], [9, 1.6], [9, 5.6], [10, 1], [10, 5], [11, 2.2], [11, 6.8]]; let roto = 0;
   for (const [i, s] of cuando) {
@@ -59,10 +59,10 @@ async function probar(cual) {
   comprueba(!acaba.activa && acaba.guarda && acaba.x === 12 && acaba.z === -14.8 && acaba.ve && !acaba.postura && !acaba.dibuja && acaba.arriba === 1 && acaba.quien === 'astreo' && !/cine/.test(acaba.clase), 'al terminar se juega desde el cráter: ' + JSON.stringify(acaba)); await foto('crater');
   const sale = await p.evaluate(() => { const r = []; for (const g of [0, 1.57, 3.14, 4.71]) { pos.set(12, floorY(), -14.8); vel.set(0, 0, 0); __step(5); camYaw = g; keys.KeyW = true; __step(110); keys.KeyW = false; __step(5); r.push(+Math.hypot(pos.x - 12, pos.z + 14.8).toFixed(1)); } return r; });
   comprueba(sale.every(d => d > 3.5), 'se sale del cráter andando hacia cualquier lado: ' + sale.join(', '));
-  await p.evaluate(() => { __step(60 * 100); pos.set(0, floorY(), 0); vel.set(0, 0, 0); face = -.19; camYaw = .19; pitch = camPitch = .12; bosque.vistos.clear(); __step(2); });
+  await p.evaluate(() => { __step(60 * 100); pos.set(0, floorY(), 0); vel.set(0, 0, 0); camYaw = .19; face = camYaw + PI; pitch = camPitch = .12; bosque.vistos.clear(); __step(2); });
   await avanza(70); await foto('inicio');
-  const fps = await p.evaluate(() => { const c = document.getElementById('fps'), t = c.textContent, tecla = () => document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', bubbles: true})); tecla(); const oculto = c.hidden; tecla(); return [t, oculto, c.hidden]; });
-  comprueba(/^(59|60|61) FPS · mín \d+$/.test(fps[0]) && fps[1] && !fps[2], 'contador de FPS: ' + fps[0]);
+  const fps = await p.evaluate(() => { const c = document.getElementById('fps'), t = c.textContent, tecla = () => document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', bubbles: true})), antes = c.hidden; tecla(); const sale = !c.hidden; tecla(); return [t, antes && sale, !c.hidden]; });
+  comprueba(/^(59|60|61) FPS, mín \d+$/.test(fps[0]) && fps[1] && !fps[2], 'contador de FPS: ' + fps[0]);
   if (!movil || errores.length) console.log('  errores hasta aquí: ' + (errores.join(' | ') || 'ninguno'));
   const datos = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return {tri: renderer.info.render.triangles, llamadas: renderer.info.render.calls, arboles: vegetacion.capas.slice(0, 7).reduce((a, k) => a + k.items.length, 0), hierba: vegetacion.hierba.matas}; });
   console.log(`  medidas: ${datos.tri} triángulos, ${datos.llamadas} llamadas, ${datos.arboles} árboles, ${datos.hierba} matas de hierba`);
@@ -320,6 +320,24 @@ async function probar(cual) {
   await boton('Continuar'); await avanza(20); const sigue = await lee();
   const igual = ['quien', 'lugares', 'texto', 'nota'].every(k => sigue[k] === antes[k]) && Math.hypot(sigue.x - antes.x, sigue.z - antes.z) < .4 && Math.abs(sigue.giro - antes.giro) < .1 && Math.abs(sigue.lejos - antes.lejos) < .1 && sigue.tiempo >= antes.tiempo && !sigue.panel;
   comprueba(igual, 'la partida sigue donde estaba: ' + JSON.stringify({antes, sigue}));
+  // Las páginas del menú: cada una abre, cabe en la pantalla, nada tapa sus botones y no asoma nada de lo de jugar
+  const paginas = {};
+  for (const [pagina, como] of [['Pausa', 'PAUSA'], ['Personaje', 'PERSONAJE'], ['Controles', 'CONTROLES'], ['Ajustes', 'GRÁFICOS']]) {
+    paginas[pagina] = await p.evaluate(([pagina, como]) => {
+      togglePause(false); togglePause(true); if (como !== 'PAUSA') [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === pagina).click();
+      return new Promise(ya => setTimeout(() => {
+        const cabe = e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1; }, libre = b => { const r = b.getBoundingClientRect(); return cabe(b) && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; };
+        const botones = [...document.querySelectorAll('#menu button')].filter(b => b.checkVisibility() && !b.closest('#gfxBox'));
+        ya([document.getElementById('menuTitulo').textContent === pagina, document.getElementById('heading').textContent === como, botones.length > 0 && botones.every(libre), getComputedStyle(document.getElementById('hud')).visibility === 'hidden', document.getElementById('gfxBox').checkVisibility() === (como === 'GRÁFICOS')]);
+      }, 450));
+    }, [pagina, como]);
+    await foto('menu-' + pagina.toLowerCase());
+  }
+  comprueba(Object.values(paginas).flat().every(Boolean), 'las páginas del menú: ' + JSON.stringify(paginas));
+  comprueba(await p.evaluate(async () => {
+    const t = code => document.body.dispatchEvent(new KeyboardEvent('keydown', {code, bubbles: true, cancelable: true})), un = () => new Promise(r => setTimeout(r, 30)), b = () => document.activeElement.textContent, r = [];
+    t('Escape'); await un(); r.push(document.getElementById('heading').textContent === 'PAUSA' && paused, b() === 'Ajustes'); t('ArrowDown'); t('ArrowDown'); r.push(b() !== 'Ajustes'); t('Escape'); await un(); r.push(!paused); return r.every(Boolean);
+  }), 'el menú se mueve con las flechas y Esc vuelve atrás');
   // Desde la pausa: el menú, un código que no vale, empezar de nuevo y recuperar la anterior
   await p.evaluate(() => { togglePause(true); document.getElementById('partidaAbre').click(); }); await foto('partida');
   await boton('Llevar'); await foto('llevar'); const codigo = await p.evaluate(() => document.getElementById('partidaCodigo').value);
