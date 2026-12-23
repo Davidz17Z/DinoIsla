@@ -43,9 +43,10 @@ const ondaMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T
 mesh(orbG,ondaMat,muestras);
 function pressureWave(center){
  const q=ATQ('wave'),dur=.712,range=5.57*(q.radio??4.8)/4.8,onda=efectosJugador().onda;
+ if(onda.hada)magiaHada.onda(center,q.radio);
  const shell=mesh(orbG,ondaMat.clone());shell.material.uniforms.tono.value.set(onda.borde);shell.material.uniforms.luz.value.set(onda.centro);
  shell.position.copy(center);shell.scale.setScalar(.158);
- const fronts=[white,onda.centro,onda.borde].map((c,i)=>{
+ const fronts=(onda.hada&&mobile?[onda.centro]:[white,onda.centro,onda.borde]).map((c,i)=>{
   let o=mesh(torus,shine(c,.71));o.quaternion.setFromUnitVectors(Z,UP);o.position.copy(center);o.position.y=.036+.012*i;o.visible=false;return o
  });
  shell.addEventListener('removed',()=>fronts.forEach(o=>remove(o)));
@@ -58,6 +59,10 @@ function pressureWave(center){
  fade(shell,dur,t=>{
   const r=.158+(range-.158)*(1-(1-t)**1.6);
   shell.scale.setScalar(r);shell.material.uniforms.alpha.value=(1-t)**.74;shell.material.uniforms.age.value=t;
+  if(onda.hada){
+   shell.material.uniforms.alpha.value*=.64;
+   shell.material.uniforms.tono.value.setHSL((.91+.34*t)%1,.87,.68)
+  }
   if(!floor&&r>=center.y){floor=true;fractures.hit(vec(center.x,.008,center.z),UP,1.86);burst(vec(center.x,.056,center.z),onda.impacto,13,.84,UP)}
   for(let j=0;j<fronts.length;j++){
    const o=fronts[j],R=r-.217*j;
@@ -67,8 +72,8 @@ function pressureWave(center){
     q.struck=true;
     fractures.hit(q.point,q.n,1.16);const hit=q.point.clone().addScaledVector(q.n,.056);
     ring(hit,q.n,onda.impacto,1.49,.42);burst(hit,onda.destello,15,.96,q.n);flare(hit,onda.impacto,2.2);
-    play('wall',.53*(1-t),.88);shake=Math.max(shake,.055*(1-t))
+    if(!onda.hada)play('wall',.53*(1-t),.88);shake=Math.max(shake,.055*(1-t))
   }
  });
- burst(center,onda.impacto,36,1.59);flare(center,onda.destello,4,.327);shake=.072;play(efectosJugador().sonidos.wave);rival.blast(center,q.radio,q.daño,q)
+ if(!onda.hada){burst(center,onda.impacto,36,1.59);flare(center,onda.destello,4,.327)}shake=.072;play(efectosJugador().sonidos.wave);rival.blast(center,q.radio,q.daño,q)
 }

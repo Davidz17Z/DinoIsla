@@ -136,7 +136,7 @@ const NOMBRES={
  tamaño:'Tamaño de los efectos (×)',fuerza:'Fuerza (×)',volumen:'Volumen',tono:'Tono (mín, máx)',grave:'Golpe grave (×)',tonoAire:'Tono del golpe al aire (rival)',agrieta:'Agrieta las paredes',
  golpesSueltos:'Patada y cola con su propia tecla (K, L)',cuentaCombo:'Muestra el número del combo',ventanaCombo:'Tiempo para seguir el combo (s)',cargaEnAire:'Puede cargar energía en el aire',aterrizajeMinimo:'Caída mínima para notar el aterrizaje (m/s)',
  anilloSalto:'Tamaño del anillo al saltar (m)',estelaEsquiva:'Estela al esquivar',flotar:'Brillo al flotar',luminosa:'Esfera de luz (blanca por dentro)',flota:'Altura a la que flota (m)',
- catalogo:'Ataque',aspecto:'Colores y sonido',sonido:'Sonido al lanzarlo',hilo:'Hilos de energía',cantidad:'Cuántos lanza',abertura:'Apertura del abanico (0 a 1)',guiado:'Persigue al rival (giro, rad/s)',gasto:'Energía por segundo al mantenerlo',empuje:'Empuje (×)',drena:'Vida que recupera (parte del daño, 0 a 1)',
+ catalogo:'Ataque',aspecto:'Colores y sonido',estilo:'Dibujo especial (con sus propios colores)',sonido:'Sonido al lanzarlo',hilo:'Hilos de energía',cantidad:'Cuántos lanza',abertura:'Apertura del abanico (0 a 1)',guiado:'Persigue al rival (giro, rad/s)',gasto:'Energía por segundo al mantenerlo',empuje:'Empuje (×)',drena:'Vida que recupera (parte del daño, 0 a 1)',
  combo:'Golpes seguidos',
  tipos:'Ventajas entre tipos',estados:'Estados',estado:'Estado que deja',probabilidad:'Probabilidad (0 a 1; en los rayos, por segundo)',dañoPorSegundo:'Vida que quita por segundo',golpes:'Fuerza de sus golpes (×)',quieto:'No puede moverse ni atacar',inmunes:'Tipos a los que no afecta',descanso:'Tiempo hasta poder tener otro estado (s)',eficaz:'Muy eficaz (×)',poco:'Poco eficaz (×)',nulo:'Casi no afecta (×)',teleporte:'Probabilidad de teletransporte',castigo:'Castiga tus fallos (0 a 1)',seguimiento:'Seguimiento al apuntar'
 };
@@ -176,6 +176,8 @@ function campo(obj,k,ruta){
   fila.append(caja)
  }else if(k==='tipo'&&ruta.startsWith('ataques.')){
   const sel=el('select',{},...validaDatos.tipos.map(t=>el('option',{value:t,textContent:t})));sel.value=v;sel.onchange=()=>pon(sel.value);fila.append(sel)
+ }else if(k==='estilo'&&ruta.startsWith('ataques.')){
+  const s=lista([['','(ninguno: usa los colores de abajo)'],...Object.entries(validaDatos.estilos[D.ataques[ruta.split('.')[1]].clase])],v||'');s.onchange=()=>pon(s.value);fila.append(s)
  }else if((ruta.endsWith('.sonidos')||k==='sonido')&&typeof v==='string'){
   const sel=el('select');
   for(const [id,nombre] of Object.entries(validaDatos.sonidos))sel.append(el('option',{value:id,textContent:nombre}));

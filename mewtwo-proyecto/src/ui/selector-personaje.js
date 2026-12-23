@@ -17,7 +17,7 @@
   ]:[
    ['WASD','Moverse'],['Ratón','Girar la cámara'],['Espacio',vuela?'Saltar · mantener para planear':'Saltar'],
    ...(vuela?[['Espacio ×2','Activar o desactivar levitación']]:[]),
-   ['Mayús','Mantener para correr o tocar para esquivar'],['Z','Esquivar'],['T','Aparecer o quitar al rival'],
+   ['Mayús','Mantener para correr o tocar para esquivar'],['Z','Esquivar'],['I','Mantener la guardia'],['O','Cambiar de escenario'],['T','Aparecer o quitar al rival'],
    ['J / Clic izq.','Combo de cinco golpes'],...(ficha.capacidades.golpesSueltos===false?[]:[['K / L',nombre('kick')+' / '+nombre('tail')]]),
    ['Q',nombre('orb')+' · cargar y soltar'],['E / Clic der.',nombre('ray')+' · mantener'],['R',nombre('wave')],['X','Recargar · mantener'],
    ...(vuela?[]:[['F',accion]]),['Rueda','Acercar o alejar'],['V','Cambiar vista'],['B','Cambiar de personaje'],['N','Elegir ataques'],['C','Centrar'],['G','Gráficos'],['Esc','Pausa']
@@ -33,7 +33,7 @@
    lev.setAttribute('aria-label',accion);
    hint.textContent='Toca el nombre para cambiar de personaje'
   }else{
-   hint.innerHTML='<b>WASD</b> Mover<span>·</span><b>Clic izq.</b> Combo<span>·</span><b>Clic der.</b> <i></i><span>·</span><b>H</b> Controles';
+   hint.innerHTML='<b>WASD</b> Mover<span>·</span><b>Clic izq.</b> Combo<span>·</span><b>Clic der.</b> <i></i><span>·</span><b>I</b> Guardia<span>·</span><b>T</b> Rival';
    hint.querySelector('i').textContent=nombre('ray')
   }
   help.forEach((p,i)=>p.textContent=i?'Cambia de personaje desde la pausa o tocando su nombre.':mobile?'Mantén el ataque físico para el combo o el rayo para disparar.':'Clic izquierdo o J para el combo. Mantén el derecho o E para '+nombre('ray')+'.')
@@ -50,7 +50,7 @@
   $('formName').textContent=ficha.etiqueta??ficha.altura.toFixed(2).replace('.',',')+' m · '+ficha.capacidades.masa+' kg';
   badge.innerHTML=cara.insignia||old.badge;
   bar.nodeValue=ficha.energia+' ';
-  mark.textContent=label+'  /  SALA 01';
+  mark.textContent=label+'  /  ARENA';
   const siguiente='Cambiar a '+opciones[(slot+1)%opciones.length].nombre;
   chip.setAttribute('aria-label',siguiente);$('swap').textContent=siguiente+(mobile?'':'  (B)');
   controles(ficha);
@@ -72,9 +72,10 @@
   for(const actor of Object.values(actoresJugador))actor.reset()
  }
  function switchForm(){
+  if(rival.ruta()){say('Termina la ruta para cambiar de personaje',1.2);return}
   actorJugador().stopEffects();actorJugador().sale();slot=(slot+1)%opciones.length;seleccion=opciones[slot];
-  action=queue=null;combo=comboTime=0;chargeMix=0;levitate=false;lastSpace=-1e9;joyTime=-100;energy=100;cd.fill(0);clearControls();tracePath.length=0;held.visible=beamGroup.visible=false;
-  balls.splice(0).forEach(b=>remove(b.o));fx.splice(0).forEach(f=>remove(f.o));embers.forEach(e=>e.life=0);
+  action=queue=null;combo=comboTime=0;chargeMix=0;levitate=false;lastSpace=-1e9;joyTime=-100;energy=100;cd.fill(0);guardia.reinicia();clearControls();tracePath.length=0;held.visible=beamGroup.visible=false;
+  magiaHada.limpia();balls.splice(0).forEach(b=>remove(b.o));fx.splice(0).forEach(f=>remove(f.o));embers.forEach(e=>e.life=0);
   $('levitate')?.classList.remove('on');refresh();fractures.reset();resetOrbit();
   cuerpoJugador.bajo=0;cuerpoJugador.objetivo=null;pos.y=floorY();vy=flight=phase=run=airTime=0;vel.set(0,0,0);
   const limite=fichaJugador().cuerpo.limiteSala;pos.x=clamp(pos.x,-limite,limite);pos.z=clamp(pos.z,-limite,limite)

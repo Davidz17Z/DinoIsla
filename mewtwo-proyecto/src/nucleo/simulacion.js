@@ -1,6 +1,6 @@
 function advance(dt){
  const actor=actorJugador();
- simTime+=dt;energy=Math.min(100,energy+dt*(action?3.1:13));dashCD-=dt;
+ simTime+=dt;guardia.paso(dt);if(!guardia.activa)energy=Math.min(100,energy+dt*(action?3.1:13));dashCD-=dt;
  // Recarga de energía (mantener X o Cargar): quieto, sin atacar; en el aire solo si la ficha lo permite
  const charging=chargeHeld&&!action&&!(fichaJugador().capacidades.cargaEnAire===false&&pos.y>.05)&&!rival.down();
  chargeMix+=((charging?1:0)-chargeMix)*(1-Math.exp(-dt*(charging?6:4.5)));if(!charging&&chargeMix<.002)chargeMix=0;
@@ -50,7 +50,7 @@ function advance(dt){
  player.rotation.set(bankX,face,bankZ,'YXZ');
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
  let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(cap.levita?lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)):fichaJugador().velocidad)*(1+.32*sprintMix)*rival.ritmo();
- vel.lerp(dir.multiplyScalar(speed),1-Math.exp(-dt*(moving?cap.aceleracion??10:cap.frenado??8)));
+ vel.lerp(dir.multiplyScalar(speed*(guardia.activa?.38:1)),1-Math.exp(-dt*(moving?cap.aceleracion??10:cap.frenado??8)));
  enSala(pos,roomEdge,vel);
  let pace=vel.length();run=lerp(run,clamp(pace/fichaJugador().velocidad),1-Math.exp(-dt*12));
  const cadence=actor.cadence(pace,yawRate);phase+=dt*cadence;
@@ -133,7 +133,7 @@ function advance(dt){
    let s=sprite(efecto.flotar??0xa983ff,.107);s.position.copy(p);fade(s,.38,(t,d)=>{s.position.y-=d*.91;s.material.opacity=1-t})
  }
  rival.update(dt);
- updateFX(dt);fractures.update(dt);sparks(dt);updateRibbon();
+ guardia.mostrar();updateFX(dt);fractures.update(dt);sparks(dt);updateRibbon();
  if(balls.length){let shot=balls[balls.length-1];flash.position.copy(shot.o.position);flash.intensity=2+3.2*shot.c}
  else if(beamGroup.visible){flash.position.copy(beamGroup.position);flash.intensity=4.1}
 }

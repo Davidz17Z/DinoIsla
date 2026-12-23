@@ -169,3 +169,16 @@ body.touch{--btn:clamp(54px,min(8.6vw,16.1dvh),83px);--gap:clamp(6px,1vw,12px);-
 /* Pokémon sin aspecto propio: la interfaz usa el color de su ficha (--tema) */
 .tema-ficha .id{border-left-color:var(--tema)}.tema-ficha #formName,.tema-ficha #hint b{color:var(--tema)}
 .tema-ficha #fill{background:linear-gradient(90deg,var(--tema),#fff)}.tema-ficha .slot{--c:var(--tema)!important}
+
+#guardState{position:absolute;left:50%;top:67%;transform:translateX(-50%);padding:5px 14px;background:#0b1a34df;color:#83edff;font:800 11px system-ui;letter-spacing:1.5px;border:1px solid #63e7ff85;border-radius:20px;pointer-events:none}
+#guardState.perfect{border-color:#ffda86;color:#ffe4ac}
+#arenaMap{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(105deg,#433455,#20314c);border:1px solid #e4b58469;border-radius:12px;padding:12px 14px;text-align:left}
+#arenaMap small,#arenaMap strong{display:block}#arenaMap small{color:#ffdc98;font:700 10px system-ui;letter-spacing:2px}#arenaMap strong{font:700 15px system-ui}
+#arenaMap #mapChange{height:auto;width:auto;border-radius:8px;background:#fdd699;color:#342334;padding:9px;cursor:pointer;font:700 13px system-ui}
+#guardHelp{font:13px/1.38 system-ui;color:#d5e1f9;margin:10px 1px 14px;text-align:left}#guardHelp b{color:#7ee9ff;margin-right:5px}
+article.gfx #arenaMap,article.atk #arenaMap,article.gfx #guardHelp,article.atk #guardHelp{display:none}
+#pad #guardBtn{border-color:#81efff;color:#aeffff;background:linear-gradient(#24496aee,#152947ed)}
+#pad #guardBtn.pressed{background:#377a99;box-shadow:0 0 16px #56cef8a6}
+#rutaBox{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0;padding:10px 13px;text-align:left;background:#142838;border:1px solid #467570;border-radius:10px}#rutaBox strong{color:#beffec;font:700 16px system-ui;display:block}#rutaTexto{font:13px system-ui;color:#d9e3ec}#rutaBox #rutaBtn{color:#173435;background:#95f0d6;font:700 13px system-ui;padding:9px 15px;border-radius:8px;cursor:pointer;height:auto;width:auto}
+article.gfx #rutaBox,article.atk #rutaBox,#rivalBox[hidden]{display:none!important}#swap:disabled{opacity:.4}
+

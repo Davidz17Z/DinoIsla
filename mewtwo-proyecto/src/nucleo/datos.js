@@ -65,6 +65,8 @@ const PALETA={
  rayo:(c,claro,muyClaro)=>({nucleo:claro,centro:c,halo:c,anillo:c,impacto:c,particulas:c,carga:claro,hilo:c}),
  onda:(c,claro,muyClaro)=>({centro:c,borde:c,impacto:c,destello:claro})
 };
+// Dibujos especiales de un ataque (aspecto.estilo) y su sonido al lanzarlo; los hace magiaHada, en particulas.js.
+const ESTILOS={esfera:{lunar:'lunaSale'},rayo:{mental:'psiSale'},onda:{hada:'brilloAbre'}};
 const cacheEfectos=new WeakMap();
 function efectosDe(f){
  if(cacheEfectos.has(f))return cacheEfectos.get(f);
@@ -75,9 +77,10 @@ function efectosDe(f){
  e.sonidos={carga:'charge',orb:'launch',ray:'ray',wave:'wave',...e.sonidos};
  for(const [ranura,clave] of [['orb','esfera'],['ray','rayo'],['wave','onda']]){
   const a=f.ataques?.[ranura];if(!a?.aspecto)continue;
-  const {color,sonido,...suyo}=convierte(a.aspecto),t=a.tamaño??1,q=e[clave]={...e[clave]};
+  const {color,sonido,estilo,...suyo}=convierte(a.aspecto),t=a.tamaño??1,q=e[clave]={...e[clave]};
   if(color!==undefined)Object.assign(q,PALETA[clave](color,mezclaColor(color,255,.45),mezclaColor(color,255,.8)));
   Object.assign(q,suyo);if(sonido)e.sonidos[ranura]=sonido;
+  if(ESTILOS[clave][estilo]){q[estilo]=true;if(!sonido)e.sonidos[ranura]=ESTILOS[clave][estilo]}
   for(const k of ['base','extra','ancho'])if(q[k]!==undefined)q[k]*=t
  }
  // Cómo pegan sus golpes: tamaño y fuerza de los efectos, sonido y si agrieta las paredes.

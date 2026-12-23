@@ -43,6 +43,7 @@
   "nucleo/estado.js",
   "ui/interfaz.js",
   "nucleo/reinicio.js",
+  "combate/guardia.js",
   "combate/ataques.js",
   "combate/tipos.js",
   "combate/rival.js",
@@ -54,6 +55,7 @@
   "ui/arranque.js",
   "ui/graficos.js",
   "ui/ataques.js",
-  "controles/tactil.js"
+  "controles/tactil.js",
+  "escena/santuario.js"
  ]
 }

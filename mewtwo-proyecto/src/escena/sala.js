@@ -24,7 +24,7 @@ function batchRoom(){
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(rgb,4));g.setIndex(ix);
   roomChunks.push({g,indices:g.index.array.slice(),parts});
   let mat=objects[0].material.clone();mat.vertexColors=true;mat.color.set(0xffffff);mat.opacity=1;
-  mesh(g,mat)
+  mesh(g,mat).userData.salaInterior=true
  }
 }
 const roomChunks=[];
@@ -162,7 +162,7 @@ for(let j=0;j<4;j++){
 }
 box(scene,0,7.1,0,18,.21,18,0x28344f);
 for(let i=-6;i<=6;i+=3){box(scene,i,6.95,0,.12,.04,17,0x52647f);box(scene,0,6.93,i,17,.055,.083,0x4a5873)}
-for(let r of [3.18,3.35,6.65]){let o=mesh(new T.RingGeometry(r,r+.099,96),basic(0xe3f7ff,{side:T.DoubleSide}));o.rotation.x=PI/2;o.position.y=6.852}
+for(let r of [3.18,3.35,6.65]){let o=mesh(new T.RingGeometry(r,r+.099,96),basic(0xe3f7ff,{side:T.DoubleSide}));o.rotation.x=PI/2;o.position.y=6.852;o.userData.salaInterior=true}
 function sun(x,y,z,color,power){let o=new T.DirectionalLight(color,power);o.position.set(x,y,z);scene.add(o);return o}
 const flash=new T.PointLight(0xba71ff,0,5,1.7);scene.add(flash);
 const pools=[0,1,2].map((v,i)=>{let o=mesh(new T.PlaneGeometry(1,1),basic(0x060b29,{transparent:true,opacity:i?.92:.65,map:glowTex,depthWrite:false}));o.rotation.x=-PI/2;o.position.y=.006;return o})

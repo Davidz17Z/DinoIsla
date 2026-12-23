@@ -23,7 +23,28 @@ function soundSample(kind){
    arr[Math.floor(offset*hz)+j]+=env*level*(body*(1-noiseAmount)+(filter-z)*noiseAmount*2)
   }
  }
- if(kind==='step'||kind==='land'){
+ // Voces de energía. Se sintetiza cada muestra una sola vez y se reutiliza el búfer.
+ if(kind==='lunaSale'){
+  layer(0,.26,128,42,.31,.19,4,.006);layer(0,.39,3700,420,.17,.97,3,.019);
+  layer(.008,.35,360,910,.15,.08,3,.026);
+  for(const [i,f] of [523.25,783.99,1046.5,1567.98].entries())layer(.026*i,.78,f*1.028,f,.071,.012,4,.008)
+ }else if(kind==='lunaCae'){
+  layer(0,.087,4700,690,.28,.89,5,.001);layer(.005,.5,218,48,.46,.21,5,.004);
+  layer(.02,.64,1100,95,.38,.99,3,.019);
+  for(const [i,f] of [1568,1174.66,783.99,587.33].entries())layer(.04+i*.048,.89,f*1.014,f,.086,.04,4.8,.007)
+ }else if(kind==='psiSale'){
+  layer(0,.34,196,784,.19,.09,2,.024);layer(.02,.49,2900,525,.21,.94,2,.019);
+  for(const f of [291,297,441])layer(.04,.65,f*2,f,.092,.07,2.6,.03)
+ }else if(kind==='psiContacto'){
+  layer(0,.22,260,96,.26,.38,4,.006);layer(.008,.28,2180,720,.14,.96,3,.026);
+  for(const f of [293.66,440,446])layer(.006,.56,f*1.05,f,.115,.034,2.1,.03)
+ }else if(kind==='brilloAbre'){
+  layer(0,.61,204,49,.39,.19,4,.009);layer(.008,.67,3850,290,.29,.95,3,.016);
+  for(const [i,f] of [523.25,659.26,783.99,987.77,1318.51,1567.98,2093].entries())layer(.034*i,.91,f*1.004,f,.077,.012,3.7,.009)
+ }else if(kind==='brilloCae'){
+  layer(.0,.34,420,88,.34,.47,4,.003);layer(.005,.37,3260,341,.21,.98,3,.007);
+  layer(.03,.51,1318,1310,.074,.04,4);layer(.072,.65,988,981,.082,.06,4)
+ }else if(kind==='step'||kind==='land'){
   const hard=kind==='land'?1.42:.84;
   layer(0,.12,920,178,.37*hard,.97,6);layer(.01,.16,142,49,.32*hard,.45,6);
   layer(.033,.09,2800,1070,.084,.95,5);layer(.049,.19,733,715,.043,.17,8);

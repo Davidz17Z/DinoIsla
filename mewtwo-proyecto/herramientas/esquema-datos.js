@@ -112,6 +112,7 @@ function validaDatos(D, existe) {
     color(s, 'color', rs, true); color(s, 'hilo', rs, true);
     for (const k of COLORES[a.clase]) color(s, k, rs, s.color !== undefined);
     for (const k of ['solar', 'luminosa']) if (s[k] !== undefined && typeof s[k] !== 'boolean') mal(rs + '.' + k, 'debe ser sí o no');
+    if (s.estilo && !Object.hasOwn(validaDatos.estilos[a.clase], s.estilo)) mal(rs + '.estilo', 'debe ser ' + Object.keys(validaDatos.estilos[a.clase]).join(' o ') + ', o quedar vacío');
     if (s.sonido !== undefined && !Object.hasOwn(validaDatos.sonidos, s.sonido)) mal(rs + '.sonido', 'elige un sonido disponible');
   }
   // ---- Pokémon ----
@@ -234,6 +235,8 @@ function validaDatos(D, existe) {
   return errores;
 }
 validaDatos.tipos = ['Normal', 'Fuego', 'Agua', 'Planta', 'Eléctrico', 'Hielo', 'Lucha', 'Veneno', 'Tierra', 'Volador', 'Psíquico', 'Bicho', 'Roca', 'Fantasma', 'Dragón', 'Siniestro', 'Acero', 'Hada'];
+// Dibujos especiales de un ataque, por clase (ESTILOS en src/nucleo/datos.js). Llevan sus propios colores.
+validaDatos.estilos = {proyectil: {lunar: 'Luna con destellos'}, rayo: {mental: 'Anillos psíquicos'}, area: {hada: 'Estrellas de hada'}};
 validaDatos.sonidos = {
   "jab": "Directo",
   "cross": "Cruzado",

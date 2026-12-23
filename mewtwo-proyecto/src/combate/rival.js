@@ -183,6 +183,7 @@ const rival=(()=>{
  function teleFx(p){const c=vec(p.x,p.y+C.chest,p.z),col=C.col;flare(c,col,C.cap.levita?3.2:1.6,.32);flare(c,white,1.4,.2);ring(vec(p.x,.03,p.z),UP,col,C.cap.levita?1.3:.7,.4);burst(c,col,16,.9);play(C.fx.sonidos.impulso,.55,1.35,c)}
  function maxHp(){return Math.round(100*D.hp*C.hp*(C.vidaContra[idJugador()]??1))}
  function spawn(){
+  guardia.reinicia();santuario.reinicia();
   limpiaEstado(S.estado);S.avisoT=-1;
   S.max=maxHp();S.hp=S.max;S.energy=100;S.a=null;S.ko=false;S.koT=0;S.hidden=0;S.block=0;S.flinch=0;S.vel.set(0,0,0);S.knock.set(0,0,0);S.vy=0;S.chargeMix=0;S.charging=false;
   for(const k in S.cd)S.cd[k]=0;S.cd.act=.9;S.plan='neutral';S.comboLeft=0;S.react=null;S.seen=action;S.pressure=0;S.altT=0;
@@ -195,7 +196,7 @@ const rival=(()=>{
  function setActive(v){
   if(v===active)return;
   if(v)ensure();
-  active=v;limpiaEstado(P.estado);P.avisoT=-1;
+  active=v;guardia.reinicia();limpiaEstado(P.estado);P.avisoT=-1;
   if(v){P.max=fichaJugador().vida??100;P.hp=P.max;P.ko=false;chips.hp=1;spawn();say('¡Aparece '+C.label+'! · '+D.name,1.6)}
   else{showModel();if(blob)blob.visible=false;clearShots();P.hp=P.max;P.ko=false;player.rotation.x=0;say('Rival retirado',1)}
   refreshMenu();hud()
@@ -206,10 +207,54 @@ const rival=(()=>{
   showModel();refreshMenu()
  }
  function setLevel(l){if(!DIFF[l])return;level=l;D=DIFF[l];save();refreshMenu();if(active){const f=S.hp/S.max;S.max=maxHp();S.hp=S.max*f;say('Dificultad: '+D.name,1)}}
- $('rivalToggle').onclick=$('rivalBtn').onclick=()=>{unlock();setActive(!active)};
+ // Ruta opcional. Las claves proceden del registro de personajes y formas.
+ const ruta=(()=>{
+  const rivales=Object.keys(CHARS).sort((a,b)=>CHARS[a].tall-CHARS[b].tall);
+  let fase=-1,vidas=0,previo=null,mejor=0,tiempo=0;
+  const record='arena17-ruta';
+  try{mejor=clamp(+localStorage.getItem(record)||0,0,rivales.length)}catch{}
+  $('rivalBox').insertAdjacentHTML('beforebegin','<div id="rutaBox"><div><strong>Ruta del Alba</strong><span id="rutaTexto"></span></div><button id="rutaBtn" type="button"></button></div>');
+  function pinta(){
+   const encendida=fase>=0;
+   $('rutaTexto').textContent=encendida?'Duelo '+(fase+1)+' de '+rivales.length+' · '+vidas+' vidas':rivales.length+' duelos · 3 vidas · Récord '+mejor+'/'+rivales.length;
+   $('rutaBtn').textContent=encendida?'Salir de la ruta':'Jugar ruta';
+   $('rivalBox').hidden=encendida;
+   $('swap').disabled=encendida;
+   if(encendida)$('rvLv').textContent=(fase+1)+'/'+rivales.length+'  ·  '+vidas+' ♥'
+  }
+  function duelo(){
+   setActive(false);charKey=rivales[fase];C=CHARS[charKey];reset();
+   P.knock.set(0,0,0);P.inv=0;P.tickT=-1;P.hurtT=-9;
+   setActive(true);pinta();tiempo=simTime;
+   say('Duelo '+(fase+1)+' / '+rivales.length+' · '+C.label,1.74)
+  }
+  function salir(mensaje='Ruta finalizada'){
+   if(fase<0)return;
+   fase=-1;setActive(false);charKey=previo;C=CHARS[charKey];
+   reset();refreshMenu();pinta();say(mensaje,4.7)
+  }
+  function resolver(gana){
+   if(fase<0||simTime-tiempo<.1)return false;
+   if(gana){
+    fase++;mejor=Math.max(mejor,fase);
+    try{localStorage.setItem(record,String(mejor))}catch{}
+    if(fase>=rivales.length){salir('¡Ruta del Alba completada! · '+mejor+' victorias');tone(523,1046,.52,.11);tone(784,1568,.62,.09,'sine',.15);return true}
+   }else if(--vidas<=0){salir('Fin de la ruta · '+fase+' de '+rivales.length+' duelos ganados');return true}
+   duelo();return true
+  }
+  $('rutaBtn').onclick=()=>{
+   unlock();
+   if(fase>=0){salir();return}
+   previo=charKey;vidas=3;fase=0;duelo();togglePause(false)
+  };
+  pinta();
+  return {resolver,salir,activa:()=>fase>=0}
+ })();
+
+ $('rivalToggle').onclick=$('rivalBtn').onclick=()=>{unlock();if(ruta.activa()){ruta.salir();return}setActive(!active)};
  for(const b of $('rivalLevels').children)b.onclick=()=>setLevel(b.dataset.l);
  for(const b of $('rivalChars').children)b.onclick=()=>{unlock();setChar(b.dataset.c)};
- addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyT'&&!e.ctrlKey&&!e.metaKey){unlock();setActive(!active)}});
+ addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyT'&&!e.ctrlKey&&!e.metaKey){unlock();if(ruta.activa()){ruta.salir();return}setActive(!active)}});
  refreshMenu();
 
  // ---------- estados ----------
@@ -250,7 +295,9 @@ const rival=(()=>{
   if(P.ko||!active)return false;
   if(playerDodging()||P.inv>0){if(playerDodging()&&simTime-P.hurtT>.4){say('¡Esquivado!',.45);P.hurtT=simTime-1}return false}
   const ef=eficacia(q?.tipo,fichaJugador());avisaEficacia(P,ef);
-  dmg*=ef*(kind==='melee'?golpes(S):1)*D.dmg*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);if(q?.drena)cura(false,dmg*q.drena);P.golpes[kind==='melee'?'melee':'distancia']++;P.hurtT=simTime;P.inv=.1;
+  const bloqueo=guardia.recibe(point,dir,dmg);
+  if(!bloqueo){P.inv=.14;S.comboLeft=0;S.cd.act=Math.max(S.cd.act,.36);return true}
+  kb*=bloqueo;dmg*=bloqueo*ef*(kind==='melee'?golpes(S):1)*D.dmg*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-dmg);if(q?.drena)cura(false,dmg*q.drena);P.golpes[kind==='melee'?'melee':'distancia']++;P.hurtT=simTime;P.inv=.1;
   tmp.copy(dir).setY(0);if(tmp.lengthSq()<1e-6)tmp.set(Math.sin(S.face),0,Math.cos(S.face));tmp.normalize();P.knock.addScaledVector(tmp,kb*(fichaJugador().capacidades?.retroceso??1));
   actorJugador().hit?.({daño:dmg,dir:tmp,punto:point,tipo:kind,empuje:kb});
   if(kind==='melee'&&actor().impacto){actor().impacto(vec(pos.x,.008,pos.z));hitStop=Math.max(hitStop,.06)}
@@ -267,11 +314,14 @@ const rival=(()=>{
   if(!active||P.ko||playerDodging())return;
   const last=P.tickT;P.tickT=simTime;const dt=last>0?Math.min(.05,simTime-last):0;if(dt<=0)return;
   const ef=eficacia(q?.tipo,fichaJugador());avisaEficacia(P,ef);
-  const d=dps*ef*D.dmg*dt*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-d);if(q?.drena)cura(false,d*q.drena);P.hurtT=simTime;tmp.copy(dir).setY(0);if(tmp.lengthSq()>1e-6)P.knock.addScaledVector(tmp.normalize(),dt*3);mem.rDealt+=d;
+  const bloqueo=guardia.recibe(point,dir,dps*dt,true);
+  if(!bloqueo)return;
+  const d=bloqueo*dps*ef*D.dmg*dt*(fichaJugador().capacidades?.dañoRecibido??1);P.hp=Math.max(0,P.hp-d);if(q?.drena)cura(false,d*q.drena);P.hurtT=simTime;tmp.copy(dir).setY(0);if(tmp.lengthSq()>1e-6)P.knock.addScaledVector(tmp.normalize(),dt*3*bloqueo);mem.rDealt+=d;
   camKick=Math.max(camKick,.15);if(Math.random()<dt*12)burst(point,white,3,.6);
   if(P.hp<=0)playerKO();else if(dejaEstado(q,dt))infecta(true,q.estado)
  }
  function playerKO(){
+  guardia.reinicia();
   limpiaEstado(P.estado);P.ko=true;P.koT=0;action=queue=null;S.losses++;S.a=null;S.block=0;levitate=false;
   say('K.O. · Te ganó '+C.label,2.6);play('wave',.6,.62);voice('grito',.5);
   shake=.1;hitStop=.12;slowMo=1.4;camKick=1
@@ -312,9 +362,10 @@ const rival=(()=>{
   a.hitRival=true;
   const at=chest(vec());at.y=clamp(point.y,S.pos.y+C.tall*.15,S.pos.y+C.tall*.85);at.lerp(point,.35);
   const dir=vec(S.pos.x-pos.x,0,S.pos.z-pos.z);if(dir.lengthSq()<1e-6)dir.set(Math.sin(face),0,Math.cos(face));dir.normalize();
-  const dmg=ATQ(a.id).daño??0;
+  const dmg=(ATQ(a.id).daño??0)*(a.contra?1.45:1);
   if(damage(dmg,'melee',at,dir,1.3+dmg*.2,false,ATQ(a.id))){
-  if(actorJugador().impacto){actorJugador().impacto(vec(S.pos.x,.008,S.pos.z));hitStop=Math.max(hitStop,.07+dmg*.002)}
+  if(a.contra){ring(at,dir,0xffd779,1.04,.29);burst(at,0xffc459,15,1.1);say('¡Contraataque!',.74);hitStop=Math.max(hitStop,.058)}
+   if(actorJugador().impacto){actorJugador().impacto(vec(S.pos.x,.008,S.pos.z));hitStop=Math.max(hitStop,.07+dmg*.002)}
    burst(at,efectosJugador().golpe,14+dmg,.85);flare(at,efectosJugador().destello,1+dmg*.08,.2);ring(at,dir.clone().negate(),white,.3+dmg*.03,.22);
    play(efectosJugador().sonidos[a.id],efectosJugador().impacto.volumen,(efectosJugador().impacto.tono[0]+efectosJugador().impacto.tono[1])/2,at);
    tone(95,42,.16,.12,'sine');shake=Math.max(shake,.04+dmg*.004);a.rebound=.35;a.normal=dir.clone().negate()
@@ -330,7 +381,10 @@ const rival=(()=>{
  function blast(center,range,dmg,q){
   if(!alive())return;const d=flat(center,S.pos);if(d>range||S.pos.y>center.y+2.5)return;
   const dir=vec(S.pos.x-center.x,0,S.pos.z-center.z);if(dir.lengthSq()<1e-4)dir.set(0,0,1);dir.normalize();
-  damage(dmg*(1-.55*d/range),'ranged',chest(vec()),dir,(3+4*(1-d/range))*(q?.empuje??1),false,q)
+  const sitio=chest(vec());
+  if(damage(dmg*(1-.55*d/range),'ranged',sitio,dir,(3+4*(1-d/range))*(q?.empuje??1),false,q)&&efectosJugador().onda?.hada){
+   magiaHada.impacto(sitio,5,.92);play('brilloCae',.77,1,sitio)
+  }
  }
  function ringHit(center,r,top){if(!alive()||S.pos.y>top)return false;return Math.abs(flat(center,S.pos)-r)<.45}
  function target(){if(!alive()||P.ko)return null;const t=chest(vec());return flat(t,pos)<15?t:null}
@@ -530,11 +584,11 @@ const rival=(()=>{
    if(b.espera>0){b.espera-=dt;if(b.espera>0)continue;o.visible=true}
    guia(b,P.ko?null:vec(pos.x,pChest(),pos.z),dt);
    const ds=Math.min(b.distance,b.v*(8+8*b.c)*1.2*(1+.51*ramp(b.elapsed,0,.193))*dt);b.elapsed+=dt;o.position.addScaledVector(b.d,ds);b.distance-=ds;b.life+=dt;spin(o,simTime,C.fx.esfera);
-   if(b.life>.035){flare(o.position,C.fx.esfera.estela,.9+.6*b.c,.22);b.life=0}
+   if(C.fx.esfera.lunar){if(b.life>(mobile?.044:.024)){magiaHada.estela(o.position,o.scale.x);b.life=0}}else if(b.life>.035){flare(o.position,C.fx.esfera.estela,.9+.6*b.c,.22);b.life=0}
    if(!P.ko&&inCapsule(o.position,o.scale.x*.85,pos,pR(),pH())){
-    if(hurtPlayer(C.orb[0]+C.orb[1]*b.c,b.d,(2.5+3*b.c)*(b.q.empuje??1),o.position.clone(),'ranged',C.fx.sonidos.pared,b.q)){impact(o.position.clone(),b.d.clone().negate(),C.fx.esfera.impacto,.8+b.c*.7,C.fx);remove(o);shots.splice(j,1);continue}
+    if(hurtPlayer(C.orb[0]+C.orb[1]*b.c,b.d,(2.5+3*b.c)*(b.q.empuje??1),o.position.clone(),'ranged',C.fx.sonidos.pared,b.q)){if(C.fx.esfera.lunar)golpeLunar(o.position,b.d.clone().negate(),.86+b.c*.76);else impact(o.position.clone(),b.d.clone().negate(),C.fx.esfera.impacto,.8+b.c*.7,C.fx);remove(o);shots.splice(j,1);continue}
    }
-   if(b.distance<.001){impact(b.wall,b.n,C.fx.esfera.impacto,.9+b.c,C.fx);remove(o);shots.splice(j,1)}
+   if(b.distance<.001){if(C.fx.esfera.lunar)golpeLunar(b.wall,b.n,.94+.93*b.c);else impact(b.wall,b.n,C.fx.esfera.impacto,.9+b.c,C.fx);remove(o);shots.splice(j,1)}
   }
  }
 
@@ -548,7 +602,7 @@ const rival=(()=>{
   empujaFisica(pos,P.knock,dt);enSala(pos,fichaJugador().cuerpo.limiteSala,P.knock);
   if(P.ko){
    P.koT+=dt;player.rotation.x=-1.25*Math.pow(ramp(P.koT,0,.6),2)*(1-ramp(P.koT,2.6,3));
-   if(P.koT>3){P.ko=false;player.rotation.x=0;P.hp=P.max;chips.hp=1;limpiaEstado(P.estado);limpiaEstado(S.estado);S.hp=S.max;S.energy=100;teleFx(S.pos);S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;say('¡Otra ronda!',1.2)}
+   if(P.koT>3){if(ruta.resolver(false))return;P.ko=false;player.rotation.x=0;P.hp=P.max;chips.hp=1;limpiaEstado(P.estado);limpiaEstado(S.estado);S.hp=S.max;S.energy=100;teleFx(S.pos);S.pos.copy(spawnPoint());S.pos.y=rFloor();S.vy=0;S.altGoal=S.pos.y;S.a=null;say('¡Otra ronda!',1.2)}
   }
   for(const k in S.cd)S.cd[k]=Math.max(0,S.cd[k]-dt);S.altT=Math.max(0,S.altT-dt);
   S.pressure*=Math.exp(-dt/1.6);for(const k in mem)mem[k]*=Math.exp(-dt/30);
@@ -665,14 +719,15 @@ const rival=(()=>{
    if(hitP<len&&!P.ko){len=hitP;end=from.clone().addScaledVector(a.dir,len);playerTick(end,a.dir,C.ray,C.ataques.ray)}
    const v=Math.min(1,(p-hit)*30,a.rayLeft>0?1:(.82-p)*25)*(.98+.12*Math.sin(simTime*76));
    beamG.visible=v>.02;beamG.position.lerpVectors(from,end,.5);beamG.quaternion.setFromUnitVectors(UP,a.dir);beamG.scale.set(v*C.fx.rayo.ancho,len,v*C.fx.rayo.ancho);
-   if(Math.random()<dt*12){burst(end,white,3,.6);flare(end,C.fx.rayo.impacto,1.1,.15)}
+   if(C.fx.rayo.mental)magiaHada.haz(from,a.dir,len,v,beamG.userData);else if(Math.random()<dt*12){burst(end,white,3,.6);flare(end,C.fx.rayo.impacto,1.1,.15)}
   }else beamG.visible=false;
   if(i===5&&!a.fired&&p>=hit){
    a.fired=true;const c=a.propio&&actor().quake?actor().quake():chest(vec()),q=C.ataques.wave,tono=C.fx.onda?.impacto??C.col;
-   for(let j=0;j<3;j++)ring(vec(c.x,Math.max(.06,S.pos.y),c.z),UP,j%2?white:tono,C.waveR-j*.4,.7+j*.08);
+   if(C.fx.onda?.hada)magiaHada.onda(c,C.waveR);
+   for(let j=0;j<(C.fx.onda?.hada&&mobile?1:3);j++)ring(vec(c.x,Math.max(.06,S.pos.y),c.z),UP,j%2?white:tono,C.waveR-j*.4,.7+j*.08);
    const shell=mesh(orbG,shine(tono,.35));shell.position.copy(c);fade(shell,.55,t=>{shell.scale.setScalar(.2+C.waveR*(1-(1-t)**2));shell.material.opacity=.35*(1-t)});
-   burst(c,tono,40,1.5);flare(c,white,4,.4);play(C.fx.sonidos.wave,.8,.95,c);voice('grito',.55);shake=Math.max(shake,.08);camKick=Math.max(camKick,.5);
-   const pc=vec(pos.x,pChest(),pos.z),d=c.distanceTo(pc);if(d<C.waveR)hurtPlayer(C.wave*(1-.5*d/C.waveR),dirP,5.5*(1-.4*d/C.waveR)*(q.empuje??1),pc,'ranged',C.fx.sonidos.pared,q)
+   if(!C.fx.onda?.hada){burst(c,tono,40,1.5);flare(c,white,4,.4)}play(C.fx.sonidos.wave,.8,.95,c);voice('grito',.55);shake=Math.max(shake,.08);camKick=Math.max(camKick,.5);
+   const pc=vec(pos.x,pChest(),pos.z),d=c.distanceTo(pc);if(d<C.waveR&&hurtPlayer(C.wave*(1-.5*d/C.waveR),dirP,5.5*(1-.4*d/C.waveR)*(q.empuje??1),pc,'ranged',C.fx.onda?.hada?'brilloCae':C.fx.sonidos.pared,q)&&C.fx.onda?.hada)magiaHada.impacto(pc,5,.92)
   }
   if(i===5&&p<hit&&Math.random()<.5){const c=chest(vec()),s=sprite(C.fx.onda?.impacto??C.col,.12),st=c.clone().add(vec(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(2.2));s.position.copy(st);fade(s,.25,t=>{s.position.lerpVectors(st,c,t);s.material.opacity=Math.sin(PI*t)})}
  }
@@ -684,7 +739,7 @@ const rival=(()=>{
   x.raiz.position.copy(S.pos);x.raiz.rotation.set(-1.4*fall*fall,S.face,0);cuerpo.accion=null;cuerpo.carga=0;x.updateAttack(dt,cuerpo)
   if(S.koT>1.6&&S.koT<2.2&&Math.random()<.6){const c=chest(vec());c.y=.3;const s=sprite(C.col,.14);s.position.copy(c).add(vec((Math.random()-.5)*1.4,0,(Math.random()-.5)*1.4));fade(s,.7,(t,d)=>{s.position.y+=d*2;s.material.opacity=1-t})}
   if(S.koT>2.2&&Object.values(actores).some(x=>x.raiz.visible)){for(const x of Object.values(actores))x.raiz.visible=false;if(blob)blob.visible=false;flare(chest(vec()),C.col,2.5,.3)}
-  if(S.koT>4.2)spawn()
+  if(S.koT>4.2&&!ruta.resolver(true))spawn()
  }
  // vista de K.O. para la cámara: a quién mirar mientras dura
  function koView(){
@@ -693,7 +748,7 @@ const rival=(()=>{
   if(S.ko&&S.koT<2.3)return vec(S.pos.x,S.pos.y+C.chest*.85,S.pos.z);
   return null
  }
- return {update,hud,melee,damage,hitSphere,ray,beamTick,blast,ringHit,target,assist,lock,koView,
+ return {ruta:ruta.activa,update,hud,melee,damage,hitSphere,ray,beamTick,blast,ringHit,target,assist,lock,koView,
   down:()=>active&&(P.ko||quieto(P)),ritmo:()=>active?ritmo(P):1,active:()=>active,toggle:()=>setActive(!active),
   // Para las pruebas automáticas (herramientas/probar.mjs): ver el estado del combate y hacer daño al jugador.
   estado:()=>({activo:active,personaje:charKey,nivel:level,hp:S.hp,max:S.max,ko:S.ko,pos:S.pos.toArray(),accion:S.a?.id||null,estado:S.estado.id,jugador:{estado:P.estado.id,hp:P.hp,max:P.max,ko:P.ko,golpes:{...P.golpes}}}),

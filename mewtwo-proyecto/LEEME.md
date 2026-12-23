@@ -7,7 +7,11 @@ Este proyecto genera las dos versiones del juego como **HTML autónomos**, que f
 
 Y un editor de la base de datos del juego: `dist/Editor-Datos.html` (ver «Base de datos y editor»).
 
-Hay tres personajes: Charmander (con el que empieza), Mewtwo clásico y Mewtwo con armadura. Se cambia con B o tocando el nombre.
+Los personajes de partida son tres: Charmander (con el que empieza), Mewtwo clásico y Mewtwo con armadura. Se cambia con B o tocando el nombre. También están Regigigas y Gardevoir.
+
+- **Guardia:** mantén I (en el móvil, el escudo). Si te cubres justo al recibir el golpe, el siguiente golpe tuyo es un contraataque.
+- **Ruta del Alba:** en la pausa, «Jugar ruta». Todos los rivales seguidos, con tres vidas.
+- **Escenario:** O, o desde la pausa. **Ataques:** N, o desde la pausa.
 
 PC y móvil comparten todo el código. Solo cambian el ajuste `mobile` y las **mallas por plataforma**: la de Mewtwo clásico y la de Charmander.
 

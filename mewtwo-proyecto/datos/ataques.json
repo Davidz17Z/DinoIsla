@@ -75,6 +75,7 @@
   "dañoIA": 9,
   "dañoCargaIA": 12,
   "aspecto": {
+   "estilo": "lunar",
    "solar": false,
    "luminosa": true,
    "interior": "#fff0fa",
@@ -282,6 +283,7 @@
   "recarga": 0.15,
   "dpsIA": 16,
   "aspecto": {
+   "estilo": "mental",
    "nucleo": "#fff4fb",
    "centro": "#ff8fd8",
    "halo": "#b45cff",
@@ -447,6 +449,7 @@
   "recarga": 3.56,
   "dañoIA": 15,
   "aspecto": {
+   "estilo": "hada",
    "centro": "#ffd6f1",
    "borde": "#c98bff",
    "impacto": "#ffa9e0",

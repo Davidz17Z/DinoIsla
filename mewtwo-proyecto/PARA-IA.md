@@ -27,6 +27,7 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
   sonidos.
   - Los números y nombres (daño, vida, velocidad, recargas, textos de botones…) van aquí, **no escritos a mano en el código**.
   - El código los lee con `FICHA(id, forma)`, `fichaJugador()` y `ATQ('jab')` (en `src/nucleo/datos.js`).
+  - Un escenario nuevo se hace como `src/escena/santuario.js`: mismos límites de sala, y se compila al crearlo.
 - `editor/`: el editor de la base de datos.
 - `herramientas/`: compilar, separar y verificar.
 - `otros/`: versiones sueltas que todavía no están en el proyecto, como `Regigigas-Movil.html`.
@@ -45,7 +46,7 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
      `registraPersonaje('<id>', (ficha, opc) => { const p = personajeGenerico(ficha, opc); …; return p })`;
    - no escribas condiciones por personaje en el resto del código: lo que cambia va en la ficha o en su módulo.
    - sus especiales (Q, E y R) se eligen del catálogo `datos/ataques.json`: `"ray": {"catalogo": "rayo-hielo"}`. Un ataque nuevo se añade
-     ahí, con `clase` (`proyectil`, `rayo` o `area`), `tipo`, valores y `aspecto.color`. Si un personaje lo dibuja a su manera, el ataque
+     ahí, con `clase` (`proyectil`, `rayo` o `area`), `tipo`, valores y `aspecto.color`. `aspecto.estilo` le da un dibujo especial. Si un personaje lo dibuja a su manera, el ataque
      lleva `efecto` y el módulo lo pone en `sabe`.
    - las ventajas entre tipos y los estados están en `datos/combate.json` (`tipos`, `estados`); un ataque deja un estado con `estado` y
      `probabilidad`.

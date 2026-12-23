@@ -59,7 +59,145 @@ function sparks(dt){
  sparkMesh.count=n;if(n){sparkMesh.instanceColor.needsUpdate=sparkMesh.instanceMatrix.needsUpdate=true}
 }
 
-const markG=new T.CircleGeometry(1,24);
+// Efectos de Gardevoir. Una sola malla para lunas, estelas, ondas, estrellas e impactos.
+// Los eventos viven en coordenadas de sala y caducan en tiempo de simulación.
+const magiaHada=(()=>{
+ const cap=mobile?52:108,geom=new T.BufferGeometry(),idx=[],uv=[];
+ const arr=new T.BufferAttribute(new Float32Array(12*cap),3).setUsage(T.DynamicDrawUsage);
+ const meta=new T.BufferAttribute(new Float32Array(16*cap),4).setUsage(T.DynamicDrawUsage);
+ for(let i=0;i<cap;i++){const b=i*4;uv.push(-1,-1,1,-1,1,1,-1,1);idx.push(b,b+1,b+2,b,b+2,b+3)}
+ geom.setAttribute('position',arr);geom.setAttribute('tipo',meta);geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geom.setIndex(idx);
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{hora:{value:0}},
+ vertexShader:`attribute vec4 tipo;
+ varying vec2 coord;varying vec3 dato;
+ void main(){
+  vec4 p=modelViewMatrix*vec4(position,1.);
+  coord=uv;dato=tipo.yzw;
+  p.xy+=uv*tipo.x;
+  p.z+=min(.09,tipo.x*.11);
+  gl_Position=projectionMatrix*p;
+ }`,
+ fragmentShader:`varying vec2 coord;varying vec3 dato;uniform float hora;
+ float banda(float x,float w){return 1.-smoothstep(w*.18,w+fwidth(x),abs(x));}
+ void main(){
+  vec2 p=coord;float r=length(p),k=dato.x,t=dato.y,h=hora;
+  if(r>1.)discard;
+  vec3 rosa=vec3(1.,.18,.64),cielo=vec3(.34,.79,1.),lila=vec3(.56,.24,1.),nieve=vec3(1.,.985,1.);
+  vec3 col=rosa;float a=0.,l=0.;
+  if(k<.5){
+   // Fuerza Lunar, luz azul y rosa bajo dos órbitas en contrafase.
+   float cs=cos(h*2.),sn=sin(h*2.);vec2 q=mat2(cs,sn,-sn,cs)*p;
+   float orbita=banda(length(q*vec2(1.,2.45))-.83,.014)+banda(length(q.yx*vec2(1.,1.72))-.73,.011);
+   float disco=1.-smoothstep(.48,.514,r);
+   float luna=disco*smoothstep(.414,.455,length(p-vec2(.115,.074)));
+   float iris=banda(r-.494,.034);
+   float nucleo=exp(-19.*r*r);
+   col=mix(cielo,rosa,smoothstep(-.39,.4,p.y+.32*p.x+.108*sin(h*3.+9.*r)));
+   l=nucleo+.9*luna+.68*iris+.48*orbita;
+   a=disco+.83*orbita+iris+.84*exp(-4.*r*r);
+  }else if(k<1.5){
+   float estrella=exp(-86.*abs(p.x*p.y)-1.9*r);
+   col=mix(cielo,rosa,dato.z);l=estrella+exp(-30.*r*r);
+   a=1.45*estrella+.45*exp(-6.*r*r);
+  }else if(k<2.5){
+   // Anillos pulsantes del haz.
+   col=mix(lila,cielo,.5+.5*cos(h*6.+t*17.));l=banda(r-.58,.047)+.5*exp(-23.*r*r);
+   a=.76*l+.57*exp(-5.*r*r);
+  }else{
+   float ang=atan(p.y,p.x+.00001),vel=ang+h*.42;
+   float radios=pow(.5+.5*cos(vel*12.+2.*sin(3.*ang)),13.);
+   float filo=banda(r-(.15+.76*t),.025)*(1.-t);
+   float estrella=exp(-54.*abs(p.x*p.y)-1.4*r);
+   if(k<3.5)col=mix(rosa,cielo,.5+.5*cos(3.*ang+4.*t));
+   else if(k<4.5)col=mix(lila,cielo,.4+.4*sin(6.*ang));
+   else col=.66+.34*cos(vec3(.3,2.4,4.6)+3.*vel+8.*r);
+   l=estrella+.84*filo+1.35*exp(-12.*r*r)+.25*radios;
+   a=filo+.75*estrella+exp(-5.*r*r)+radios*(1.-r)*.94;
+  }
+  float op=k>0.5&&k<1.5?1.-t:dato.z;
+  gl_FragColor=vec4(mix(col,nieve,clamp(l,0.,1.)),clamp(a*op,0.,1.)*(1.-smoothstep(.81,1.,r)));
+ }`});
+ const lote=new T.Mesh(geom,mat);lote.visible=false;lote.frustumCulled=false;lote.renderOrder=6;scene.add(lote);
+ const registros=Array.from({length:cap},()=>({o:vec(),v:vec(),vida:0,edad:0}));
+ let cursor=0,num=0,vivos=false;
+ function flash(p,tam,k,t,op){
+  if(num>=cap||tam<.001)return;
+  for(let j=0;j<4;j++){const i=num*4+j;arr.setXYZ(i,p.x,p.y,p.z);meta.setXYZW(i,tam,k,t,op)}
+  num++
+ }
+ function nuevo(p,tam,k,vida,tono=1){
+  vivos=true;const e=registros[cursor++%cap];e.o.copy(p);e.v.set(0,0,0);e.tam=tam;e.k=k;e.vida=vida;e.edad=0;e.tono=tono;return e
+ }
+ const tmpH=vec(),au=vec(),av=vec();
+ function impacto(p,k,pot,n){
+  const numP=k===4?(mobile?3:6):(mobile?11:23),radio=pot*(k===4?.66:1.26);
+  nuevo(p,radio,k,k===4?.24:.53);
+  for(let i=0;i<numP;i++){
+   const a=i*2.39996,h=(i+.5)/numP*2-1,r=Math.sqrt(1-h*h);
+   const e=nuevo(p,(.064+.13*((i*7)%11)/11)*pot,1,(k===4?.19:.39)+.014*(i%10),i%3*.5);
+   e.v.set(r*Math.cos(a),h,r*Math.sin(a));
+   if(n&&e.v.dot(n)<0)e.v.reflect(n);
+   e.v.multiplyScalar((1.5+1.85*(i%4)/3)*pot)
+  }
+ }
+ function luna(p,r){flash(p,2*r,0,0,1)}
+ function estela(p,r){
+  const e=nuevo(p,r*1.38,1,.25,Math.random());
+  e.v.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(1.14)
+ }
+ function haz(inicio,d,dist,v,reloj){
+  const n=mobile?6:12;
+  au.set(0,Math.abs(d.y)>.96?0:1,Math.abs(d.y)>.96?1:0).cross(d).normalize();av.crossVectors(d,au);
+  for(let j=0;j<n;j++){
+   const x=(j/n+simTime*3.6/Math.max(1,dist))%1,ang=14*x+simTime*8;
+   tmpH.copy(inicio).addScaledVector(d,dist*x).addScaledVector(au,.104*Math.cos(ang)).addScaledVector(av,.104*Math.sin(ang));
+   flash(tmpH,v*(j%3===0?.285:.132),2,x,.85)
+  }
+  tmpH.copy(inicio).addScaledVector(d,dist);
+  if(v>.25&&(!(reloj.proximo>simTime)||reloj.proximo-simTime>.2)){
+   reloj.proximo=simTime+.152;impacto(tmpH,4,.87);
+   if(!(reloj.eco>simTime)||reloj.eco-simTime>.65){play('psiContacto',.54,1,tmpH);reloj.eco=simTime+.48}
+  }
+ }
+ function onda(p,radio){
+  impacto(p,5,1.32);const n=mobile?10:22;
+  for(let i=0;i<n;i++){
+   const a=TAU*i/n,e=nuevo(p,.21+.14*(i%3),1,.71,.5+.5*Math.cos(a*3));
+   e.v.set(Math.cos(a),.21*Math.sin(5*a),Math.sin(a)).multiplyScalar(radio);e.k=1.25
+  }
+ }
+ function actualiza(dt){
+  if(!vivos&&!num){lote.visible=false;return}
+  vivos=false;
+  for(const e of registros){
+   if(e.vida<=0)continue;
+   const t=e.edad/e.vida;
+   if(t>=1){e.vida=0;continue}
+   vivos=true;
+   if(e.k<2){
+    const s=e.k===1.25?1-(1-t)**1.6:e.edad*(1.12-.5*t);
+    tmpH.copy(e.o).addScaledVector(e.v,s);
+    if(e.k===1)tmpH.y-=e.edad*e.edad*1.44;
+    flash(tmpH,e.tam*(1-.57*t),1,t,e.tono)
+   }else flash(e.o,e.tam*(.46+.58*(1-(1-t)**3)),e.k,t,(1-t)**1.28);
+   e.edad+=dt
+  }
+  mat.uniforms.hora.value=simTime;lote.visible=num>0;
+  if(num){geom.setDrawRange(0,num*6);arr.needsUpdate=meta.needsUpdate=true}
+  num=0
+ }
+ function limpia(){for(const e of registros)e.vida=0;vivos=false;num=cursor=0;lote.visible=false}
+ return {actualiza,luna,estela,haz,onda,impacto,limpia,lote}
+})();
+
+function golpeLunar(p,n,fuerza){
+  magiaHada.impacto(p,3,fuerza,n);
+  flash.position.copy(p).addScaledVector(n,.29);flash.intensity=4.2*fuerza;
+  shake=Math.max(shake,.039*fuerza);
+  burst(p,0xffcbef,mobile?6:13,.78*fuerza,n);
+  play('lunaCae',.78+.076*fuerza,1.1-.1*fuerza,p)
+ }
+ const markG=new T.CircleGeometry(1,24);
 function impact(p,n,col,power=1,e=efectosJugador()){
  p=p.clone().addScaledVector(n,.035);flash.position.copy(p).addScaledVector(n,.42);flash.intensity=5.6*power;ring(p,n,col,power*1.14);ring(p,n,white,power*.76,.27);burst(p,col,26,power,n);flare(p,col,2.8*power);shake=Math.max(shake,.068*power);
  const mark=pinta(toma('marca',()=>new T.Mesh(markG,basic(white,{transparent:true,map:glowTex,depthWrite:false}))),0x201045,.75);scene.add(mark);mark.scale.setScalar(power*.79);mark.position.copy(p);mark.quaternion.setFromUnitVectors(Z,n);fade(mark,1.8,t=>mark.material.opacity=.7*(1-t));
@@ -110,7 +248,10 @@ function creaEsfera(){
  g.userData={core,rings,crackle,halo};return g
 }
 function spin(g,t,e=efectosJugador().esfera){
- const u=g.userData;u.core.material.uniforms.time.value=t;u.crackle.material.uniforms.time.value=t;
+ const u=g.userData;
+ if(u.lunar!==!!e.lunar){u.lunar=!!e.lunar;for(const obj of g.children)obj.visible=!u.lunar}
+ if(u.lunar){magiaHada.luna(g.position,g.scale.x);return}
+ u.core.material.uniforms.time.value=t;u.crackle.material.uniforms.time.value=t;
  if(u.paleta!==e){
   u.paleta=e;u.core.material.uniforms.sun.value=e.solar?1:0;
   for(const o of [u.core,u.crackle]){o.material.uniforms.luz.value=e.luminosa?1:0;o.material.uniforms.tono.value.setHex(e.exterior)}

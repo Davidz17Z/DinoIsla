@@ -2,6 +2,22 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Versión 18 (integra la v17 de Astra)
+- **Tecla del escenario:** pasa de N a **O**. La N ya abría «Elegir ataques», y al cerrar ese menú cambiaba también el escenario.
+- **Efectos de hada:** van con el ataque y no con el nombre «Gardevoir». `aspecto.estilo` (`lunar`, `mental` o `hada`) en `datos/ataques.json`,
+  `ESTILOS` en `src/nucleo/datos.js` y una lista en el editor. Llevan sus propios colores; al quitarlo se usan los del catálogo.
+- **Santuario:** sus materiales se compilan al crearlo, también los que aún no se ven, para que el primer impacto no dé un tirón.
+- **Pruebas:** partes `pc-arena` y `movil-arena` (escenarios, guardia, contraataque y ruta completa).
+- **Pendiente de Astra:** `modelado/gardevoir.py` y `gardevoir.blend` son los del paso 7. Los `.glb` nuevos no salen de ellos: no los regeneres
+  con ese programa hasta que entregue los suyos.
+
+## 2026-12-22 · Astra · Versión 17 (Santuario del Alba)
+- **Guardia** (`src/combate/guardia.js`): I o el botón del escudo. Deja pasar el 22 % del daño y gasta energía. En los primeros 180 ms bloquea del
+  todo y abre 860 ms para un contraataque (daño ×1,45).
+- **Ruta del Alba** (`ruta`, en `src/combate/rival.js`): todos los rivales seguidos, por altura, con tres vidas y récord guardado.
+- **Santuario del Alba** (`src/escena/santuario.js`): segundo escenario, con barandas que se rompen. Mismos límites que la sala.
+- **Gardevoir:** modelos, material, vestido y animaciones mejorados; efectos y sonidos propios (`magiaHada`, en `src/efectos/particulas.js`).
+
 ## 2026-12-22 · Claude · Gardevoir de Astra, integrada
 - **Ficha:** se conservan los ataques del catálogo y los tipos; de la entrega de Astra solo cambian `modelo.formato` (`glb`) y el origen del giro (`manoI`).
 - **Editor, modelos con esqueleto:** el `.glb` se descarga tal cual y, al reemplazarlo, la malla nueva se une al esqueleto del juego por el

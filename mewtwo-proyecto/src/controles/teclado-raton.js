@@ -7,6 +7,7 @@ addEventListener('keydown',e=>{
  if(k==='Escape'||k==='KeyH'){togglePause(!paused,k==='KeyH'?'CONTROLES':'PAUSA');return}
  if(paused)return;unlock();keys[k]=true;
  const cap=fichaJugador().capacidades;
+ if(k==='KeyI')guardia.pulsar();
  if(k==='KeyF')saluda();
  if(k==='KeyM')sound();
  if(k==='KeyV'){let back=face-PI;camTarget=Math.abs(Math.cos(camYaw-face)+1)<.36?face-.23:back;pitch=.169;followBudget=0;lastManual=performance.now()}
@@ -20,7 +21,7 @@ addEventListener('keydown',e=>{
  if(k==='KeyX')chargeHeld=true;
  let i=skills.findIndex((q,j)=>(cap.golpesSueltos!==false||j!==1&&j!==2)&&'Key'+q[0]===k);if(i>=0)attack(i)
 });
-addEventListener('keyup',e=>{keys[e.code]=false;if(e.code.startsWith('Shift')&&!paused&&performance.now()-shiftAt<210)attack(-1);if(e.code==='KeyQ')holdQ=false;if(e.code==='KeyX')chargeHeld=false;if(e.code==='KeyE')holdE=false;if(e.code==='Space')waitSpace=false});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyI')guardia.soltar();if(e.code.startsWith('Shift')&&!paused&&performance.now()-shiftAt<210)attack(-1);if(e.code==='KeyQ')holdQ=false;if(e.code==='KeyX')chargeHeld=false;if(e.code==='KeyE')holdE=false;if(e.code==='Space')waitSpace=false});
 addEventListener('blur',()=>{if(mobile&&performance.now()<transitionUntil)return;clearControls();if(clicked&&!paused)togglePause(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&performance.now()>transitionUntil&&clicked&&!paused)togglePause(true)});
 document.addEventListener('pointerdown',()=>clicked=true);document.addEventListener('keydown',()=>clicked=true);

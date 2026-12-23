@@ -17,6 +17,7 @@ function attack(i){
  energy-=cost;if(i>=0)cd[i]=delay;
  action={i:mi,btn:i,id,p:0,age:0,fired:false,c:0,dur:ATQ(id).duracion??moves[id][0]/quick,hit:moves[id][1],propio:i<3||efectoPropio(actorJugador(),ATQ(id)),yaw:face,elev:aim?-pitch+.125:0,prev:null};
  // voz y sonidos propios del personaje al empezar el ataque; la probabilidad la aplica quien lo controla
+ guardia.iniciar(action);
  actorJugador().attack(id,action,(tipo,vol,prob=1)=>{if(Math.random()<=prob)actorJugador().playVoice(tipo,vol)});
  if(i===3||i===4){const d=aimVector();action.goal=wallHit(cam.position,d).point;action.gyaw=Math.atan2(d.x,d.z)}
  rival.assist(action);

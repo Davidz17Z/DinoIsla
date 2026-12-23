@@ -4,7 +4,7 @@ if(mobile){
  const icon=(p)=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
  const H=$('hud');
  H.insertAdjacentHTML('beforeend','<div id="stick" role="application" aria-label="Joystick"><svg viewBox="0 0 120 120"><path d="M54 12l6-5 6 5 M54 108l6 5 6-5 M12 54l-5 6 5 6 M108 54l5 6-5 6"/></svg><div id="nub"></div></div><div id="extras"></div>');
- for(let [id,label,shape] of [['evade','Esquiva','M4 5l7 7-7 7M12 5l7 7-7 7M2 12h4'],['jump','Salto','M12 19V3M5 10l7-7 7 7M4 21h16'],['levitate','Levitar','M12 15V5M8 9l4-4 4 4M5 19q3.5-3 7 0t7 0M5 22q3.5-2 7 0t7 0'],['charge','Cargar','M13 2 4 14h7l-1 8 9-12h-7Z']])
+ for(let [id,label,shape] of [['evade','Esquiva','M4 5l7 7-7 7M12 5l7 7-7 7M2 12h4'],['jump','Salto','M12 19V3M5 10l7-7 7 7M4 21h16'],['levitate','Levitar','M12 15V5M8 9l4-4 4 4M5 19q3.5-3 7 0t7 0M5 22q3.5-2 7 0t7 0'],['guardBtn','Guardia','M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6Z M8 12l3 3 5-6'],['charge','Cargar','M13 2 4 14h7l-1 8 9-12h-7Z']])
   $('extras').insertAdjacentHTML('beforeend','<button id="'+id+'" class="minor">'+icon(shape)+'<span>'+label+'</span></button>');
  $('help').textContent='?';$('help').setAttribute('aria-label','Cómo jugar');
  $('help').insertAdjacentHTML('afterend','<button id="expand" aria-label="Pantalla completa">'+icon("M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5")+'</button>');
@@ -50,6 +50,7 @@ if(mobile){
  bind($('evade'),()=>attack(-1));
  bind($('jump'),()=>{keys.Space=true;if(pos.y<floorY()+.023&&!waitSpace)jumpNow()},()=>{keys.Space=waitSpace=false});
  bind($('levitate'),()=>setLevitate(!levitate));
+ bind($('guardBtn'),guardia.pulsar,guardia.soltar);
  bind($('charge'),()=>{chargeHeld=true},()=>{chargeHeld=false});
  const span=()=>{let [u,v]=contacts.values();return Math.hypot(u.x-v.x,u.y-v.y)};
  canvas.onpointerdown=e=>{e.preventDefault();if(paused)return;unlock();canvas.setPointerCapture(e.pointerId);contacts.set(e.pointerId,{x:e.clientX,y:e.clientY})};
@@ -66,7 +67,7 @@ if(mobile){
  // ---- botones en arco alrededor del golpe: ocupan menos pantalla y quedan al alcance del pulgar ----
  const padEl=document.createElement('div');padEl.id='pad';H.appendChild(padEl);
  const anchor=document.createElement('i');anchor.id='padAnchor';H.appendChild(anchor);
- const mainB=buttons[0],psiB=[buttons[3],buttons[4],buttons[5]],utilB=['evade','jump','levitate','charge'].map($);
+ const mainB=buttons[0],psiB=[buttons[3],buttons[4],buttons[5]],utilB=['evade','jump','levitate','charge','guardBtn'].map($);
  mainB.classList.add('main');psiB.forEach(b=>b.classList.add('psi'));
  [mainB,...psiB,...utilB].forEach(b=>padEl.appendChild(b));$('extras').remove();
  function layoutPad(){
@@ -78,7 +79,7 @@ if(mobile){
   put(mainB,cx,cy,M);
   const R1=M/2+P/2+g,R2=R1+P/2+S/2+g*.8;
   [180,134,88].forEach((d,k)=>{const t=d*PI/180;put(psiB[k],cx+R1*Math.cos(t),cy-R1*Math.sin(t),P)});
-  [190,160,130,100].forEach((d,k)=>{const t=d*PI/180;put(utilB[k],cx+R2*Math.cos(t),cy-R2*Math.sin(t),S)});
+  [190,160,130,100,70].forEach((d,k)=>{const t=d*PI/180;put(utilB[k],cx+R2*Math.cos(t),cy-R2*Math.sin(t),S)});
  }
  layoutPad();addEventListener('resize',layoutPad);new ResizeObserver(layoutPad).observe(H);
 

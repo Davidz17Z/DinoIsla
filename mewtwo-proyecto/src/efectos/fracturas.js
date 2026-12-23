@@ -56,8 +56,9 @@ const fractures=(()=>{
    if(simTime<(ray===1?jetAt:rivalJetAt))return;
    if(ray===1)jetAt=simTime+.29;else rivalJetAt=simTime+.29
   }
+  santuario.impacto(p,n,power);
   const m=marks[slot++%slots],o=m.o;
-  o.visible=true;m.age=0;m.dur=ray?3:6.4;m.size=Math.min(4.85,2.55*power);
+  o.visible=!santuario.activo||n.y>.99;m.age=0;m.dur=ray?3:6.4;m.size=Math.min(4.85,2.55*power);
   o.position.copy(p).addScaledVector(n,.012);
   if(Math.abs(n.x)>.998)o.position.x=-Math.sign(n.x)*8.993;
   if(Math.abs(n.z)>.998)o.position.z=-Math.sign(n.z)*8.993;
@@ -113,6 +114,6 @@ const fractures=(()=>{
   batch.count=j;batch.visible=!!j;
   if(j){batch.instanceMatrix.needsUpdate=true;batch.instanceColor.needsUpdate=true}
  }
- function reset(){for(const m of marks)m.o.visible=false;for(const a of shards)a.life=0;batch.visible=false;ttl=0;jetAt=rivalJetAt=nextBump=-1}
+ function reset(){santuario.reinicia();for(const m of marks)m.o.visible=false;for(const a of shards)a.life=0;batch.visible=false;ttl=0;jetAt=rivalJetAt=nextBump=-1}
  return {hit,update,reset}
 })();

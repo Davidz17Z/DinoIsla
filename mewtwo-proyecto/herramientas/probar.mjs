@@ -3,7 +3,7 @@
 // · Juego (PC y móvil): las cuatro opciones de personaje, todos los ataques, cambio de personaje durante una carga, y combate contra
 //   cada rival: que ataque, que reciba daño, K.O. del rival y del jugador con nueva ronda, sin valores rotos (NaN).
 // · Editor: abre el juego, cambia un dato y un color, guarda, y el juego guardado arranca con el cambio y se puede separar.
-// Uso: node herramientas/probar.mjs [pc|movil|editor|pc-personajes|pc-rivales|pc-nuevo|movil-personajes|movil-rivales|movil-nuevo|pc-gardevoir|movil-gardevoir|pc-ataques|movil-ataques]   (sin argumento, todo)
+// Uso: node herramientas/probar.mjs [pc|movil|editor|pc-personajes|pc-rivales|pc-nuevo|movil-personajes|movil-rivales|movil-nuevo|pc-gardevoir|movil-gardevoir|pc-ataques|movil-ataques|pc-arena|movil-arena]   (sin argumento, todo)
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -68,7 +68,7 @@ function juegoAtaques(archivo) {
 
 // parte: 'nuevo' (un Pokémon añadido con la plantilla), 'personajes' (ataques y cambios de personaje), 'rivales' (combate) o nada para las dos.
 async function probar(cual, parte) {
-  const hacer = s => ['nuevo', 'gardevoir', 'ataques'].includes(s) ? parte === s : !parte || parte === s, nuevo = hacer('nuevo') ? proyectoNuevo() : null;
+  const hacer = s => ['nuevo', 'gardevoir', 'ataques', 'arena'].includes(s) ? parte === s : !parte || parte === s, nuevo = hacer('nuevo') ? proyectoNuevo() : null;
   const movil = cual === 'movil', catalogo = hacer('ataques') ? juegoAtaques(movil ? 'Charmander-Movil.html' : 'Charmander-PC.html') : null;
   const navegador = await lanza();
   const p = await navegador.newPage(movil ? {viewport: {width: 915, height: 412}, isMobile: true, hasTouch: true} : {viewport: {width: 960, height: 540}});
@@ -359,6 +359,66 @@ async function probar(cual, parte) {
       await p.evaluate(() => { rival.reset(); energy = 100; cd.fill(0); }); r = await pulsa('KeyE', '#pad .slot.psi >> nth=1', 60); comprueba(r.fuego > 10, 'y Charmander vuelve a echar fuego'); await avanza(80);
       await p.evaluate(() => rival.toggle()); await avanza(20);
     }
+  }
+
+  // ---- guardia, escenarios y Ruta del Alba ----
+  if (hacer('arena')) {
+    const rv = () => p.evaluate(() => rival.estado()), nivel = l => p.evaluate(l => document.querySelector(`#rivalLevels [data-l="${l}"]`).click(), l);
+    console.log(`${cual} · escenarios`);
+    comprueba(await p.evaluate(() => santuario.activo), 'se empieza en el Santuario del Alba'); await mini('santuario');
+    const prog = await programas();
+    await p.evaluate(() => fractures.hit(vec(0, .45, -8.68), vec(0, 0, 1), 2)); await avanza(4, 1);
+    comprueba(await p.evaluate(() => santuario.rotas()) === 1, 'un golpe fuerte rompe la baranda'); await mini('baranda');
+    comprueba(await programas() === prog, 'el campo de energía no compila nada al recibir el primer golpe');
+    await avanza(450); comprueba(await p.evaluate(() => santuario.rotas()) === 0, 'y vuelve a los siete segundos');
+    const mapa = async () => { if (movil) { await p.click('#pause'); await p.click('#mapChange'); } else await p.keyboard.press('KeyO'); await avanza(4, 1); };
+    await mapa(); comprueba(await p.evaluate(() => !santuario.activo && localStorage.getItem('arena17-mapa') === 'sala'), 'cambia a la sala y lo guarda'); await mini('sala');
+    await mapa(); comprueba(await p.evaluate(() => santuario.activo), 'y vuelve al santuario');
+    if (!movil) { await p.keyboard.press('KeyN'); await p.keyboard.press('KeyN'); await avanza(4); comprueba(await p.evaluate(() => santuario.activo && !paused), 'la N solo abre y cierra «Elegir ataques»'); }
+    comprueba(await p.evaluate(() => { const con = efectosDe(FICHA('gardevoir')), otra = efectosDe(mezclaDatos(FICHA('regigigas'), {ataques: {orb: DATOS.ataques['fuerza-lunar']}})), sin = efectosDe(FICHA('regigigas')); return con.esfera.lunar && con.rayo.mental && con.onda.hada && otra.esfera.lunar && otra.sonidos.orb === 'lunaSale' && !sin.esfera.lunar; }), 'los efectos de hada van con el ataque, lo use quien lo use');
+
+    console.log(`${cual} · guardia y contraataque`);
+    await nivel('facil'); await p.evaluate(() => rival.toggle()); await avanza(5);
+    const pega = () => p.evaluate(() => { const a = rival.estado().jugador.hp; rival.golpeaJugador(10); return a - rival.estado().jugador.hp; });
+    // Empieza de cero, así el rival no llega a atacar durante la medida
+    await p.evaluate(() => reset()); await avanza(12);
+    const libre = await pega();
+    let boton; if (movil) boton = await centro('#guardBtn');
+    const baja = async () => { if (movil) { await p.mouse.move(...boton); await p.mouse.down(); } else await p.keyboard.down('KeyI'); }, sube = async () => { if (movil) await p.mouse.up(); else await p.keyboard.up('KeyI'); };
+    await p.evaluate(() => reset()); await avanza(12); await baja(); await avanza(20); await mini('guardia'); const cubierto = await pega(), gasto = await p.evaluate(() => energy); await sube();
+    comprueba(libre > 0 && Math.abs(cubierto / libre - .22) < .02 && gasto < 100, `cubierto recibes menos (${libre.toFixed(1)} → ${cubierto.toFixed(1)}) y gasta energía`);
+    await p.evaluate(() => reset()); await avanza(12); await baja(); await avanza(2, 1); const perfecto = await pega(), lista = await p.evaluate(() => guardia.lista); await sube();
+    const golpe = await p.evaluate(() => { attack(0); return !!action?.contra; });
+    comprueba(perfecto === 0 && lista && golpe, 'cubrirte justo a tiempo no quita vida y el golpe siguiente es un contraataque');
+    await p.evaluate(() => reset()); await avanza(12); await baja(); await avanza(10); await p.evaluate(() => { energy = .1; }); await avanza(3); const rota = await p.evaluate(() => !guardia.activa); await sube();
+    comprueba(rota, 'sin energía se rompe la guardia');
+    comprueba(await programas() === prog, 'el escudo no compila nada en pleno combate');
+    await p.evaluate(() => rival.toggle()); await avanza(20);
+
+    console.log(`${cual} · Ruta del Alba`);
+    const quienEra = await quien(), antes = (await rv()).personaje, total = await p.evaluate(() => document.querySelectorAll('#rivalChars [data-c]').length);
+    const ruta = async () => { await p.evaluate(() => togglePause(true)); await p.locator('#rutaBtn').scrollIntoViewIfNeeded(); await p.click('#rutaBtn'); await avanza(12); };
+    await p.evaluate(() => togglePause(true)); await mini('pausa'); await p.evaluate(() => togglePause(false));
+    await ruta(); comprueba(await p.evaluate(() => rival.ruta() && rival.active() && !paused), `empieza la ruta (${total} rivales)`);
+    await cambia(); comprueba(await quien() === quienEra, 'en la ruta no se cambia de Pokémon'); await mini('ruta');
+    const vistos = [];
+    for (let d = 0; d < total; d++) {
+      vistos.push((await rv()).personaje);
+      for (let k = 0; k < 20 && !(await rv()).ko; k++) { await p.evaluate(() => { const [x, y, z] = rival.estado().pos; rival.damage(99999, 'ranged', vec(x, y + .5, z), vec(0, 0, 1), 1); }); await avanza(5); }
+      for (let k = 0; k < 40 && (await rv()).ko; k++) await avanza(15);
+      await avanza(12);
+    }
+    comprueba(new Set(vistos).size === total && await p.evaluate(() => !rival.ruta() && !rival.active()), `ganas todos los duelos: ${vistos.join(', ')}`);
+    comprueba((await rv()).personaje === antes && await p.evaluate(n => localStorage.getItem('arena17-ruta') === String(n), total), 'guarda el récord y devuelve tu rival de antes');
+    await ruta(); let vidas = 0;
+    for (; vidas < 5 && await p.evaluate(() => rival.ruta()); vidas++) {
+      for (let k = 0; k < 20 && !(await rv()).jugador.ko; k++) { await p.evaluate(() => rival.golpeaJugador(99999)); await avanza(5); }
+      for (let k = 0; k < 40 && (await rv()).jugador.ko; k++) await avanza(15);
+      await avanza(12);
+    }
+    comprueba(vidas === 3 && await p.evaluate(() => !rival.active() && player.rotation.x === 0), `con tres derrotas se acaba (${vidas})`);
+    await ruta(); await p.evaluate(() => $('rivalBtn').click()); await avanza(5);
+    comprueba(await p.evaluate(() => !rival.ruta() && !rival.active() && !$('swap').disabled), 'se puede salir a mitad');
   }
 
   // ---- combate contra cada rival ----
