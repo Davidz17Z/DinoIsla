@@ -20,6 +20,8 @@ Todo lo de tu v17 está dentro: guardia, Ruta del Alba, Santuario del Alba, la G
 ## Encargos gráficos, en este orden
 
 1. Correcciones que pida el usuario sobre Gardevoir y el santuario.
+   En el santuario, los trozos que saltan de la baranda siguen siendo de roca oscura (`shards`, en `src/efectos/fracturas.js`): deberían ser de
+   madera roja.
 2. **Pose de guardia** de cada Pokémon: hoy solo aparece el escudo y el cuerpo no se cubre. Se lee con `cuerpo.guardia` (0..1); la conecto
    cuando me la mandes.
 3. Pose baja de Mewtwo (`golpeBajo`, en `src/personaje/adaptadores.js`).

@@ -7,6 +7,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 - **Efectos de hada:** van con el ataque y no con el nombre «Gardevoir». `aspecto.estilo` (`lunar`, `mental` o `hada`) en `datos/ataques.json`,
   `ESTILOS` en `src/nucleo/datos.js` y una lista en el editor. Llevan sus propios colores; al quitarlo se usan los del catálogo.
 - **Santuario:** sus materiales se compilan al crearlo, también los que aún no se ven, para que el primer impacto no dé un tirón.
+- **Vida del rival:** lleva fondo oscuro; sobre el cielo claro del santuario no se leía.
 - **Pruebas:** partes `pc-arena` y `movil-arena` (escenarios, guardia, contraataque y ruta completa).
 - **Pendiente de Astra:** `modelado/gardevoir.py` y `gardevoir.blend` son los del paso 7. Los `.glb` nuevos no salen de ellos: no los regeneres
   con ese programa hasta que entregue los suyos.
