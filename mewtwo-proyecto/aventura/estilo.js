@@ -122,7 +122,7 @@ const ESTILO=(()=>{
  // Al cerrar, la curva se va por donde vino (y la portada se desvanece), con el juego ya en marcha
  let medida=0;
  function despide(){
-  if(abierto!=='portada')SONIDOS.toca('cierra');const f=document.createElement('div');f.className='fuera'+(abierto==='portada'?' velo':'');
+  if(abierto!=='portada')SONIDOS.toca('cierra');document.querySelector('.fuera')?.remove();const f=document.createElement('div');f.className='fuera'+(abierto==='portada'?' velo':'');
   if(abierto!=='portada')f.innerHTML='<div class="panel" style="width:'+medida+'px">'+curva+'</div>';document.body.append(f);setTimeout(()=>f.remove(),abierto==='portada'?720:320)
  }
  const quieto=matchMedia('(prefers-reduced-motion:reduce)');
