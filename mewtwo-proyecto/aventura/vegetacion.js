@@ -328,6 +328,16 @@ const vegetacion=(()=>{
   c[j*3]=k.col[i*3];c[j*3+1]=k.col[i*3+1];c[j*3+2]=k.col[i*3+2]
  }
 
+ // ---- copas vistas desde arriba, para que el agua las refleje ----
+ {
+  const Q=256,px=new Uint8Array(Q*Q),e=Q/LADO;
+  for(const k of capas)if(k.arbol)for(const q of k.items){
+   const M=q.m.elements,ey=Math.hypot(M[4],M[5],M[6]),ex=Math.hypot(M[0],M[1],M[2]);k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,r=Math.max(b.max.x,b.max.z)*ex*.9,h=b.max.y*ey,cx=(q.x+LADO/2)*e,cz=(q.z+LADO/2)*e,R=Math.max(1,r*e);
+   for(let j=Math.max(0,Math.floor(cz-R));j<=Math.min(Q-1,cz+R);j++)for(let i=Math.max(0,Math.floor(cx-R));i<=Math.min(Q-1,cx+R);i++){const d=Math.hypot(i+.5-cx,j+.5-cz)/R;if(d<1){const y=(M[13]+h*(1-.62*d*d))/40*255;if(y>px[j*Q+i])px[j*Q+i]=Math.min(255,y)}}
+  }
+  const t=new T.DataTexture(px,Q,Q,T.RedFormat);t.unpackAlignment=1;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;terreno.copas.value=t
+ }
+
  // ---- qué se ve ----
  // Solo se manda dibujar lo que entra en la pantalla y no queda detrás de una loma. La lista se rehace en cuanto la cámara gira unos
  // grados o anda un paso, y lleva justo ese margen: lo que aparece ya estaba puesto, y lo que se deja de mirar desaparece.
@@ -418,15 +428,15 @@ const vegetacion=(()=>{
 
  // ---- hierba: casillas de matas alrededor del jugador; la tarjeta gráfica las coloca sobre el terreno ----
  const hierba=(()=>{
-  const C=4,R=CAL.r,CERCA=mobile?5.5:6.5,porCasilla=Math.max(12,Math.round(CAL.h*C*C)),MAX=(2*Math.ceil(R/C)+3)**2;
-  const matas=Array.from({length:porCasilla},()=>({s:[azar(),azar(),azar(),azar()],hojas:Array.from({length:6},(_,b)=>({a:b/6*TAU+entre(-.4,.4),r:entre(.02,.13),g:azar()*TAU,an:entre(.011,.019),al:entre(.15,.31),cu:entre(.05,.15)}))}));
+  const HOJAS=mobile?7:9,C=4,R=CAL.r,CERCA=mobile?5.5:6.5,porCasilla=Math.max(12,Math.round(CAL.h*C*C)),MAX=(2*Math.ceil(R/C)+3)**2;
+  const matas=Array.from({length:porCasilla},()=>({s:[azar(),azar(),azar(),azar()],hojas:Array.from({length:HOJAS},(_,b)=>({a:b/HOJAS*TAU+entre(-.4,.4),r:entre(.02,.2),g:azar()*TAU,an:entre(.0065,.0125),al:entre(.14,.33),cu:entre(.06,.2)}))}));
   const centro={value:new T.Vector2()},alto={value:0};
-  // De cerca, seis hojas curvas por mata; de lejos, cuatro triángulos más anchos
+  // De cerca, siete o nueve hojas curvas por mata; de lejos, cuatro o cinco triángulos más anchos
   function malla(lejos){
    const p=[],dato=[],sem=[],ix=[],pon=(x,y,z,t,q,s)=>{p.push(x,y,z);dato.push(t,q);sem.push(...s)};
    matas.forEach(({s,hojas},i)=>{
-    for(const h of lejos?hojas.slice(0,4):hojas){
-     const x=Math.cos(h.a)*h.r,z=Math.sin(h.a)*h.r,cx=Math.cos(h.g),cz=Math.sin(h.g),an=h.an*(lejos?1.7:1),k=p.length/3;
+    for(const h of lejos?hojas.slice(0,mobile?4:5):hojas){
+     const x=Math.cos(h.a)*h.r,z=Math.sin(h.a)*h.r,cx=Math.cos(h.g),cz=Math.sin(h.g),an=h.an*(lejos?2:1),k=p.length/3;
      for(const [t,q] of lejos?[[0,-1],[0,1],[1,0]]:[[0,-1],[0,1],[.55,-.8],[.55,.8],[1,0]])pon(x+cx*an*q-cz*h.cu*t*t,h.al*t,z+cz*an*q+cx*h.cu*t*t,t,0,s);
      if(lejos)ix.push(k,k+1,k+2);else ix.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)
     }

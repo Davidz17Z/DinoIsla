@@ -9,11 +9,12 @@ const ambiente=(()=>{
  const cielo=mesh(new T.SphereGeometry(330,40,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{hora,sol:{value:SOL},horizonte:{value:COL.horizonte},cenit:{value:COL.cenit},niebla:{value:COL.niebla},detalle:{value:terreno.detalle}},
   vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec3 d;uniform vec3 sol,horizonte,cenit,niebla;uniform float hora;uniform sampler2D detalle;
+   float nube(vec2 p){return texture2D(detalle,p*.05+hora*.0006).a*.6+texture2D(detalle,p*.13-hora*.0004).a*.27+texture2D(detalle,p*.37+hora*.0007).a*.13;}
    void main(){vec3 v=normalize(d);float a=max(dot(v,sol),0.);
     vec3 c=mix(horizonte,cenit,pow(clamp(v.y*1.35,0.,1.),.6));
     c+=vec3(1.,.72,.38)*(pow(a,7.)*.3+pow(a,60.)*.45)+vec3(1.,.95,.8)*smoothstep(.9988,.9994,a)*3.;
-    vec2 p=v.xz/(max(v.y,0.)+.22);float n=texture2D(detalle,p*.09+hora*.0006).a*.62+texture2D(detalle,p*.23-hora*.0004).a*.38;
-    c=mix(c,mix(vec3(.86,.89,.92),vec3(1.,.95,.84),a),smoothstep(.55,.85,n)*smoothstep(.02,.2,v.y)*.6);
+    vec2 p=v.xz/(max(v.y,0.)+.22);float n=nube(p);
+    if(n>.44&&v.y>.0){float s=nube(p+sol.xz*.16),lu=clamp(.62+(n-s)*2.6+.25*a,0.,1.);c=mix(c,mix(vec3(.60,.70,.80),vec3(1.12,1.08,1.),lu),smoothstep(.46,.74,n)*smoothstep(.015,.2,v.y)*.88);}
     c=mix(niebla,c,smoothstep(-.03,.09,v.y));
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
@@ -28,7 +29,13 @@ const ambiente=(()=>{
    if(i<n){const b=i*3;ix.push(b,b+1,b+3,b+1,b+4,b+3,b+1,b+2,b+4,b+2,b+5,b+4)}
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);
-  mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),grupo).renderOrder=5
+  // bosque y vaguadas pintados sobre la silueta, con el lado del sol más claro
+  const m=new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide});m.onBeforeCompile=q=>{
+   q.uniforms.detalle={value:terreno.detalle};q.vertexShader='varying vec3 vL;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position;');
+   q.fragmentShader='varying vec3 vL;uniform sampler2D detalle;\n'+q.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    {float an=atan(vL.z,vL.x)*${(r/60).toFixed(2)};vec2 u=vec2(an*.45+vL.y*.006,vL.y*.0075);float a=texture2D(detalle,u*.9).a*.8+texture2D(detalle,u*vec2(2.7,1.9)).a*.2,b=texture2D(detalle,(u+vec2(.035,-.02))*.9).a*.8+texture2D(detalle,(u+vec2(.035,-.02))*vec2(2.7,1.9)).a*.2,f=texture2D(detalle,vec2(an*3.,vL.y*.05)).r;
+     float alto=smoothstep(-2.,${(alto*.8).toFixed(1)},vL.y);diffuseColor.rgb*=1.+alto*(${(1.15*(1-r/420)).toFixed(2)}*(a-b)*smoothstep(0.,.3,alto)+${(.1*(1-r/330)).toFixed(2)}*(f-.5));}`)};m.customProgramCacheKey=()=>'sierra'+r;
+  mesh(g,m,grupo).renderOrder=5
  }
 
  // ---- rayos de sol entre los árboles ----

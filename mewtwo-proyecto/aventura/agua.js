@@ -77,11 +77,20 @@ const agua=(()=>{
  }
 
  // ---- dibujo: lejos, un plano; en la rejilla, una malla que sube y baja con las olas. Las dos con el mismo color ----
- const U={hora,sol:{value:SOL},horizonte:{value:COL.horizonte},cenit:{value:COL.cenit},niebla:{value:COL.niebla},bruma:{value:DENSIDAD},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle},olas:{value:mapa},rect:{value:new T.Vector4(0,0,L,1/L)},viva:{value:0},base:{value:0},caidas:{value:(MAPA.cascadas||[]).map(c=>new T.Vector4(c.x,c.z+2,c.ancho,c.a))}};
+ const U={hora,sol:{value:SOL},horizonte:{value:COL.horizonte},cenit:{value:COL.cenit},niebla:{value:COL.niebla},bruma:{value:DENSIDAD},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle},copas:terreno.copas,mapaColor:{value:terreno.mapaColor},olas:{value:mapa},rect:{value:new T.Vector4(0,0,L,1/L)},viva:{value:0},base:{value:0},caidas:{value:(MAPA.cascadas||[]).map(c=>new T.Vector4(c.x,c.z+2,c.ancho,c.a))}};
  const tinta=cerca=>new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
   vertexShader:`varying vec3 w;varying vec2 q;varying float niv;uniform float base;uniform sampler2D olas;uniform vec4 rect;
    void main(){vec4 m=modelMatrix*vec4(position,1.);q=m.xz;niv=m.y+base;${cerca?'m.y+=texture2D(olas,(q-rect.xy)*rect.w).r;':''}w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}`,
-  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv;uniform vec3 sol,horizonte,cenit,niebla;${U.caidas.value.length?`uniform vec4 caidas[${U.caidas.value.length}];`:''}uniform float hora,bruma,viva;uniform sampler2D alturas,detalle,olas;uniform vec4 rect;
+  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv;uniform vec3 sol,horizonte,cenit,niebla;${U.caidas.value.length?`uniform vec4 caidas[${U.caidas.value.length}];`:''}uniform float hora,bruma,viva;uniform sampler2D alturas,detalle,olas,copas,mapaColor;uniform vec4 rect;
+   // Lo que se refleja en la dirección r: se avanza a saltos hasta dar con la orilla, la pared o un árbol (a: cuánto lo tapa)
+   vec4 orillas(vec3 r){
+    vec4 s=vec4(0.);float t=.8;
+    for(int i=0;i<${mobile?8:13};i++){
+     vec2 p=q+r.xz*t,u=p/${LADO.toFixed(1)}+.5;float y=niv+max(r.y,.02)*t,su=texture2D(alturas,(u*${N.toFixed(1)}+.5)/${(N+1).toFixed(1)}).r,ar=texture2D(copas,u).r*40.,h=max(su,ar);
+     float a=smoothstep(-.05-.05*t,.1+.09*t,h-y)*(1.-s.a);
+     if(a>.01){float ho=smoothstep(.0,1.2,h-su);vec3 k=mix(texture2D(mapaColor,u).rgb*.75,vec3(.035,.085,.035)*(.7+.9*texture2D(detalle,vec2(p.x+p.y,y*1.6)*.12).r),ho);s.rgb+=mix(k,niebla,1.-exp(-t*t*bruma*bruma*1.5))*a;s.a+=a;}
+     if(s.a>.97)break;t*=${mobile?1.62:1.36};}
+    return s;}
    float ola(vec2 p){return texture2D(detalle,p*.085+vec2(hora*.004,-hora*.021)).a+.6*texture2D(detalle,p*.21+vec2(-hora*.013,-hora*.034)).a+.3*texture2D(detalle,p*.55+vec2(hora*.03,-hora*.06)).a;}
    void main(){
     vec2 fondo=texture2D(alturas,(((q/${LADO.toFixed(1)})+.5)*${N.toFixed(1)}+.5)/${(N+1).toFixed(1)}).rg;if(abs(fondo.g-niv)>.6)discard;
@@ -94,8 +103,10 @@ const agua=(()=>{
     if(hondo<-.04)discard;
     vec3 v=cameraPosition-w;float dist=length(v);v/=dist;
     float o=ola(q),ox=ola(q+vec2(.12,0.)),oz=ola(q+vec2(0.,.12));vec3 n=normalize(vec3(vec2(o-ox,o-oz)*.75/(1.+dist*.02)-cuesta*1.7,1.).xzy);
-    vec3 r=reflect(-v,n);float fres=.06+.94*pow(1.-max(dot(v,n),0.),3.6);
+    vec3 r=reflect(-v,n);float fres=.07+.93*pow(1.-max(dot(v,normalize(vec3(n.x*.5,n.y,n.z*.5))),0.),3.);
     vec3 reflejo=mix(vec3(.10,.17,.10),mix(horizonte*vec3(.62,.84,.92),cenit,pow(clamp(r.y,0.,1.),.42))*.95,smoothstep(.1,.46,r.y+(o-.95)*.12));
+    vec3 n2=normalize(vec3(n.x*.35,1.,n.z*.35)),r2=reflect(-v,n2);vec4 orl=orillas(normalize(r2));
+    reflejo=mix(mix(horizonte*vec3(.72,.88,.95),cenit,pow(clamp(r2.y,0.,1.),.5)),orl.rgb/max(orl.a,.001),orl.a);
     vec3 c=mix(vec3(.23,.46,.35),vec3(.015,.135,.155),smoothstep(0.,1.6,hondo));
     // luz que se junta en el fondo bajo las crestas, y la cara de la ola que da al sol
     float red=1.-abs(texture2D(detalle,q*.33+vec2(hora*.02,-hora*.045)).a+texture2D(detalle,q*.27-vec2(hora*.024,hora*.03)).a-1.)*5.;

@@ -37,6 +37,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
     `cambiaMapa(id)` guarda y recarga. Cada mapa tiene su partida. No escribas coordenadas de un mapa fuera de su ficha.
   - **El agua puede estar a varias alturas**: usa `terreno.nivel(x, z)` y `terreno.hondo(x, z)` (más de 0 es bajo el agua), nunca «altura menor que 0».
     El borde del mapa es `terreno.limite(p)`. `paisaje.js` hace las cascadas, la niebla, las montañas del fondo y la luz de cada altura.
+  - **El color final** está en `luz.js`: cambia trozos de los sombreadores de three (`ShaderChunk`) para todos los materiales. Un `ShaderMaterial` nuevo debe acabar con
+    `#include <colorspace_fragment>` para llevar el mismo ajuste. Antes de añadir lecturas de textura al suelo o a las hojas, mide: es lo que más se dibuja.
   - El terreno del bosque de prueba no debe cambiar: `probar-bosque.mjs` prueba en él todo lo de la aventura, y `probar-mapa.mjs` prueba el bosque inicial.
   - **Interfaz**: `estilo.js` tiene las letras, los colores y las formas de todas las pantallas; `menu.js`, el menú de pausa; `sonidos.js`, sus sonidos (`SONIDOS.toca`). Lo nuevo usa esas mismas piezas: nada de tarjetas
     oscuras redondeadas, brillos ni otra paleta. Al jugar, la pantalla se queda limpia.

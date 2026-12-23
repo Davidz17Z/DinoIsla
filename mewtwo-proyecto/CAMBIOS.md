@@ -2,6 +2,15 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Mejores gráficos en la aventura, con el mismo gasto
+
+- **Color de película** (`aventura/luz.js`): lo que está al sol ya no se quema en amarillo neón, las sombras tienen cuerpo y los verdes son más naturales.
+- **Niebla** que se aclara hacia el sol y se posa en lo bajo, y un borde de luz en los personajes.
+- **Suelo** con briznas de hierba dibujadas en lugar de manchas, y **hierba** más fina y con más hojas por mata.
+- **Agua** que refleja la orilla, las paredes, los árboles y el cielo, con ondas.
+- **Nubes** con luz y sombra, y las sierras del fondo con relieve en lugar de siluetas lisas.
+- El suelo deja de leer texturas que no se notan (roca donde no hay roca), y con eso se paga lo nuevo. No hay pasadas extra de imagen. La arena no cambia.
+
 ## 2026-12-23 · Claude · El bosque inicial (primera versión en 3D)
 
 - **Mapa nuevo**, con el diseño que aprobó el usuario: tres alturas unidas por caminos, un río con dos cascadas, laguna, poza, pantano, hongos que brillan, cueva,
