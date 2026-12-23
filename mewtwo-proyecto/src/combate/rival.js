@@ -109,7 +109,7 @@ const rival=(()=>{
  // ---------- HUD y menú ----------
  const css=document.createElement('style');css.textContent=`
  #rivalHud{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 6px);left:50%;transform:translateX(-50%);width:min(44vw,420px);text-align:center;pointer-events:none}
- #rivalHud:before{content:'';position:absolute;inset:-5px -16px;z-index:-1;border-radius:9px;background:#0b1026b0}
+ #rivalHud:before{content:'';position:absolute;inset:-5px -4px;z-index:-1;border-radius:9px;background:#0b1026b0}
  #rivalHud .rvName{font:900 italic 14px Arial;letter-spacing:1.5px;color:#fff3ea;text-shadow:0 2px 6px #1a0710,0 0 14px #ff5a7a88;margin-bottom:4px}
  #rivalHud .rvName span{font:bold 10px Arial;letter-spacing:2px;color:#ffb3c2;margin-left:6px}
  .rvBar,#hpMeter{position:relative;height:9px;background:#26304a;transform:skew(-20deg);overflow:hidden;box-shadow:0 0 0 1px #ffc0d033}
