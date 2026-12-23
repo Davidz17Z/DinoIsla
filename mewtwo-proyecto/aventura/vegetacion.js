@@ -428,14 +428,14 @@ const vegetacion=(()=>{
 
  // ---- hierba: casillas de matas alrededor del jugador; la tarjeta gráfica las coloca sobre el terreno ----
  const hierba=(()=>{
-  const HOJAS=mobile?7:9,C=4,R=CAL.r,CERCA=mobile?5.5:6.5,porCasilla=Math.max(12,Math.round(CAL.h*C*C)),MAX=(2*Math.ceil(R/C)+3)**2;
+  const HOJAS=mobile?7:8,C=4,R=CAL.r,CERCA=mobile?5.5:6.5,porCasilla=Math.max(12,Math.round(CAL.h*C*C)),MAX=(2*Math.ceil(R/C)+3)**2;
   const matas=Array.from({length:porCasilla},()=>({s:[azar(),azar(),azar(),azar()],hojas:Array.from({length:HOJAS},(_,b)=>({a:b/HOJAS*TAU+entre(-.4,.4),r:entre(.02,.2),g:azar()*TAU,an:entre(.0065,.0125),al:entre(.14,.33),cu:entre(.06,.2)}))}));
   const centro={value:new T.Vector2()},alto={value:0};
-  // De cerca, siete o nueve hojas curvas por mata; de lejos, cuatro o cinco triángulos más anchos
+  // De cerca, siete u ocho hojas curvas por mata; de lejos, cuatro triángulos más anchos
   function malla(lejos){
    const p=[],dato=[],sem=[],ix=[],pon=(x,y,z,t,q,s)=>{p.push(x,y,z);dato.push(t,q);sem.push(...s)};
    matas.forEach(({s,hojas},i)=>{
-    for(const h of lejos?hojas.slice(0,mobile?4:5):hojas){
+    for(const h of lejos?hojas.slice(0,4):hojas){
      const x=Math.cos(h.a)*h.r,z=Math.sin(h.a)*h.r,cx=Math.cos(h.g),cz=Math.sin(h.g),an=h.an*(lejos?2:1),k=p.length/3;
      for(const [t,q] of lejos?[[0,-1],[0,1],[1,0]]:[[0,-1],[0,1],[.55,-.8],[.55,.8],[1,0]])pon(x+cx*an*q-cz*h.cu*t*t,h.al*t,z+cz*an*q+cx*h.cu*t*t,t,0,s);
      if(lejos)ix.push(k,k+1,k+2);else ix.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)
