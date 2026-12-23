@@ -58,7 +58,7 @@ PERSONAJE vigia
 ```
 
 - `pokemon`: por ahora hay astreo, astraver, charmander, gardevoir, mewtwo y regigigas. Mewtwo con armadura es `mewtwo/blindado`.
-- `sitio`: metros desde El claro, que es `0, 0`.
+- `sitio`: metros desde El claro, que es `0, 0`. Si ahí hay una roca o agua, se pone en el hueco libre más cercano.
 - `mira`: hacia dónde mira, en grados. Si no se pone, mira hacia El claro.
 - `aparece`: si no se pone, está siempre.
 - `habla`: la escena con la que empieza.

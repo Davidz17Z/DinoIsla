@@ -32,7 +32,7 @@ const gente=(()=>{
   return g
  }
  // De cerca, la malla entera; más lejos, o si el equipo no llega, otras cada vez más ligeras
- const PARTES=[0,110,60,28],HASTA=[3.4,5.5,11],ligeras=new WeakMap();
+ const PARTES=[0,110,50,28],HASTA=[3.4,5,11],ligeras=new WeakMap();
  function ligera(geo,k){
   if(!k||geo.groups.length)return geo;
   let l=ligeras.get(geo);if(!l)ligeras.set(geo,l=[]);
@@ -44,7 +44,7 @@ const gente=(()=>{
  }
  function detalle(v,habla){
   const justo=vegetacion.nivel>0,d=(v.lejos-v.radio)*(justo?2.2:1),n=HASTA.findIndex(h=>d<h),k=habla?+justo:n<0?3:Math.max(n,+justo);
-  if(k!==v.nivel&&(v.nivel===undefined||k<v.nivel||d>HASTA[k-1]+.5)){v.nivel=k;for(const [m,geo] of v.mallas){m.geometry=ligera(geo,k);if(m.material.side===T.BackSide)m.visible=k<2}}   // el contorno, de lejos, no llega a un píxel
+  if(k!==v.nivel&&(v.nivel===undefined||k<v.nivel||d>HASTA[k-1]+.3)){v.nivel=k;for(const [m,geo] of v.mallas){m.geometry=ligera(geo,k);if(m.material.side===T.BackSide)m.visible=!k}}   // el contorno, a más de unos pasos, no llega a un píxel
   const sombra=v.lejos<12;if(sombra!==v.sombra){v.sombra=sombra;for(const [m,,da] of v.mallas)m.castShadow=da&&sombra}
   // detrás de la cámara no se dibuja (si está cerca sí, por su sombra)
   const dx=v.x-cam.position.x,dz=v.z-cam.position.z,e=cam.matrixWorld.elements;v.actor.raiz.visible=v.lejos<6||-dx*e[8]-dz*e[10]>-v.alto*1.5
@@ -59,12 +59,20 @@ const gente=(()=>{
   if(!gfx.shadows){const o=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:.4,map:glowTex,depthWrite:false}));o.rotation.x=-PI/2;o.position.y=.025;o.scale.setScalar(v.radio*2.1);v.sitio.add(o)}
   detalle(v,false);anima(v,1/60)
  }
+ // El sitio del guion o, si ahí hay una roca, un tronco o agua, el hueco más cercano (el bosque no es igual en PC y en móvil)
+ const puestos=[];
+ function hueco(x,z,radio,flota){
+  const cabe=(x,z)=>(flota||terreno.altura(x,z)>.08)&&terreno.cerca(x,z).every(s=>s.r<=0||terreno.contacto(s,x,z).d>=s.r+radio+.25)&&puestos.every(p=>Math.hypot(p.x-x,p.z-z)>p.r+radio+.3);
+  for(let r=0;r<=4;r+=.25)for(let k=0;k<(r?16:1);k++){const a=k/16*TAU,u=x+Math.sin(a)*r,w=z+Math.cos(a)*r;if(cabe(u,w)){puestos.push({x:u,z:w,r:radio});return [u,w]}}
+  return [x,z]
+ }
  const lista=GUION.gente.map(d=>{
-  const ficha=d.pokemon?FICHA(d.pokemon,d.forma??undefined):null,cap=ficha?.capacidades,y=Math.max(terreno.suelo(d.x,d.z,1e9,!!cap?.levita),-.05),cara=d.mira??Math.atan2(-d.x,-d.z);
+  const ficha=d.pokemon?FICHA(d.pokemon,d.forma??undefined):null,cap=ficha?.capacidades;
   const alto=ficha?ficha.altura:d.aspecto==='cartel'?.9:d.aspecto==='piedra'?.65:.5,radio=ficha?ficha.cuerpo.radio:d.aspecto==='cartel'?.36:d.aspecto==='piedra'?.4:.1;
-  const v={d,nombre:d.nombre,x:d.x,z:d.z,y,ficha,alto,radio,flota:cap?.levita?flotaDe(cap):0,cara,casa:cara,giro:0,lejos:1e9,esta:false,talla:0,espera:0,pendiente:0,actor:null,cuerpo:null,voz:0,sitio:new T.Group(),
-   choca:{x:d.x,z:d.z,r:-9,tope:y+alto}};   // r negativo: mientras no está, no estorba
-  v.sitio.position.set(d.x,y,d.z);v.sitio.visible=false;bosque.grupo.add(v.sitio);
+  const [x,z]=!ficha&&d.aspecto==='nada'?[d.x,d.z]:hueco(d.x,d.z,radio,!!cap?.levita),y=Math.max(terreno.suelo(x,z,1e9,!!cap?.levita),-.05),cara=d.mira??Math.atan2(-x,-z);
+  const v={d,nombre:d.nombre,x,z,y,ficha,alto,radio,flota:cap?.levita?flotaDe(cap):0,cara,casa:cara,giro:0,lejos:1e9,esta:false,talla:0,espera:0,pendiente:0,actor:null,cuerpo:null,voz:0,sitio:new T.Group(),
+   choca:{x,z,r:-9,tope:y+alto}};   // r negativo: mientras no está, no estorba
+  v.sitio.position.set(x,y,z);v.sitio.visible=false;bosque.grupo.add(v.sitio);
   terreno.solido(Object.assign(v.choca,{r:radio}));v.choca.r=-9;
   if(ficha){v.cuerpo=cuerpoNuevo();v.cuerpo.vuelo=cap.levita?1:0}else{const o=objeto(d.aspecto);o.rotation.y=cara;v.sitio.add(o)}
   return v

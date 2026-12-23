@@ -255,6 +255,14 @@ async function probar(cual) {
   await junto('prueba-gardevoir', 1.3); await foto('hablar-gardevoir'); await (movil ? toca('#hablar') : tecla('KeyE')); await avanza(90); await foto('dialogo-gardevoir'); await pasa(); await pasa(); const cambia = await charla();
   comprueba(cambia.escena === 'prueba-gardevoir-piedra', 'lo que se hace en un sitio cambia lo que dicen en otro: ' + JSON.stringify([cambia.escena, cambia.dice])); await hasta(c => !c.con); await avanza(30);
   await junto('prueba-cartel', .9); await foto('cartel');
+  if (movil) {   // el móvil de pie: el aviso y la caja caben, y se ve a los dos
+    await p.setViewportSize({width: 412, height: 915}); await p.waitForTimeout(700); await avanza(30); await junto('prueba-charmander'); await foto('vertical-hablar');
+    const libre = await p.evaluate(() => { const c = s => document.querySelector(s).getBoundingClientRect(), h = c('#hablar'); return ['#stick', '#jump', '#rapido', '#evade', '#levitate'].every(s => { const r = c(s); return r.right <= h.left || r.left >= h.right || r.bottom <= h.top || r.top >= h.bottom; }); });
+    await toca('#hablar'); await hasta(c => c.opciones); await avanza(90); await foto('vertical-respuestas');
+    const cabe = await p.evaluate(() => { const r = document.getElementById('dialogo').getBoundingClientRect(), v = dialogo.con, en = (x, y, z) => { const q = vec(x, y, z).project(cam); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; }, a = en(pos.x, pos.y + .5, pos.z), b = en(v.x, v.y - bosque.base + .5, v.z); return [r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, ...[a, b].map(q => q[0] > 0 && q[0] < innerWidth && q[1] > 0 && q[1] < r.top)]; });
+    comprueba(libre && cabe.every(Boolean), 'con el móvil de pie cabe todo: ' + JSON.stringify([libre, ...cabe]));
+    await responde(2); await hasta(c => !c.con); await p.setViewportSize({width: 915, height: 412}); await p.waitForTimeout(700); await avanza(30);
+  }
   await ve(0, 0, 2.9);   // mirando hacia ellos desde el centro del claro
   const gasto = await p.evaluate(() => { const mide = () => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return [renderer.info.render.triangles, renderer.info.render.calls]; }, con = mide(); const t = gente.lista.map(v => v.sitio.parent); gente.lista.forEach(v => v.sitio.removeFromParent()); const sin = mide(); gente.lista.forEach((v, i) => t[i].add(v.sitio)); return {con, sin}; });
   comprueba(gasto.con[0] - gasto.sin[0] < (movil ? 50000 : 85000), 'los personajes y objetos no pesan mucho: ' + (gasto.con[0] - gasto.sin[0]) + ' triángulos de ' + gasto.con[0] + ', ' + (gasto.con[1] - gasto.sin[1]) + ' llamadas');
