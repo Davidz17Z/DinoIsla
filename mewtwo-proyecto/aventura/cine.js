@@ -66,7 +66,8 @@ const cine=(()=>{
 
  // ---- sonido: todo pasa por un canal propio, para poder cortarlo de golpe ----
  const vivos=new Set();
- function canal(){if(!audio||!master)return null;if(!bus||bus.context!==audio){bus=audio.createGain();bus.connect(master)}return bus}
+ // Con un limitador, para que los golpes no saturen
+ function canal(){if(!audio||!master)return null;if(!bus||bus.context!==audio){bus=audio.createGain();bus.gain.value=.8;const l=audio.createDynamicsCompressor();l.threshold.value=-14;l.knee.value=6;l.ratio.value=16;l.attack.value=.002;l.release.value=.18;bus.connect(l);l.connect(master)}return bus}
  function corta(seg=.05){if(!canal())return;const a=audio.currentTime;for(const o of vivos){try{o.g.gain.cancelScheduledValues(a);o.g.gain.setTargetAtTime(0,a,seg/3);o.f.stop(a+seg*2)}catch{}}vivos.clear()}
  // volumen: [[segundo, valor]…]; el último apaga
  function suena(fuente,vol,filtro,ladea=0){
