@@ -10,11 +10,12 @@ function patronHueso(modelo){
   const b=n*C.BYTES_PER_ELEMENT,paso=v.byteStride||b,ini=bin+(v.byteOffset||0)+(a.byteOffset||0),r=new C(a.count*n);
   for(let k=0;k<a.count;k++)r.set(new C(u.buffer.slice(ini+k*paso,ini+k*paso+b)),k*n);return r
  };
- // Hasta que la textura está lista el material no se dibuja: si no, se vería negro un instante
+ // Hasta que están todas las texturas no se dibuja nada: si no, se vería negro o a trozos un instante
+ const falta={n:(g.textures||[]).length,lista:[]};
  const mapas=(g.textures||[]).map(t=>{
   const im=g.images[t.source],v=g.bufferViews[im.bufferView],x=new T.Texture(),img=new Image(),ini=bin+(v.byteOffset||0);
   x.flipY=false;x.colorSpace=T.SRGBColorSpace;x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=mobile?2:8;
-  x.espera=[];img.onload=()=>{x.image=img;x.needsUpdate=true;for(const m of x.espera)m.visible=true;x.espera=null;URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(new Blob([u.buffer.slice(ini,ini+v.byteLength)],{type:im.mimeType}));return x
+  img.onload=()=>{x.image=img;x.needsUpdate=true;if(!--falta.n)for(const m of falta.lista.splice(0))m.visible=true;URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(new Blob([u.buffer.slice(ini,ini+v.byteLength)],{type:im.mimeType}));return x
  });
  const piel=g.skins[0],inv=lee(piel.inverseBindMatrices),padre=new Map();g.nodes.forEach((n,i)=>{for(const h of n.children||[])padre.set(h,i)});
  const huesos=piel.joints.map((j,k)=>{const m=new T.Matrix4().fromArray(inv,k*16).invert(),p=vec(),q=new T.Quaternion(),s=vec();m.decompose(p,q,s);return {nombre:limpiaHueso(g.nodes[j].name||'h'+k),padre:piel.joints.indexOf(padre.get(j)),p,q}});
@@ -25,7 +26,7 @@ function patronHueso(modelo){
   geo.setIndex(new T.BufferAttribute(lee(pr.indices),1));geo.computeBoundingBox();alto=Math.max(alto,geo.boundingBox.max.y);
   const mt=g.materials[pr.material].pbrMetallicRoughness||{};partes.push({nombre:m.name||'',geo,mapa:mapas[mt.baseColorTexture?.index]||null,color:mt.baseColorFactor||[1,1,1]})
  }
- const patron={huesos,partes,alto};patronesHueso.set(clave,patron);return patron
+ const patron={huesos,partes,alto,falta};patronesHueso.set(clave,patron);return patron
 }
 // Muelle: sigue a «meta» con peso; w = rapidez (rad/s), z = freno (1 = sin rebote)
 const muelleH=(s,meta,w,z,dt)=>{for(let n=Math.ceil(dt/.008),h=dt/n;n--;){s.v+=(w*w*(meta-s.x)-2*z*w*s.v)*h;s.x+=s.v*h}return s.x};
@@ -42,7 +43,7 @@ function creaEsqueleto(ficha,opc={}){
  patron.huesos.forEach((h,i)=>(h.padre>=0?huesos[h.padre]:cuerpo).add(huesos[i]));
  const inversas=patron.huesos.map(h=>new T.Matrix4().compose(h.p,h.q,vec(1,1,1)).invert()),esqueleto=new T.Skeleton(huesos,inversas),mallas={},materiales=new Map();
  for(const p of patron.partes){
-  const k=p.mapa||p.color.join();if(!materiales.has(k)){const m=new T.MeshLambertMaterial({map:p.mapa,side:T.DoubleSide});if(!p.mapa)m.color.setRGB(...p.color);else m.color.setScalar(ficha.modelo.brillo??1.35);if(p.mapa?.espera){m.visible=false;p.mapa.espera.push(m)}materiales.set(k,m)}
+  const k=p.mapa||p.color.join();if(!materiales.has(k)){const m=new T.MeshLambertMaterial({map:p.mapa,side:T.DoubleSide});if(!p.mapa)m.color.setRGB(...p.color);else m.color.setScalar(ficha.modelo.brillo??1.35);if(patron.falta.n){m.visible=false;patron.falta.lista.push(m)}materiales.set(k,m)}
   const o=new T.SkinnedMesh(p.geo,materiales.get(k));o.userData.conLuz=true;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;cuerpo.add(o);o.bind(esqueleto,new T.Matrix4());mallas[p.nombre]=o
  }
  const e=new T.Euler(0,0,0,'YXZ'),q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),a=vec(),b=vec(),d=vec(),n1=vec(),k1=vec();let fresco=true;
