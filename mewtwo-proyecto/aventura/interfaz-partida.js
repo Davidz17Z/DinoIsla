@@ -15,7 +15,7 @@
  </style>`);
  const caja=document.createElement('div'),chip=document.createElement('div');caja.id='partida';caja.hidden=true;caja.setAttribute('role','dialog');caja.setAttribute('aria-modal','true');caja.setAttribute('aria-labelledby','partidaTitulo');
  caja.innerHTML='<section><h2 id="partidaTitulo"></h2><p id="partidaTexto"></p><div class="botones" id="partidaBotones"></div><textarea id="partidaCodigo" hidden spellcheck="false" aria-label="Código de la partida"></textarea><div class="botones" id="partidaBotones2"></div><div class="aviso" id="partidaAviso" role="status"></div></section>';
- chip.id='guardado';$('stage').append(caja);$('hud').append(chip);
+ chip.id='guardado';document.body.append(caja);$('hud').append(chip);
  const archivo=document.createElement('input');archivo.type='file';archivo.accept='.json,.txt,application/json,text/plain';archivo.hidden=true;caja.append(archivo);
  const aviso=t=>$('partidaAviso').textContent=t,dura=s=>s<60?'menos de un minuto':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
  const hace=t=>{const s=(Date.now()-t)/1000;return s<8?'ahora mismo':s<60?'hace '+Math.round(s)+' s':s<3600?'hace '+Math.round(s/60)+' min':s<86400?'hace '+Math.round(s/3600)+' h':'el '+new Date(t).toLocaleDateString('es')};
