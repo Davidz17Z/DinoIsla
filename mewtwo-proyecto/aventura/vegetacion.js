@@ -54,7 +54,7 @@ const vegetacion=(()=>{
  // Lo que se interpone entre la cámara y el personaje se deshace en puntos, para no perderlo de vista.
  const DESPEJA=`
   {vec3 rj=jugador-cameraPosition;float lj=length(rj);rj/=lj;vec3 ap=vMundo-cameraPosition;float tj=dot(ap,rj);
-  float tapa=tj<lj-.3?1.-smoothstep(.6*talla,1.25*talla,length(ap-rj*tj)):0.;tapa=max(tapa,1.-smoothstep(.3,.8,length(ap)));
+  float an=talla*clamp((lj-tj)*.6,0.,1.),tapa=an>.12*talla?1.-smoothstep(.6*an,1.25*an,length(ap-rj*tj)):0.;tapa=max(tapa,1.-smoothstep(.3,.8,length(ap)));
   if(tapa>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.004)discard;}`;
  const NORMAL='vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;';
  const CABEZA='varying vec3 vMundo;uniform vec3 jugador,haciaSol;uniform float talla,hora;\n';
@@ -83,6 +83,7 @@ const vegetacion=(()=>{
   s.fragmentShader='varying vec3 vPd;varying vec3 vNd;uniform sampler2D detalle;\n'+CABEZA+s.fragmentShader.replace('#include <map_fragment>',DESPEJA+`
    vec3 w3=pow(abs(vNd),vec3(3.));w3/=w3.x+w3.y+w3.z;
    float pr=texture2D(detalle,vPd.zy*.37).b*w3.x+texture2D(detalle,vPd.xz*.37).b*w3.y+texture2D(detalle,vPd.xy*.37).b*w3.z;
+   pr=pr*.62+.38*(texture2D(detalle,vPd.zy*1.7).g*w3.x+texture2D(detalle,vPd.xz*1.7).g*w3.y+texture2D(detalle,vPd.xy*1.7).g*w3.z);
    float mu=smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9);
    diffuseColor.rgb*=.5+.95*pr;
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*(.6+.9*texture2D(detalle,vPd.xz*.6).r),mu*.88);`)
@@ -266,7 +267,10 @@ const vegetacion=(()=>{
   k.pon(x,(ha+hb)/2,z,giro,1,new T.Color(1,1,1),0,Math.atan2(hb-ha,largo));solido({a,b,r:r*.92,altoA:ha+r*.94,altoB:hb+r*.94});sombras.push({x,z,r:largo*.42,f:.25})
  }
  for(const [x,z,g] of [[-14,-7,.5],[13,3,1.9],[-27,-10,2.4],[-12,21,.9],[8,-24,2.8],[45,-12,.7],[42,22,2.2],[-30,24,1.3]])caido(troncos,x,z,g,4.2,.34);
- {const x=terreno.rioX(-9),y=(a,b)=>Math.max(.12,Math.min(a,b)-.24);caido(puente,x,-9,0,13,.52,y(altura(x-6.5,-9),altura(x-5.6,-9)),y(altura(x+6.5,-9),altura(x+5.6,-9)))}
+ {  // cruza el río de través, a ras de las dos orillas
+  const g=.685,x=terreno.rioX(-9),c=Math.cos(g),n=Math.sin(g),y=s=>Math.max(.1,Math.min(altura(x+s*c*6.6,-9-s*n*6.6),altura(x+s*c*5.8,-9-s*n*5.8))-.24);
+  caido(puente,x,-9,g,13,.52,y(-1),y(1))
+ }
  terreno.pinta(sombras);
 
  for(const k of capas){
@@ -312,6 +316,7 @@ const vegetacion=(()=>{
      vec4 suelo=textureLod(mapaColor,w/${LADO.toFixed(1)}+.5,0.);float dl=length(rel);
      float flor=dato.y*step(.93,semilla.w)*step(.55,suelo.a);
      float e=(.62+.75*semilla.w)*smoothstep(.12,.6,suelo.a)*step(fract(semilla.w*7.3+.13),suelo.a*1.25)*(1.-smoothstep(.36*L,.49*L,dl))*(dato.y>.5?flor:1.);
+     e*=smoothstep(.45,1.9,length(vec3(w.x,h+.15+modelMatrix[3].y,w.y)-cameraPosition));   // que no tape la cámara
      float t=dato.x,co=cos(semilla.z*6.283),si=sin(semilla.z*6.283);vec3 q=position;q.xz=mat2(co,si,-si,co)*q.xz;q*=vec3(1.15,1.,1.15)*e;
      float racha=sin(hora*1.3+w.x*.35+w.y*.22)*.5+.5;
      q.xz+=t*t*e*(vec2(.05,.03)*racha*1.6+vec2(sin(hora*4.1+w.x*3.+semilla.w*9.),cos(hora*3.7+w.y*3.))*.012);

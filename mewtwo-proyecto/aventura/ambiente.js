@@ -1,7 +1,7 @@
 // Cielo, montañas lejanas, agua, rayos de sol, polen y sonidos del bosque.
 const ambiente=(()=>{
  const {azar,ruido,fbm,altura,LADO,N}=terreno,SOL=vec(-.5,.6,-.64).normalize();
- const COL={horizonte:new T.Color(0xfbe9c2),cenit:new T.Color(0x67a9c8),niebla:new T.Color(0xd4dec2)},DENSIDAD=.0115;
+ const COL={horizonte:new T.Color(0xfbe9c2),cenit:new T.Color(0x58a2cc),niebla:new T.Color(0xd4dec2)},DENSIDAD=.0115;
  const grupo=new T.Group(),hora={value:0};
  vegetacion.U.haciaSol.value.copy(SOL);
 
@@ -13,7 +13,7 @@ const ambiente=(()=>{
     vec3 c=mix(horizonte,cenit,pow(clamp(v.y*1.25,0.,1.),.62));
     c+=vec3(1.,.72,.38)*(pow(a,7.)*.3+pow(a,60.)*.45)+vec3(1.,.95,.8)*smoothstep(.9988,.9994,a)*3.;
     vec2 p=v.xz/(max(v.y,0.)+.22);float n=texture2D(detalle,p*.09+hora*.0006).a*.62+texture2D(detalle,p*.23-hora*.0004).a*.38;
-    c=mix(c,mix(vec3(.86,.89,.92),vec3(1.,.95,.84),a),smoothstep(.5,.78,n)*smoothstep(.02,.2,v.y)*.72);
+    c=mix(c,mix(vec3(.86,.89,.92),vec3(1.,.95,.84),a),smoothstep(.55,.85,n)*smoothstep(.02,.2,v.y)*.6);
     c=mix(niebla,c,smoothstep(-.03,.09,v.y));
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>

@@ -25,7 +25,7 @@ const terreno=(()=>{
   [[0,0],[6,-10],[10,-19],[9,-29],[10,-36]],
   [[0,0],[-10,-3],[-20,-3],[-31,-7],[-38,-15],[-44,-26]],
   [[0,0],[-7,9],[-16,16],[-22,26],[-34,34]],
-  [[6,-10],[14,-9.6],[21,-9],[32,-9],[41,-7],[49,-1],[56,4]]];
+  [[6,-10],[13,-7],[20.6,-4.6],[31.4,-13.4],[41,-10],[49,-2],[56,4]]];
  const rioX=z=>27+8*Math.sin(z*.047+.3)+4*Math.sin(z*.113+1);
  const dRio=(x,z)=>{const p=(rioX(z+.5)-rioX(z-.5));return Math.abs(x-rioX(z))/Math.sqrt(1+p*p)};
  const eLaguna=(x,z)=>Math.hypot((x-21)/15,(z+44)/12);
@@ -39,10 +39,10 @@ const terreno=(()=>{
   let h=2+(fbm(x/34+3,z/34)-.5)*8+(fbm(x/9+40,z/9)-.5)*1.1;
   h=.6+Math.log(1+Math.exp((h-.6)*1.6))/1.6;                       // sin charcos sueltos
   const llano=(cx,cz,r0,r1,y)=>{h=lerp(h,y,1-ramp(Math.hypot(x-cx,z-cz),r0,r1))};
-  llano(0,0,6,19,1.5);llano(56,4,8,18,2.5);llano(-34,36,5,18,3.3);llano(-44,-26,4,31,12.8);
+  llano(0,0,6,19,1.5);llano(56,4,8,18,2.5);llano(-34,36,5,18,3.3);llano(-44,-26,4,34,16);
   const r=Math.hypot(x,z),borde=ramp(r,70,78);
-  const vado=1-ramp(Math.abs(z-20),1.8,5.5),lecho=lerp(-1.15,-.12,vado);
-  h=lerp(h,lecho,(1-ramp(dRio(x,z),2.3,9.5))*(1-borde));
+  const vado=1-ramp(Math.abs(z-20),1.8,5.5),angosto=1-ramp(Math.abs(z+9),4,11),lecho=lerp(-1.15,-.12,vado);
+  h=lerp(h,lecho,(1-ramp(dRio(x,z),2.3-1.1*angosto,9.5-4.7*angosto))*(1-borde));
   const e=eLaguna(x,z);h=lerp(h,-.35-2.1*(1-ramp(e,.1,.95)),1-ramp(e,.72,1.4));
   if(r>68)h+=Math.min(30,((r-68)/10)**2*5.5*(.7+.6*fbm(x/14,z/14,2)));
   return h

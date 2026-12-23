@@ -92,7 +92,7 @@ async function probar(cual) {
   // Capturas. giro: hacia dónde mira la cámara (0 = al norte, −z)
   await ve(7.5, 5, .5); await anda(20, .9); await foto('camino');
   await p.evaluate(() => { dist = 6; }); await ve(33, 20, -.9, .24); await foto('vado');
-  await ve(22.5, -9, -1.2, .3); await foto('tronco');
+  await ve(24, -7.4, -.6, .3); await foto('tronco');
   await ve(10, -35.5, -.95, .16); await foto('laguna');
   await ve(-41.5, -26.7, -1.35, .1); await foto('mirador');
   await ve(-25, 27, 2.35, -.12); await foto('arbol');
