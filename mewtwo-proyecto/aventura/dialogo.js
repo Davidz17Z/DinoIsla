@@ -2,9 +2,11 @@
 // Lo que se dice sale del guion (guion.txt); la caja de texto está en interfaz-dialogo.js.
 const dialogo=(()=>{
  const LETRAS=46,lugar=vec(),mira=vec();
- let con=null,cerca=null,escena=null,i=0,linea=null,letras=0,avance=0,pausa=0,opciones=null,elegida=0,listo=0,descanso=0,mezcla=0,lado=1,haciaQuien=.5,hueco=.68;
- const prota=()=>fichaJugador().nombre,texto=s=>s.replace(/\{prota\}/gi,prota()),aProta=()=>Math.atan2(con.x-pos.x,con.z-pos.z);
- const di=(quien,s)=>{linea={quien:quien&&(/^prota$/i.test(quien)?prota():texto(quien)),texto:texto(s)};letras=avance=pausa=0};
+ let comoSeLlamaba='',con=null,cerca=null,escena=null,i=0,linea=null,letras=0,avance=0,pausa=0,opciones=null,elegida=0,listo=0,descanso=0,mezcla=0,lado=1,haciaQuien=.5,hueco=.68;
+ const SIN='???';   // quien aún no tiene nombre
+ // «{prota}» en una frase: su nombre o, si no tiene, nada (y sin dejar comas sueltas)
+ const texto=s=>{const n=prota.nombre;return n?s.replace(/\{prota\}/gi,n):s.replace(/(^|[.!?¡¿]\s*)\{prota\},\s*(\S)/gi,(_,a,b)=>a+b.toUpperCase()).replace(/,?\s*\{prota\}/gi,'')},aProta=()=>Math.atan2(con.x-pos.x,con.z-pos.z);
+ const di=(quien,s)=>{linea={quien:quien&&(/^\{?prota\}?$/i.test(quien)?prota.nombre||SIN:texto(quien)),texto:texto(s)};letras=avance=pausa=0};
  // Avanza por la escena hasta algo que enseñar
  function sigue(){
   opciones=null;
@@ -23,12 +25,12 @@ const dialogo=(()=>{
  const va=a=>{if(a==='fin'){cierra(true);return false}escena=a;i=0;return true};
  function abre(v,cual=v.d.habla){
   if(con||!GUION.escenas[cual])return false;
-  clearControls();con=v;cerca=null;linea=opciones=null;va(cual);lado=eligeLado();mundo.mira=aProta();document.body.classList.add('hablando');tone(330,440,.16,.028);sigue();return true
+  clearControls();comoSeLlamaba=prota.nombre;con=v;cerca=null;linea=opciones=null;va(cual);lado=eligeLado();mundo.mira=aProta();document.body.classList.add('hablando');tone(330,440,.16,.028);sigue();return true
  }
  function cierra(entera=false){
   if(!con)return;const v=con,e=escena;con.voz=0;con=linea=opciones=null;mundo.mira=null;descanso=.35;document.body.classList.remove('hablando');
   for(const k of aguanta)keys[k]=true;   // si ya estaba pulsando para andar, anda
-  api.alTerminar?.(v,e,entera)
+  api.alTerminar?.(v,e,entera);const n=prota.nombre;if(n!==comoSeLlamaba&&n)mundo.alNombrar?.(n)
  }
  function pulsa(){
   if(!con)return;

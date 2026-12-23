@@ -73,7 +73,7 @@
   for(const actor of Object.values(actoresJugador))actor.reset();
   mundo.alCambiar?.(ficha)
  }
- const switchForm=()=>pasaA((slot+1)%opciones.length);
+ const switchForm=()=>{if(!mundo.fijo?.())pasaA((slot+1)%opciones.length)};
  function pasaA(n){
   if(rival.ruta()){say('Termina la ruta para cambiar de personaje',1.2);return}
   actorJugador().stopEffects();actorJugador().sale();slot=n;seleccion=opciones[slot];
@@ -82,7 +82,7 @@
   $('levitate')?.classList.remove('on');refresh();fractures.reset();resetOrbit();
   cuerpoJugador.bajo=0;cuerpoJugador.objetivo=null;pos.y=floorY();vy=preparaSalto=flight=phase=run=airTime=0;vel.set(0,0,0);
   const limite=fichaJugador().cuerpo.limiteSala;mundo.limita(pos,limite)
-  say(seleccion.nombre,.95);
+  say(mundo.nombre?.()??seleccion.nombre,.95);
   actorJugador().entra()
  }
  chip.title='Cambiar de personaje (B)';chip.setAttribute('role','button');chip.tabIndex=0;

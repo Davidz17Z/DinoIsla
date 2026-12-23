@@ -2,6 +2,7 @@
 const GUION=leeGuion(/*GUION*/__GUION__/*FIN-GUION*/,Object.keys(DATOS.pokemon));
 // ¿Se cumple «si nota», «si no nota» o «si nota = valor»? Las notas se guardan con la partida.
 const cumple=si=>{if(!si)return true;const v=partida.recuerda(si.clave);return (si.valor===null?!!v:String(v)===si.valor)!==si.no};
+const sale=d=>cumple(d.aparece)&&(prota.prueba||!d.id.startsWith('prueba-'));   // lo de prueba solo sale en el modo prueba
 // Versiones ligeras de una malla: junta los vértices que caen en la misma celda. Usan los mismos vértices; solo cambia qué triángulos se dibujan.
 // Los colores y las dos caras de una tela no se mezclan. Los ojos y la boca son piezas pequeñas, una encima de otra y a milímetros:
 // ellas y lo que las rodea se quedan enteras, salvo que se pida «todo».
@@ -136,7 +137,7 @@ const gente=(()=>{
  function actualiza(dt,habla){
   let creado=false;sombraDelJugador();
   for(const v of lista){
-   const dx=pos.x-v.x,dz=pos.z-v.z,toca=cumple(v.d.aparece);v.lejos=Math.hypot(dx,dz);
+   const dx=pos.x-v.x,dz=pos.z-v.z,toca=sale(v.d);v.lejos=Math.hypot(dx,dz);
    if(toca!==v.esta){v.esta=toca;v.choca.r=toca?v.radio:-9}
    v.talla=v.lejos>VE?+toca:clamp(v.talla+(toca?dt:-dt)*2.6);
    if(v.ficha&&!v.actor&&toca&&v.lejos<CREA&&!creado){crea(v);renderer.compile(v.sitio,cam,scene);creado=true}
@@ -159,6 +160,6 @@ const gente=(()=>{
    anima(v,Math.min(v.pendiente,.1));v.pendiente=0
   }
  }
- for(const v of lista){v.lejos=Math.hypot(pos.x-v.x,pos.z-v.z);if(cumple(v.d.aparece)){v.talla=1;if(v.ficha&&v.lejos<CREA)crea(v)}}   // los de cerca, durante la carga
+ for(const v of lista){v.lejos=Math.hypot(pos.x-v.x,pos.z-v.z);if(sale(v.d)){v.talla=1;if(v.ficha&&v.lejos<CREA)crea(v)}}   // los de cerca, durante la carga
  return {lista,actualiza,busca:nombre=>lista.find(v=>v.nombre===nombre)}
 })();

@@ -2,6 +2,14 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Astreo corre a cuatro patas, su nombre y el modo prueba
+
+- **Astreo galopa** (`cuatroPatas` en `src/personaje/astreo.js`): al correr se pone a cuatro, dobla y estira la espalda, se tumba en las curvas, salta como un
+  cachorro y cae con las manos. Al frenar se levanta. Quieto un buen rato, se sacude. Solo en la aventura (`mundo.abierto`): en la arena está igual, y Astraver también.
+- **El nombre lo pone la historia** (`aventura/prota.js`): empieza sin ninguno. En el guion, `[nombre Lumo]` y `[sin nombre]`; se guarda con la partida.
+- **Modo prueba** (Menú, Ajustes, Pruebas): deja elegir a todos los personajes, cambiar el nombre a mano y ver a la gente de prueba del guion (`prueba-…`).
+  Apagado, solo se juega con Astreo. Astraver se podrá usar sin él cuando el guion diga `[recuerda evolucion]`.
+
 ## 2026-12-23 · Claude · Los árboles ya no cambian al acercarse
 
 - **El mismo árbol a cualquier distancia** (`aventura/vegetacion.js`): la versión sencilla sale de la forma de la completa (`forma`), y la tarjeta de lejos se

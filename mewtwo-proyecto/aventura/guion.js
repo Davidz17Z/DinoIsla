@@ -30,6 +30,8 @@ function leeGuion(texto,pokemon=[]){
   else if(m=/^ir\s+a\s+(.+)$/i.exec(s)){const a=destino(m[1]);if(a){paso({t:'ir',a,si:null});cerrada=true}}
   else if(m=/^si\s+(.+?)\s*(?:->|→)\s*(.+)$/i.exec(s)){const si=condicion(m[1]),a=destino(m[2]);if(si&&a)paso({t:'ir',a,si})}
   else if(m=/^recuerda\s+([^=]+?)\s*(?:=\s*(.+))?$/i.exec(s)){const clave=id(m[1],'la nota');if(clave)paso({t:'recuerda',clave,valor:m[2]??true})}
+  else if(m=/^nombre\s+(.{1,24})$/i.exec(s))paso({t:'recuerda',clave:'nombre-prota',valor:m[1].trim()});
+  else if(/^sin\s+nombre$/i.test(s))paso({t:'olvida',clave:'nombre-prota'});
   else if(m=/^olvida\s+(.+)$/i.exec(s)){const clave=id(m[1],'la nota');if(clave)paso({t:'olvida',clave})}
   else mal('no conozco la orden «['+s+']»')
  }

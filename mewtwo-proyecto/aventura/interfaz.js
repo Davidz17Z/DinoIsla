@@ -6,11 +6,13 @@
  // Un lugar nuevo: su nombre en grande, sobre la imagen
  $('hud').insertAdjacentHTML('beforeend','<div id="lugar" role="status" hidden><strong></strong><div class="raya"><i></i>'+ESTILO.estrella()+'<i></i></div><small></small></div>');
  const lugar=$('lugar');lugar.onanimationend=e=>{if(e.target===lugar)lugar.hidden=true};
- mundo.alLlegar=(nombre,nuevo)=>{if(document.body.classList.contains('en-menu'))return;if(!nuevo){say(nombre,1.6);return}lugar.querySelector('strong').textContent=nombre;lugar.querySelector('small').textContent=bosque.vistos.size+' de '+bosque.total+' lugares';lugar.hidden=true;void lugar.offsetWidth;lugar.hidden=false};
+ mundo.alLlegar=(nombre,nuevo)=>{if(document.body.classList.contains('en-menu'))return;if(!nuevo){say(nombre,1.6);return}cartel(nombre,bosque.vistos.size+' de '+bosque.total+' lugares')};
+ const cartel=(grande,debajo)=>{lugar.querySelector('strong').textContent=grande;lugar.querySelector('small').textContent=debajo;lugar.hidden=true;void lugar.offsetWidth;lugar.hidden=false};
+ mundo.alNombrar=n=>cartel(n,'Así te llaman');   // al terminar la conversación en la que le ponen nombre
  function textos(f){
   const lev=f.capacidades.levita,saludo=actorJugador().saludo;
   const filas=mobile?[['Palanca','Desliza para caminar o correr.'],['Cámara','Arrastra para girar y pellizca para acercar.'],['Salto',lev?'Mantén para subir volando.':'Mantén para saltar más alto.'],['Rápido','Tócalo para ir más deprisa y otra vez para volver.'],['Esquiva','Impulso en la dirección en la que vas.'],[lev?'Levitar':saludo?.nombre||'Saludo',lev?'Flota o se deja caer. Con ⬇ bajas despacio.':'Saluda si estás quieto.'],['Hablar','Acércate a alguien o a algo y toca el botón que aparece.']]
-   :[['WASD','Moverse'],['Ratón','Girar la cámara'],['Espacio',lev?'Saltar. Mantén para subir volando':'Saltar. Mantén para saltar más'],['Mayús','Ir más deprisa'],['Z','Impulso'],...(lev?[['Q','Bajar volando'],['Espacio ×2','Flotar o dejarse caer']]:[['F',saludo?.nombre||'Saludar']]),['E','Hablar o mirar (cerca de alguien)'],['Rueda','Acercar o alejar'],['V','Cámara a la espalda'],['B','Cambiar de personaje'],['C','Volver al claro'],['G','Ajustes'],['P','Mostrar u ocultar los FPS'],['M','Sonido'],['Esc','Menú']];
+   :[['WASD','Moverse'],['Ratón','Girar la cámara'],['Espacio',lev?'Saltar. Mantén para subir volando':'Saltar. Mantén para saltar más'],['Mayús','Ir más deprisa'],['Z','Impulso'],...(lev?[['Q','Bajar volando'],['Espacio ×2','Flotar o dejarse caer']]:[['F',saludo?.nombre||'Saludar']]),['E','Hablar o mirar (cerca de alguien)'],['Rueda','Acercar o alejar'],['V','Cámara a la espalda'],...(prota.prueba?[['B','Cambiar de personaje']]:[]),['C','Volver al claro'],['G','Ajustes'],['P','Mostrar u ocultar los FPS'],['M','Sonido'],['Esc','Menú']];
   mundo.mandos?.(filas);
   if(!mobile)$('hint').innerHTML='<b>WASD</b> Mover<span></span><b>Mayús</b> Correr<span></span><b>Espacio</b> '+(lev?'Volar':'Saltar')+'<span></span><b>Esc</b> Menú'
  }

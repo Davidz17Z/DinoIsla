@@ -12,22 +12,26 @@
   const camara=ajustes.querySelector('.camRows');camara.firstElementChild.remove();camara.insertAdjacentHTML('beforebegin','<h3>Cámara</h3>');
   const otros=$('verFps').closest('.rows');otros.insertAdjacentHTML('beforebegin','<h3>'+(mobile?'Pantalla y sonido':'Sonido y rendimiento')+'</h3>');otros.insertAdjacentHTML('afterbegin','<label>Sonido<select id="verSonido"><option value="1">Sí</option><option value="0">No</option></select></label>');
   camara.after(otros.previousElementSibling,otros);$('verSonido').onchange=e=>{if((e.target.value==='0')!==muted){sound();audio?.suspend().catch(()=>{})}};
+  // Modo prueba: todos los personajes y lo que en el guion es de prueba. Con él se puede cambiar el nombre a mano
+  otros.insertAdjacentHTML('afterend','<h3>Pruebas</h3><div class="rows"><label>Modo prueba (todos los personajes)<select id="verPrueba"><option value="0">No</option><option value="1">Sí</option></select></label><label id="filaNombre">Nombre del protagonista<select id="verNombre"><option value="">Sin nombre</option><option>Lumo</option><option>Astreo</option></select></label></div>');
+  $('verPrueba').onchange=e=>{prota.ponPrueba(e.target.value==='1');pintaPrueba()};$('verNombre').onchange=e=>prota.bautiza(e.target.value);
   $('gfxApply').textContent='Aplicar y recargar';$('diagCopia').className='texto';$('diagCopia').before($('gfxGpu'))
  }
  const boton=(texto,hace,extra)=>{const b=document.createElement('button');b.type='button';b.append(texto);if(extra)b.insertAdjacentHTML('beforeend',extra);b.onclick=hace;return b};
+ const pintaPrueba=()=>{$('verPrueba').value=prota.prueba?'1':'0';$('filaNombre').style.display=prota.prueba?'':'none';const n=partida.recuerda(prota.NOMBRE)??'',v=$('verNombre');if(![...v.options].some(o=>o.value===n))v.add(new Option(n));v.value=n};
  function personajes(){
   return opcionesPersonajes().map(o=>{
    const yo=o.id===idJugador()&&(o.forma??null)===(seleccion.forma??null),b=boton(o.nombre,()=>{eligePersonaje(o.id,o.forma);togglePause(false)},yo?estrella():'');if(yo)b.setAttribute('aria-current','true');return b})
  }
- const raiz=()=>[boton('Seguir',()=>togglePause(false)),boton('Partida',()=>$('partidaAbre').click()),boton('Personaje',()=>ir('PERSONAJE')),boton('Controles',()=>ir('CONTROLES')),boton('Ajustes',()=>ir('GRÁFICOS')),...(mobile?[boton('Volver al claro',()=>$('restart').click())]:[])];
+ const raiz=()=>[boton('Seguir',()=>togglePause(false)),boton('Partida',()=>$('partidaAbre').click()),...(prota.prueba?[boton('Personaje',()=>ir('PERSONAJE'))]:[]),boton('Controles',()=>ir('CONTROLES')),boton('Ajustes',()=>ir('GRÁFICOS')),...(mobile?[boton('Volver al claro',()=>$('restart').click())]:[])];
  const PAGINAS={PAUSA:'Pausa',PERSONAJE:'Personaje',CONTROLES:'Controles','GRÁFICOS':'Ajustes'};let antes='';
  function pinta(){
   if(tapa.hidden){antes='';return}
   const p=PAGINAS[titulo.textContent]?titulo.textContent:'PAUSA';if(p===antes)return;
   const volvia=antes;antes=p;$('menuTitulo').textContent=PAGINAS[p];$('menuVolver').hidden=p==='PAUSA';const clases=()=>{menu.classList.toggle('muchas',p==='PERSONAJE');menu.classList.toggle('ancho',p==='CONTROLES'||p==='GRÁFICOS')};if(volvia){estira(menu,clases);anima([$('menuTitulo'),$('menuVolver')])}else clases();
-  const conLista=p==='PAUSA'||p==='PERSONAJE';lista.hidden=!conLista;rollo.hidden=conLista;mandos.hidden=p!=='CONTROLES';ajustes.hidden=p!=='GRÁFICOS';rollo.scrollTop=0;$('verSonido').value=muted?'0':'1';
+  const conLista=p==='PAUSA'||p==='PERSONAJE';lista.hidden=!conLista;rollo.hidden=conLista;mandos.hidden=p!=='CONTROLES';ajustes.hidden=p!=='GRÁFICOS';rollo.scrollTop=0;$('verSonido').value=muted?'0':'1';pintaPrueba();
   if(conLista)lista.replaceChildren(...(p==='PAUSA'?raiz():personajes()));
-  const t=Math.round(partida.tiempo/60),pie=$('menuPie');pie.hidden=p!=='PAUSA';pie.textContent=fichaJugador().nombre+', '+(t<1?'recién llegado':t<60?t+(t===1?' minuto':' minutos')+' de viaje':Math.floor(t/60)+' h '+t%60+' min de viaje')+'. '+bosque.vistos.size+' de '+bosque.total+' lugares.';
+  const t=Math.round(partida.tiempo/60),pie=$('menuPie');pie.hidden=p!=='PAUSA';const n=prota.nombre,viaje=(t<1?'recién llegado':t<60?t+(t===1?' minuto':' minutos')+' de viaje':Math.floor(t/60)+' h '+t%60+' min de viaje');pie.textContent=(n?n+', '+viaje:viaje[0].toUpperCase()+viaje.slice(1))+'. '+bosque.vistos.size+' de '+bosque.total+' lugares.';
   if(!conLista)anima([...(p==='CONTROLES'?mandos:ajustes).children]);
   const foco=conLista?(p==='PERSONAJE'?lista.querySelector('[aria-current]'):[...lista.children].find(b=>b.textContent===PAGINAS[volvia]))||lista.firstElementChild:$('menuVolver');foco.focus({preventScroll:true})
  }

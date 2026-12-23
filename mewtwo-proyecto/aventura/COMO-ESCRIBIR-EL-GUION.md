@@ -14,7 +14,8 @@ PROTA: Hola.
 ```
 
 - `Nombre: texto` es alguien hablando.
-- `PROTA:` es el protagonista. `{prota}` escribe su nombre, sea Astreo o Astraver.
+- `PROTA:` es el protagonista. `{prota}` escribe su nombre.
+- Al empezar no tiene nombre: cuando habla sale `???`, y «Hola, {prota}.» se lee «Hola.»
 - Entre paréntesis habla el narrador.
 
 ## Dar a elegir
@@ -44,6 +45,19 @@ Lo que se recuerda se guarda con la partida. También sirve para respuestas que 
 ```
 
 Si hace falta algo más que sí o no: `[recuerda camino = norte]` y después `[si camino = norte -> escena]`.
+
+## El nombre del protagonista
+
+```
+[nombre Lumo]
+[sin nombre]
+```
+
+Se lo pone el guion cuando toque, y puede cambiar las veces que haga falta. Al cerrar la conversación, el nombre nuevo sale en grande. Para que algo dependa de cómo se llama: `[si nombre-prota = Lumo -> escena]`.
+
+## Lo de prueba
+
+Los personajes y objetos cuyo nombre empieza por `prueba-` solo salen con el modo prueba encendido (Menú, Ajustes, Pruebas).
 
 ## Poner a alguien en el mundo
 

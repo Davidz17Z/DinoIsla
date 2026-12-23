@@ -187,20 +187,38 @@ async function probar(parte) {
     document.querySelector('#sinGpu button')?.click(); __step(60); [...document.querySelectorAll('#partida button')].find(b => /sin la/.test(b.textContent)).click(); __step(120);
     pos.set(0, floorY(), 0); vel.set(0, 0, 0); camYaw = .19; face = camYaw + PI; pitch = camPitch = .12; dist = 4.14; __step(60);
   });
+  // La historia y el modo prueba: sin él solo está el protagonista, sin nombre; el guion se lo pone; con él salen todos
+  const historia = async () => {
+    const r = await p.evaluate(async () => {
+      const un = () => new Promise(r => setTimeout(r, 40)), botones = () => [...document.querySelectorAll('#menuLista button')].map(b => b.textContent), menu = async () => { togglePause(true); await un(); const b = botones(), pie = document.getElementById('menuPie').textContent; togglePause(false); return {personaje: b.includes('Personaje'), pie}; };
+      const sale = () => gente.lista.filter(v => v.d.id.startsWith('prueba-') && v.esta).length; pos.set(0, floorY(), 0); __step(30);
+      const solo = {...await menu(), gente: sale(), nombre: prota.nombre}; document.querySelector('.id').click(); __step(2); solo.quien = idJugador();
+      const g = leeGuion('ESCENA a\n[nombre Lumo]\nPROTA: Hola, {prota}.\n[sin nombre]\nPROTA: Hola, {prota}. {prota}, ven.', []), dice = []; GUION.escenas['prueba-nombre'] = g.escenas.a; prota.ponPrueba(true); __step(60);
+      const v = gente.lista.find(v => v.d.id === 'prueba-cartel'); dialogo.abre(v, 'prueba-nombre'); for (let i = 0; i < 2; i++) { dice.push(dialogo.linea.quien + ': ' + dialogo.linea.texto); dialogo.pulsa(); dialogo.pulsa(); } __step(60); delete GUION.escenas['prueba-nombre'];
+      prota.bautiza('Lumo'); const con = {...await menu(), gente: sale(), nombre: prota.nombre, guarda: JSON.parse(localStorage.getItem('aventura-partida')).prueba}; prota.bautiza('');
+      const quita = {}; eligePersonaje('gardevoir', null); prota.ponPrueba(false); quita.quien = idJugador(); quita.carga = partida.revisa({juego: 'aventura', version: 1, personaje: 'gardevoir'}).personaje; quita.conPrueba = partida.revisa({juego: 'aventura', version: 1, personaje: 'gardevoir', prueba: true}).personaje; prota.ponPrueba(true); __step(60);
+      return {solo, dice, con, quita, errores: g.errores};
+    });
+    comprueba(!r.solo.personaje && !r.solo.gente && r.solo.quien === 'astreo' && r.solo.nombre === '' && !/Astreo/.test(r.solo.pie) && r.con.personaje && r.con.gente > 1 && /^Lumo, /.test(r.con.pie) && r.con.guarda === true && r.quita.quien === 'astreo' && r.quita.carga === 'astreo' && r.quita.conPrueba === 'gardevoir', 'el modo prueba enseña a todos, y sin él solo está el protagonista: ' + JSON.stringify(r));
+    comprueba(!r.errores.length && r.dice[0] === 'Lumo: Hola, Lumo.' && r.dice[1] === '???: Hola. Ven.', 'el guion le pone y le quita el nombre: ' + JSON.stringify(r.dice)); await p.evaluate(() => prota.bautiza('Astreo'));
+    await p.evaluate(() => { togglePause(true); [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === 'Ajustes').click(); }); await p.waitForTimeout(450); await p.evaluate(() => document.getElementById('verNombre').scrollIntoView({block: 'center'})); await p.waitForTimeout(100); await foto('modo-prueba');
+    comprueba(await p.evaluate(() => { const a = document.getElementById('verPrueba'), b = document.getElementById('verNombre'), ve = e => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }, r = [ve(a), ve(b), a.value === '1', b.value === 'Astreo']; a.value = '0'; a.onchange({target: a}); r.push(!prota.prueba, !b.checkVisibility()); a.value = '1'; a.onchange({target: a}); r.push(prota.prueba, b.checkVisibility()); togglePause(false); return r.every(Boolean); }), 'el modo prueba se enciende y se apaga en Ajustes');
+  };
   if (tramo(2)) {
+  await historia();
   // El protagonista: empieza siendo Astreo; quieto de frente, corriendo, saltando y de cerca, y lo mismo Astraver
   for (const quien of ['astreo', 'astraver']) {
     if (quien === 'astraver') await p.evaluate(() => document.querySelector('.id').click());
     const r = await p.evaluate(quien => {
       const yo = actorJugador(), f = fichaJugador(); pos.set(0, floorY(), 0); vel.set(0, 0, 0); vy = 0; face = .19; __step(70);
-      const caja = new T.Box3(), v = vec(), m = yo.getMesh(), pie = l => m.skeleton.bones.find(b => b.name === 'Pie' + l).getWorldPosition(vec());
+      const caja = new T.Box3(), v = vec(), m = yo.getMesh(), hueso = n => m.skeleton.bones.find(b => b.name === n).getWorldPosition(vec()), pie = l => hueso((quien === 'astreo' ? 'Dedos' : 'Pie') + l), manos = () => Math.min(hueso('ManoI').y, hueso('ManoD').y) / f.altura, espalda = () => { const a = hueso('Cadera'), b = hueso('Pecho'); return (b.y - a.y) / a.distanceTo(b); };
       m.skeleton.update(); for (let i = 0; i < m.geometry.attributes.position.count; i += 3) caja.expandByPoint(m.applyBoneTransform(i, v.fromBufferAttribute(m.geometry.attributes.position, i)).applyMatrix4(m.matrixWorld));
       // el pie apoyado no patina: se mueve mucho menos que el cuerpo
-      pos.set(6, floorY(), 5); vel.set(0, 0, 0); __step(3); camYaw = Math.PI + .9; keys.KeyW = true; __step(35); let fijo = 0, anda = 0; const sale = pos.clone(); for (let i = 0; i < 60; i++) { const a = [pie('I'), pie('D')], q = pos.clone(), base = Math.min(a[0].y, a[1].y); __step(1); const b = [pie('I'), pie('D')], paso = Math.hypot(pos.x - q.x, pos.z - q.z), k = a[0].y < a[1].y ? 0 : 1; if (base < f.altura * .09) { anda += paso; fijo += Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z); } }
-      const avanza = +Math.hypot(pos.x - sale.x, pos.z - sale.z).toFixed(1); keys.KeyW = false; __step(40);
-      return {soy: idJugador() === quien, alto: +(caja.max.y - caja.min.y).toFixed(3), altura: f.altura, avanza, patina: +(fijo / anda).toFixed(2)};
+      pos.set(6, floorY(), 5); vel.set(0, 0, 0); __step(3); camYaw = Math.PI + .9; keys.KeyW = true; __step(35); let fijo = 0, anda = 0, bajan = 9, recta = 0; const sale = pos.clone(); for (let i = 0; i < 60; i++) { const a = [pie('I'), pie('D')], q = pos.clone(), base = Math.min(a[0].y, a[1].y); __step(1); bajan = Math.min(bajan, manos()); recta += espalda() / 60; const b = [pie('I'), pie('D')], paso = Math.hypot(pos.x - q.x, pos.z - q.z), k = a[0].y < a[1].y ? 0 : 1; if (base < f.altura * (quien === 'astreo' ? .027 : .09)) { anda += paso; fijo += Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z); } }
+      const avanza = +Math.hypot(pos.x - sale.x, pos.z - sale.z).toFixed(1); keys.KeyW = false; __step(50); const depie = [manos(), espalda()].map(v => +v.toFixed(2));
+      return {soy: idJugador() === quien, alto: +(caja.max.y - caja.min.y).toFixed(3), altura: f.altura, avanza, patina: +(fijo / anda).toFixed(2), corre: [+bajan.toFixed(2), +recta.toFixed(2)], depie};
     }, quien);
-    comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.avanza > r.altura && r.patina < .6, 'protagonista: ' + JSON.stringify(r));
+    comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.avanza > r.altura && r.patina < .6 && r.depie[0] > .15 && r.depie[1] > .8 && (quien === 'astreo' ? r.corre[0] < .12 && r.corre[1] < .6 : r.corre[0] > .15), 'protagonista (el pequeño corre a cuatro patas y se pone de pie al parar): ' + JSON.stringify(r));
     // Salto: coge impulso, estira, encoge, busca el suelo y amortigua. Sin giros imposibles entre dos cuadros ni pies bajo tierra, parado y corriendo
     for (const corre of [false, true]) {
       const s = await p.evaluate(corre => {
@@ -357,6 +375,7 @@ async function probar(parte) {
   await p.evaluate(() => togglePause(true));
   }
   if (tramo(1)) {
+  await p.evaluate(() => prota.ponPrueba(true));
   // Guardar la partida: se recarga la página y todo sigue como estaba; nada se escribe hasta que el jugador elige
   await p.evaluate(() => { togglePause(false); eligePersonaje('astraver', null); pos.set(-8, floorY(), 9); vel.set(0, 0, 0); vy = 0; __step(40); camYaw = 1.1; dist = 3.7; __step(3); partida.anota('prueba', {a: 1}); });
   const lee = () => p.evaluate(() => ({quien: idJugador(), x: +pos.x.toFixed(1), z: +pos.z.toFixed(1), giro: +camYaw.toFixed(2), lejos: +dist.toFixed(2), lugares: bosque.vistos.size, texto: document.getElementById('lugares').textContent, tiempo: Math.round(partida.tiempo), nota: partida.recuerda('prueba')?.a, panel: !document.getElementById('partida').hidden, titulo: document.getElementById('partidaTitulo').textContent}));

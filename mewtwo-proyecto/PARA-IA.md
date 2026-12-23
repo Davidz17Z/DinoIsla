@@ -38,6 +38,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
     `caida.js`: `planos` (`dura`, `entra()`, `va(t, u, dt)`) y `sonidos`. La cámara se pone en `cine.toma` y los fundidos en `cine.velo`.
   - **Personajes, objetos y conversaciones** salen de `aventura/guion.txt` (cómo se escribe: `aventura/COMO-ESCRIBIR-EL-GUION.md`). `guion.js` lo lee,
     `gente.js` los coloca en el mundo y los pasea, `objetos.js` hace los carteles y piedras, `dialogo.js` lleva la conversación y `interfaz-dialogo.js` la dibuja. El guion lo escribe el usuario: no inventes historia.
+  - **El protagonista** (`prota.js`): su nombre (`prota.nombre`, vacío al empezar) y el modo prueba (`prota.prueba`). Para enseñar cómo se llama usa siempre
+    `prota.nombre`, no el de la ficha. Las pruebas que cambian de personaje necesitan `prota.ponPrueba(true)`.
 - `editor/`: el editor de la base de datos.
 - `herramientas/`: compilar, separar y verificar.
 - `otros/`: versiones sueltas que todavía no están en el proyecto, como `Regigigas-Movil.html`.

@@ -22,27 +22,27 @@ const partida=(()=>{
   if(typeof d==='string')try{d=JSON.parse(d.trim())}catch{return null}
   if(!d||typeof d!=='object'||d.juego!=='aventura'||!Number.isInteger(d.version)||d.version<1)return null;
   if(d.version>VERSION)return {futura:true};
-  const op=opcionesPersonajes(),quien=op.find(o=>o.id===d.personaje&&(o.forma??null)===(d.forma??null))||op.find(o=>o.id===d.personaje)||op.find(o=>o.id==='astreo')||op[0];
-  const x=num(d.x,-1e4,1e4,0),z=num(d.z,-1e4,1e4,0),cabe=d.mapa===MAPA&&Math.hypot(x,z)<terreno.RADIO,texto=JSON.stringify(d.historia??{});
+  const op=opcionesPersonajes().filter(o=>prota.permite(o.id,d.historia,typeof d.prueba==='boolean'?d.prueba:prota.prueba)),quien=op.find(o=>o.id===d.personaje&&(o.forma??null)===(d.forma??null))||op.find(o=>o.id===d.personaje)||op.find(o=>o.id==='astreo')||op[0],historia=d.historia&&typeof d.historia==='object'&&!Array.isArray(d.historia)?d.historia:{};
+  const x=num(d.x,-1e4,1e4,0),z=num(d.z,-1e4,1e4,0),cabe=d.mapa===MAPA&&Math.hypot(x,z)<terreno.RADIO,texto=JSON.stringify(historia);
   return {juego:'aventura',version:VERSION,id:typeof d.id==='string'?d.id.slice(0,40):nuevoId(),creada:num(d.creada,0,1e14,Date.now()),guardada:num(d.guardada,0,1e14,Date.now()),tiempo:num(d.tiempo,0,1e9,0),
    mapa:MAPA,x:cabe?x:0,z:cabe?z:0,cara:num(d.cara,-1e3,1e3,-.19),camara:{giro:num(d.camara?.giro,-1e3,1e3,.19),alza:num(d.camara?.alza,-1.2,1.3,.12),lejos:num(d.camara?.lejos,1,12,4.14)},
    personaje:quien.id,forma:quien.forma??null,energia:num(d.energia,0,100,100),
    lugares:Array.isArray(d.lugares)?[...new Set(d.lugares)].filter(i=>terreno.LUGARES.some(l=>l.id===i)):[],
-   historia:d.historia&&typeof d.historia==='object'&&!Array.isArray(d.historia)&&texto.length<2e5?JSON.parse(texto):{}}
+   ...(typeof d.prueba==='boolean'?{prueba:d.prueba}:{}),historia:texto.length<2e5?JSON.parse(texto):{}}
  }
  const nuevoId=()=>Date.now().toString(36)+'-'+Math.floor(Math.random()*1e9).toString(36);
  // ---- la partida en curso ----
  let id=nuevoId(),creada=Date.now(),tiempo=0,historia={},activa=true,desde=0,ultima=0,vistos=bosque.vistos.size,quien='',fallo=false,elegida=false,copiada=null;
  const segura={x:0,z:0};   // último sitio donde se puede estar de pie: nunca se guarda en el aire ni en lo hondo
  const foto=()=>({juego:'aventura',version:VERSION,id,creada,guardada:Date.now(),tiempo:Math.round(tiempo),mapa:MAPA,x:red(segura.x),z:red(segura.z),cara:red(Math.atan2(Math.sin(face),Math.cos(face)),3),
-  camara:{giro:red(Math.atan2(Math.sin(camYaw),Math.cos(camYaw)),3),alza:red(camPitch,3),lejos:red(dist)},personaje:idJugador(),forma:seleccion.forma??null,energia:Math.round(energy),lugares:[...bosque.vistos],historia});
+  camara:{giro:red(Math.atan2(Math.sin(camYaw),Math.cos(camYaw)),3),alza:red(camPitch,3),lejos:red(dist)},personaje:idJugador(),forma:seleccion.forma??null,energia:Math.round(energy),lugares:[...bosque.vistos],prueba:prota.prueba,historia});
  function guarda(){
   if(!activa)return false;
   desde=0;const t=JSON.stringify(foto()),ok=almacen.pon(CLAVE,t);copiada=copia.pon(CLAVE,t);if(ok)ultima=Date.now();fallo=!ok;api.alGuardar?.(ok);return ok
  }
  // Pone el juego como dice la partida (ya revisada)
  function aplica(d){
-  id=d.id;creada=d.creada;tiempo=d.tiempo;historia=d.historia;
+  prota.lee(d);id=d.id;creada=d.creada;tiempo=d.tiempo;historia=d.historia;
   bosque.vistos.clear();for(const l of d.lugares)bosque.vistos.add(l);vistos=bosque.vistos.size;bosque.recuerda();
   if(!eligePersonaje(d.personaje,d.forma))seleccion={id:d.personaje,forma:d.forma};   // al arrancar, el selector aún no existe: empezará por este
   quien=d.personaje+'/'+d.forma;pos.set(d.x,floorY(),d.z);segura.x=d.x;segura.z=d.z;vel.set(0,0,0);vy=preparaSalto=0;
