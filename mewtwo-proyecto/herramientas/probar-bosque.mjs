@@ -105,10 +105,21 @@ async function probar(parte) {
   // El detalle automático quita trabajo de verdad, y vuelve
   const mide = () => p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
   await ve(0, 0, .19, .12); await avanza(160); const entero = await mide();   // con la cámara quieta: si no, se comparan dos vistas distintas
-  const niveles = []; for (let i = 0; i < 3; i++) { await p.evaluate(() => mundo.alivia(1)); niveles.push(await mide()); }
+  const niveles = []; for (let i = 0; i < 3; i++) { await p.evaluate(() => { const a = mundo.alivia; mundo.alivia = null; vegetacion.alivia(1); __step(100); mundo.alivia = a; }); niveles.push(await mide()); }   // el detalle baja poco a poco
   await foto('detalle3');
   const vuelve = await p.evaluate(() => { while (mundo.alivia(-1)); return vegetacion.nivel; });
   comprueba(vuelve === 0 && niveles[2] < entero * .75, `el detalle automático baja los triángulos: ${entero}, ${niveles.join(', ')}`);
+  // Los árboles no cambian de golpe: con la cámara quieta y acercándose solo el jugador, entre un paso y el siguiente cambia muy poco la imagen
+  const cambios = await p.evaluate(() => {
+    const W = canvas.width, H = canvas.height, g = renderer.getContext(), ojo = cam.position.clone(), gira = cam.quaternion.clone(), v = player.visible, r = []; let ant = null; __step(260);
+    player.visible = false; pos.set(0, floorY(), 30); cam.position.set(0, 3, 30); cam.lookAt(-11.3, 4, 13.5); cam.updateMatrixWorld(); const pelo = []; scene.traverse(o => { if (o.geometry?.attributes?.casilla && o.visible) { pelo.push(o); o.material.visible = false; } });
+    for (let k = 0; k <= 22; k++) {
+      pos.set(-.565 * k * .5, pos.y, 30 - .825 * k * .5); vegetacion.actualiza(); vegetacion.refresca(true); __dibuja = true; renderer.shadowMap.needsUpdate = false; renderer.render(scene, cam); __dibuja = false;
+      const d = new Uint8Array(W * H * 4); g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, d); if (ant) { let n = 0; for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - ant[i]) + Math.abs(d[i + 1] - ant[i + 1]) + Math.abs(d[i + 2] - ant[i + 2]) > 60) n++; r.push(+(1600 * n / d.length).toFixed(2)); } ant = d;
+    }
+    pelo.forEach(o => o.material.visible = true); player.visible = v; cam.position.copy(ojo); cam.quaternion.copy(gira); return {peor: Math.max(...r), media: +(r.reduce((a, x) => a + x, 0) / r.length).toFixed(2)};
+  });
+  comprueba(cambios.peor < 1.1 && cambios.media > 0, 'los árboles no cambian de golpe al acercarse (% de la imagen): ' + JSON.stringify(cambios));
   // Andar, chocar, saltar
   const a = await mio(); await anda(90, .19); const b = await mio();
   comprueba(Math.hypot(b.x - a.x, b.z - a.z) > 3, `camina ${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)} m en 1,5 s`);

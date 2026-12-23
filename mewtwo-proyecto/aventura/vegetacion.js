@@ -1,9 +1,9 @@
 // Vegetación del bosque: árboles, arbustos, helechos, rocas, troncos caídos y hierba. Todo se genera al cargar, sin archivos.
-// Cada árbol tiene tres versiones: completa, sencilla y, lejos, una imagen plana. «refresca» decide cuál se dibuja, de cerca a lejos,
-// y deja fuera lo que la cámara no ve. «alivia» baja el detalle si el equipo no llega.
+// Cada árbol tiene tres versiones de la misma forma: completa, sencilla y, lejos, una imagen plana retratada desde ocho lados. «refresca»
+// decide cuál se dibuja, de cerca a lejos, y deja fuera lo que la cámara no ve; de una versión a otra se pasa fundiéndolas, sin salto. «alivia» baja el detalle si el equipo no llega.
 const vegetacion=(()=>{
  const {azar,ruido,fbm,altura,gradiente,solido,dCamino,dRio,eLaguna,LADO,N,PASO}=terreno;
- const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle}};
+ const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26}};
  const entre=(a,b)=>a+(b-a)*azar(),tono=h=>new T.Color(h),mezclaC=(a,b,t)=>a.clone().lerp(b,clamp(t));
 
  // ---- calidad: c = hasta dónde llega la malla completa, m = la sencilla; h = matas de hierba por m²; r = radio de la hierba ----
@@ -65,8 +65,20 @@ const vegetacion=(()=>{
   float an=talla*clamp((lj-tj)*.6,0.,1.),tapa=an>.12*talla?1.-smoothstep(.6*an,1.25*an,length(ap-rj*tj)):0.;tapa=max(tapa,1.-smoothstep(.3,.8,length(ap)));
   if(tapa>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.004)discard;}`;
  const NORMAL='vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;';
+ // Paso de una versión a otra: se reparten los puntos de la pantalla, así que entre las dos siempre hacen un árbol entero. El reparto depende
+ // de la distancia al jugador. pasos: hasta dónde llegan la completa y la sencilla, y en cuántos metros se funde cada una
+ const PUNTO='fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))';
+ const FUNDE=`{float dh=length((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz-jugador.xz);
+   vFunde=1.-smoothstep(pasos.xy-pasos.zw,pasos.xy,vec2(length(vec2(dh,sobre)),dh));}`;
+ const conFundido=(s,paso,vertice=FUNDE)=>{
+  if(!paso)return;
+  s.vertexShader='uniform vec4 pasos;uniform float sobre,corteRoca;uniform vec3 jugador;varying vec2 vFunde;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+vertice);
+  s.fragmentShader='varying vec2 vFunde;\n'+s.fragmentShader.replace('void main() {',`void main() {\n{float pf=${PUNTO};if(${['','pf>=vFunde.x','pf<vFunde.x||pf>=vFunde.y'][paso]})discard;}`)
+ };
  const CABEZA='varying vec3 vMundo;uniform vec3 jugador,haciaSol;uniform float talla,hora;\n';
- const follaje=new T.MeshLambertMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,alphaTest:.42});
+ // paso: 0, sin fundido; 1, versión completa; 2, sencilla
+ const hazFollaje=paso=>{
+ const follaje=new T.MeshLambertMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,alphaTest:.42});follaje.customProgramCacheKey=()=>'follaje'+paso;
  follaje.onBeforeCompile=s=>{
   Object.assign(s.uniforms,U);
   s.vertexShader='attribute float viento;varying vec3 vMundo;varying float vHoja;uniform float hora;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -80,10 +92,13 @@ const vegetacion=(()=>{
    {vec2 tx=dFdx(vMapUv)*1024.,ty=dFdy(vMapUv)*1024.;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(tx,tx),dot(ty,ty))))*.3;}`)
    .replace('#include <normal_fragment_begin>',NORMAL)
    .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*vHoja*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
-   #include <opaque_fragment>`)
- };
+   #include <opaque_fragment>`);
+  conFundido(s,paso)
+ };return follaje};
+ const follaje=hazFollaje(0);follaje.versiones=[hazFollaje(1),hazFollaje(2)];
  const sombraHojas=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:atlas,alphaTest:.5,side:T.DoubleSide});
- const roca=new T.MeshLambertMaterial({vertexColors:true});
+ const hazRoca=paso=>{
+ const roca=new T.MeshLambertMaterial({vertexColors:true});roca.customProgramCacheKey=()=>'roca'+paso;
  roca.onBeforeCompile=s=>{
   Object.assign(s.uniforms,U);
   s.vertexShader='varying vec3 vMundo;varying vec3 vPd;varying vec3 vNd;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
@@ -94,8 +109,10 @@ const vegetacion=(()=>{
    pr=pr*.62+.38*(texture2D(detalle,vPd.zy*1.7).g*w3.x+texture2D(detalle,vPd.xz*1.7).g*w3.y+texture2D(detalle,vPd.xy*1.7).g*w3.z);
    float mu=smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9);
    diffuseColor.rgb*=.5+.95*pr;
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*(.6+.9*texture2D(detalle,vPd.xz*.6).r),mu*.88);`)
- };
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*(.6+.9*texture2D(detalle,vPd.xz*.6).r),mu*.88);`);
+  conFundido(s,paso,'vFunde=vec2(1.-smoothstep(corteRoca*.82,corteRoca,length((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz-jugador.xz)),1.);')
+ };return roca};
+ const roca=hazRoca(0);roca.versiones=[hazRoca(1),hazRoca(2)];
 
  // ---- taller de mallas ----
  const CUADRO={hojas:[0,0],pino:[.5,0],helecho:[0,.5],corteza:[.5,.5]};
@@ -140,45 +157,50 @@ const vegetacion=(()=>{
  }
  const corteza=tono(0x8a6f55),cortezaPino=tono(0x7b5a48),abedul=tono(0xe9e4d6);
 
- function roble(lejos){
-  const t=taller(),alto=entre(3.4,4.2),dx=entre(-.5,.5),dz=entre(-.5,.5),bolas=[vec(dx*1.2,alto+2.9,dz*1.2)];bolas[0].r=2.25;
+ // La versión sencilla recibe la forma de la completa. Aun así saca los mismos números al azar, para que el resto del bosque no cambie de sitio
+ function roble(forma){
+  const lejos=!!forma,t=taller();let alto=entre(3.4,4.2),dx=entre(-.5,.5),dz=entre(-.5,.5),bolas=[vec(dx*1.2,alto+2.9,dz*1.2)];bolas[0].r=2.25;
   const nb=6,g0=azar()*TAU;
   for(let i=0;i<nb;i++){const a=g0+i/nb*TAU+entre(-.25,.25),r=entre(1.8,2.5),b=vec(dx+Math.cos(a)*r,alto+entre(.5,1.9),dz+Math.sin(a)*r);b.r=entre(1.45,1.95);bolas.push(b)}
+  if(lejos)({alto,dx,dz,bolas}=forma);
   t.tubo([{x:0,y:-.4,z:0,r:.36},{x:0,y:.25,z:0,r:.32},{x:dx*.12,y:1,z:dz*.12,r:.28},{x:dx*.6,y:alto*.65,z:dz*.6,r:.235},{x:dx,y:alto+.7,z:dz,r:.15}].filter((o,i)=>!lejos||i!==2),lejos?5:10,corteza,lejos?0:.8);
-  if(!lejos)for(const b of bolas.slice(1,5))t.tubo([{x:dx*.6,y:alto*.6,z:dz*.6,r:.12},{x:lerp(dx*.7,b.x,.5),y:lerp(alto*.7,b.y,.42),z:lerp(dz*.7,b.z,.5),r:.085},{x:b.x,y:b.y,z:b.z,r:.03}],5,corteza);
-  t.copa(bolas,lejos?11:mobile||preset==='baja'?30:44,lejos?2.35:1.28,tono(0x2f5a28),tono(0x9fc552));return t.fin()
+  for(const b of bolas.slice(1,5))t.tubo([{x:dx*.6,y:alto*.6,z:dz*.6,r:.12},{x:lerp(dx*.7,b.x,.5),y:lerp(alto*.7,b.y,.42),z:lerp(dz*.7,b.z,.5),r:.085},{x:b.x,y:b.y,z:b.z,r:.03}],lejos?3:5,corteza);
+  t.copa(bolas,lejos?11:mobile||preset==='baja'?30:44,lejos?2.22:1.28,tono(0x2f5a28),tono(0x9fc552));return Object.assign(t.fin(),{forma:{alto,dx,dz,bolas}})
  }
- function pino(lejos){
-  const t=taller(),alto=11,pisos=lejos?8:mobile?12:15,o=vec(),R=vec(),A=vec(),nor=vec(),f=vec(),osc=tono(0x3d6b4c),cla=tono(0x9cc472);
+ function pino(forma){
+  const lejos=!!forma,t=taller(),alto=11,pisos=mobile?12:15,o=vec(),R=vec(),A=vec(),nor=vec(),f=vec(),osc=tono(0x3d6b4c),cla=tono(0x9cc472),ramas=forma?.ramas||[];
   t.tubo([{x:0,y:-.4,z:0,r:.3},{x:0,y:.25,z:0,r:.26},{x:0,y:1,z:0,r:.23},{x:.05,y:5.5,z:0,r:.13,col:tono(0x5d5340)},{x:0,y:alto-.4,z:0,r:.015,col:tono(0x4d6f42)}].filter((q,i)=>!lejos||i!==2),lejos?5:8,cortezaPino,lejos?0:.6);
   // Relleno: siluetas de pino de arriba abajo, cruzadas y oscuras. Sin ellas, de lejos los pisos de ramas parecen una escalera
-  for(let i=0;i<(lejos?3:4);i++){
-   const a=i/(lejos?3:4)*PI+.4,an=i%2?1.75:2.05,y0=2.15+.25*(i%2),y1=alto-.1;R.set(Math.cos(a)*an,0,Math.sin(a)*an);A.set(0,(y1-y0)/2,0);
-   t.carta(o.set(0,(y0+y1)/2,0),R,A,nor.set(-Math.sin(a)*.35,.8,Math.cos(a)*.35).normalize(),'pino',mezclaC(osc,cla,lejos?.3:.16),.35)
+  for(let i=0;i<4;i++){
+   const a=i/4*PI+.4,an=i%2?1.75:2.05,y0=2.15+.25*(i%2),y1=alto-.1;R.set(Math.cos(a)*an,0,Math.sin(a)*an);A.set(0,(y1-y0)/2,0);
+   t.carta(o.set(0,(y0+y1)/2,0),R,A,nor.set(-Math.sin(a)*.35,.8,Math.cos(a)*.35).normalize(),'pino',mezclaC(osc,cla,.16),.35)
   }
-  for(let i=0;i<pisos;i++){
-   const k=i/(pisos-1),y=lerp(2.7,alto-.35,k**.93),l=lerp(2.75,.86,k**.85)*entre(.9,1.08),n=Math.round(lerp(lejos?6:9,lejos?3:4,k)),g=i*1.31;
-   for(let j=0;j<n;j++){
-    const a=g+j/n*TAU+entre(-.14,.14),cae=lerp(.42,-.2,k)+entre(-.07,.07);f.set(Math.cos(a)*Math.cos(cae),-Math.sin(cae),Math.sin(a)*Math.cos(cae));
-    A.copy(f).multiplyScalar(l*.5);o.set(0,y,0).addScaledVector(f,l*.5);nor.set(f.x*.7,.62,f.z*.7).normalize();
-    // dos mitades en tejado: la rama tiene volumen vista desde cualquier lado
-    const lado=vec(-Math.sin(a),0,Math.cos(a)),col=mezclaC(osc,cla,.15+.75*k*entre(.7,1.15)+.12*azar());
-    for(const s of lejos?[0]:[-1,1]){R.copy(lado).multiplyScalar(l*(lejos?.46:.38));R.y+=s*l*.17;t.carta(o,R,A,nor,'pino',col,.35+.5*k)}
-    // ramas cortas entre medias, más oscuras: tapan el tronco y dan cuerpo, también desde arriba (sin azar(): no cambia el resto del bosque)
-    if(!lejos||j%2===0){
-     const a2=a+PI/n,c2=cae+.13,l2=l*(lejos?.8:.72);f.set(Math.cos(a2)*Math.cos(c2),-Math.sin(c2),Math.sin(a2)*Math.cos(c2));
-     A.copy(f).multiplyScalar(l2*.5);o.set(0,y+.3*(1-k*.6),0).addScaledVector(f,l2*.5);nor.set(f.x*.6,.7,f.z*.6).normalize();R.set(-Math.sin(a2),0,Math.cos(a2)).multiplyScalar(l2*.56);
-     t.carta(o,R,A,nor,'pino',mezclaC(osc,cla,.08+.6*k),.3+.45*k)
-    }
+  if(lejos)for(let i=0;i<8;i++){azar();for(let j=Math.round(lerp(6,3,i/7))*4;j>0;j--)azar()}   // los números al azar que gastaba antes: el resto del bosque sigue en su sitio
+  else for(let i=0;i<pisos;i++){
+   const k=i/(pisos-1),y=lerp(2.7,alto-.35,k**.93),l=lerp(2.75,.86,k**.85)*entre(.9,1.08),n=Math.round(lerp(9,4,k)),g=i*1.31;
+   for(let j=0;j<n;j++)ramas.push({i,j,k,y,l,n,a:g+j/n*TAU+entre(-.14,.14),cae:lerp(.42,-.2,k)+entre(-.07,.07),claro:.15+.75*k*entre(.7,1.15)+.12*azar()})
+  }
+  for(const {i,j,k,y,l,n,a,cae,claro} of ramas){
+   f.set(Math.cos(a)*Math.cos(cae),-Math.sin(cae),Math.sin(a)*Math.cos(cae));
+   A.copy(f).multiplyScalar(l*.5);o.set(0,y,0).addScaledVector(f,l*.5);nor.set(f.x*.7,.62,f.z*.7).normalize();
+   // dos mitades en tejado: la rama tiene volumen vista desde cualquier lado. En la versión sencilla, una sola, inclinada a un lado o al otro
+   const lado=vec(-Math.sin(a),0,Math.cos(a)),col=mezclaC(osc,cla,claro);
+   for(const s of lejos?[(i+j)%2?.8:-.8]:[-1,1]){R.copy(lado).multiplyScalar(l*(lejos?.45:.38));R.y+=s*l*.17;t.carta(o,R,A,nor,'pino',col,.35+.5*k)}
+   // ramas cortas entre medias, más oscuras: tapan el tronco y dan cuerpo, también desde arriba (sin azar(): no cambia el resto del bosque)
+   if(!lejos){
+    const a2=a+PI/n,c2=cae+.13,l2=l*.72;f.set(Math.cos(a2)*Math.cos(c2),-Math.sin(c2),Math.sin(a2)*Math.cos(c2));
+    A.copy(f).multiplyScalar(l2*.5);o.set(0,y+.3*(1-k*.6),0).addScaledVector(f,l2*.5);nor.set(f.x*.6,.7,f.z*.6).normalize();R.set(-Math.sin(a2),0,Math.cos(a2)).multiplyScalar(l2*.56);
+    t.carta(o,R,A,nor,'pino',mezclaC(osc,cla,.08+.6*k),.3+.45*k)
    }
   }
-  return t.fin()
+  return Object.assign(t.fin(),{forma:{ramas}})
  }
- function abedulAlto(lejos){
-  const t=taller(),dx=entre(-.7,.7),dz=entre(-.4,.4),bolas=[];
+ function abedulAlto(forma){
+  const lejos=!!forma,t=taller();let dx=entre(-.7,.7),dz=entre(-.4,.4),bolas=[];
   for(let i=0;i<6;i++){const k=i/5,b=vec(dx*(.5+k*.5)+entre(-.8,.8)*(1-k*.6),4+k*3.6,dz+entre(-.8,.8)*(1-k*.6));b.r=lerp(1.25,.8,k);bolas.push(b)}
+  if(lejos)({dx,dz,bolas}=forma);
   t.tubo([0,.25,.9,2.4,4.6,7.4].filter((y,i)=>!lejos||i!==2).map((y,i,l)=>({x:dx*(y/7.4)**1.5,y:i?y:-.4,z:dz*(y/7.4)**1.5,r:lerp(.17,.03,i/(l.length-1)),col:i<2?tono(0x8d857a):abedul})),lejos?5:8,abedul,lejos?0:.5,1.3);
-  t.copa(bolas,lejos?8:mobile||preset==='baja'?22:32,lejos?1.75:.98,tono(0x4f8436),tono(0xbfd968),1.25);return t.fin()
+  t.copa(bolas,lejos?8:mobile||preset==='baja'?22:32,lejos?1.64:.98,tono(0x4f8436),tono(0xbfd968),1.25);return Object.assign(t.fin(),{forma:{dx,dz,bolas}})
  }
  function arbolViejo(){
   const t=taller(),bolas=[],col=tono(0x7f6a55);
@@ -231,7 +253,8 @@ const vegetacion=(()=>{
   k.pon=(x,y,z,giro,esc,tinte,rx=0,rz=0,ey=esc)=>{PO.position.set(x,y,z);PO.rotation.set(rx,giro,rz,'YXZ');PO.scale.set(esc,ey,esc);PO.updateMatrix();k.items.push({x,z,m:PO.matrix.clone(),c:tinte||new T.Color(1,1,1)})};
   return k
  }
- const robles=[0,1,2].map(()=>capa(roble(false),roble(true),follaje,{arbol:true})),pinos=[0,1].map(()=>capa(pino(false),pino(true),follaje,{arbol:true})),abedules=[0,1].map(()=>capa(abedulAlto(false),abedulAlto(true),follaje,{arbol:true}));
+ const par=hace=>{const cerca=hace();return capa(cerca,hace(cerca.forma),follaje,{arbol:true})};
+ const robles=[0,1,2].map(()=>par(roble)),pinos=[0,1].map(()=>par(pino)),abedules=[0,1].map(()=>par(abedulAlto));
  const viejo=capa(arbolViejo(),null,follaje,{corte:1e9}),arbustos=capa(arbusto(),null,follaje,{corte:Math.min(60,CAL.m*1.15)}),helechos=capa(helecho(),null,follaje,{corte:Math.min(40,CAL.c*1.3),sombra:false});
  const troncos=capa(tronco(4.2,.34),null,follaje,{corte:80}),puente=capa(tronco(13,.52),null,follaje,{corte:1e9});
  const rocas=[1,2,3].map(i=>capa(piedra(2,i*7.3,1,.8,.9,.6),piedra(1,i*7.3,1,.8,.9,.6),roca,{corte:26})),menhires=[1,2].map(i=>capa(piedra(3,i*3.9+20,.52,1.55,.36),null,roca,{corte:1e9}));
@@ -292,41 +315,48 @@ const vegetacion=(()=>{
  {const c=terreno.CRATER;terreno.abreCrater();const lejos=(o,d)=>Math.hypot(o.x-c.x,o.z-c.z)>d;for(const k of capas)k.items=k.items.filter(o=>lejos(o,k.arbol||k===rocas[0]||k===rocas[1]||k===rocas[2]?6.6:4.1));
   terreno.pinta(sombras.filter(o=>lejos(o,6.6)))}
 
- // ---- árboles lejanos: cada tipo se retrata una vez y de lejos se dibuja como una sola tarjeta que mira a la cámara ----
+ // ---- árboles lejanos: cada tipo se retrata desde cuatro lados (del revés, valen para los otros cuatro) y de lejos se dibuja como una sola
+ // tarjeta que mira a la cámara, con el retrato del lado por el que se le ve: así es el mismo árbol que aparece al acercarse ----
  const tarjetas=(()=>{
-  const lista=capas.filter(k=>k.arbol),n=mobile?1024:2048,rt=new T.WebGLRenderTarget(n,n,{samples:4,generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter});
-  const foto=new T.Scene(),ojo=new T.OrthographicCamera(0,4,2,0,-60,60),tinta=new T.MeshBasicMaterial({map:atlas,vertexColors:true,alphaTest:.42,side:T.DoubleSide});
+  const lista=capas.filter(k=>k.arbol),W=mobile?2048:4096,H=W/2,rt=new T.WebGLRenderTarget(W,H,{samples:4,generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter});
+  const foto=new T.Scene(),ojo=new T.OrthographicCamera(0,8,4,0,-60,60),tinta=new T.MeshBasicMaterial({map:atlas,vertexColors:true,alphaTest:.42,side:T.DoubleSide});
   lista.forEach((k,i)=>{
-   k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,geo=k.cerca.clone(),cc=geo.attributes.color,nr=geo.attributes.normal,pp=geo.attributes.position;
-   // Se retrata con volumen: la copa clara por arriba y a un lado, y oscura por dentro y por debajo
+   k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,geo=k.cerca.clone(),cc=geo.attributes.color,nr=geo.attributes.normal,pp=geo.attributes.position,ancho=Math.max(-b.min.x,b.max.x,-b.min.z,b.max.z);
+   // Se retrata con volumen: la copa clara por arriba, y oscura por dentro y por debajo. El lado del sol lo pone la luz del bosque
    for(let j=0;j<cc.count;j++){
-    const alt=clamp((pp.getY(j)-b.min.y)/(b.max.y-b.min.y)),fuera=clamp(Math.hypot(pp.getX(j),pp.getZ(j))/(b.max.x*.8)),l=(.5+.42*Math.max(0,nr.getY(j)*.75+nr.getX(j)*.45+nr.getZ(j)*.35))*(.74+.34*alt)*(.72+.34*fuera)*1.22;
+    const alt=clamp((pp.getY(j)-b.min.y)/(b.max.y-b.min.y)),fuera=clamp(Math.hypot(pp.getX(j),pp.getZ(j))/(ancho*.8)),l=(.6+.32*Math.max(0,nr.getY(j)))*(.74+.34*alt)*(.72+.34*fuera)*(pinos.includes(k)?1.4:1.24);   // medido: así la tarjeta tiene la misma luz que el árbol
+
     cc.setXYZ(j,cc.getX(j)*l,cc.getY(j)*l,cc.getZ(j)*l)
    }
-   const w=Math.max(-b.min.x,b.max.x)*1.03,y0=b.min.y,y1=b.max.y+.1,u=i%4,v=i>>2,o=new T.Mesh(geo,tinta);
-   o.scale.set(.47/w,.96/(y1-y0),1);o.position.set(u+.5,v+.02-y0*o.scale.y,0);foto.add(o);
+   let w=0;for(let j=0;j<pp.count;j++)w=Math.max(w,Math.hypot(pp.getX(j),pp.getZ(j)));
+   const y0=b.min.y,y1=b.max.y+.1,u=i%2*4,v=i>>1;
+   for(let q=0;q<4;q++){const o=new T.Mesh(geo.clone().rotateY(-q*PI/4),tinta);o.scale.set(.47/w,.96/(y1-y0),1);o.position.set(u+q+.5,v+.02-y0*o.scale.y,0);foto.add(o)}
    const g=new T.BufferGeometry(),p=[],nn=[],uv=[];
-   for(const [a,c] of [[-1,0],[1,0],[1,1],[-1,1]]){p.push(a*w,c?y1:y0,0);nn.push(a,c,0);uv.push((u+.5+a*.47)/4,(v+.02+c*.96)/2)}
+   for(const [a,c] of [[-1,0],[1,0],[1,1],[-1,1]]){p.push(a*w,c?y1:y0,0);nn.push(a,c,0);uv.push((u+.5)/8,(v+.02+c*.96)/4)}
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(nn,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex([0,1,2,0,2,3]);k.tarjeta=g
   });
   const fondo=renderer.getClearColor(new T.Color()),alfa=renderer.getClearAlpha();
   renderer.setClearColor(0,0);renderer.setRenderTarget(rt);renderer.render(foto,ojo);renderer.setRenderTarget(null);renderer.setClearColor(fondo,alfa);tinta.dispose();foto.children.forEach(o=>o.geometry.dispose());
-  const m=new T.MeshLambertMaterial({map:rt.texture,alphaTest:.4,side:T.DoubleSide});
+  const m=new T.MeshLambertMaterial({map:rt.texture,alphaTest:.26,side:T.DoubleSide});
   m.onBeforeCompile=s=>{
    Object.assign(s.uniforms,U);
-   s.vertexShader='varying vec3 vMundo;\n'+s.vertexShader.replace('#include <beginnormal_vertex>',`
+   s.vertexShader='varying vec3 vMundo;varying vec4 vLados;varying float vMez;\n'+s.vertexShader.replace('#include <beginnormal_vertex>',`
     vec3 pie=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,alOjo=normalize(cameraPosition-pie),der=normalize(cross(vec3(0.,1.,0.),alOjo)),arr=normalize(mix(vec3(0.,1.,0.),cross(alOjo,der),.5));
-    float espejo=fract(instanceMatrix[3].x*3.7)>.5?1.:-1.;
-    vec3 objectNormal=normalize(der*normal.x*espejo*.75+arr*mix(-.1,.8,normal.y)+alOjo*.6);`)
+    {float lado=atan(dot(alOjo.xz,normalize(instanceMatrix[0].xz)),dot(alOjo.xz,normalize(instanceMatrix[2].xz)))/.7853982+8.,l0=mod(floor(lado),8.),l1=mod(l0+1.,8.);
+    vMez=smoothstep(.3,.7,fract(lado));vec2 q=vec2(l0,l1),rev=step(3.5,q);q-=rev*4.;q=(q+normal.x*.47*(1.-2.*rev))/8.;vLados=vec4(uv.x+q.x,uv.y,uv.x+q.y,uv.y);}
+    vec3 objectNormal=normalize(der*normal.x*.75+arr*mix(-.1,.8,normal.y)+alOjo*.36);`)
     .replace('#include <defaultnormal_vertex>','vec3 transformedNormal=(viewMatrix*vec4(objectNormal,0.)).xyz;')
-    .replace('#include <project_vertex>',`vMundo=pie+der*position.x*espejo*length(instanceMatrix[0].xyz)+arr*position.y*length(instanceMatrix[1].xyz);
-    vec4 mvPosition=viewMatrix*vec4(vMundo,1.);gl_Position=projectionMatrix*mvPosition;`);
-   s.fragmentShader='varying vec3 vMundo;uniform vec3 haciaSol;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-    {vec4 f=texture2D(map,vMapUv);vec2 tx=dFdx(vMapUv)*${n}.,ty=dFdy(vMapUv)*${n}.;
+    .replace('#include <project_vertex>',`vMundo=pie+der*position.x*length(instanceMatrix[0].xyz)+arr*position.y*length(instanceMatrix[1].xyz);
+    vec4 mvPosition=viewMatrix*vec4(vMundo,1.);gl_Position=projectionMatrix*mvPosition;\n`+FUNDE);
+   s.fragmentShader='varying vec3 vMundo;varying vec4 vLados;varying float vMez;uniform vec3 haciaSol;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    {vec2 dx=dFdx(vLados.xy),dy=dFdy(vLados.xy),tx=dx*vec2(${W}.,${H}.),ty=dy*vec2(${W}.,${H}.);
+    float pm=fract(52.9829189*fract(dot(gl_FragCoord.yx+17.,vec2(.06711056,.00583715))));vec4 f=textureGrad(map,pm<vMez?vLados.zw:vLados.xy,dx,dy);
     diffuseColor.rgb*=f.rgb/max(f.a,.04);diffuseColor.a=f.a*(1.+max(0.,.5*log2(max(dot(tx,tx),dot(ty,ty))))*.25);}`)
     .replace('#include <normal_fragment_begin>',NORMAL)
     .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
-    #include <opaque_fragment>`)
+    #include <opaque_fragment>`);
+   s.vertexShader='uniform vec4 pasos;uniform float sobre;uniform vec3 jugador;varying vec2 vFunde;\n'+s.vertexShader;
+   s.fragmentShader='varying vec2 vFunde;\n'+s.fragmentShader.replace('void main() {',`void main() {\n if(${PUNTO}<vFunde.y)discard;`)
   };
   return m
  })();
@@ -336,7 +366,7 @@ const vegetacion=(()=>{
  for(const k of capas){
   k.n=k.items.length;k.mat4=new Float32Array(k.n*16);k.col=new Float32Array(k.n*3);k.items.forEach((q,i)=>{k.mat4.set(q.m.elements,i*16);q.c.toArray(k.col,i*3)});
   const hace=(g,mat,orden)=>{const o=new T.InstancedMesh(g,mat,Math.max(1,k.n));o.frustumCulled=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.receiveShadow=mat!==tarjetas;o.renderOrder=orden;grupo.add(o);return o};
-  k.a=hace(k.cerca,k.mat,0);if(k.lejos)k.b=hace(k.lejos,k.mat,3);if(k.tarjeta)k.t=hace(k.tarjeta,tarjetas,4);
+  const [mA,mB]=k.lejos?k.mat.versiones:[k.mat];k.a=hace(k.cerca,mA,0);if(k.lejos)k.b=hace(k.lejos,mB,3);if(k.tarjeta)k.t=hace(k.tarjeta,tarjetas,4);
   // Malla que solo existe para el mapa de sombras: así lo que está fuera de la vista también da sombra, y con menos triángulos
   const deSombra=g=>{const o=hace(g,k.mat,0);o.castShadow=true;if(k.mat===follaje)o.customDepthMaterial=sombraHojas;o.cuantas=0;o.onBeforeShadow=()=>{o.count=o.cuantas};o.onAfterShadow=()=>{o.count=0};return o};
   if(k.sombra&&conSombra){k.s=deSombra(!sombraFina&&k.lejos||k.cerca);if(sombraFina&&k.lejos)k.s2=deSombra(k.lejos)}   // s2: la de los que están algo más lejos
@@ -385,12 +415,20 @@ const vegetacion=(()=>{
    k.r[i]=recto?ancho*1.08*ex+.1*b.max.y*ey:todo*e;k.pie[i]=M[m+13]+(recto?0:-todo*e);k.punta[i]=M[m+13]+(recto?b.max.y*ey+.3:todo*e)
   }
  }
+ // El detalle automático no cambia de golpe: «suave» va hacia «nivel» en un segundo o poco más
+ const ultima={t:-1,giro:0,x:0,z:0,dg:0,da:0};
+ let suave=nivel,suaveLista=nivel,relojSuave=0;
+ const entreNiveles=q=>{const i=Math.min(NIVELES.length-2,Math.floor(suave));return lerp(NIVELES[i][q],NIVELES[i+1][q],suave-i)};
+ // Hasta dónde llega cada versión, volando a esa altura (desde arriba las tarjetas engañan menos si están más lejos), y en cuántos metros se funde
+ const mide=(f,alto)=>{const sobre=Math.max(0,alto-4),C=CAL.c*f,M=CAL.m*f+sobre*.6;return {sobre,C,M,bC:Math.min(3.5,C*.25),bM:Math.min(6,M*.2)}};
  function refresca(fuerza=false){
   cam.getWorldDirection(MIRA);
   const base=-(grupo.parent?.position.y||0),cy=cam.position.y+base,seno=Math.min(1,Math.abs(MIRA.y)),tv=Math.tan(cam.fov*PI/360),giro=Math.atan2(MIRA.x,MIRA.z),ancho=Math.atan2(tv*cam.aspect,Math.sqrt(1-seno*seno)-seno*tv),alto=pos.y;
-  const dg=Math.abs(Math.atan2(Math.sin(giro-V.giro),Math.cos(giro-V.giro)));
-  if(!fuerza&&dg<GIRO&&Math.abs(ancho-V.ancho)<.03&&Math.abs(alto-V.alto)<2&&Math.abs(cy-V.y)<SUBE&&Math.hypot(cam.position.x-V.x,cam.position.z-V.z)<ANDA)return;
-  const a=Math.min(PI,ancho+GIRO+.035);Object.assign(V,{x:cam.position.x,y:cy,z:cam.position.z,giro,ancho,alto,dx:Math.sin(giro),dz:Math.cos(giro),cos:Math.cos(a),sin:Math.sin(a)});
+  const entre2=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b))),dg=entre2(giro,V.giro);
+  // Lo que ha girado y andado la cámara en este cuadro lo hará también en el siguiente: se cuenta con ello, y nada llega tarde al borde
+  if(simTime!==ultima.t){ultima.dg=Math.min(.6,entre2(giro,ultima.giro));ultima.da=Math.min(3,Math.hypot(cam.position.x-ultima.x,cam.position.z-ultima.z));Object.assign(ultima,{t:simTime,giro,x:cam.position.x,z:cam.position.z})}
+  if(!fuerza&&dg+ultima.dg<GIRO&&Math.abs(ancho-V.ancho)<.03&&Math.abs(alto-V.alto)<1&&Math.abs(cy-V.y)<SUBE&&Math.hypot(cam.position.x-V.x,cam.position.z-V.z)+ultima.da<ANDA)return;
+  const a=Math.min(PI,ancho+GIRO+.035+ultima.dg);Object.assign(V,{x:cam.position.x,y:cy,z:cam.position.z,giro,ancho,alto,dx:Math.sin(giro),dz:Math.cos(giro),cos:Math.cos(a),sin:Math.sin(a)});
   mideHorizonte();for(const t of terreno.trozos)t.malla.visible=!tapado(t.x,t.z,t.r,t.tope);
   if(conSombra){
    // Dan sombra las plantas cuya sombra cae en el cuadro que se calcula alrededor del jugador y a la vista de la cámara
@@ -405,7 +443,8 @@ const vegetacion=(()=>{
     k.s.cuantas=n;sube(k.s,n);if(k.s2){k.s2.cuantas=n2;sube(k.s2,n2)}
    }
   }
-  const f=NIVELES[nivel][0],C=CAL.c*f,M=CAL.m*f,sobre=Math.max(0,alto-4);
+  // Las listas llevan un margen (el fundido usa la distancia exacta de cada cuadro): junto a cada paso, un árbol está en las dos
+  const f=entreNiveles(0),MAR=ANDA+.5,{C,M,bC,bM}=mide(f,alto),lejosDe=mide(f,alto+1),cercaDe=mide(f,alto-1);suaveLista=suave;
   for(const k of capas){
    let n=0,na=0,nb=0,nt=0;
    for(let i=0;i<k.n;i++){
@@ -417,9 +456,11 @@ const vegetacion=(()=>{
    for(let j=0;j<n;j++){
     const i=orden[j]%4096,d=Math.hypot(k.mat4[i*16+12]-pos.x,k.mat4[i*16+14]-pos.z);
     if(!k.lejos)copia(k,i,k.a,na++,k.corte>1e8?1:1-ramp(d,k.corte*f*.8,k.corte*f)*.98);   // encoge antes de desaparecer
-    else if(Math.hypot(d,sobre)<(k.arbol?C:k.corte*f))copia(k,i,k.a,na++);
-    else if(!k.t||d<M)copia(k,i,k.b,nb++);
-    else copia(k,i,k.t,nt++)
+    else if(k.arbol){
+     if(Math.hypot(d,cercaDe.sobre)<C+MAR)copia(k,i,k.a,na++);
+     if(Math.hypot(d,lejosDe.sobre)>C-bC-MAR&&d<lejosDe.M+MAR)copia(k,i,k.b,nb++);
+     if(d>cercaDe.M-bM-MAR)copia(k,i,k.t,nt++)
+    }else{const c=26*f;if(d<c+MAR)copia(k,i,k.a,na++);if(d>c*.82-MAR)copia(k,i,k.b,nb++)}
    }
    for(const [o,c] of [[k.a,na],[k.b,nb],[k.t,nt]])if(o){o.count=c;o.visible=c>0;sube(o,c)}
   }
@@ -479,24 +520,26 @@ const vegetacion=(()=>{
   };
   const mallas=[malla(false),malla(true)];
   function reparte(){
-   const i0=Math.floor((pos.x-R)/C)-1,i1=Math.floor((pos.x+R)/C)+1,j0=Math.floor((pos.z-R)/C)-1,j1=Math.floor((pos.z+R)/C)+1,parte=NIVELES[nivel][1];let n=0;for(const q of mallas)q.n=0;
+   const i0=Math.floor((pos.x-R)/C)-1,i1=Math.floor((pos.x+R)/C)+1,j0=Math.floor((pos.z-R)/C)-1,j1=Math.floor((pos.z+R)/C)+1,parte=entreNiveles(1);let n=0;for(const q of mallas)q.n=0;
    if(pos.y<17)for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=(i+.5)*C,z=(j+.5)*C,d=Math.hypot(x-pos.x,z-pos.z);if(d<R+4&&seVe(x,z,3.2))orden[n++]=Math.floor(d*10)*4096+(i-i0)*64+j-j0}
    orden.subarray(0,n).sort();
    for(let k=0;k<n;k++){const v=orden[k]%4096,q=mallas[orden[k]/40960<CERCA?0:1];if(q.n<MAX)q.c.setXY(q.n++,(v>>6)+i0,(v&63)+j0)}
    for(const q of mallas){q.g.instanceCount=q.n;q.o.visible=q.n>0;q.g.setDrawRange(0,Math.ceil(q.total*parte/3)*3);q.c.needsUpdate=true}
   }
-  return {centro,alto,reparte,get matas(){return Math.round((mallas[0].n+mallas[1].n)*porCasilla*NIVELES[nivel][1])}}
+  return {centro,alto,reparte,get matas(){return Math.round((mallas[0].n+mallas[1].n)*porCasilla*entreNiveles(1))}}
  })();
  // El equipo no llega (d = 1) o va sobrado (d = −1). Se recuerda para la próxima vez.
  function alivia(d){
   const n=clamp(nivel+d,0,NIVELES.length-1);if(n===nivel)return false;nivel=n;
   try{localStorage.setItem(GUARDA,JSON.stringify({preset:gfx.preset,nivel}))}catch{}
-  refresca(true);return true
+  return true
  }
  function actualiza(){
   U.hora.value=simTime%3600;U.talla.value=Math.max(.6,fichaJugador().altura*.62);U.jugador.value.copy(pos);U.jugador.value.y+=fichaJugador().altura*.6;
   U.soplo.value=fichaJugador().capacidades.levita?.35+clamp(vel.length()/6)*.9:0;
-  hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;refresca()
+  hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;
+  const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);
+  const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;refresca(Math.abs(suave-suaveLista)>.04)
  }
  return {grupo,U,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
 })();

@@ -2,6 +2,13 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Los árboles ya no cambian al acercarse
+
+- **El mismo árbol a cualquier distancia** (`aventura/vegetacion.js`): la versión sencilla sale de la forma de la completa (`forma`), y la tarjeta de lejos se
+  retrata desde ocho lados y enseña el que toca. Antes eran tres árboles distintos.
+- **Sin salto**: de una versión a otra se pasa fundiéndolas (`FUNDE`, `conFundido`), y el detalle automático baja y sube poco a poco (`suave`).
+- Al girar rápido, los árboles del borde ya no llegan un cuadro tarde. El bosque está igual: cada árbol sigue en su sitio.
+
 ## 2026-12-23 · Claude · Pruebas automáticas más rápidas
 
 - **19 partes a la vez** en lugar de 15, con las mismas comprobaciones: las largas van en trozos (`pc-personajes-1`…, `tramo()` en `probar.mjs` y
