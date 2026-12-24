@@ -4,7 +4,7 @@
  // La mira: sale sola en las peleas y se enciende con el rival a tiro. Fuera de ellas (un puzzle), mundo.mirilla(true) la pone y mundo.mirilla(false) la quita
  mundo.mirilla=si=>document.body.classList.toggle('mira',!!si);
  document.head.insertAdjacentHTML('beforeend',`<style>
- .duelo #label,.duelo #hablar{visibility:hidden}
+ .duelo #label,.duelo #hablar,.duelo #guardado{visibility:hidden}
  .vidaD{position:absolute;pointer-events:none;color:var(--crema);text-shadow:var(--sombra);animation:entraVida .5s backwards cubic-bezier(.2,.8,.3,1)}@keyframes entraVida{from{opacity:0;transform:translate(-50%,-10px)}}
  .vidaD[hidden]{display:none}.vidaD b{display:block;margin:0 0 5px;font:400 clamp(20px,3.4vh,27px)/1 var(--titulo)}
  .vidaD i{position:relative;display:block;height:9px;background:#0c1738a6;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,9px 100%)}
