@@ -474,6 +474,15 @@ async function probar(parte) {
     comprueba(r.every(Boolean), 'pantalla completa: entra al tocar, vuelve si se sale y se puede quitar: ' + JSON.stringify(r));
   }
   }
+  // Calidad baja: tiene su propio sombreado (LIGERO). Aquí se dibuja todo al menos una vez, en el mapa y peleando, y no puede haber errores
+  if (tramo(2)) {
+    await p.evaluate(() => { localStorage.setItem('mewtwoGraficos', '{"preset":"baja"}'); localStorage.setItem('aventura-mapa', 'bosque-inicial'); }); await p.reload(); await p.waitForFunction(() => window.juegoPuesto, null, {polling: 50});
+    const baja = await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; __step(60); partida.cambia(null); $('partida').hidden = true; ESTILO.enMenu(); togglePause(false); pos.set(-3, floorY(), 40); __step(60); return LIGERO; });
+    await foto('baja-agua');
+    await p.evaluate(() => { PELEA.empieza({yo: 'astraver', rival: 'mewtwo', lugar: 'claro', semilla: 5, quieto: true, sinFin: true}); if (PANTALLA_PELEA.leyendo) document.querySelector('#peleaFicha button').click(); __step(90); }); await foto('baja-pelea');
+    const rotos = await p.evaluate(() => renderer.info.programs.filter(q => q.diagnostics && !q.diagnostics.runnable).length);
+    comprueba(baja && !rotos, 'la calidad baja dibuja con su sombreado propio, sin programas rotos: ' + rotos);
+  }
   comprueba(!errores.length, 'sin errores en la consola' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 3).join(' | ') : ''));
   await navegador.close();
 }

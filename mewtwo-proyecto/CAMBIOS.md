@@ -2,6 +2,13 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Calidad «baja» de verdad ligera, y hojas más baratas en todas
+
+- Un PC con Intel HD Graphics de 2012 iba a 44 FPS en el último escalón: lo frena el sombreado de cada punto. La calidad baja (`LIGERO`, en `recursos.js`) tiene ahora uno propio: luz y niebla por vértice (`luz.js` cambia
+  `ShaderLib.lambert`), suelo con cinco lecturas, agua con un tercio y rocas y corteza simples. Se ve casi igual.
+- **Hojas y corteza** (todas las calidades): se leen con `texture2D` y no con `textureGrad`, que en gráficas flojas es lentísimo. Mismo dibujo. Y lo que queda detrás de los dos no calcula si los tapa.
+- Medido con dibujo por software (no es una gráfica de verdad), en baja: agua 292 → 109 ms, bosque 125 → 64, pelea 304 → 168. En media, pelea 564 → 463.
+
 ## 2026-12-24 · Claude · Fluidez: un PC que arrancaba a 25–30 FPS ya no se queda ahí
 
 - **Fallo arreglado**: `bucle.js` mide la pantalla con los primeros cuadros. Si el equipo ya arrancaba a 30, creía que la pantalla era de 30, daba todo por bueno y nunca bajaba la calidad (hasta la subía).

@@ -147,6 +147,12 @@ const terreno=(()=>{
   mat.onBeforeCompile=s=>{
    Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},detalle:{value:detalle},cesped,lejania,haciaSol:vegetacionSol,...capas&&{capasColor:capas.color,capasForma:capas.forma}});
    s.vertexShader='varying vec3 vP;varying vec3 vN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vN=normal;');
+   // calidad baja: cuatro lecturas y nada más (color del sitio, qué hay, el dibujo de la capa que manda y manchas grandes)
+   if(LIGERO&&capas){s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle;\n'+CAPAS+s.fragmentShader.replace('#include <map_fragment>',`
+    vec2 uvm=vP.xz/${LADO.toFixed(1)}+.5,p=vN.y>.6?vP.xz:abs(vN.x)>abs(vN.z)?vec2(vP.z,-vP.y):vec2(vP.x,-vP.y);vec4 m=texture2D(mapaMezcla,uvm),d2=texture2D(detalle,p*.061+.37),d3=texture2D(detalle,p*.61);
+    vec4 mm=m;m.rga+=(d3.b-.5)*.6;float ca=m.g>.45?3.:m.b>.5?4.:m.r-m.b*.8>.45?2.:m.a>.5?1.:0.,suave=(1.-mm.r)*(1.-mm.g);vec4 c=capaC(ca,p*.5);
+    diffuseColor.rgb=texture2D(mapaColor,uvm).rgb*c.rgb*(.82+.36*d2.a)*mix(vec3(1.),mix(vec3(.86,1.,.9),vec3(1.1,1.02,.86),d2.r),suave);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.165,.045)*c.rgb,mm.g*smoothstep(.5,.72,d2.a*.55+c.a*.3+vN.y*.3)*.8);`);return}
    s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle,cesped;uniform vec3 haciaSol;uniform float lejania;vec3 nSuelo;\n'+(capas?CAPAS:'')+s.fragmentShader.replace('#include <map_fragment>',`
     vec2 uvm=vP.xz/${LADO.toFixed(1)}+.5;vec4 m=texture2D(mapaMezcla,uvm);
     vec4 d2=texture2D(detalle,vP.xz*.061+.37);

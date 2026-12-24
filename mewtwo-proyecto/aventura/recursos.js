@@ -1,6 +1,7 @@
 // Lo que la aventura trae hecho en archivos (aventura/recursos/): dibujos del suelo, la corteza y las hojas, sonidos grabados y música. Van dentro del
 // HTML, cada uno en su etiqueta; aventura/arranque.html abre las imágenes antes de que empiece el juego. Si uno falta o el navegador no lo abre,
 // cada módulo usa lo que sabe hacer solo. De dónde sale cada cosa: aventura/recursos/CREDITOS.md.
+const LIGERO=!gfx.shadows&&!gfx.floor;   // calidad «baja»: sombreado propio para gráficas muy flojas (luz.js, terreno.js, agua.js)
 const pixelesDe=n=>window.IMAGENES_AVENTURA?.[n]||null;   // {width,height,data}, de arriba abajo
 const hayArchivo=n=>!!document.getElementById('archivo-'+n);
 // Un sonido, ya abierto. «hz»: a cuántas muestras por segundo se guarda en la memoria (la música, a menos en el móvil). «suelta»: ya no hará falta otra vez

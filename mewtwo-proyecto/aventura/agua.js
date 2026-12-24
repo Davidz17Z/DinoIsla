@@ -80,7 +80,7 @@ const agua=(()=>{
 
  // ---- dibujo: lejos, un plano; en la rejilla, una malla que sube y baja con las olas. Las dos con el mismo color ----
  const U={hora,lejania:terreno.lejania,sol:{value:SOL},horizonte:{value:COL.horizonte},cenit:{value:COL.cenit},niebla:{value:COL.niebla},bruma:{value:DENSIDAD},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle},copas:terreno.copas,mapaColor:{value:terreno.mapaColor},olas:{value:mapa},rect:{value:new T.Vector4(0,0,L,1/L)},viva:{value:0},base:{value:0},caidas:{value:(MAPA.cascadas||[]).map(c=>new T.Vector4(c.x,c.z+2,c.ancho,c.a))}};
- const tinta=cerca=>new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
+ const tinta=cerca=>LIGERO?tintaLigera(cerca):new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
   vertexShader:`varying vec3 w;varying vec2 q;varying float niv;uniform float base;uniform sampler2D olas;uniform vec4 rect;
    void main(){vec4 m=modelMatrix*vec4(position,1.);q=m.xz;niv=m.y+base;${cerca?'m.y+=texture2D(olas,(q-rect.xy)*rect.w).r;':''}w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}`,
   fragmentShader:`varying vec3 w;varying vec2 q;varying float niv;uniform vec3 sol,horizonte,cenit,niebla;${U.caidas.value.length?`uniform vec4 caidas[${U.caidas.value.length}];`:''}uniform float hora,bruma,viva,lejania;uniform sampler2D alturas,detalle,olas,copas,mapaColor;uniform vec4 rect;
@@ -127,6 +127,29 @@ const agua=(()=>{
     gl_FragColor=vec4(c,smoothstep(-.03,.05,hondo)*max(esp,mix(.42,.95,max(smoothstep(0.,1.1,hondo),fres))));
     #include <colorspace_fragment>
    }`});
+// calidad baja: la misma agua con un tercio de lecturas. El reflejo de la orilla se mira en un solo punto
+ function tintaLigera(cerca){const k=U.caidas.value.length;return new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
+  vertexShader:`varying vec3 w;varying vec2 q;varying float niv,nie;uniform float base,bruma;uniform sampler2D olas;uniform vec4 rect;
+   void main(){vec4 m=modelMatrix*vec4(position,1.);q=m.xz;niv=m.y+base;${cerca?'m.y+=texture2D(olas,(q-rect.xy)*rect.w).r;':''}w=m.xyz;float d=length(w-cameraPosition)*bruma;nie=1.-exp(-d*d);gl_Position=projectionMatrix*viewMatrix*m;}`,
+  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv,nie;uniform vec3 sol,horizonte,cenit,niebla;${k?`uniform vec4 caidas[${k}];`:''}uniform float hora,viva;uniform sampler2D alturas,detalle,olas,copas;uniform vec4 rect;
+   void main(){
+    vec2 u=(q-rect.xy)*rect.w;${cerca?'':'if(viva>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)discard;'}
+    const float A=${(N/(N+1)).toFixed(6)},B=${(.5/(N+1)).toFixed(6)};vec2 fondo=texture2D(alturas,(q/${LADO.toFixed(1)}+.5)*A+B).rg;float hondo=niv-fondo.r;if(abs(fondo.g-niv)>.6||hondo<-.04)discard;
+    vec2 cuesta=vec2(0.);float blanca=0.;
+    ${cerca?`{const float e=${(1/n).toFixed(6)};vec2 c=texture2D(olas,u).rg;cuesta=vec2(texture2D(olas,u+vec2(e,0.)).r-c.r,texture2D(olas,u+vec2(0.,e)).r-c.r)*${(1/D).toFixed(4)};hondo+=c.r;blanca=c.g;}`:''}
+    vec4 t1=texture2D(detalle,q*.11+vec2(hora*.005,-hora*.025)),t2=texture2D(detalle,q*.37+vec2(-hora*.02,-hora*.045));
+    vec3 v=normalize(cameraPosition-w),n=normalize(vec3((t1.ra-.5)*.22+(t2.ar-.5)*.13-cuesta*1.7,1.).xzy),r=reflect(-v,n);
+    float fr=1.-max(dot(v,vec3(n.x*.5,n.y,n.z*.5)),0.),fres=.07+.93*fr*fr*fr;
+    vec3 al=vec3(texture2D(copas,(q+r.xz*3.)/${LADO.toFixed(1)}+.5).r,texture2D(copas,(q+r.xz*9.)/${LADO.toFixed(1)}+.5).r,texture2D(copas,(q+r.xz*22.)/${LADO.toFixed(1)}+.5).r)*40.-niv-max(r.y,.02)*vec3(3.,9.,22.);float tapa=smoothstep(-.6,2.2,max(al.x,max(al.y,al.z)));
+    vec3 reflejo=mix(mix(horizonte*vec3(.72,.88,.95),cenit,sqrt(clamp(r.y,0.,1.))),vec3(.03,.085,.045)*(.7+.6*t2.r),tapa*.85);
+    vec3 c=mix(vec3(.23,.46,.35),vec3(.015,.135,.155),smoothstep(0.,1.6,hondo));c+=vec3(.5,.62,.42)*max(0.,t1.a+t2.a-1.05)*.3*(1.-min(1.,hondo));
+    vec2 mira=v.xz;float cara=dot(cuesta,mira)*1.5+dot(cuesta,sol.xz)*.8;c*=1.-clamp(-cara,0.,.62);c=mix(c,reflejo,fres);c=mix(c,mix(horizonte,cenit,.35)*.92,clamp(cara,0.,.62));
+    float br=max(dot(r,sol),0.);br*=br;br*=br;br*=br;br*=br;c+=vec3(1.,.86,.6)*(br*.2+br*br*br*br*br*br*br*br*2.);
+    float esp=smoothstep(.1,.02,hondo+(t1.a-.5)*.12)*.5;esp=max(esp,smoothstep(.86-blanca*.8,1.2-blanca*.8,t2.a*.75+t1.a*.35)*min(1.,blanca*2.4)*.92);
+    ${k?`for(int i=0;i<${k};i++){vec4 k=caidas[i];if(abs(k.w-niv)<.5){float d=length((q-k.xy)/vec2(k.z*.72,k.z*.62));esp=max(esp,smoothstep(1.35,.35,d+(t2.a-.5)*1.5)*.8);}}`:''}
+    c=mix(mix(c,vec3(.93,.97,.93),esp),niebla,nie);
+    gl_FragColor=vec4(sqrt(max(c,0.))*1.1-c*.1,smoothstep(-.03,.05,hondo)*max(esp,mix(.42,.95,max(smoothstep(0.,1.1,hondo),fres))));
+   }`})}
  const plano=(g,m)=>{g.rotateX(-PI/2);const o=mesh(g,m,grupo);o.renderOrder=2;return o};
  // Si el agua está a varias alturas, cada una es una malla con solo las casillas que tienen agua
  const deNivel=nv=>{const {PASO:P}=terreno,V=N+1,p=[],ix=[],d=terreno.alturas.image.data,de=T.DataUtils.fromHalfFloat;for(let j=0;j<N;j++)for(let i=0;i<N;i++){let moja=false;for(const k of [j*V+i,j*V+i+1,j*V+V+i,j*V+V+i+1])moja||=Math.abs(de(d[k*2+1])-nv)<.1&&de(d[k*2])<nv+.3;if(!moja)continue;const a=p.length/3,x=i*P-LADO/2,z=j*P-LADO/2;p.push(x,nv,z,x+P,nv,z,x,nv,z+P,x+P,nv,z+P);ix.push(a,a+2,a+1,a+1,a+2,a+3)}

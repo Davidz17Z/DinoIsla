@@ -2,7 +2,7 @@
 // nota (distancias, reflejos, relieve de lejos) y después la nitidez. Lo que mide la pantalla no sirve de vara: si el equipo ya arranca a 30, la
 // pantalla parece de 30 y nadie bajaría nada. Si al llegar abajo no va mejor, lo que frena no es el dibujo: se devuelve la calidad y se dice.
 const RENDIMIENTO=(()=>{
- const GUARDA='aventura-ritmo',PASOS=[[0,0],[1,0],[1,.22],[2,.4],[2,.6],[3,.8],[3,1],[3,1.4]];   // [detalle reducido, cuánto se baja la nitidez]
+ const GUARDA='aventura-ritmo-2',PASOS=[[0,0],[1,0],[1,.22],[2,.4],[2,.6],[3,.8],[3,1],[3,1.4]];   // [detalle reducido, cuánto se baja la nitidez]
  const alto=(mobile?.3:.42)*1e6,ventana=900,E={paso:0,grafica:0,procesador:0,ajeno:false};
  const escala=p=>{if(!gfx.dyn)return 1;const lleno=canvas.width*canvas.height/renderScale**2,min=Math.min(1,Math.max(.3,Math.sqrt(alto/lleno)));return Math.pow(mobile?Math.max(.6,min):Math.min(.62,min),PASOS[p][1])};
  let desde=0,l=[],bueno=0,espera=5,subio=-1e9,quieto=0,partida0=null;
@@ -25,7 +25,8 @@ const RENDIMIENTO=(()=>{
    else if(partida0.paso<4&&fps<partida0.fps*1.15){E.ajeno=true;pon(Math.min(2,partida0.paso));quieto=now+500}
   }else{
    partida0=null;if(E.ajeno){E.ajeno=false;return}
-   bueno+=T/1000;if(!E.paso||bueno<espera)return;
+   const sobra=E.grafica&&E.grafica<7&&espera<10;   // va muy sobrado: no hace falta esperar tanto
+   bueno+=T/1000;if(!E.paso||bueno<(sobra?1.5:espera))return;
    // con el tiempo de la tarjeta se sabe si cabe el siguiente; sin él, se prueba, cada vez con más calma si no cabía
    const mas=(escala(E.paso-1)/renderScale)**2*1.12;if(E.grafica&&E.grafica*mas>13){bueno=0;return}
    pon(E.paso-1);subio=now;bueno=0;quieto=now+300

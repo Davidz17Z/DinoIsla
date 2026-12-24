@@ -98,18 +98,18 @@ const vegetacion=(()=>{
  // ---- materiales ----
  // Lo que se interpone entre la cámara y el personaje se deshace en puntos, para no perderlo de vista.
  const DESPEJA=`
-  {vec3 rj=jugador-cameraPosition;float lj=length(rj);rj/=lj;vec3 ap=vMundo-cameraPosition;float tj=dot(ap,rj);
+  {vec3 rj=jugador-cameraPosition,ap=vMundo-cameraPosition;float lj=length(rj),lim=(rivalV.w>0.?max(lj,length(rivalV.xyz-cameraPosition)):lj)+talla+1.;if(dot(ap,ap)<lim*lim){rj/=lj;float tj=dot(ap,rj);
   float an=talla*clamp((lj-tj)*.6,0.,1.),tapa=an>.12*talla?1.-smoothstep(.6*an,1.25*an,length(ap-rj*tj)):0.;tapa=max(tapa,1.-smoothstep(.3,.8,length(ap)));
   if(rivalV.w>0.){vec3 r2=rivalV.xyz-cameraPosition;float l2=length(r2);r2/=l2;float t2=dot(ap,r2);if(l2-t2>.5)tapa=max(tapa,1.-smoothstep(.7*rivalV.w,1.5*rivalV.w,length(ap-r2*t2)));tapa=max(tapa,1.02*(1.-smoothstep(1.4,2.6,length(ap))));}   // en una pelea, tampoco se pierde de vista al rival
-  if(tapa>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.004)discard;}`;
+  if(tapa>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.004)discard;}}`;   // lo que queda detrás de los dos no puede taparlos: ahí no se calcula
  // Corteza en el árbol: los tubos llevan coordenadas mayores que 2, y el corte de la madera, mayores que 200 (radio en la segunda)
  const MADERA=`
-   vec2 gU=dFdx(vMapUv),gV=dFdy(vMapUv);vec4 kor=vec4(.5,.5,1.,.5);bool madera=vMapUv.x>1.5;
+   vec2 gU=dFdx(vMapUv),gV=dFdy(vMapUv);vec4 hj=texture2D(map,vMapUv),kor0=texture2D(corteza,vMapUv),kor=vec4(.5,.5,1.,.5);bool madera=vMapUv.x>1.5;
    if(madera){
     if(vMapUv.y>150.){float rr=vMapUv.y-200.;kor.a=textureGrad(corteza,vec2(vMapUv.x*.3,rr*.4),gU*.3,gV*.3).a;float an=.5+.5*sin(rr*75.+kor.a*5.);diffuseColor.rgb*=mix(.62,1.08,an)*mix(1.05,.72,smoothstep(.0,.06,.05-rr))*(.85+.3*kor.a);}
     else{
      float blanca=smoothstep(.3,.45,vColor.b);
-     kor=textureGrad(corteza,vMapUv,gU,gV);
+     kor=kor0;
      if(blanca>.5){   // abedul: lisa y blanca, con rayas oscuras de lado y parches negros
       vec4 r2=textureGrad(corteza,vMapUv.yx*vec2(.8,.45),gU.yx*vec2(.8,.45),gV.yx*vec2(.8,.45));float raya=smoothstep(.34,.12,r2.b)*smoothstep(.42,.6,r2.a+.12),parche=smoothstep(.68,.76,kor.a);
       diffuseColor.rgb*=mix(1.02,.17,max(raya*.85,parche*.8))*(.94+.12*kor.b);kor.rg=mix(vec2(.5),kor.rg,.16);
@@ -120,7 +120,7 @@ const vegetacion=(()=>{
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.215,.05)*(.6+.95*kor.b),mus*.85);
      diffuseColor.rgb*=mix(.55,1.,smoothstep(-.05,.55,vAlto+vPlano));
     }
-   }else{vec4 hj=textureGrad(map,vMapUv,gU,gV);diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*${(atlas.image.width**2).toFixed(1)}))*.3;}`;
+   }else{diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*${(atlas.image.width**2).toFixed(1)}))*.3;}`;
  const RUGOSA=RELIEVE?`
    {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition);if(madera&&vMapUv.y<150.){vec3 qa=cross(pY,normal),qb=cross(normal,pX),tg=qa*gU.x+qb*gV.x,bt=qa*gU.y+qb*gV.y;float de=max(dot(tg,tg),dot(bt,bt));
     vec2 nk=(kor.rg*2.-1.)*smoothstep(26.,8.,(length(vViewPosition)*lejania));if(de>0.)normal=normalize((tg*nk.x+bt*nk.y)*inversesqrt(de)+normal*max(.35,sqrt(max(0.,1.-dot(nk,nk)))));}}`:'';
@@ -147,7 +147,12 @@ const vegetacion=(()=>{
    transformed.xz+=viento*(vec2(sin(hora*1.1+f),cos(hora*.83+f*1.3))*.07+vec2(sin(hora*2.9+position.y*1.7+position.x*2.+f),cos(hora*2.5+position.z*2.3+f))*(.014+.062*racha))*(.62+1.3*racha);}`)
    .replace('#include <project_vertex>','#include <project_vertex>\nvMundo=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader='varying float vHoja,vAlto,vPlano;uniform sampler2D corteza;\n'+CABEZA+s.fragmentShader
-   .replace('#include <map_fragment>',DESPEJA+`
+   .replace('#include <map_fragment>',LIGERO?`vec2 gU=dFdx(vMapUv),gV=dFdy(vMapUv);vec4 hj=texture2D(map,vMapUv),kor=texture2D(corteza,vMapUv);   // las dos lecturas sueltas cuestan menos que una con derivadas a mano
+   if(vMapUv.x>1.5){float blanca=smoothstep(.3,.45,vColor.b),mus=smoothstep(.5,.72,kor.a*.62+.36*exp(-max(0.,vAlto)*1.35)+.12+.1*kor.b)*(1.-.8*blanca);
+    diffuseColor.rgb*=vMapUv.y>150.?vec3(.85):mix(mix(vec3(.3,.26,.23),vec3(1.36,1.31,1.24),kor.b*kor.b*.5+kor.b*.5)*(.66+.68*kor.a),vec3(mix(1.02,.3,smoothstep(.62,.76,kor.a))),step(.5,blanca));
+    if(vMapUv.y<150.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.215,.05)*(.6+.95*kor.b),mus*.85)*mix(.55,1.,smoothstep(-.05,.55,vAlto+vPlano));
+   }else{diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*${(atlas.image.width**2).toFixed(1)}))*.3;if(diffuseColor.a<.42)discard;}
+`+DESPEJA:DESPEJA+`
 `+MADERA+``)
    .replace('#include <normal_fragment_begin>',NORMAL+RUGOSA)
    .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*vHoja*vAire.y*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
@@ -156,7 +161,7 @@ const vegetacion=(()=>{
  };return follaje};
  const follaje=hazFollaje(0);follaje.versiones=[hazFollaje(1),hazFollaje(2)];
  const sombraHojas=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:atlas,alphaTest:.5,side:T.DoubleSide});
- const L=terreno.capas,hazRoca=paso=>{
+ const L=LIGERO?null:terreno.capas,hazRoca=paso=>{
  const roca=new T.MeshLambertMaterial({vertexColors:true});roca.customProgramCacheKey=()=>'roca'+paso;
  roca.onBeforeCompile=s=>{
   Object.assign(s.uniforms,U,L&&{capasColor:L.color,capasForma:L.forma});
@@ -165,9 +170,9 @@ const vegetacion=(()=>{
   s.fragmentShader='varying vec3 vPd;varying vec3 vNd;uniform sampler2D detalle;float bulto=.5;vec3 nRoca;\n'+(L?terreno.CAPAS:'')+CABEZA+s.fragmentShader.replace('#include <map_fragment>',DESPEJA+`
    vec3 w3=pow(abs(vNd),vec3(3.));w3/=w3.x+w3.y+w3.z;
    float pr=texture2D(detalle,vPd.zy*.37).b*w3.x+texture2D(detalle,vPd.xz*.37).b*w3.y+texture2D(detalle,vPd.xy*.37).b*w3.z;
-   ${L&&mobile?'':'pr=pr*.62+.38*(texture2D(detalle,vPd.zy*1.7).g*w3.x+texture2D(detalle,vPd.xz*1.7).g*w3.y+texture2D(detalle,vPd.xy*1.7).g*w3.z);'}
+   ${L&&mobile||LIGERO?'':'pr=pr*.62+.38*(texture2D(detalle,vPd.zy*1.7).g*w3.x+texture2D(detalle,vPd.xz*1.7).g*w3.y+texture2D(detalle,vPd.xy*1.7).g*w3.z);'}
    // grano fino, grietas y manchas de liquen
-   vec2 uf=w3.y>.5?vPd.xz:w3.x>.5?vPd.zy:vPd.xy;float fi=.5,lq=.5;if((length(vViewPosition)*lejania)<20.){fi=texture2D(detalle,uf*4.3).g;lq=texture2D(detalle,uf*.83+.41).a;}
+   vec2 uf=w3.y>.5?vPd.xz:w3.x>.5?vPd.zy:vPd.xy;float fi=.5,lq=.5;${LIGERO?'':'if((length(vViewPosition)*lejania)<20.)'}{${LIGERO?'':'fi=texture2D(detalle,uf*4.3).g;'}lq=texture2D(detalle,uf*.83+.41).a;}
    pr=clamp(pr*.8+.2*fi+.02,0.,1.);bulto=pr;
    ${L&&mobile?`vec3 dib=vec3(0.);vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42;dib=capaC(3.,vec2(q.z,-q.y)).rgb*w3.x+capaC(3.,q.xz).rgb*w3.y+capaC(3.,vec2(q.x,-q.y)).rgb*w3.z;bulto=dot(dib,vec3(.3));pr=mix(.52,pr,.55);}`:L?`vec3 dib=vec3(0.);nRoca=vNd;vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42;float ce=smoothstep(20.,6.,(length(vViewPosition)*lejania)),pe=0.;vec3 nn=vec3(0.);
      // tres lados, y solo se leen los que cuentan
@@ -376,14 +381,14 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
    s.vertexShader='varying vec3 vMundo;varying vec4 vLados;varying float vMez;\n'+s.vertexShader.replace('#include <beginnormal_vertex>',`
     vec3 pie=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,alOjo=normalize(cameraPosition-pie),der=normalize(cross(vec3(0.,1.,0.),alOjo)),arr=normalize(mix(vec3(0.,1.,0.),cross(alOjo,der),.5));
     {float lado=atan(dot(alOjo.xz,normalize(instanceMatrix[0].xz)),dot(alOjo.xz,normalize(instanceMatrix[2].xz)))/.7853982+8.,l0=mod(floor(lado),8.),l1=mod(l0+1.,8.);
-    vMez=smoothstep(.3,.7,fract(lado));vec2 q=vec2(l0,l1),rev=step(3.5,q);q-=rev*4.;q=(q+normal.x*.47*(1.-2.*rev))/8.;vLados=vec4(uv.x+q.x,uv.y,uv.x+q.y,uv.y);}
+    vMez=smoothstep(.3,.7,fract(lado));vec2 q=vec2(l0,l1),rev=step(3.5,q);q-=rev*4.;q=(q+normal.x*.47*(1.-2.*rev))/8.;vLados=vec4(uv.x+q.x,uv.y,uv.x+q.y,uv.y);${LIGERO?'if(vMez>.5)vLados.xy=vLados.zw;':''}}
     vec3 objectNormal=normalize(der*normal.x*.75+arr*mix(-.1,.8,normal.y)+alOjo*.36);`)
     .replace('#include <defaultnormal_vertex>','vec3 transformedNormal=(viewMatrix*vec4(objectNormal,0.)).xyz;')
     .replace('#include <project_vertex>',`vMundo=pie+der*position.x*length(instanceMatrix[0].xyz)+arr*position.y*length(instanceMatrix[1].xyz);
     vec4 mvPosition=viewMatrix*vec4(vMundo,1.);gl_Position=projectionMatrix*mvPosition;\n`+FUNDE);
    s.fragmentShader='varying vec3 vMundo;varying vec4 vLados;varying float vMez;uniform vec3 haciaSol;\n'+s.fragmentShader.replace('#include <map_fragment>',`
     {vec2 dx=dFdx(vLados.xy),dy=dFdy(vLados.xy),tx=dx*vec2(${W}.,${H}.),ty=dy*vec2(${W}.,${H}.);
-    float pm=fract(52.9829189*fract(dot(gl_FragCoord.yx+17.,vec2(.06711056,.00583715))));vec4 f=textureGrad(map,pm<vMez?vLados.zw:vLados.xy,dx,dy);
+    float pm=fract(52.9829189*fract(dot(gl_FragCoord.yx+17.,vec2(.06711056,.00583715))));vec4 f=${LIGERO?'texture2D(map,vLados.xy)':'textureGrad(map,pm<vMez?vLados.zw:vLados.xy,dx,dy)'};
     diffuseColor.rgb*=f.rgb/max(f.a,.04);diffuseColor.a=f.a*(1.+max(0.,.5*log2(max(dot(tx,tx),dot(ty,ty))))*.25);}`)
     .replace('#include <normal_fragment_begin>',NORMAL)
     .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
