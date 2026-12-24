@@ -1,5 +1,11 @@
 <script>
 // Abre los dibujos (con la pantalla de carga ya puesta y moviéndose) y después pone en marcha el juego, módulo tras módulo.
+// En un equipo muy ocupado, la página puede recargarse antes de que el navegador termine de guardar (la calidad, el mapa, la partida). Por eso lo
+// recién guardado viaja también con la propia página, y al volver se compara. Solo vale un minuto: después manda lo guardado.
+try{
+ const g=history.state?.guardado;if(g){if(Date.now()-g.t<6e4)for(const [k,v] of g.l)if(localStorage.getItem(k)!==v)localStorage.setItem(k,v);history.replaceState(null,'')}
+ addEventListener('beforeunload',()=>{try{history.replaceState({guardado:{t:Date.now(),l:Object.entries(localStorage).filter(([k])=>/^(aventura|mewtwo)/.test(k))}},'')}catch{}})
+}catch{}
 (async()=>{
  const listas=window.IMAGENES_AVENTURA={},respira=()=>new Promise(f=>setTimeout(f,0));
  await Promise.all([...document.querySelectorAll('script[data-imagen]')].map(async s=>{

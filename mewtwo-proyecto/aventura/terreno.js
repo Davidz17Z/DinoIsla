@@ -1,5 +1,5 @@
 // Terreno del mapa elegido: alturas, agua, colores y por dónde se puede andar. Alturas en metros. La forma de cada mapa está en aventura/mapas/.
-const MAPA=(()=>{let id='';try{id=localStorage.getItem(GUARDA_MAPA);const m=history.state?.mapa;if(m){id=m;localStorage.setItem(GUARDA_MAPA,m);history.replaceState(null,'')}}catch{}return MAPAS[id]||MAPAS['bosque-inicial']})();
+const MAPA=(()=>{let id='';try{id=localStorage.getItem(GUARDA_MAPA)}catch{}return MAPAS[id]||MAPAS['bosque-inicial']})();
 const vegetacionSol={value:vec(0,1,0)};   // hacia dónde está el sol: lo comparten suelo y plantas (lo pone ambiente.js)
 const terreno=(()=>{
  const {LADO,N,LUGARES,CAMINOS,CRATER}=MAPA,PASO=LADO/N,V=N+1,SUBE=.34,PENDIENTE=1.02;
