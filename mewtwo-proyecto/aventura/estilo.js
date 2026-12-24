@@ -69,6 +69,7 @@ const ESTILO=(()=>{
  .aventura .panel .pie,.touch.aventura #overlay .panel .pie{margin:auto 0 0;padding-top:10px;max-width:none;font-size:calc(clamp(15px,2.5vh,19px)*var(--k));opacity:.9}
  .aventura .rollo{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -12px 0 -16px;padding:0 12px 6px 16px;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--mineral) transparent}
  .aventura #creditos{margin:0;max-width:46em}.aventura #creditos dt{color:var(--acento);font:400 clamp(20px,3vh,25px)/1.25 var(--titulo,Almendra,Georgia,serif);margin:0 0 4px}.aventura #creditos dd{margin:0 0 18px;font:500 calc(17px*var(--k))/1.45 var(--texto);user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}.aventura #creditos[hidden]{display:none}
+ body.aventura:not(.touch) #mandos b{font:700 calc(18px*var(--k))/1.35 var(--texto)}
  .aventura #mandos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:clamp(8px,1.8vh,15px) 34px;margin:0}.aventura #mandos div{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:baseline;font-size:calc(19px*var(--k));line-height:1.25}.aventura #mandos b{color:var(--acento);font:400 calc(20px*var(--k))/1.25 var(--titulo);min-width:78px}.aventura #mandos span{min-width:0}
 
  /* ---- ajustes: una fila es una frase con su valor entre dos cuernos ---- */

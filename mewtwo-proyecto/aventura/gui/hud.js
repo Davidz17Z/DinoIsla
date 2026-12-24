@@ -35,14 +35,21 @@ const HUD=(()=>{
  }
  let t0=0;
  function mueve(dt){
-  if((t0+=dt)<.05)return;const d=t0;t0=0;const {brujula}=GUI.cfg;cam.getWorldDirection(F);const g=Math.atan2(F.x,-F.z)*180/PI,dif=Math.abs((g-yaw+540)%360-180);yaw=g;giro=Math.max(0,giro*Math.exp(-d*1.500)+dif-d*4);if(giro>22)hasta=simTime+3.500;
+  if((t0+=dt)<.05)return;const d=t0;t0=0;if(cola.visto.length||cola.registrado.length)suelta();const {brujula}=GUI.cfg;cam.getWorldDirection(F);const g=Math.atan2(F.x,-F.z)*180/PI,dif=Math.abs((g-yaw+540)%360-180);yaw=g;giro=Math.max(0,giro*Math.exp(-d*1.500)+dif-d*4);if(giro>22)hasta=simTime+3.500;
   const si=brujula==='si'||brujula==='mueve'&&simTime<hasta;if(si!==ve){ve=si;if(si)prepara();rumbo.classList.toggle('ve',si)}if(!si)return;
   for(const m of marcas){const r=((m.de()-g+540)%360)-180,k=r/62,fuera=Math.abs(k)>1,x=Math.round(k*ancho*.48);if(m.x===x&&m.f===fuera)continue;m.x=x;m.f=fuera;m.o.style.opacity=fuera?0:(1-Math.abs(k)**4).toFixed(2);m.o.style.transform='translate3d('+x+'px,'+(16+k*k*27).toFixed(1)+'px,0)'}
  }
  // ---- la meta y las notas ----
  let quita=0;function enseña(t=SABER.meta()){if(!GUI.cfg.objetivo||!t){meta.classList.remove('ve');return}meta.innerHTML=TRAZO.icono('poder')+'<span></span>';meta.children[1].textContent=t;meta.classList.add('ve');clearTimeout(quita);quita=setTimeout(()=>meta.classList.remove('ve'),7000)}
  function nota(icono,titulo,texto){if(GUI.cfg.hud==='poca'||notas.children.length>2)return;const o=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');b.textContent=titulo;s.append(b,texto);o.innerHTML=TRAZO.icono(icono);o.append(s);notas.append(o);setTimeout(()=>o.remove(),3700)}
- SABER.alCambiar((q,x)=>{if(q==='meta'){enseña(x);if(x)SONIDOS.toca('recibe')}else if(q==='registrado'||q==='visto'&&!prota.prueba){nota('pokedex',DATOS.pokemon[x].nombre,q==='visto'?'Visto por primera vez':'Registrado en la Pokédex');SONIDOS.toca('recibe')}else if(q==='marcas'&&ve)prepara()});
+ // Lo de la Pokédex espera a que no haya pelea ni conversación, y lo que llega junto sale en una sola nota
+ const cola={visto:[],registrado:[]};let desde=0;
+ function suelta(){
+  if(simTime<desde+.7&&simTime>=desde||PELEA.activa||dialogo.con||document.body.classList.contains('duelo'))return;let hay=false;
+  for(const q in cola){const l=cola[q].splice(0),v=l.length>1;if(!l.length)continue;hay=true;nota('pokedex',v?l.slice(0,-1).join(', ')+' y '+l.at(-1):l[0],(q==='visto'?v?'Vistos por primera vez':'Visto por primera vez':v?'Registrados en la Pokédex':'Registrado en la Pokédex'))}
+  if(hay)SONIDOS.toca('recibe')
+ }
+ SABER.alCambiar((q,x)=>{if(q==='meta'){enseña(x);if(x)SONIDOS.toca('recibe')}else if(q==='registrado'||q==='visto'&&!prota.prueba){if(!cola[q].length)desde=simTime;cola[q].push(DATOS.pokemon[x].nombre)}else if(q==='marcas'&&ve)prepara()});
  // ---- el nombre de un lugar ----
  const cielo='<svg viewBox="0 0 620 92" aria-hidden="true"><path class="arcoI" d="'+TRAZO.pincel([[10,82],[160,40],[310,26],[460,40],[610,82]],5,'h',10)+'"/><g class="cielo"><path d="'+TRAZO.estrella(310,26,20)+'"/><path d="'+TRAZO.estrella(196,34,8)+'"/><path d="'+TRAZO.estrella(436,35,10)+'"/><path d="'+TRAZO.punto(250,12,3)+TRAZO.punto(388,9,2.400)+TRAZO.punto(500,38,2.400)+TRAZO.punto(120,44,2.400)+'"/></g></svg>';
  const dibuja=santuario.actualiza;santuario.actualiza=dt=>{dibuja(dt);if(!paused&&!mundo.simula&&!mundo.cine)mueve(dt)};
