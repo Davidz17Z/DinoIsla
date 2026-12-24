@@ -214,7 +214,7 @@ const espacio=(()=>{
  function sigue(dt,base){
   if(!prepara())return;
   lento+=dt;if(dt>=1||audio.state!=='running')return;
-  if(cola.length&&lento>.07){const q=cola.shift();if(!hechos.has(q)&&!graba(q)&&HACE[q])hecho(q);lento=0;return}   // uno por turno
+  if(cola.length&&lento>(mobile?.25:.07)&&(!mobile||!abriendo)){const q=cola.shift();if(!hechos.has(q)&&!graba(q)&&HACE[q])hecho(q);lento=0;return}   // uno por turno
   aqui.set(pos.x,base+pos.y+fichaJugador().altura*.8,pos.z);giro.copy(cam.quaternion).invert();
   turno+=dt;if(turno<.085)return;const t=turno;turno=0;
   const c=terreno.enCueva&&aqui.y<12&&!mundo.cine?1-ramp(terreno.enCueva(aqui.x,aqui.z),.55,1.3):0;cueva=lerp(cueva,c,1-exp(-t*5));

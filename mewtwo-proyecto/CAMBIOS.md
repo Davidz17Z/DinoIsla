@@ -2,6 +2,12 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · El juego se quedaba en 20 FPS si el teléfono estaba ocupado al abrir
+
+- `rendimiento.js` (desde la v37): si en los primeros segundos bajar la calidad no ayudaba, decidía que el dibujo no tenía la culpa, devolvía la calidad entera y no volvía a mirarlo nunca. Bastaban 3 s ocupados al abrir. Ahora compara de verdad
+  (un momento con la calidad devuelta y otro quitada), se queda con lo que vaya mejor y vuelve a comparar cada cierto tiempo (6, 12, 24… hasta 120 s). La calidad recordada por ese fallo se olvida (`aventura-ritmo-4`).
+- En el móvil, los sonidos grabados del bosque se abren de uno en uno.
+
 ## 2026-12-24 · Claude · El juego se quedaba en 30 FPS con el límite de 60
 
 - Con «Límite de FPS» en 60 y un arranque lento, `bucle.js` empieza saltándose cuadros (`kStep`). Quien lo devolvía a su sitio era `govern`, que en la aventura ya no se usa desde `rendimiento.js` (v37): se quedaba en 20 o 30 para

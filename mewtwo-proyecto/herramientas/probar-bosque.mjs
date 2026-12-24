@@ -83,6 +83,9 @@ async function probar(parte) {
     __hz = 60; __step(60); RENDIMIENTO.reinicia(); return r;
   });
   // Un equipo que ya arranca a 30: tiene que darse cuenta y bajar; y si bajando no gana nada, devolver la calidad
+  // Al abrir, algo ajeno frena el equipo unos segundos y bajar la calidad no ayuda; después sí. Tiene que volver a intentarlo (se quedaba en 20 para siempre)
+  const recupera = await p.evaluate(() => { RENDIMIENTO.reinicia(); __hz = 20; __step(20 * 8); let n = 0; for (let t = 0; t < 40; t += .25) { __hz = RENDIMIENTO.paso >= 4 ? 60 : 20; __step(__hz / 4); if (t >= 20) n += __hz / 4; } const r = [Math.round(n / 20), RENDIMIENTO.paso]; __hz = 60; __step(60); RENDIMIENTO.reinicia(); return r; });
+  comprueba(recupera[0] >= 50, 'ocupado al abrir y luego libre: vuelve a ir fluido [FPS, escalón]: ' + JSON.stringify(recupera));
   // Con el límite de 60 puesto y un arranque lento, bucle.js empieza saltándose cuadros: hay que volver a dibujarlos todos (se quedaba en 20 o 30)
   const tope = await p.evaluate(() => { const antes = gfx.fps, pinta = renderer.render; let n = 0; gfx.fps = 60; kStep = 3; __hz = 60; __step(60); renderer.render = (e, c) => { if (e === scene) n++; pinta(e, c); }; __step(120); renderer.render = pinta; gfx.fps = antes; kStep = kBase; RENDIMIENTO.reinicia(); return n; });
   comprueba(tope > 114, 'con límite de 60 y arranque lento vuelve a 60: ' + tope + ' cuadros de 120');
