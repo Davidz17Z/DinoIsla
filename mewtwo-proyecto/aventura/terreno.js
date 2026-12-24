@@ -151,9 +151,11 @@ const terreno=(()=>{
     vec2 uvm=vP.xz/${LADO.toFixed(1)}+.5;vec4 m=texture2D(mapaMezcla,uvm);
     vec4 d2=texture2D(detalle,vP.xz*.061+.37);
     vec3 lados=abs(vN);lados/=lados.x+lados.z+.001;
-    ${capas?`float emp=smoothstep(.86,.62,normalize(vN).y),vd=length(vViewPosition),tie=m.r;vec3 dib=vec3(1.);nSuelo=normalize(vN);bool pared=false;vec2 mp;
+    ${capas?`float emp=smoothstep(.86,.62,normalize(vN).y),vd=length(vViewPosition),tie=m.r;vec3 dib=vec3(1.);nSuelo=normalize(vN);bool pared=false,deX=false;vec2 mp;
     // Los sitios se funden por la altura del dibujo: la hierba asoma entre las hojas y las piedras salen de la tierra. Se leen solo las dos capas que más pesan
-    {vec3 aN=nSuelo;bool deLado=emp>.5||m.g>.5&&aN.y<.8;vec2 p=deLado?(lados.x>.5?vec2(vP.z,-vP.y):vec2(vP.x,-vP.y)):vP.xz;pared=deLado;
+    {vec3 aN=nSuelo;
+     // el lado por el que se pinta sale de la cara de verdad, no de la normal suavizada: así no se estira en las paredes
+     vec3 cara=abs(normalize(cross(dFdx(vP),dFdy(vP))));deX=cara.x>cara.z;bool deLado=cara.y<.62||emp>.5&&cara.y<.8;vec2 p=deLado?(deX?vec2(vP.z,-vP.y):vec2(vP.x,-vP.y)):vP.xz;pared=deLado;
      mp=p*.8;tie=max(0.,m.r-m.g);
      // de lejos el dibujo ya no se distingue (su media es 1): no se lee
      float le=smoothstep(${mobile?'17.,25.':'26.,36.'},vd);if(le<1.){float w[5];w[3]=m.g;w[4]=m.b*(1.-m.g);w[2]=max(0.,m.r-m.b*.8)*(1.-m.g);w[1]=m.a*max(0.,1.-m.r-m.g);w[0]=max(0.,1.-w[1]-w[2]-w[3]-w[4]);
@@ -166,7 +168,7 @@ const terreno=(()=>{
      // la misma capa, más grande y girada: rompe la repetición
      vec2 pg=mat2(.8,.6,-.6,.8)*p/(ea*4.3)+.31;float gr=vd>16.?1.:capaC(float(a),pg).g;
      dib=mix(vec3(dot(ca.rgb,vec3(.3,.5,.2))),ca.rgb,.8)*mix(1.,gr,.45*smoothstep(16.,11.,vd));`}
-     dib=mix(dib,vec3(1.),le);na*=cerN*(a==3?1.:a==2?.55:.85);nSuelo=normalize(deLado?(lados.x>.5?aN+vec3(0.,-na.y,na.x):aN+vec3(na.x,-na.y,0.)):aN+vec3(na.x,0.,na.y));}}
+     dib=mix(dib,vec3(1.),le);na*=cerN*(a==3?1.:a==2?.55:.85);nSuelo=normalize(deLado?(deX?aN+vec3(0.,-na.y,na.x):aN+vec3(na.x,-na.y,0.)):aN+vec3(na.x,0.,na.y));}}
     float k=.5;vec4 d1=texture2D(detalle,mp*.34);float capas=.5;if(m.g>.02)capas=mix(texture2D(detalle,vec2(vP.x*.045,vP.y*.3)).b,texture2D(detalle,vec2(vP.z*.045,vP.y*.3)).b,lados.x);
     if(emp>.03){d2=mix(d2,mix(texture2D(detalle,vP.xy*.061+.37),texture2D(detalle,vP.zy*.061+.37),lados.x),emp);}`:`    // roca: grano y capas horizontales; musgo donde hay repisas
     float r=.5,capas=.5;if(m.g>.02){r=mix(texture2D(detalle,vP.xy*.19).b,texture2D(detalle,vP.zy*.19).b,lados.x);
@@ -195,7 +197,7 @@ const terreno=(()=>{
      sue=mix(sue,sue*vec3(.5,.66,.42)+vec3(.0,.012,.0),mata*lej*.75);sue=mix(sue,sue*vec3(1.12,1.1,.8),(1.-mata)*lej*(1.-tie)*(1.-m.g)*.6);
     }
     diffuseColor.rgb=sue*(.5+1.*max(k,0.))*mix(.8+.4*d2.a,1.,m.g*.8);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.86,1.,.9),vec3(1.1,1.02,.86),d2.r),(1.-tie)*(1.-m.g));
-    ${capas?`diffuseColor.rgb*=dib;{float mu=m.g*smoothstep(.46,.74,d1.a*.5+texture2D(detalle,mp*.11+.3).a*.22+capas*.14+vN.y*.35);if(mu>.02){vec4 c=capaC(5.,mp);float t=smoothstep(.3,.62,mu+.9*(c.a-.62));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.165,.045)*c.rgb,t*.9);${mobile?'':`vec2 n=capaN(5.,mp);nSuelo=normalize(mix(nSuelo,normalize(vN)+(!pared?vec3(n.x,0.,n.y):lados.x>.5?vec3(0.,-n.y,n.x):vec3(n.x,-n.y,0.)),t));`}}}`
+    ${capas?`float claro=clamp(dot(diffuseColor.rgb,vec3(.3,.6,.1))*7.,.35,1.);diffuseColor.rgb*=dib;{float mu=m.g*smoothstep(.46,.74,d1.a*.5+texture2D(detalle,mp*.11+.3).a*.22+capas*.14+vN.y*.35);if(mu>.02){vec4 c=capaC(5.,mp);float t=smoothstep(.22,.8,mu+.9*(c.a-.62));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.165,.045)*claro*c.rgb,t*.88);${mobile?'':`vec2 n=capaN(5.,mp);nSuelo=normalize(mix(nSuelo,normalize(vN)+(!pared?vec3(n.x,0.,n.y):deX?vec3(0.,-n.y,n.x):vec3(n.x,-n.y,0.)),t));`}}}`
      :'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.05)*(.6+.8*d1.r),m.g*smoothstep(.5,.72,d1.a*.45+capas*.35+vN.y*.35)*.75);'}`)
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+(capas?'normal=normalize((viewMatrix*vec4(nSuelo,0.)).xyz);':''))
   };

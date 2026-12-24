@@ -9,6 +9,8 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   `sonidoDe('viento')` (`aventura/recursos.js`). Si uno falta, cada módulo usa lo que ya sabía hacer solo.
 - **Suelo** (`terreno.js`): seis capas con relieve (hierba, hojarasca, tierra, roca, arena, musgo) en dos `DataArrayTexture`. El color de cada sitio lo sigue poniendo el mapa; la capa pone el dibujo. Se
   funden por la altura del dibujo y solo se leen las dos que más pesan. `mapaMezcla.a` es ahora la hojarasca. Las rocas usan las mismas capas por tres lados. `terreno.capas` y `terreno.CAPAS`.
+  El dibujo se pega por el lado de la cara de verdad (no de la normal suavizada), no se lee de lejos y el móvil usa una versión corta: mide el coste con la v28 si tocas ese sombreador.
+- El brillo de los hongos (`paisaje.js`) ya no se corta en recto contra la pared. «Saltar» no asoma con el juego en pausa.
 - **Plantas** (`vegetacion.js`): hojas, ramas de abeto y helechos nuevos, al doble de tamaño (atlas de 2048 en PC y 1024 en el móvil), y corteza nueva. Los árboles no cambian de sitio.
 - **Sonidos** (`espacio.js`): viento, hojas, arroyo, orilla, cascada, pasos y un pájaro son grabaciones (`GRABADO`); lo demás se sigue sintetizando en `HACE`.
 - **Música** (`musica.js`): siete piezas propias. Portada, una por cada altura del mapa con silencios en medio, pelea (en bucle, entra y sale sola), victoria y una frase al descubrir un lugar. En las escenas

@@ -69,11 +69,11 @@ const paisaje=(()=>{
      float a=zona*smoothstep(0.,7.,5.-suelo)*smoothstep(.18,.5,n+.2*(1.-dentro));gl_FragColor=vec4(mix(c*luz,niebla,smoothstep(90.,300.,d)*.85),a*.96);${FIN}}`}),grupo);mar.position.y=5;mar.renderOrder=6
  }
 
- // ---- el brillo de los hongos ----
+ // ---- el brillo de los hongos (se adelanta un poco en profundidad para que la pared o el suelo de detrás no lo corten en recto) ----
  const halos=(()=>{
   if(!MAPA.luces?.length)return null;const p=[],s=[];for(const [x,y,z,e] of MAPA.luces){p.push(x,y,z,x,y-.35*e,z);s.push(.8+e*1.5,1.6+e*3.2)}
   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{hora,alto:{value:500},quien:{value:vec()}},
-   vertexShader:'attribute float s;uniform float hora,alto;uniform vec3 quien;varying float a;void main(){vec4 m=modelViewMatrix*vec4(position,1.);float d=-m.z;gl_PointSize=min(420.,alto*s/max(.4,d)*1.1);a=(.8+.2*sin(hora*1.1+(position.x+position.z)*2.3))*smoothstep(.3,1.6,d)*exp(-d*.022);vec3 q=position-quien;a*=1.+1.1*exp(-dot(q,q)*.22);if(d<.1)gl_PointSize=0.;gl_Position=projectionMatrix*m;}',
+   vertexShader:'attribute float s;uniform float hora,alto;uniform vec3 quien;varying float a;void main(){vec4 m=modelViewMatrix*vec4(position,1.);float d=-m.z;gl_PointSize=min(420.,alto*s/max(.4,d)*1.1);a=(.8+.2*sin(hora*1.1+(position.x+position.z)*2.3))*smoothstep(.3,1.6,d)*exp(-d*.022);vec3 q=position-quien;a*=1.+1.1*exp(-dot(q,q)*.22);if(d<.1)gl_PointSize=0.;gl_Position=projectionMatrix*m;vec4 c=projectionMatrix*vec4(m.xy,m.z+min(s*.6,d*.5),1.);gl_Position.z=c.z/c.w*gl_Position.w;}',
    fragmentShader:'varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.10,.46,.58)*a*pow(max(0.,1.-r),2.)*.62,1.);}'});
   const o=new T.Points(malla(p,null,{s:[s,1]}),m);o.renderOrder=5;grupo.add(o);return o
  })();
