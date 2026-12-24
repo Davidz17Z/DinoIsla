@@ -1,7 +1,8 @@
 // Qué mapa se juega. Cada uno está en aventura/mapas/ y dice su forma, sus caminos, sus lugares y qué crece en él; el resto del juego es igual
 // para todos. Se elige al cargar, porque el terreno y las plantas se hacen una sola vez.
 const MAPAS={},GUARDA_MAPA='aventura-mapa';
-const cambiaMapa=id=>{try{localStorage.setItem(GUARDA_MAPA,id)}catch{}location.reload()};
+// El mapa elegido va también en la propia página: en un equipo muy ocupado, puede recargarse antes de que el navegador termine de guardarlo
+const cambiaMapa=id=>{try{localStorage.setItem(GUARDA_MAPA,id)}catch{}try{history.replaceState({mapa:id},'')}catch{}location.reload()};
 // Distancia de un punto a unas líneas quebradas [[x,z,…]…], sin raíces hasta el final: se llama un millón de veces al cargar.
 // cerca(x,z) deja en «punto» el valor extra de cada línea (3.er número) en el sitio más cercano
 function quebradas(lineas){
