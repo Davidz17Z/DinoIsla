@@ -2,7 +2,7 @@
 // Lo que se dice sale del guion (guion.txt); la caja de texto está en interfaz-dialogo.js.
 const dialogo=(()=>{
  const LETRAS=46,lugar=vec(),mira=vec(),cerquita=vec(),alSuelo=(x,z)=>Math.max(terreno.altura(x,z),terreno.nivel(x,z))-bosque.base;
- let comoSeLlamaba='',con=null,ve=null,cerca=null,escena=null,i=0,linea=null,letras=0,avance=0,pausa=0,opciones=null,elegida=0,listo=0,descanso=0,mezcla=0,lado=1,haciaQuien=.5,primer=0,hueco=.68;
+ let comoSeLlamaba='',con=null,ve=null,cerca=null,escena=null,i=0,linea=null,letras=0,avance=0,pausa=0,opciones=null,elegida=0,listo=0,descanso=0,mezcla=0,lado=1,haciaQuien=.5,primer=0,varios=false,hueco=.68;
  const SIN='???';   // quien aún no tiene nombre
  // «{prota}» en una frase: su nombre o, si no tiene, nada (y sin dejar comas sueltas)
  const texto=s=>{const n=prota.nombre;return n?s.replace(/\{prota\}/gi,n):s.replace(/(^|[.!?¡¿]\s*)\{prota\},\s*(\S)/gi,(_,a,b)=>a+b.toUpperCase()).replace(/,?\s*\{prota\}/gi,'')},aProta=()=>Math.atan2(ve.x-pos.x,ve.z-pos.z);
@@ -25,10 +25,10 @@ const dialogo=(()=>{
   }
   cierra(true)
  }
- const va=a=>{if(a==='fin'){cierra(true);return false}escena=a;i=0;return true};
+ const va=a=>{if(a==='fin'){cierra(true);return false}escena=a;i=0;varios||=new Set(GUION.escenas[a].pasos.map(p=>p.quien).filter(q=>q&&gente.busca(q))).size>1;return true};
  function abre(v,cual=v.d.habla){
   if(con||!GUION.escenas[cual])return false;
-  clearControls();comoSeLlamaba=prota.nombre;con=ve=v;cerca=null;linea=opciones=null;va(cual);lado=eligeLado();mundo.mira=aProta();document.body.classList.add('hablando');tone(330,440,.16,.028);sigue();return true
+  clearControls();comoSeLlamaba=prota.nombre;con=ve=v;cerca=null;varios=false;primer=1;linea=opciones=null;va(cual);lado=eligeLado();mundo.mira=aProta();document.body.classList.add('hablando');tone(330,440,.16,.028);sigue();return true
  }
  function cierra(entera=false){
   if(!con)return;const v=con,e=escena;ve.voz=0;con=ve=linea=opciones=null;mundo.mira=null;descanso=.35;document.body.classList.remove('hablando');
@@ -91,8 +91,8 @@ const dialogo=(()=>{
   const t=alcance(mx,mz,mx+cx*D,mz+cz*D,y+bosque.base);
   lugar.set(mx+cx*D*t,y,mz+cz*D*t);lugar.y=Math.max(lugar.y,alSuelo(lugar.x,lugar.z)+.4);
   mira.set(pos.x+dx*lerp(.38,.62,haciaQuien),suelo+alto*.5-D*t*tan*(1-hueco)*.96,pos.z+dz*lerp(.38,.62,haciaQuien));
-  // Quien es pequeño se perdería en ese plano: mientras habla, la cámara se le acerca
-  const k=primer*clamp((f.altura-ve.alto)/f.altura)*.95;if(k>.02){const y=ve.y+ve.alza-bosque.base+ve.alto*.62;cerquita.set(ve.x,y,ve.z);lugar.lerp(cerquita,k);lugar.y=Math.max(lugar.y,alSuelo(lugar.x,lugar.z)+.16);cerquita.y-=lugar.distanceTo(cerquita)*tan*(1-hueco)*.85;mira.lerp(cerquita,Math.min(1,k*1.8))}
+  // Si hablan varios, a quien es pequeño se le perdería: mientras habla, la cámara se le acerca
+  const k=!varios?0:primer*clamp((f.altura-ve.alto)/f.altura)*.95;if(k>.02){const y=ve.y+ve.alza-bosque.base+ve.alto*.62;cerquita.set(ve.x,y,ve.z);lugar.lerp(cerquita,k);lugar.y=Math.max(lugar.y,alSuelo(lugar.x,lugar.z)+.16);cerquita.y-=lugar.distanceTo(cerquita)*tan*(1-hueco)*.85;mira.lerp(cerquita,Math.min(1,k*1.8))}
   return t
  }
  function eligeLado(){   // el lado con más sitio; si dan igual, el que ya mira la cámara

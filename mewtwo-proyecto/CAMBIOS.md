@@ -10,7 +10,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 - **Cámara y pantalla de pelea**: encuadra a los dos, planos cortos en los momentos fuertes, contador de golpes, avisos, rayas de impacto (como mucho tres por segundo) y estelas (`creaEstela`).
 - **La mira** vuelve en las peleas y se enciende con el rival a tiro. Fuera de ellas, para puzles: `mundo.mirilla(true)` y `mundo.mirilla(false)`.
 - **Dos toques de Espacio** (o el botón de levitar) mientras se vuela bajan hasta el suelo. Antes, en PC, el segundo toque volvía a subir.
-- **Guion**: `[suma nota n]`, `[si nota >= n -> x]`, `[si nota < n -> x]`, `[gesto Fulano cual]`, `[cara Fulano cual]`. Si habla otro que está cerca, la cámara cambia a él y se acerca si es pequeño.
+- **Guion**: `[suma nota n]`, `[si nota >= n -> x]`, `[si nota < n -> x]`, `[gesto Fulano cual]`, `[cara Fulano cual]`. Si habla otro que está cerca, la cámara cambia a él y, si es pequeño, se le acerca.
 - `gente.salta(v,x,z,segundos,alCaer)`: un salto de verdad para las escenas. `actor.habla:true`: usa su voz al empezar cada frase.
 - El destello de la esquiva va ahora con el tamaño del personaje en la aventura. La arena no cambia.
 
