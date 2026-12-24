@@ -45,7 +45,7 @@ if(!mobile){
 }
 function lockMouse(){if(mobile||document.pointerLockElement||!canvas.requestPointerLock)return;try{const r=canvas.requestPointerLock();r?.catch?.(()=>{})}catch{}}
 // El aviso de que el ratón quedó suelto llega un poco tarde: si lo soltó el propio juego y ya se cerró el menú, no es una pausa nueva
-let wasLocked=false;document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===canvas;const mio=!on&&sueltaRaton;if(!on)sueltaRaton=false;if(wasLocked&&!on&&!paused&&!document.hidden){if(mio)lockMouse();else togglePause(true)}wasLocked=on;hoverX=hoverY=null});
+let wasLocked=false;document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===canvas;if(mundo.leyendo?.()){wasLocked=false;sueltaRaton=false;if(on)document.exitPointerLock();return}const mio=!on&&sueltaRaton;if(!on)sueltaRaton=false;if(wasLocked&&!on&&!paused&&!document.hidden){if(mio)lockMouse();else togglePause(true)}wasLocked=on;hoverX=hoverY=null});
 canvas.onpointerdown=e=>{if(paused)return;unlock();lockMouse();drag=true;if(!document.pointerLockElement)try{canvas.setPointerCapture(e.pointerId)}catch{}};
 canvas.addEventListener('pointerup',()=>{drag=false});
 let hoverX=null,hoverY=null;

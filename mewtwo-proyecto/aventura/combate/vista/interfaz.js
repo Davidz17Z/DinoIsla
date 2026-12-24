@@ -113,6 +113,7 @@ const PANTALLA_PELEA=(()=>{
   hoja.querySelector('h2').textContent='Los ataques de '+nom(l.especie);hoja.querySelector('ul').replaceChildren(...l.movs.map((id,i)=>f(ic(CLASE[MOVS[id].forma]||CLASE.proyectil,'QERF'[i]),MOVS[id].nombre,MOVS[id].ayuda||'',color(MOVS[id]))),f(ic(DIBUJO.ligero,'Clic'),'Golpear','Un toque, golpe rápido. Mantén, golpe fuerte.'),f(ic(DIBUJO.guardia,mobile?'':'Clic der.'),'Bloquear','Aro blanco: bloquea justo cuando se cierre.'),f(ic(DIBUJO.esquiva,'Mayús'),'Esquivar','Aro naranja: no se puede parar, apártate (o salta).'),f(ic(DIBUJO.respira,'X'),'Descansar','Lejos y quieto recuperas energía solo.'));
   hoja.hidden=false;PELEA.b.quieta=true;document.exitPointerLock?.();hoja.querySelector('button').focus({preventScroll:true})
  }
+ mundo.leyendo=()=>!hoja.hidden;   // con la hoja abierta el ratón anda suelto, y eso no es querer pausar
  function cierra(){if(hoja.hidden)return;hoja.hidden=true;if(PELEA.b)PELEA.b.quieta=false;try{localStorage.setItem(VISTOS,JSON.stringify([...new Set([...vistos(),PELEA.yo.especie])]))}catch{}clearControls();MANDOS_PELEA.suelta();if(!mobile&&!paused)lockMouse()}
  hoja.querySelector('button').onclick=e=>{e.stopPropagation();cierra()};hoja.addEventListener('pointerdown',e=>e.stopPropagation());hoja.addEventListener('mousedown',e=>e.stopPropagation());
  function sal(){negro.classList.add('ya');togglePause(false);setTimeout(()=>{PELEA.acaba();setTimeout(()=>negro.classList.remove('ya'),120)},330)}

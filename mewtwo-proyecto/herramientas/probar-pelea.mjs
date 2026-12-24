@@ -71,7 +71,7 @@ async function probar(cual) {
 
   // Mantener el botón de golpear: primero el rápido y enseguida el fuerte. Y el aviso de lo que viene
   const largo = await p.evaluate(() => { const y = PELEA.yo, r = PELEA.rival, v = []; r.orden.mov = null; __step(60); y.p.x = r.p.x + 1.3; y.p.z = r.p.z; __step(20); mobile ? MANDOS_PELEA.dedo('ligero', true) : mundo.boton({button: 0}); for (let i = 0; i < 50; i++) { __step(1); const m = PELEA.yo.accion?.mov.id; if (m && v.at(-1) !== m) v.push(m); } mobile ? MANDOS_PELEA.dedo('ligero', false) : dispatchEvent(new MouseEvent('mouseup', {button: 0})); return v; });
-  const aviso = await p.evaluate(() => { __step(80); const r = PELEA.rival; r.orden.apunta = COMBATE.centro(PELEA.yo); r.orden.mov = r.movs[0]; let v = 0; for (let i = 0; i < 40; i++) { __step(1); v = Math.max(v, +document.getElementById('peleaAviso').style.opacity || 0); if (v && r.accion?.total > .2) break; } return [v, document.getElementById('peleaQue').textContent]; }); await foto('aviso');
+  const aviso = await p.evaluate(() => { __step(80); const r = PELEA.rival; let v = 0; for (let i = 0; i < 300; i++) { if (!r.accion) { r.orden.apunta = COMBATE.centro(PELEA.yo); r.orden.mov = r.movs[0]; } __step(1); v = Math.max(v, +document.getElementById('peleaAviso').style.opacity || 0); if (v && r.accion?.total > .2) break; } return [v, document.getElementById('peleaQue').textContent]; }); await foto('aviso');
   comprueba(largo[0] === 'golpe-1' && largo.includes('alza') && aviso[0] === 1 && aviso[1].length > 3, 'mantener da el golpe fuerte y se avisa del ataque del rival: ' + JSON.stringify([largo, aviso]));
 
   // 3. Un choque de rayos, que se vea y se decida
