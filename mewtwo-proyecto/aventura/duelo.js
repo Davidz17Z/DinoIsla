@@ -311,18 +311,20 @@ const duelo=(()=>{
   if(D.ang){voltea(v.sitio,D.ang,D.ex,D.ez,v.alto*.45,v.alza,v.radio*.6,D.fase==='suelo'||D.fase==='vencido');v.sitio.quaternion.copy(Q)}else v.sitio.quaternion.identity();
   dentro(pos,vel);
   // La cámara está siempre detrás del jugador. Solo gira sola si el rival se sale de la vista, despacio y hasta tenerlo otra vez delante
-  const h=hacia(),q=angulo(h.a,camYaw),quiet=camTarget===null&&performance.now()-lastManual>1200;if(Math.abs(q)>.8)ayuda=true;else if(Math.abs(q)<.3)ayuda=false;
+  const h=hacia(),q=angulo(h.a,camYaw),quiet=camTarget===null&&performance.now()-lastManual>1200;if(Math.abs(q)>1)ayuda=true;else if(Math.abs(q)<.6)ayuda=false;
   if(ayuda&&quiet&&h.d>.5)camYaw+=clamp(q*2.2,-1.7,1.7)*dt;
+  // De cerca, el jugador no debe taparlo: la cámara se ladea lo justo, hacia el lado en que ya está
+  else if(!ayuda&&performance.now()-lastManual>500&&h.d<2.4&&Math.abs(q)<.62)camYaw-=(q>=0?1:-1)*Math.min(1.5,(.66-Math.abs(q))*4)*dt;
   api.alPintar?.()
  }
  // El foco sigue siendo el jugador: se corre un poco hacia el rival, nunca tanto como para que el jugador se acerque al borde, y se aleja si se separan
- const otro=mundo.plano,corre=vec(),quiere=vec();let lejos=0;
+ const otro=mundo.plano,corre=vec(),quiere=vec();let lejos=0,cerca=0;
  mundo.plano=(dt,foco)=>{
-  otro?.(dt,foco);juntos=clamp(juntos+(D&&!mundo.cine?dt:-dt)*1.6);if(!D){corre.set(0,0,0);lejos=0;return}
+  otro?.(dt,foco);juntos=clamp(juntos+(D&&!mundo.cine?dt:-dt)*1.6);if(!D){corre.set(0,0,0);lejos=cerca=0;return}
   const u=smooth(juntos),L=cam.position.distanceTo(foco),alto=L*Math.tan(cam.fov*PI/360),h=hacia(),sua=1-Math.exp(-dt*5);
   quiere.set(-h.ux,0,-h.uz).multiplyScalar(Math.min(h.d*.4,alto*Math.min(cam.aspect,1.4)*.36));quiere.y=clamp((D.v.alza-altoJ())*.3,-alto*.2,alto*.24);corre.lerp(quiere,sua);
   lejos=lerp(lejos,clamp((h.d-2.2)*.12+Math.max(D.v.alza,altoJ())*.12,0,.45),sua);
-  A.copy(cam.position).sub(foco);foco.addScaledVector(corre,u);cam.position.copy(foco).addScaledVector(A,1+lejos*u);
+  A.copy(cam.position).sub(foco);foco.addScaledVector(corre,u);cam.position.copy(foco).addScaledVector(A,1+lejos*u);cerca=lerp(cerca,clamp((2.6-h.d)/1.4),sua*.5);cam.position.y+=cerca*u*L*.13;   // de cerca mira algo más desde arriba
   const y=Math.max(terreno.altura(cam.position.x,cam.position.z),terreno.nivel(cam.position.x,cam.position.z))-bosque.base+.16;if(cam.position.y<y)cam.position.y=y
  };
  const antes=santuario.actualiza;santuario.actualiza=dt=>{antes(dt);actualiza(dt)};

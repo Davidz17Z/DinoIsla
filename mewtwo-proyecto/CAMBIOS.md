@@ -5,7 +5,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 ## 2026-12-24 · Claude · Peleas más claras, cámara de pelea fija en el jugador y personajes nadadores
 
 - **Cámara de pelea** (`duelo.js`): fuera los planos cortos y el encuadre al punto medio. El foco es siempre el jugador, corrido un poco hacia el rival con un tope según la pantalla, y solo gira sola,
-  despacio, si el rival se sale de la vista y no se toca la cámara. `probar-bosque.mjs` comprueba que el jugador no salga de la pantalla en toda la pelea.
+  despacio, si el rival se sale de la vista (o si el jugador lo tapa de cerca) y no se toca la cámara. `probar-bosque.mjs` comprueba que el jugador no salga de la pantalla en toda la pelea.
 - **Pelea más clara y algo más fácil**: avisos más largos, combos de dos golpes (tres enfadado), más pausa entre ataques y más rato cansado. Los ataques aparecen poco a poco: embestida y lanzamiento, al
   enfadarse o si la pelea se alarga. El forcejeo sale como mucho una vez. Menos destellos, y su barra brilla mientras se le puede pegar bien.
 - **`capacidades.velocidadNado`** (m/s, junto a `calado`): nada a esa velocidad, gira mejor en el agua, deja estela y salta fuera como un delfín, más alto cuanto más deprisa va. Sin ese campo todo sigue
