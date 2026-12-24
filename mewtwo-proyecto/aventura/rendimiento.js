@@ -2,7 +2,7 @@
 // nota (distancias, reflejos, relieve de lejos) y después la nitidez. Lo que mide la pantalla no sirve de vara: si el equipo ya arranca a 30, la
 // pantalla parece de 30 y nadie bajaría nada. Si al llegar abajo no va mejor, lo que frena no es el dibujo: se devuelve la calidad y se dice.
 const RENDIMIENTO=(()=>{
- const GUARDA='aventura-ritmo-2',PASOS=[[0,0],[1,0],[1,.22],[2,.4],[2,.6],[3,.8],[3,1],[3,1.4]];   // [detalle reducido, cuánto se baja la nitidez]
+ const GUARDA='aventura-ritmo-3',PASOS=[[0,0],[1,0],[1,.22],[2,.4],[2,.6],[3,.8],[3,1],[3,1.4]];   // [detalle reducido, cuánto se baja la nitidez]
  const alto=(mobile?.3:.42)*1e6,ventana=900,E={paso:0,grafica:0,procesador:0,ajeno:false};
  const escala=p=>{if(!gfx.dyn)return 1;const lleno=canvas.width*canvas.height/renderScale**2,min=Math.min(1,Math.max(.3,Math.sqrt(alto/lleno)));return Math.pow(mobile?Math.max(.6,min):Math.min(.62,min),PASOS[p][1])};
  let desde=0,l=[],bueno=0,espera=5,subio=-1e9,quieto=0,partida0=null;
@@ -13,6 +13,7 @@ const RENDIMIENTO=(()=>{
  }
  // Cada cuadro que da la pantalla: ms desde el anterior
  function regula(ms,now){
+  kStep=kBase;   // con límite de FPS, bucle.js puede empezar saltándose cuadros si el arranque fue lento; aquí nunca se saltan: se baja la calidad
   if(paused||now<transitionUntil||ms>1000){desde=now;l=[];return}
   l.push(ms);const T=now-desde;if(T<ventana||l.length<8)return;
   // dos cuadros malos sueltos (algo que se prepara la primera vez) no cuentan

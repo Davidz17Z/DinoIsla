@@ -2,6 +2,11 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · El juego se quedaba en 30 FPS con el límite de 60
+
+- Con «Límite de FPS» en 60 y un arranque lento, `bucle.js` empieza saltándose cuadros (`kStep`). Quien lo devolvía a su sitio era `govern`, que en la aventura ya no se usa desde `rendimiento.js` (v37): se quedaba en 20 o 30 para
+  siempre, con cualquier calidad. Ahora `regula` nunca deja que se salte cuadros. La v39 arranca más despacio y por eso se notó ahí. La calidad que se había recordado por ese fallo se olvida (`aventura-ritmo-3`).
+
 ## 2026-12-24 · Claude · A 60 MB: música, grabaciones de pelea y luz del bosque calculada
 
 - **Nueve piezas de música nuevas** (dieciséis en total): varias por zona sin repetir la última, la cueva y el agua tienen la suya, dos para pelear, otra contra rivales mucho más fuertes y una de calma al terminar. Se leen mientras
