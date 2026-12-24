@@ -2,7 +2,7 @@
 // Pokémon, algo a un lado, y mira entre él y el rival; se aleja si se separan, se acerca y se inclina un instante en los golpes grandes y en los
 // choques, y nunca cambia hacia dónde se mueve el jugador. En Ajustes de la pelea se puede suavizar o quitar del todo.
 const CAMARA_PELEA=(()=>{
- const foco=vec(),mira=vec(),A=vec(),D=vec(),B=vec();let lejos=0,entra=0,golpe=0,ladea=0,ladeaA=0,libre=9,nueva=true,tiembla=0,fov=0,guia=1,anda=0;
+ const foco=vec(),mira=vec(),A=vec(),D=vec(),B=vec();let lejos=0,alza=0,entra=0,golpe=0,ladea=0,ladeaA=0,libre=9,nueva=true,tiembla=0,fov=0,guia=1,anda=0;
  const guardada=()=>{try{return localStorage.getItem('mewtwo-pelea-camara')||''}catch{return ''}};let modo=['cine','suave','quieta'].includes(guardada())?guardada():matchMedia('(prefers-reduced-motion:reduce)').matches?'suave':'cine';
  const fuerza=()=>modo==='cine'?1:modo==='suave'?.35:0,ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
  function golpea(k,lado=0){golpe=Math.max(golpe,k*.6*fuerza());ladeaA=clamp(lado,-1,1)*.045*k*fuerza()}
@@ -23,8 +23,9 @@ const CAMARA_PELEA=(()=>{
   // Punto al que mira: el jugador, corrido hacia el rival lo justo para que quepan los dos
   const cerca=clamp(1-(d-1)/3),k=ve?ver?.5:Math.min(.42,1.5/Math.max(1,d))*(1-.25*cerca):0;A.set(x.P.x,x.P.y-base+yo.alto*(mobile?.6:.7)+.1,x.P.z);if(ve)B.set(ve.x,ve.y-base,ve.z);if(k){const y=A.y;A.lerp(B,k);A.y=lerp(y,B.y,Math.max(k,Math.min(.48,dv*.2)))}A.y=Math.max(A.y,x.P.y-base+yo.alto*.5);
   if(nueva)foco.copy(A);else foco.lerp(A,1-Math.exp(-dt*9));
-  const s=Math.sin(camYaw),c=Math.cos(camYaw),hombro=ver?0:(portrait?.14:.44)*Math.sqrt(tam)*clamp(d/2.2,.45,1);mira.copy(foco);
-  const pi=clamp(camPitch+.09+.12*cerca,-.4,1.1);D.set(s*Math.cos(pi),Math.sin(pi),c*Math.cos(pi));let L=lejos*(1-.1*golpe);
+  const s=Math.sin(camYaw),c=Math.cos(camYaw),tapa=otro&&!ver?clamp((alto-otro.alto*.8-Math.max(0,dv-.6))/alto)*clamp(1.5-d*.16):0,hombro=ver?0:(portrait?.14:.44)*Math.sqrt(tam)*Math.max(clamp(d/2.2,.45,1),.45+.95*tapa);   // si el rival es más bajo, el propio cuerpo lo taparía: más a un lado y más desde arriba
+  mira.copy(foco);
+  alza=nueva?tapa:lerp(alza,tapa,1-Math.exp(-dt*3));const pi=clamp(camPitch+.09+.12*cerca+.24*alza,-.4,1.1);D.set(s*Math.cos(pi),Math.sin(pi),c*Math.cos(pi));let L=lejos*(1-.1*golpe);
   mira.x+=c*hombro;mira.z-=s*hombro;
   // Nada entre la cámara y el jugador: si hay un tronco o una roca en medio, se acerca
   let L2=L;for(const q of terreno.cerca(mira.x,mira.z)){if(q.r<.18)continue;for(let i=3;i<=10;i++){const u=L*i/10,px=mira.x+D.x*u,pz=mira.z+D.z*u,py=mira.y+D.y*u+base,m=terreno.contacto(q,px,pz);if(m&&m.d<.16&&py<(q.tope??m.alto??1e9)&&py>(q.bajo??-1e9)){L2=Math.min(L2,Math.max(alto*.9+.5,u-L/10));break}}}

@@ -423,11 +423,13 @@ async function probar(parte) {
   for (const [pagina, como] of [['Pausa', 'PAUSA'], ['Personaje', 'PERSONAJE'], ['Controles', 'CONTROLES'], ['Ajustes', 'GRÁFICOS'], ['Créditos', 'CRÉDITOS']]) {
     paginas[pagina] = await p.evaluate(async ([pagina, como]) => {
       const pinta = () => new Promise(r => setTimeout(r, 30)); togglePause(false); await pinta(); togglePause(true); await pinta(); if (como !== 'PAUSA') [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === pagina).click();
+      // el menú entra con una animación: en una máquina lenta puede no haber avanzado todavía aunque hayan pasado los 450 ms
+      const entra = () => document.getAnimations().some(a => a.playState !== 'finished' && a.effect?.getComputedTiming().iterations !== Infinity && document.getElementById('menu').contains(a.effect?.target)); await new Promise(r => setTimeout(r, 450)); for (const fin = Date.now() + 15000; entra() && Date.now() < fin;) await pinta();
       return new Promise(ya => setTimeout(() => {
         const cabe = e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1; }, libre = b => { const r = b.getBoundingClientRect(); return cabe(b) && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; };
         const botones = [...document.querySelectorAll('#menu button')].filter(b => b.checkVisibility() && !b.closest('#gfxBox'));
         ya([document.getElementById('menuTitulo').textContent === pagina, document.getElementById('heading').textContent === como, botones.length > 0 && botones.every(libre), getComputedStyle(document.getElementById('hud')).visibility === 'hidden', document.getElementById('gfxBox').checkVisibility() === (como === 'GRÁFICOS')]);
-      }, 450));
+      }, 30));
     }, [pagina, como]);
     await foto('menu-' + pagina.toLowerCase());
   }

@@ -99,7 +99,7 @@ void main(){vec3 L=vec3(20.,12.,20.),p=az.xyz*L+vel*hora*(.8+.4*az.w);p.xz+=redo
   const ac=l?.accion,ap=ac&&ac.fase<2&&ac.mov.forma==='campo'&&l.orden.apunta;if(ap){const d=clamp(V.plano(l.p,ap),1.5,ac.mov.alcance),u=V.norm(V.de(ap.x-l.p.x,0,ap.z-l.p.z));U.apunta.value.set(l.p.x+u.x*d,l.p.z+u.z*d,ac.mov.radio,.8)}else U.apunta.value.z=-1;
   cosas(b,dt);
   for(const c of E.casillas.values()){
-   if(c.fuego>.14)llamas(c.x+Math.sin(c.k)*.2,Math.max(c.y,c.nivel)-.05,c.z+Math.cos(c.k)*.2,.52,c.fuego,c.k%97);
+   if(c.fuego>.14)llamas(c.x+Math.sin(c.k)*.2,Math.max(c.y,c.nivel)-.05,c.z+Math.cos(c.k)*.2,.3,c.fuego,c.k%97);
    if(c.carga>0&&Math.random()<dt*9)suelta('rayito',V.de(c.x+az(),Math.max(c.y,c.nivel)+.12,c.z+az()),.36,0xffd93a,0xfffde0,{vida:.1,giro:Math.random()*6})
   }
   for(const q of E.nubes){const v=q.que==='vapor',k=mobile?4:7;for(let i=0;i<k;i++){const a=i*2.4+q.r0*7,r=q.r*.62*Math.sqrt((i+.5)/k);una('humo',q.p.x+Math.sin(a+h*.12)*r,q.p.y+.25*q.r*Math.sin(i*1.7+h*.4),q.p.z+Math.cos(a+h*.12)*r,q.r*.72,v?0xdfe9ee:0xb39b7a,0xffffff,clamp(q.densidad*1.1)*(v?.6:.4),0,.12,(i*.37+q.r0)%1,a+h*.1)}}

@@ -49,7 +49,7 @@ const PANTALLA_PELEA=(()=>{
  PELEA.alDecir=q=>di({concentracion:'Falta concentración',camaraSi:'La cámara sigue al rival',camaraNo:'Cámara libre'}[q]||q);
  function escucha(b){
   const yo=()=>PELEA.yo,O=(q,f)=>b.avisos.oye(q,f);
-  O('guardiaPerfecta',({l})=>di(l===yo()?'Bloqueo perfecto':'Te ha leído',2));O('esquivaPerfecta',({l})=>{if(l===yo())di('Esquiva perfecta',2)});O('guardiaRota',({l})=>di(l===yo()?'Guardia rota':'Le rompes la guardia',2));O('equilibrio',({l})=>di(l===yo()?'Pierdes el equilibrio':'Pierde el equilibrio',2));
+  O('guardiaPerfecta',({l})=>di(l===yo()?'Bloqueo perfecto':'Te lo ha parado',2));O('esquivaPerfecta',({l})=>{if(l===yo())di('Esquiva perfecta',2)});O('guardiaRota',({l})=>di(l===yo()?'Guardia rota':'Le rompes la guardia',2));O('equilibrio',({l})=>di(l===yo()?'Pierdes el equilibrio':'Pierde el equilibrio',2));
   O('impacto',({l,de,contra,h})=>{if(l===yo()){const n=performance.now();if(n-dolor>340&&!h.continuo){dolor=n;otra($('peleaDolor'))}}else if(de===yo()&&h.mov?.recarga&&!h.continuo&&(h.fisico??.5)<.5&&COMBATE.eficacia(h.tipo,l.tipos)===0)di('No le afecta',1)});O('noPuede',({l,falta})=>{if(l===yo()&&FALTA[falta])di(FALTA[falta],0)});
   O('estado',({l,id})=>{if(l===yo()&&ESTADO[id])di(ESTADO[id][0],1)});O('corta',({l,motivo})=>{if(l===yo()&&motivo==='finta')di('Cancelado',0)});O('ko',({l})=>di(l===yo()?'No puedes más':'Vencido',3))
  }

@@ -2,7 +2,7 @@
 // electrifican; nubes de vapor y polvo que no dejan ver; rocas y troncos que se rompen, se empujan y se lanzan; y el tiempo que hace.
 // «sitio» lo pone quien crea la batalla: {altura(x,z), agua(x,z) → nivel o −99, base(x,z) → 'hierba'|'tierra'|'roca'|'arena', solidos(x,z) → [{r,tope,bajo,material,toca(x,z)→{d,nx,nz}}], limite?(p)}
 (()=>{
- const {DATOS,V,lim,mez}=COMBATE,LADO=1,MAX_FUEGO=34,MAX_CASILLAS=700,CADA=6,VECINAS=[[1,0],[-1,0],[0,1],[0,-1]];
+ const {DATOS,V,lim,mez}=COMBATE,LADO=1,MAX_FUEGO=14,MAX_CASILLAS=700,CADA=6,VECINAS=[[1,0],[-1,0],[0,1],[0,-1]];
  const ARDE={hierba:1,hojarasca:1.3,tierra:.12,arena:0,roca:0};
  function creaEntorno(sitio,{centro,radio,clima='despejado',azar,avisos}){
   const casillas=new Map(),objetos=[],nubes=[],E={sitio,centro,radio,casillas,objetos,nubes,clima:null,vientoDir:azar()*COMBATE.DOS_PI,t:0,rayo:null};let paso=0,num=0;
@@ -99,8 +99,8 @@
    const c=E.clima;let ardiendo=0;for(const q of casillas.values())if(q.fuego>.12)ardiendo++;
    for(const q of [...casillas.values()]){
     if(q.fuego>0){
-     q.quema=Math.max(0,q.quema-dt*.13*q.fuego);q.fuego=q.quema<=0||q.moja>.35?Math.max(0,q.fuego-dt*1.2):lim(q.fuego+dt*(.1-(c.apaga||0)*.35));
-     if(q.fuego>.5&&ardiendo<MAX_FUEGO&&azar()<dt*.32*(c.prende||1)){const [i,j]=VECINAS[Math.floor(azar()*4)],v=casilla(q.x+i,q.z+j);if(v&&!v.honda&&v.fuego<=0&&v.moja<.15&&v.hielo<.1&&v.quema>.5){v.fuego=.18;ardiendo++}}
+     q.quema=Math.max(0,q.quema-dt*.24*q.fuego);q.fuego=q.quema<=0||q.moja>.35?Math.max(0,q.fuego-dt*1.2):lim(q.fuego+dt*(.1-(c.apaga||0)*.35));
+     if(q.fuego>.5&&ardiendo<MAX_FUEGO&&azar()<dt*.22*(c.prende||1)){const [i,j]=VECINAS[Math.floor(azar()*4)],v=casilla(q.x+i,q.z+j);if(v&&!v.honda&&v.fuego<=0&&v.moja<.15&&v.hielo<.1&&v.quema>.5){v.fuego=.18;ardiendo++}}
     }
     if(q.moja>0)q.moja=Math.max(0,q.moja-dt*(.012+(c.seca||0)*.5));if(q.hielo>0){q.hielo=Math.max(0,q.hielo-dt*(.028-(c.hiela?.02:0)+(c.seca||0)*.3));if(q.hielo<=0&&!q.honda)q.moja=Math.max(q.moja,.3)}
     if(c.moja&&!q.honda)q.moja=Math.min(.75,q.moja+dt*c.moja);if(c.hiela&&q.moja>.2)q.hielo=lim(q.hielo+dt*c.hiela);
