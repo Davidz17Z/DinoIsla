@@ -3,15 +3,15 @@
 // El rival encadena golpes, salta encima, barre el suelo, embiste y, si su arma se puede lanzar (actor.arma), la tira y vuelve. Todo avisa antes.
 // El jugador puede cortar un golpe con otro (choque), devolver el arma, lanzarlo por los aires y seguirlo, y esquivar en el último momento.
 const duelo=(()=>{
- let D=null,lento=0,corteC=null,juntos=0;
+ let D=null,lento=0,juntos=0,ayuda=false;
  const J={vida:100,max:100,golpe:0,cae:0,combo:0,reloj:0,vuela:false,suelo:0,libre:0,vx:0,vz:0,ang:0,gira:0,ex:1,ez:0},A=vec(),B=vec(),C=vec(),Q=new T.Quaternion(),EJE=vec();
  const angulo=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),altoJ=()=>pos.y-floorY(),G=13,azar=l=>l[Math.floor(Math.random()*l.length)];
  const suyo=(h=.5)=>vec(D.v.x,D.v.y-bosque.base+D.v.alza+D.v.alto*h,D.v.z),mio=()=>vec(pos.x,pos.y+fichaJugador().cuerpo.pecho,pos.z);
  const hacia=()=>{const v=D.v,dx=pos.x-v.x,dz=pos.z-v.z,d=Math.hypot(dx,dz)||1;return {d,ux:dx/d,uz:dz/d,a:Math.atan2(dx,dz)}};
  const TAJOS={
-  jab:{i:0,id:'jab',avisa:.36,pega:.42,golpe:.32,alcance:.84,daño:9,corre:3.4},
-  cross:{i:1,id:'cross',avisa:.22,pega:.4,golpe:.32,alcance:.86,daño:9,corre:3.2},
-  kick:{i:3,id:'kick',avisa:.34,pega:.46,golpe:.34,alcance:.98,daño:13,corre:3,lanza:true},
+  jab:{i:0,id:'jab',avisa:.5,pega:.42,golpe:.32,alcance:.84,daño:9,corre:3.4},
+  cross:{i:1,id:'cross',avisa:.4,pega:.4,golpe:.32,alcance:.86,daño:9,corre:3.2},
+  kick:{i:3,id:'kick',avisa:.52,pega:.46,golpe:.34,alcance:.98,daño:13,corre:3,lanza:true},
   upper:{i:2,id:'upper',avisa:.6,pega:.55,golpe:.36,alcance:.6,daño:16,corre:0,lanza:true}
  };
 
@@ -45,23 +45,19 @@ const duelo=(()=>{
  const estelaR=creaEstela(0xffdca4,.23),estelaA=creaEstela(0xfff0cf,.16,.2),estelaJ=creaEstela(0x9fc0ff,.34,.2);
  const metal=(p,k=1)=>{play('golpeS',.5*k,1.65,p);tone(1750,1320,.2,.07*k,'triangle');tone(2630,2300,.13,.035*k,'sine')};
  const seco=(p,k=1)=>{play('golpeS',.55+.2*k,1.02-.2*k,p);tone(105,42,.13+.08*k,.14+.09*k,'sine')};
- function pega(p,u,k,col=0xfff3d0){B.set(u.x,.25,u.z);burst(p,col,Math.round(8+9*k),.5+.35*k,B);flare(p,0xfff6dc,.38+.36*k,.17);ring(p,B,col,.3+.32*k,.2,.75);if(k>.8)ring(p,UP,0xffffff,.9*k,.32,.4)}
- const sacude=(k)=>{shake=Math.max(shake,.05*k);camKick=Math.max(camKick,.75*k);hitStop=Math.max(hitStop,.03+.075*k)};
- const corte=(o)=>{corteC={t:0,mezcla:.12,...o}};   // un plano corto de cámara en mitad de la pelea
- const lateral=(cerca,alto,centro)=>{   // de lado a los dos, por el lado en que ya está la cámara
-  const h=hacia(),s=((cam.position.x-D.v.x)*h.uz-(cam.position.z-D.v.z)*h.ux)>0?1:-1;return (ojo,mira,u)=>{centro(mira);ojo.set(mira.x+h.uz*s*cerca+h.ux*.25*cerca*(1-u),mira.y+alto,mira.z-h.ux*s*cerca+h.uz*.25*cerca*(1-u))}
- };
+ function pega(p,u,k,col=0xfff3d0){B.set(u.x,.25,u.z);burst(p,col,Math.round(8+9*k),.5+.35*k,B);flare(p,0xfff6dc,.38+.36*k,.17);if(k>.5)ring(p,B,col,.3+.3*k,.2,.7)}
+ const sacude=(k)=>{shake=Math.max(shake,.03*k);camKick=Math.max(camKick,.45*k);hitStop=Math.max(hitStop,.03+.075*k)};
  const medio=m=>m.copy(suyo()).add(mio()).multiplyScalar(.5);
 
  // ---- empezar y acabar ----
  function empieza(v,{vida=120,daño=1,x=v.x,z=v.z,radio=8,alGanar=null,alPerder=null}={}){
   if(D||!v)return false;gente.crea(v);
-  D={v,vida,max:vida,daño,x,z,radio,alGanar,alPerder,fase:'mira',acto:null,t:0,lado:Math.random()<.5?1:-1,vx:0,vz:0,ang:0,gira:0,ex:1,ez:0,furia:0,abierto:0,choques:0,forcejeo:-20,golpes:0,insiste:0,aereos:0,antes:'',arma:null,vistos:new Set(),fin:false,rebota:0,pulso:.5};
-  Object.assign(J,{vida:J.max,golpe:0,cae:0,combo:0,reloj:0,vuela:false,suelo:0,libre:0,ang:0,gira:0});corteC=null;v.mando=lleva;v.forzado=true;v.accion=null;if(v.actor.animo)Object.assign(v.actor.animo,{alerta:1,miedo:0});
+  D={v,vida,max:vida,daño,x,z,radio,alGanar,alPerder,fase:'mira',acto:null,t:0,lado:Math.random()<.5?1:-1,vx:0,vz:0,ang:0,gira:0,ex:1,ez:0,furia:0,abierto:0,choques:0,forcejeo:-20,golpes:0,hechos:0,insiste:0,aereos:0,antes:'',arma:null,vistos:new Set(),fin:false,rebota:0,pulso:.5};
+  Object.assign(J,{vida:J.max,golpe:0,cae:0,combo:0,reloj:0,vuela:false,suelo:0,libre:0,ang:0,gira:0});ayuda=false;v.mando=lleva;v.forzado=true;v.accion=null;if(v.actor.animo)Object.assign(v.actor.animo,{alerta:1,miedo:0});
   mundo.pelea=true;document.body.classList.add('duelo');D.acto=ronda(1.1);return true
  }
  function corta(){
-  if(!D)return;const v=D.v;recoge();v.sitio.quaternion.identity();D=null;corteC=null;mundo.pelea=false;mundo.aturdido=0;cuerpoJugador.ko=0;J.vuela=false;J.suelo=J.ang=0;const b=actorJugador().raiz;b.position.set(0,0,0);b.quaternion.identity();v.mando=null;v.accion=null;v.aturdido=v.alza=v.vy=0;v.salta=false;if(v.actor?.animo)v.actor.animo.alerta=0;document.body.classList.remove('duelo');api.alPintar?.()
+  if(!D)return;const v=D.v;recoge();v.sitio.quaternion.identity();D=null;mundo.pelea=false;mundo.aturdido=0;cuerpoJugador.ko=0;J.vuela=false;J.suelo=J.ang=0;const b=actorJugador().raiz;b.position.set(0,0,0);b.quaternion.identity();v.mando=null;v.accion=null;v.aturdido=v.alza=v.vy=0;v.salta=false;if(v.actor?.animo)v.actor.animo.alerta=0;document.body.classList.remove('duelo');api.alPintar?.()
  }
  const aviso=(k,s)=>{if(D.vistos.has(k))return;D.vistos.add(k);api.alAviso?.(s)};
 
@@ -70,20 +66,20 @@ const duelo=(()=>{
  const encara=(dt,gira=7)=>gente.guia(D.v,{mira:{x:pos.x,z:pos.z},gira},dt);
  const salta=(vy,vx,vz)=>{const v=D.v;v.salta=true;v.vy=vy;v.alza=Math.max(v.alza,.03);D.vx=vx;D.vz=vz};
  const voz=(t,q=.6)=>D.v.actor.playVoice(t,q);
- const prisa=()=>D.furia?.8:1;
+ const prisa=()=>D.furia?.9:1;
  function arma(id){const v=D.v,g=TAJOS[id];v.accion={i:g.i,btn:g.i,id:g.id,p:0,hit:g.golpe,dur:g.pega,age:0};v.actor.attack(g.id,v.accion,(t,q,p=1)=>{if(Math.random()<p)v.actor.playVoice(t,q)});return g}
  function brilla(col,tono){const v=D.v,p=v.actor.getContact('jab',{i:0,p:0,hit:.3})[0]?.punto||suyo(.8);flare(p,col,.5,.28);ring(p,UP,col,.35,.22,.6);tone(tono,tono*1.32,.12,.055,'sine')}
 
  // Rodea, amaga y elige
  function* ronda(t){
-  const v=D.v;D.fase='mira';v.accion=null;let brinco=.5+.8*Math.random();
+  const v=D.v;D.fase='mira';v.accion=null;let brinco=1+Math.random();
   yield* espera(t*prisa(),(u,dt)=>{
-   const h=hacia(),a=h.a+PI+D.lado*.62,r=1.75+.25*Math.sin(simTime*1.9);
-   if((brinco-=dt)<0&&!v.salta){brinco=.7+Math.random();if(Math.random()<.4)D.lado*=-1;const s=D.lado*(1.7+Math.random()),k=h.d>2.6?1.7:h.d<1.2?-1.9:0;salta(2.1,h.uz*s+h.ux*k,-h.ux*s+h.uz*k);tierra(v.x,v.z,.35)}
-   gente.guia(v,v.salta?{mira:pos,gira:9}:{x:pos.x+Math.sin(a)*r,z:pos.z+Math.cos(a)*r,vel:h.d>3?3.3:1.6,mira:pos,gira:9},dt)
+   const h=hacia(),a=h.a+PI+D.lado*.4,r=1.8+.15*Math.sin(simTime*1.3);
+   if((brinco-=dt)<0&&!v.salta){brinco=1.5+1.4*Math.random();if(Math.random()<.3)D.lado*=-1;const s=D.lado*(1.7+Math.random()),k=h.d>2.6?1.7:h.d<1.2?-1.9:0;salta(2.1,h.uz*s+h.ux*k,-h.ux*s+h.uz*k);tierra(v.x,v.z,.35)}
+   gente.guia(v,v.salta?{mira:pos,gira:9}:{x:pos.x+Math.sin(a)*r,z:pos.z+Math.cos(a)*r,vel:h.d>3?3:1.25,mira:pos,gira:9},dt)
   });
   while(J.vuela||J.suelo>0||D.v.salta||J.libre>.35)encara(yield);
-  const d=hacia().d,l=d>2?['asalto','salto','embiste',v.actor.arma?'lanza':'salto']:['cadena','cadena','barrido','salto',v.actor.arma?'lanza':'embiste'],k=azar(l.filter(x=>x!==D.antes));D.antes=k;D.acto=ACTOS[k]()
+  const d=hacia().d,n=D.hechos++,l=d>2.2?['asalto','salto']:['cadena','salto'];if(n>2)l.push('barrido');if(D.furia||n>6)l.push('embiste',v.actor.arma?'lanza':'embiste');const k=azar(l.filter(x=>x!==D.antes));D.antes=k;D.acto=ACTOS[k]()
  }
  // Un golpe con aviso. Devuelve si ha dado
  function* tajo(id,{lento=1,col=0xffe08a,mult=1}={}){
@@ -106,9 +102,9 @@ const duelo=(()=>{
    yield* ACTOS.cadena()
   },
   *cadena(){
-   D.dio=false;const l=D.furia?['jab','cross','jab','kick']:azar([['jab','cross','kick'],['cross','jab','kick'],['jab','kick']]);
+   D.dio=false;const l=D.furia?['jab','cross','kick']:azar([['jab','kick'],['cross','kick'],['jab','cross']]);
    for(const id of l){yield* tajo(id);if(J.vida<=0)break}
-   yield* cansa(D.dio?.5:.95)
+   yield* cansa(D.dio?.9:1.45)
   },
   // Salta muy alto y cae con todo el peso donde estabas
   *salto(){
@@ -121,23 +117,23 @@ const duelo=(()=>{
    }
    if(D.fase!=='cae')return;
    const h=hacia();tierra(v.x,v.z,1.6);ring(vec(v.x,v.y-bosque.base+.05,v.z),UP,0xffe2b0,2.3,.42,.8);ring(vec(v.x,v.y-bosque.base+.05,v.z),UP,0xffffff,1.4,.3,.6);play('wall',.5,.8,suyo());seco(suyo(),1.3);sacude(.75);espacio.tiembla?.(18);
-   if(h.d<1.15&&altoJ()<.32)encaja(16,h,true);D.fase='pega';yield* espera(.22,(u,dt)=>{v.accion.p=lerp(v.accion.hit+.03,1,u)});v.accion=null;yield* cansa(1.05)
+   if(h.d<1.15&&altoJ()<.32)encaja(16,h,true);D.fase='pega';yield* espera(.22,(u,dt)=>{v.accion.p=lerp(v.accion.hit+.03,1,u)});v.accion=null;yield* cansa(1.5)
   },
   // Gira con el arma a ras de suelo: hay que saltar
   *barrido(){
    const v=D.v,g=arma('kick');D.fase='avisa';aviso('barrido','¡Barre el suelo! Salta');let ya=false;
-   yield* espera(.5*prisa(),(u,dt)=>{v.accion.p=g.golpe*.56*Math.min(1,u/.6);v.cae=Math.max(v.cae,.5*u);if(!ya&&u>.2){ya=true;brilla(0x8fd0ff,620)}encara(dt,8)});
-   D.fase='pega';voz('ha',.45);let vuelta=0,ultima=-1;const V=D.furia?3:2;
+   yield* espera(.68*prisa(),(u,dt)=>{v.accion.p=g.golpe*.56*Math.min(1,u/.6);v.cae=Math.max(v.cae,.5*u);if(!ya&&u>.2){ya=true;brilla(0x8fd0ff,620)}encara(dt,8)});
+   D.fase='pega';voz('ha',.45);let vuelta=0,ultima=-1;const V=2;
    yield* espera(.36*V,(u,dt)=>{const h=hacia();vuelta+=dt/.36;v.accion.p=g.golpe;v.cara+=TAU*dt/.36;v.casa=v.cara;if(h.d>.55){v.x+=h.ux*2.1*dt;v.z+=h.uz*2.1*dt}
     const n=Math.floor(vuelta);if(n!==ultima){ultima=n;hiss(.2,1300,500,.2);ring(vec(v.x,v.y-bosque.base+.12,v.z),UP,0xbfe4ff,1.05,.28,.6)}
     if(h.d<1.02&&altoJ()<.2)encaja(11,h,true)});
-   v.accion=null;yield* cansa(.95)
+   v.accion=null;yield* cansa(1.4)
   },
   // Rasca el suelo y embiste con la cabeza en línea recta. Si choca con una roca o un árbol se queda atontado
   *embiste(){
    const v=D.v;D.fase='avisa';aviso('embiste','¡Embiste! Esquiva hacia un lado');const g=arma('upper');let pie=0;
    if(hacia().d<1.6){const h=hacia();salta(2.4,-h.ux*3.4,-h.uz*3.4);while(v.salta)encara(yield)}
-   yield* espera(.62*prisa(),(u,dt)=>{v.accion.p=g.golpe*.5*u;encara(dt,10);if((pie-=dt)<0){pie=.17;tierra(v.x-Math.sin(v.cara)*.15,v.z-Math.cos(v.cara)*.15,.32);play('stepS',.3,.7,suyo())}});
+   yield* espera(.8*prisa(),(u,dt)=>{v.accion.p=g.golpe*.5*u;encara(dt,10);if((pie-=dt)<0){pie=.17;tierra(v.x-Math.sin(v.cara)*.15,v.z-Math.cos(v.cara)*.15,.32);play('stepS',.3,.7,suyo())}});
    brilla(0xff9d6a,480);voz('grito',.55);D.fase='pega';let rumbo=v.cara,dado=false,topa=false,s=0;
    while(s<.85&&!dado&&!topa){
     const dt=yield;s+=dt;const h=hacia();rumbo+=clamp(angulo(h.a,rumbo),-1.1*dt,1.1*dt);v.cara=v.casa=rumbo;v.accion.p=g.golpe*.95;v.va=5;v.x+=Math.sin(rumbo)*7*dt;v.z+=Math.cos(rumbo)*7*dt;const a=suyo();estelaR.pon(a);
@@ -147,21 +143,21 @@ const duelo=(()=>{
     if(Math.hypot(v.x-D.x,v.z-D.z)>D.radio-.1)s=9
    }
    v.va=0;v.accion=null;
-   if(topa){sacude(.7);seco(suyo(),1.2);play('wall',.6,1,suyo());tierra(v.x,v.z,1.1);v.aturdido=1;D.vida=Math.max(1,D.vida-5);D.vx=-Math.sin(rumbo)*2.4;D.vz=-Math.cos(rumbo)*2.4;api.alAviso?.('¡Se ha estrellado!');yield* atontado(1.9);return}
-   D.vx=Math.sin(rumbo)*2.6;D.vz=Math.cos(rumbo)*2.6;tierra(v.x,v.z,.6);yield* cansa(dado?.6:1.15)
+   if(topa){sacude(.7);seco(suyo(),1.2);play('wall',.6,1,suyo());tierra(v.x,v.z,1.1);v.aturdido=1;D.vida=Math.max(1,D.vida-5);D.vx=-Math.sin(rumbo)*2.4;D.vz=-Math.cos(rumbo)*2.4;api.alAviso?.('¡Se ha estrellado!');yield* atontado(2.3);return}
+   D.vx=Math.sin(rumbo)*2.6;D.vz=Math.cos(rumbo)*2.6;tierra(v.x,v.z,.6);yield* cansa(dado?.9:1.5)
   },
   // Lanza el arma, que hace una curva y vuelve. Se esquiva, se salta… o se le devuelve de un golpe
   *lanza(){
    const v=D.v;let h=hacia();D.fase='avisa';aviso('lanza','¡Lanza el hueso! Golpéalo para devolverlo');if(h.d<2.6){tierra(v.x,v.z,.5);salta(3,-h.ux*4.2,-h.uz*4.2);D.gira=-9;while(v.salta)encara(yield);D.gira=D.ang=0}
    const g=arma('cross');yield* espera(.5*prisa(),(u,dt)=>{v.accion.p=g.golpe*.56*Math.min(1,u/.7);encara(dt,10)});brilla(0xffe9c0,840);voz('ha',.5);
-   for(let n=0;n<(D.furia?2:1);n++){
+   for(let n=0;n<1;n++){
     if(n){arma('jab');yield* espera(.2,(u,dt)=>{v.accion.p=g.golpe*.56*u;encara(dt,12)})}
     D.fase='pega';v.accion.p=g.golpe;const a=v.actor.arma(true);h=hacia();D.arma={o:a.malla,a,u:0,T:1.35*prisa(),de:suyo(.62),L:Math.min(5.2,h.d+1.1),f:vec(h.ux,0,h.uz),s:vec(h.uz,0,-h.ux).multiplyScalar(D.lado*(n?-1:1)*.75),dado:false,vuelve:false,alto:mio().y+.02,sopla:0};scene.add(a.malla);hiss(.25,900,1900,.22);
     yield* espera(.26,(u,dt)=>{v.accion.p=lerp(g.golpe,1,u)});v.accion=null;D.fase='sinArma';
     while(D.arma){const dt=yield;encara(dt,8)}
     v.cae=.4;metal(suyo(.7),.4);if(D.fase!=='sinArma')return
    }
-   yield* cansa(.6)
+   yield* cansa(1.1)
   }
  };
  function vuelaArma(dt){
@@ -177,24 +173,24 @@ const duelo=(()=>{
  }
  function recoge(){const w=D?.arma;if(!w)return;scene.remove(w.o);w.a.oculta(false);D.arma=null}
  // El momento de atacarle
- function* cansa(t){const v=D.v;D.fase='respira';v.accion=null;D.abierto=t;let s=0;yield* espera(t*(D.furia?.78:1),(u,dt)=>{encara(dt,2.4);if((s-=dt)<0){s=.45;const p=suyo(1);tone(300,240,.09,.012,'sine');flare(p,0xcfe6ff,.16,.3)}});D.acto=ronda(D.furia?.35+.35*Math.random():.6+.6*Math.random())}
- function* atontado(t){const v=D.v;D.fase='respira';v.accion=null;D.abierto=t;let s=0;yield* espera(t,(u,dt)=>{v.aturdido=Math.max(v.aturdido,.55);if((s-=dt)<0){s=.12;const a=simTime*5,p=suyo(1.12);for(const k of [0,PI]){flare(vec(p.x+Math.cos(a+k)*.17,p.y,p.z+Math.sin(a+k)*.17),0xffe27a,.13,.22)}}});D.acto=ronda(.4)}
+ function* cansa(t){const v=D.v;D.fase='respira';v.accion=null;D.abierto=t;let s=0;aviso('cansa','¡Está cansado! Ahora, golpéalo');yield* espera(t*(D.furia?.85:1),(u,dt)=>{encara(dt,2.4);if((s-=dt)<0){s=.45;const p=suyo(1);tone(300,240,.09,.012,'sine');flare(p,0xcfe6ff,.16,.3)}});D.acto=ronda(D.furia?.7+.4*Math.random():1+.6*Math.random())}
+ function* atontado(t){const v=D.v;D.fase='respira';v.accion=null;D.abierto=t;let s=0;yield* espera(t,(u,dt)=>{v.aturdido=Math.max(v.aturdido,.55);if((s-=dt)<0){s=.12;const a=simTime*5,p=suyo(1.12);for(const k of [0,PI]){flare(vec(p.x+Math.cos(a+k)*.17,p.y,p.z+Math.sin(a+k)*.17),0xffe27a,.13,.22)}}});D.acto=ronda(.9)}
  function* herido(t){D.fase='herido';D.v.accion=null;yield* espera(t,(u,dt)=>encara(dt,3));contesta()}
- function contesta(){const h=hacia(),v=D.v;if(Math.random()<.55){D.acto=vuelta(h)}else D.acto=h.d<1.6?ACTOS[azar(['cadena','barrido'])]():ACTOS.asalto()}
+ function contesta(){const h=hacia(),v=D.v;const q=Math.random();D.acto=q<.4?vuelta(h):q<.4+.28*Math.min(2,1+D.insiste)?ACTOS.cadena():ronda(D.furia?.5:.8)}
  // Voltereta hacia atrás para quitarse de encima
- function* vuelta(h){const v=D.v;D.fase='atras';tierra(v.x,v.z,.5);hiss(.16,900,300,.16);voz('ha',.35);salta(3.3,-h.ux*5,-h.uz*5);girar(-h.ux,-h.uz,-TAU/.51);while(v.salta)encara(yield,12);D.ang=D.gira=0;tierra(v.x,v.z,.4);D.acto=Math.random()<.6?ACTOS[azar(['asalto','salto',v.actor.arma?'lanza':'embiste'])]():ronda(.4)}
+ function* vuelta(h){const v=D.v;D.fase='atras';tierra(v.x,v.z,.5);hiss(.16,900,300,.16);voz('ha',.35);salta(3.3,-h.ux*5,-h.uz*5);girar(-h.ux,-h.uz,-TAU/.51);while(v.salta)encara(yield,12);D.ang=D.gira=0;tierra(v.x,v.z,.4);D.acto=Math.random()<.3+.2*Math.min(1.5,D.insiste)?ACTOS.asalto():ronda(D.furia?.45:.7)}
  // Se tapa y contesta
- function* cubre(){const v=D.v;D.fase='cubre';v.accion=null;yield* espera(.26,(u,dt)=>encara(dt,14));D.acto=Math.random()<.5?ACTOS.cadena():ACTOS.barrido()}
+ function* cubre(){const v=D.v;D.fase='cubre';v.accion=null;yield* espera(.26,(u,dt)=>encara(dt,14));D.acto=Math.random()<.4?ACTOS.cadena():ronda(.6)}
  function* enfada(){
-  const v=D.v;D.furia=1;D.fase='enfada';v.accion=null;const h=hacia();v.actor.gesto?.('amenaza');voz('grito',1);slowMo=Math.max(slowMo,.6);corte({dura:1.25,ojo:lateral(0,0,m=>m.copy(suyo(.6))),fn:(ojo,mira,u)=>{mira.copy(suyo(.62));ojo.set(mira.x+Math.sin(v.cara+.35)*(.95-.12*u),mira.y+.05,mira.z+Math.cos(v.cara+.35)*(.95-.12*u))},fov:44});
+  const v=D.v;D.furia=1;D.fase='enfada';v.accion=null;const h=hacia();v.actor.gesto?.('amenaza');voz('grito',1);api.alAviso?.('¡Se ha enfadado!');
   let s=0;yield* espera(1.2,(u,dt)=>{encara(dt,6);if((s-=dt)<0){s=.13;ring(vec(v.x,v.y-bosque.base+.05,v.z),UP,0xff8a4a,1.7,.35,.5);burst(suyo(.4),0xff9a50,mobile?3:6,.6,UP);shake=Math.max(shake,.02)}});
-  if(hacia().d<1.6){vel.x+=h.ux*5;vel.z+=h.uz*5}D.acto=ACTOS[azar(['asalto','salto'])]()
+  if(hacia().d<1.6){vel.x+=h.ux*5;vel.z+=h.uz*5}D.acto=ronda(.5)
  }
  // ---- por los aires ----
  const girar=(x,z,w)=>{const l=Math.hypot(x,z)||1;D.ex=z/l;D.ez=-x/l;D.gira=w};
  function lanzaRival(vx,vy,vz){const v=D.v;recoge();v.accion=null;salta(vy,vx,vz);girar(vx,vz,-(3.5+Math.hypot(vx,vz)*1.2));D.rebota=0;D.fase='aire';D.acto=enAire()}
  // Tras varios golpes seguidos en el aire se rehace, se aparta y contesta
- function* rehace(h){const v=D.v;D.aereos=0;D.fase='atras';voz('hah',.5);hiss(.2,700,1500,.2);v.vy=clamp(v.vy,1.6,2.4);D.vx=-h.ux*5.2;D.vz=-h.uz*5.2;D.gira=0;const a=D.ang%TAU;let s=0;while(v.salta){const dt=yield;s+=dt;encara(dt,12);D.ang=lerp(a,-TAU,smooth(clamp(s/.4)))}D.ang=0;tierra(v.x,v.z,.6);D.acto=ACTOS[azar(['asalto','salto',v.actor.arma?'lanza':'embiste'])]()}
+ function* rehace(h){const v=D.v;D.aereos=0;D.fase='atras';voz('hah',.5);hiss(.2,700,1500,.2);v.vy=clamp(v.vy,1.6,2.4);D.vx=-h.ux*5.2;D.vz=-h.uz*5.2;D.gira=0;const a=D.ang%TAU;let s=0;while(v.salta){const dt=yield;s+=dt;encara(dt,12);D.ang=lerp(a,-TAU,smooth(clamp(s/.4)))}D.ang=0;tierra(v.x,v.z,.6);D.acto=ronda(.5)}
  function* enAire(){
   const v=D.v;while(v.salta)yield;D.aereos=0;
   D.fase='suelo';D.gira=0;D.ang=-PI/2;yield* espera(D.fin?1.5:.42,(u,dt)=>{v.aturdido=1;D.ang=lerp(D.ang,-PI/2,1-Math.exp(-dt*20))});if(D.fin){D.acto=acaba();return}
@@ -224,7 +220,7 @@ const duelo=(()=>{
  // ---- el jugador le da (contacto.js pregunta en cada momento del golpe) ----
  function daña(n){D.vida=Math.max(0,D.vida-n);J.combo++;J.reloj=1.6;api.alCombo?.(J.combo);if(D.vida<=0&&!D.fin)remata()}
  function remata(){
-  const h=hacia();D.fin=true;D.vida=0;hitStop=.2;slowMo=1.5;sacude(1.2);api.alImpacto?.(1);voz('dolor',.9);const c=lateral(1.75,.12,medio);corte({dura:2.1,fn:c,fov:46});lanzaRival(-h.ux*4.6,4.4,-h.uz*4.6)
+  const h=hacia();D.fin=true;D.vida=0;hitStop=.2;slowMo=1.5;sacude(1.2);api.alImpacto?.(1);voz('dolor',.9);lanzaRival(-h.ux*4.6,4.4,-h.uz*4.6)
  }
  function golpea(a){
   if(!D||a.dado||a.i<0||a.i>2||a.p<a.hit*.8||a.p>a.hit+.26||D.fin||D.fase==='fin'||D.fase==='forcejeo'||J.vida<=0)return;
@@ -233,7 +229,7 @@ const duelo=(()=>{
   if(D.fase==='cubre'||D.fase==='enfada'){metal(p,.8);pega(p,u,.35,0xbfd8ff);D.vx=-h.ux*1.6;D.vz=-h.uz*1.6;vel.x+=h.ux*2.6;vel.z+=h.uz*2.6;hitStop=Math.max(hitStop,.05);return}
   // En pleno ataque no se le corta: aguanta el golpe
   const firme=D.fase==='avisa'||D.fase==='pega',abierto=D.abierto>0||D.fase==='respira',fuerte=a.id==='upper'||a.id==='kick'||a.id==='tail';
-  const n=(ATQ(a.id).daño||4)*(abierto?1.3:firme?.3:aire?1.05:.7);v.aturdido=firme?.3:1;
+  const n=(ATQ(a.id).daño||4)*(abierto?1.35:firme?.4:aire?1.1:.85);v.aturdido=firme?.3:1;
   pega(p,u,fuerte&&!firme?1:.45,abierto?0xffd25e:0xfff3d0);seco(p,fuerte?.9:.35);sacude(fuerte&&!firme?.75:.32);if(!firme||Math.random()<.4)voz('dolor',fuerte?.7:.45);if(fuerte&&!firme)api.alImpacto?.(.6);
   daña(n);if(!D||D.fin)return;
   if(firme&&D.fase!=='cae'){D.insiste+=.4;return}
@@ -246,8 +242,8 @@ const duelo=(()=>{
    return
   }
   // Solo sale por los aires si se le pilla cansado o desprevenido; en guardia aguanta y contesta
-  if(!abierto&&fuerte&&a.id!=='tail'){D.vx=-h.ux*3;D.vz=-h.uz*3;D.acto=Math.random()<.6?ACTOS[azar(['cadena','barrido'])]():vuelta(h);return}
-  if(a.id==='upper'){lanzaRival(-h.ux*.8,5.7,-h.uz*.8);D.gira=-5;slowMo=Math.max(slowMo,.35);if(!D.vistos.has('aire'))corte({dura:.75,fn:lateral(1.7,-.05,medio),fov:48});aviso('aire','¡Al aire! Sigue golpeando');return}
+  if(!abierto&&fuerte&&a.id!=='tail'){D.vx=-h.ux*3;D.vz=-h.uz*3;D.acto=Math.random()<.35?ACTOS.cadena():vuelta(h);return}
+  if(a.id==='upper'){lanzaRival(-h.ux*.8,5.7,-h.uz*.8);D.gira=-5;aviso('aire','¡Al aire! Sigue golpeando');return}
   if(a.id==='tail'){lanzaRival(-h.ux*6.2,2.7,-h.uz*6.2);return}
   D.vx=-h.ux*(a.id==='kick'?2.6:1.3);D.vz=-h.uz*(a.id==='kick'?2.6:1.3);D.golpes++;
   // Si está cansado aguanta poco más; si no, se rehace enseguida
@@ -257,34 +253,34 @@ const duelo=(()=>{
  function cruza(){
   const a=action;if(!a||a.i<0||a.i>2||a.dado||a.p<a.hit*.45||a.p>a.hit+.12)return false;
   const h=hacia();if(-(h.ux*fwd.x+h.uz*fwd.z)<.3)return false;a.dado=a.contact=true;D.v.accion=null;const p=medio(vec());metal(p,1.2);pega(p,{x:0,z:0},1.1,0xffe9a8);sacude(.8);api.alImpacto?.(.7);D.choques++;aviso('choque','¡Choque!');J.libre=Math.max(J.libre,.3);
-  if(D.choques>=2&&D.t-D.forcejeo>16){D.acto=forcejeo();return true}
-  vel.x+=h.ux*4.6;vel.z+=h.uz*4.6;action=queue=null;const s=D.lado;salta(1.7,-h.ux*3.6,-h.uz*3.6);D.fase='atras';D.acto=(function*(){while(D.v.salta)encara(yield,12);D.acto=Math.random()<.5?ACTOS.asalto():ronda(.35)})();return true
+  if(D.furia&&D.choques>=2&&D.forcejeo<0){D.acto=forcejeo();return true}
+  vel.x+=h.ux*4.6;vel.z+=h.uz*4.6;action=queue=null;const s=D.lado;salta(1.7,-h.ux*3.6,-h.uz*3.6);D.fase='atras';D.acto=(function*(){while(D.v.salta)encara(yield,12);D.acto=ronda(.6)})();return true
  }
  function* forcejeo(){
-  const v=D.v,h=hacia(),c=medio(vec());D.forcejeo=D.t;D.choques=0;D.fase='forcejeo';D.pulso=.5;action=queue=null;arma('jab');api.alAviso?.(mobile?'¡Toca golpear sin parar!':'¡Clic sin parar!');corte({dura:4,fn:lateral(1.35,.06,medio),fov:42});let s=0,t=0;
+  const v=D.v,h=hacia(),c=medio(vec());D.forcejeo=D.t;D.choques=0;D.fase='forcejeo';D.pulso=.5;action=queue=null;arma('jab');api.alAviso?.(mobile?'¡Toca golpear sin parar!':'¡Clic sin parar!');let s=0,t=0;
   while(t<3.4&&D.pulso>0&&D.pulso<1){
-   const dt=yield;t+=dt;D.pulso-=dt*(D.furia?.34:.28);const k=(D.pulso-.5)*.5,x=c.x-h.ux*k,z=c.z-h.uz*k;v.x=x-h.ux*.36;v.z=z-h.uz*.36;v.cara=v.casa=h.a;v.accion.p=v.accion.hit*(.9+.05*Math.sin(simTime*50));
+   const dt=yield;t+=dt;D.pulso-=dt*.24;const k=(D.pulso-.5)*.5,x=c.x-h.ux*k,z=c.z-h.uz*k;v.x=x-h.ux*.36;v.z=z-h.uz*.36;v.cara=v.casa=h.a;v.accion.p=v.accion.hit*(.9+.05*Math.sin(simTime*50));
    pos.x=x+h.ux*.34;pos.z=z+h.uz*.34;vel.set(0,0,0);mundo.mira=h.a+PI;shake=Math.max(shake,.012);if((s-=dt)<0){s=.09;const p=medio(vec());p.y+=.08;burst(p,0xffe0a0,mobile?3:5,.6);flare(p,0xfff2c8,.35,.12);tone(1500+500*Math.random(),1300,.05,.02,'triangle')}
   }
-  corteC=null;mundo.mira=null;v.accion=null;sacude(1);api.alImpacto?.(1);metal(suyo(),1.3);tierra(c.x,c.z,1.2);
+  mundo.mira=null;v.accion=null;sacude(1);api.alImpacto?.(1);metal(suyo(),1.3);tierra(c.x,c.z,1.2);
   if(D.pulso>=.5){voz('dolor',.8);daña(14);if(D&&!D.fin)lanzaRival(-h.ux*7,3,-h.uz*7)}else{voz('grito',.6);J.libre=0;encaja(15,h,true);D.acto=ronda(1.2)}
  }
  let pulsado=0;mundo.pulsa=i=>{if(D?.fase!=='forcejeo')return false;const n=performance.now();if(i===0&&n-pulsado>(keys.KeyJ?150:60)){pulsado=n;D.pulso+=.085;camKick=Math.max(camKick,.12)}return true};
  // Ve venir el golpe del jugador: se tapa o salta atrás. Cuanto más se insiste sin pausa, más atento está
- function atento(a){if(D.fase!=='mira'||D.v.salta)return;D.insiste+=.34;const p=Math.min(.95,.55+.22*D.insiste);if(hacia().d<1.7&&Math.random()<p)D.acto=Math.random()<.6?cubre():vuelta(hacia())}
+ function atento(a){if(D.fase!=='mira'||D.v.salta)return;D.insiste+=.34;const p=Math.min(.9,.4+.22*D.insiste);if(hacia().d<1.7&&Math.random()<p)D.acto=Math.random()<.6?cubre():vuelta(hacia())}
 
  // ---- el jugador recibe. Devuelve si le ha dado ----
  function encaja(n,h,lanza=false){
   if(J.libre>0||J.vuela||J.suelo>0||J.vida<=0)return false;
   if(action&&action.i===-1&&action.p<.78){esquivada(action.p<.4);return false}
-  J.vida=Math.max(0,J.vida-n*D.daño);J.golpe=1;J.combo=0;api.alCombo?.(0);action=queue=null;preparaSalto=0;J.libre=lanza?.2:.16;
+  J.vida=Math.max(0,J.vida-n*D.daño);J.golpe=1;J.combo=0;api.alCombo?.(0);action=queue=null;preparaSalto=0;J.libre=lanza?.2:.45;
   const u={x:-h.ux,z:-h.uz},p=mio();pega(p,u,lanza?1:.6,0xffffff);seco(p,lanza?1.1:.6);actorJugador().playVoice('dolor',lanza?.75:.55);sacude(lanza?1:.6);espacio.tiembla?.(lanza?45:25);api.alGolpe?.();if(lanza)api.alImpacto?.(.6);
   if(lanza||J.vida<=0){J.vuela=true;J.vx=h.ux*5.4;J.vz=h.uz*5.4;vy=3.3;pos.y=Math.max(pos.y,floorY()+.03);const l=Math.hypot(h.ux,h.uz)||1;J.ex=h.uz/l;J.ez=-h.ux/l;J.gira=-8.5;J.ang=0}else{vel.x=h.ux*4.4;vel.z=h.uz*4.4}
-  if(J.vida<=0){slowMo=1.4;clearControls();corte({dura:1.6,fn:lateral(1.8,.15,medio),fov:46})}return true
+  if(J.vida<=0){slowMo=1.4;clearControls()}return true
  }
  function esquivada(perfecta){
   J.libre=.35;ring(vec(pos.x,pos.y+.3,pos.z),UP,0xbfe0ff,.6,.3,.5);tone(740,1180,.16,.06,'sine');lento=perfecta?.5:.18;
-  if(perfecta&&D.fase!=='sinArma'&&!D.v.salta){api.alAviso?.('¡Esquiva perfecta!');D.v.accion=null;D.acto=cansa(1.35)}
+  if(perfecta&&D.fase!=='sinArma'&&!D.v.salta){api.alAviso?.('¡Esquiva perfecta!');D.v.accion=null;D.acto=cansa(1.7)}
  }
 
  // ---- el combate de la sala pregunta a «rival»; aquí contesta el duelo ----
@@ -305,7 +301,7 @@ const duelo=(()=>{
   if(J.vuela){
    vel.set(J.vx,0,J.vz);J.ang+=J.gira*dt;const suelo=altoJ()<=.012&&vy<=0;
    if(suelo){J.vuela=false;J.suelo=J.vida<=0?9:.5;J.gira=0;tierra(pos.x,pos.z,1);seco(mio(),.7);sacude(.4)}
-  }else if(J.suelo>0){J.suelo-=dt;const q=Math.exp(-dt*6);J.vx*=q;J.vz*=q;vel.set(J.vx,0,J.vz);J.ang=lerp(J.ang,J.vida>0&&J.suelo<.2?0:-PI/2,1-Math.exp(-dt*18));if(J.suelo<=0){J.ang=0;J.libre=.85}}
+  }else if(J.suelo>0){J.suelo-=dt;const q=Math.exp(-dt*6);J.vx*=q;J.vz*=q;vel.set(J.vx,0,J.vz);J.ang=lerp(J.ang,J.vida>0&&J.suelo<.2?0:-PI/2,1-Math.exp(-dt*18));if(J.suelo<=0){J.ang=0;J.libre=1.25}}
   mundo.aturdido=J.vuela||J.suelo>0?1:J.golpe;cuerpoJugador.ko=0;
   const cuerpo=actorJugador().raiz;if(J.ang||J.girado){   // el cuerpo da vueltas dentro del jugador: la posición de verdad no se toca
    const c=Math.cos(face),s=Math.sin(face);cuerpo.position.set(0,0,0);cuerpo.quaternion.identity();J.girado=!!J.ang;
@@ -314,17 +310,19 @@ const duelo=(()=>{
   vuelaArma(dt);if(!D)return;
   if(D.ang){voltea(v.sitio,D.ang,D.ex,D.ez,v.alto*.45,v.alza,v.radio*.6,D.fase==='suelo'||D.fase==='vencido');v.sitio.quaternion.copy(Q)}else v.sitio.quaternion.identity();
   dentro(pos,vel);
-  // la cámara ayuda a no perderle de vista, sin quitar el mando a quien la mueve: de cerca, casi de perfil
-  const h=hacia();if(camTarget===null&&performance.now()-lastManual>700){const l=angulo(camYaw,h.a)>0?1:-1,q=angulo(h.a+l*lerp(1.02,.5,clamp((h.d-1)/2.5)),camYaw),f=clamp((Math.abs(q)-.1)/.6);camYaw+=q*f*(1-Math.exp(-dt*2.5));pitch=lerp(pitch,.2,1-Math.exp(-dt*1.1))}
+  // La cámara está siempre detrás del jugador. Solo gira sola si el rival se sale de la vista, despacio y hasta tenerlo otra vez delante
+  const h=hacia(),q=angulo(h.a,camYaw),quiet=camTarget===null&&performance.now()-lastManual>1200;if(Math.abs(q)>.8)ayuda=true;else if(Math.abs(q)<.3)ayuda=false;
+  if(ayuda&&quiet&&h.d>.5)camYaw+=clamp(q*2.2,-1.7,1.7)*dt;
   api.alPintar?.()
  }
- const ojo=vec(),mira=vec(),otro=mundo.plano;
+ // El foco sigue siendo el jugador: se corre un poco hacia el rival, nunca tanto como para que el jugador se acerque al borde, y se aleja si se separan
+ const otro=mundo.plano,corre=vec(),quiere=vec();let lejos=0;
  mundo.plano=(dt,foco)=>{
-  otro?.(dt,foco);juntos=clamp(juntos+(D&&!mundo.cine?dt:-dt)*1.6);if(!D){return}
-  // Encuadra a los dos y se aleja si se separan
-  const m=medio(mira.clone()),d=hacia().d,k=smooth(juntos)*.62,dx=(m.x-foco.x)*k,dz=(m.z-foco.z)*k,dy=(m.y+.12-foco.y)*k*.8,l=clamp((d-3.5)*.17+D.v.alza*.13+altoJ()*.08,-.42,.36)*smooth(juntos);
-  cam.position.x+=dx+(cam.position.x-foco.x)*l;cam.position.z+=dz+(cam.position.z-foco.z)*l;cam.position.y+=Math.max(0,dy)+.1*l;foco.x+=dx;foco.y+=dy;foco.z+=dz;
-  if(corteC){corteC.t+=dt;const c=corteC,u=c.t/c.dura;if(u>=1)corteC=null;else{mira.copy(foco);c.fn(ojo,mira,u);const q=smooth(clamp(c.t/c.mezcla))*smooth(clamp((c.dura-c.t)/.35));cam.position.lerp(ojo,q);foco.lerp(mira,q)}}
+  otro?.(dt,foco);juntos=clamp(juntos+(D&&!mundo.cine?dt:-dt)*1.6);if(!D){corre.set(0,0,0);lejos=0;return}
+  const u=smooth(juntos),L=cam.position.distanceTo(foco),alto=L*Math.tan(cam.fov*PI/360),h=hacia(),sua=1-Math.exp(-dt*5);
+  quiere.set(-h.ux,0,-h.uz).multiplyScalar(Math.min(h.d*.4,alto*Math.min(cam.aspect,1.4)*.36));quiere.y=clamp((D.v.alza-altoJ())*.3,-alto*.2,alto*.24);corre.lerp(quiere,sua);
+  lejos=lerp(lejos,clamp((h.d-2.2)*.12+Math.max(D.v.alza,altoJ())*.12,0,.45),sua);
+  A.copy(cam.position).sub(foco);foco.addScaledVector(corre,u);cam.position.copy(foco).addScaledVector(A,1+lejos*u);
   const y=Math.max(terreno.altura(cam.position.x,cam.position.z),terreno.nivel(cam.position.x,cam.position.z))-bosque.base+.16;if(cam.position.y<y)cam.position.y=y
  };
  const antes=santuario.actualiza;santuario.actualiza=dt=>{antes(dt);actualiza(dt)};

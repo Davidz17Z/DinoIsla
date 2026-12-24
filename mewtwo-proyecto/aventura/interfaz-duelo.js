@@ -10,7 +10,7 @@
  .vidaD i{position:relative;display:block;height:9px;background:#0c1738a6;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,9px 100%)}
  .vidaD i:before,.vidaD i:after{content:'';position:absolute;inset:2px 3px;background:var(--crema);transform-origin:0 50%;transform:scaleX(var(--v))}
  .vidaD i:before{background:var(--oro);transform:scaleX(var(--r));transition:transform .55s .25s cubic-bezier(.3,0,.2,1)}
- #vidaRival{top:max(4.2vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(430px,46vw);text-align:center}#vidaRival.furia i:after{background:#ffb27a}
+ #vidaRival{top:max(4.2vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(430px,46vw);text-align:center}#vidaRival.furia i:after{background:#ffb27a}#vidaRival.abierto i:after{background:#fff}#vidaRival.abierto i{animation:abiertoD .5s infinite alternate}@keyframes abiertoD{to{filter:drop-shadow(0 0 7px var(--oro)) brightness(1.25)}}
  #vidaMia{left:50%;bottom:max(4.6vh,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(300px,34vw);text-align:center}#vidaMia b{font-size:clamp(16px,2.7vh,20px)}#vidaMia.poca i:after{background:#ff9d8a}
  #golpeD{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,#a3202a8c)}#golpeD.ya{animation:golpeD .5s}@keyframes golpeD{0%{opacity:1}to{opacity:0}}
  #rayasD{position:absolute;inset:-14%;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 3deg at 50% 50%,#fff0 0deg,#fff0 4.2deg,#fffdf0 4.9deg,#fff0 5.7deg,#fff0 9.4deg,#fffdf0 9.8deg,#fff0 10.3deg);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 30%,#000 72%);mask:radial-gradient(circle at 50% 50%,transparent 30%,#000 72%)}#rayasD.ya{animation:rayasD .3s steps(5)}@keyframes rayasD{0%{opacity:var(--k);transform:scale(1.12)}to{opacity:0;transform:rotate(5deg)}}
@@ -20,7 +20,7 @@
  #pulsoD{position:absolute;left:50%;top:33%;width:min(420px,60vw);height:16px;transform:translateX(-50%);background:#a3402ad9;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,12px 100%);pointer-events:none}#pulsoD[hidden]{display:none}#pulsoD:before{content:'';position:absolute;inset:0;background:var(--crema);transform-origin:0 50%;transform:scaleX(var(--v))}
  .duelo #hint{display:none!important}
  .duelo #rapido,.duelo.touch #levitate{display:none!important}#pega[hidden]{display:none!important}
- @media(prefers-reduced-motion:reduce){.vidaD,#golpeD.ya,#rayasD.ya,#comboD.ya b{animation:none}}
+ @media(prefers-reduced-motion:reduce){.vidaD,#vidaRival.abierto i,#golpeD.ya,#rayasD.ya,#comboD.ya b{animation:none}}
  </style>`);
  $('hud').insertAdjacentHTML('beforeend','<div id="rayasD"></div><div class="vidaD" id="vidaRival" hidden><b></b><i></i></div><div class="vidaD" id="vidaMia" hidden><b></b><i></i></div><div id="golpeD"></div><div id="comboD" class="no"><b></b><small>golpes</small></div><div id="pulsoD" hidden></div><div id="avisoD" role="status"></div><div id="pistaD" hidden></div>');
  const suya=$('vidaRival'),mia=$('vidaMia'),pista=$('pistaD'),rojo=$('golpeD'),rayas=$('rayasD'),aviso=$('avisoD'),combo=$('comboD'),pulso=$('pulsoD');let ya=false,vistos={},flash=0;
@@ -42,6 +42,7 @@
  if(pega)addEventListener('resize',()=>{if(ya)setTimeout(()=>{if(ya)cambia(true)})});
  duelo.alPintar=()=>{
   const r=duelo.rival,tiro=!!r&&r.cerca;if(vistos.t!==tiro){vistos.t=tiro;$('reticle').classList.toggle('on',tiro)}if(!!r!==ya)cambia(!!r);if(!r)return;pon(suya,'r',r.vida/r.max);pon(mia,'j',duelo.jugador.vida/duelo.jugador.max);const p=duelo.jugador.vida<duelo.jugador.max*.3;if(vistos.p!==p){vistos.p=p;mia.classList.toggle('poca',p)}
+  if(vistos.a!==r.abierto){vistos.a=r.abierto;suya.classList.toggle('abierto',r.abierto)}   // su barra brilla mientras se le puede pegar bien
   if(vistos.f!==r.furia){vistos.f=r.furia;suya.classList.toggle('furia',r.furia)}const u=r.pulso;if(pulso.hidden!==(u===null))pulso.hidden=u===null;if(u!==null)pulso.style.setProperty('--v',Math.max(0,Math.min(1,u)).toFixed(3))
  };
  duelo.alGolpe=()=>otraVez(rojo);

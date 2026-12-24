@@ -99,27 +99,30 @@ const gente=(()=>{
   if(ficha){v.cuerpo=cuerpoNuevo();v.cuerpo.vuelo=cap.levita?1:0}else if(objetos[d.aspecto]){const o=objetos[d.aspecto]();o.rotation.y=cara;v.sitio.add(o)}
   return v
  });
+ // Quien tiene «velocidadNado» también pasea por el agua: flota con los pies a su «calado»
+ const calaDe=v=>v.ficha?.capacidades.velocidadNado&&v.ficha.capacidades.calado||0;
  function anima(v,dt){
   const c=v.cuerpo,x=v.actor,cad=x.cadence?.(v.va,v.giro)??0;
   c.tiempo=simTime;c.pos.set(0,v.alza+v.flota+(v.flota?.03*Math.sin(simTime*1.3+v.x):0),0);c.cara=v.cara;c.adelante.set(Math.sin(v.cara),0,Math.cos(v.cara));c.giro=v.giro;c.viraje=clamp(v.giro*.112,-1,1);
   c.rapidez=v.va;c.correr=clamp(v.va/v.ficha.velocidad);c.vel.copy(c.adelante).multiplyScalar(v.va);c.fasePaso+=dt*cad;c.cadencia=cad;c.vozNivel=v.voz;c.accion=v.accion;c.aturdido=v.aturdido;
+  const cala=calaDe(v);if(cala){const q=v.alza>.05?0:ramp(terreno.hondo(v.x,v.z),cala*.86,cala*1.12);v.nada=lerp(v.nada||0,q,1-Math.exp(-dt*6));c.nado=v.nada<.002?0:v.nada;c.agua=Math.max(0,terreno.nivel(v.x,v.z)-v.y);if(c.nado>.4){c.pos.y+=.014*Math.sin(simTime*1.9+v.x);if(v.lejos<16)agua.estela(v,dt,c)}}
   const aire=v.alza>.015;if(!v.flota){c.impactoAterrizaje=!aire&&!c.enSuelo?2.4:0;if(c.impactoAterrizaje)v.cae=1;v.cae=Math.max(0,v.cae-dt*4.5);c.aterrizaje=.6*v.cae;c.vuelo=clamp(v.alza*2.8)}c.enSuelo=!aire;c.velocidadVertical=v.vy;
   x.animate(c,dt);x.updateAttack(dt,c)
  }
  // ---- pasear: anda un poco, se para, mira a otro lado y vuelve a andar, sin alejarse de su sitio más de lo que diga el guion ----
  const pisable=(v,x,z)=>{
-  const g=terreno.gradiente(x,z);
-  return (v.flota||terreno.hondo(x,z)<-.08)&&Math.hypot(g.x,g.z)<.6&&terreno.cerca(x,z).every(s=>s===v.choca||s.r<=0||terreno.contacto(s,x,z).d>=s.r+v.radio+.15)
+  const g=terreno.gradiente(x,z),h=terreno.hondo(x,z),cala=calaDe(v);
+  return (v.flota||cala||h<-.08)&&(cala&&h>cala||Math.hypot(g.x,g.z)<.6)&&terreno.cerca(x,z).every(s=>s===v.choca||s.r<=0||terreno.contacto(s,x,z).d>=s.r+v.radio+.15)
  };
  function eligeDestino(v){
   for(let k=0;k<10;k++){
-   const cv=v.ficha.capacidades,aire=cv.vuela&&!cv.levita&&k<9&&Math.random()<.9,a=Math.random()*TAU,r=v.pasea*Math.sqrt(Math.random()),x=v.x0+Math.sin(a)*r,z=v.z0+Math.cos(a)*r,L=Math.hypot(x-v.x,z-v.z);if(L<(aire?1.6:.7)+v.radio)continue;
+   const cv=v.ficha.capacidades,aire=cv.vuela&&!cv.levita&&k<9&&Math.random()<.9,a=Math.random()*TAU,r=v.pasea*Math.sqrt(Math.random()),x=v.x0+Math.sin(a)*r,z=v.z0+Math.cos(a)*r,L=Math.hypot(x-v.x,z-v.z);if(L<(aire?1.6:.7)+v.radio||k<7&&calaDe(v)&&terreno.hondo(x,z)<calaDe(v))continue;
    let bien=true;for(let i=1,n=Math.ceil(L/.3);i<=n&&bien;i++)bien=pisable(v,lerp(v.x,x,i/n),lerp(v.z,z,i/n));
    if(bien)return {x,z,t:0,L,aire}
   }
   return null
  }
- const coloca=v=>{v.choca.x=v.x;v.choca.z=v.z;v.choca.r=v.alza>.6?-9:v.radio;v.y=Math.max(terreno.altura(v.x,v.z),terreno.nivel(v.x,v.z)+(v.flota?.02:-.05));v.choca.tope=v.y+v.alto;v.sitio.position.set(v.x,v.y,v.z)};
+ const coloca=v=>{v.choca.x=v.x;v.choca.z=v.z;v.choca.r=v.alza>.6?-9:v.radio;v.y=Math.max(terreno.altura(v.x,v.z),terreno.nivel(v.x,v.z)-(calaDe(v)||(v.flota?-.02:.05)));v.choca.tope=v.y+v.alto;v.sitio.position.set(v.x,v.y,v.z)};
  // Sube o baja hacia esa altura con algo de peso
  const vuelaA=(v,alto,dt)=>{const quiere=clamp((alto-v.alza)*5,-2.6,2.6);v.vy=lerp(v.vy,quiere,1-Math.exp(-dt*9));v.alza=Math.max(0,v.alza+v.vy*dt);if(alto<=0&&v.alza<.02)v.alza=v.vy=0};
  // Para escenas y peleas. meta: {x,z} a dónde va, a «vel» m/s; mira:{x,z} hacia dónde mira; alza: a qué altura vuela. Devuelve cuánto le falta
@@ -142,8 +145,8 @@ const gente=(()=>{
   else if(v.destino){
    const D=v.destino,dx=D.x-v.x,dz=D.z-v.z,d=Math.hypot(dx,dz);D.t+=dt;v.casa=Math.atan2(dx,dz);
    if(D.aire){const s=clamp(1-d/D.L),alto=Math.min(1.5,.35+.24*D.L);vuelaA(v,alto*smooth(clamp(Math.min((s+.06)/.4,(1-s)/.42))),dt)}
-   if((d<.12||D.t>20)&&v.alza<.03){v.alza=v.vy=0;v.destino=null;v.quieto=(D.aire?.8:1.5)+(D.aire?3:5)*Math.random();v.casa=v.cara}
-   else quiere=(D.aire?.85:.4)*v.ficha.velocidad*clamp(Math.cos(anguloDe(v.casa,v.cara))*1.6-.6)*clamp(d/.5,.2,1)   // primero se gira y luego anda; al llegar, frena
+   if((d<.12||D.t>20)&&v.alza<.03){v.alza=v.vy=0;v.destino=null;v.quieto=((D.aire?.8:1.5)+(D.aire?3:5)*Math.random())*(v.nada>.5?.35:1);v.casa=v.cara}
+   else quiere=(v.nada>.5?.5*v.ficha.capacidades.velocidadNado:(D.aire?.85:.4)*v.ficha.velocidad)*clamp(Math.cos(anguloDe(v.casa,v.cara))*1.6-.6)*clamp(d/.5,.2,1)   // primero se gira y luego anda; al llegar, frena
   }else if((v.quieto-=dt)<=0){
    if(Math.random()<.3){v.casa=v.cara+(Math.random()-.5)*2.4;v.quieto=1.5+3*Math.random()}   // solo mira a otro lado
    else if(!(v.destino=eligeDestino(v)))v.quieto=3

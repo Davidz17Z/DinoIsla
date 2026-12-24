@@ -141,8 +141,12 @@ const agua=(()=>{
   const dentro=y<hay+.03&&hondo>.03&&!c.levita,paso=Math.floor(phase/PI);
   if(dentro){
    const s=.3+.7*clamp(hondo/(f.altura*.3));gotea-=dt;
-   if(va>.15)aparta(pos.x+vel.x*.05,pos.z+vel.z*.05,A,vel.x,vel.z,(.6+.75*s)*clamp(.5+R)*(1-.45*mundo.nado*mole-.25*mundo.nado));
+   if(va>.15)aparta(pos.x+vel.x*.05,pos.z+vel.z*.05,A,vel.x,vel.z,(.6+.75*s)*clamp(.5+R)*(1-.45*mundo.nado*mole-.25*mundo.nado)*(mundo.nado>.5?Math.min(1,1.5/va):1));
    if(mundo.nado>.4&&!enAire){   // nada: el pecho abre el agua, las patas la remueven por debajo y deja estela
+    const veloz=clamp((va-1.6)/2.4);
+    if(veloz>0){sopla+=dt;const co=Math.cos(face),se=Math.sin(face);golpe(pos.x-se*R*2.2,pos.z-co*R*2.2,A*.9,-.22*veloz*dt*30,.05*veloz);
+     for(const l of [1,-1])golpe(pos.x+co*l*R*1.15+se*R*.6,pos.z-se*l*R*1.15+co*R*.6,A*.5,.08*veloz*dt*30,.05*veloz);
+     if(sopla>.055){sopla=0;const l=Math.random()<.5?1:-1;salpica(pos.x+co*l*R+se*R*1.3,pos.z-se*l*R+co*R*1.3,A*.35,1+3*veloz,.7+.75*veloz,vel.x*.45+co*l*1.3,vel.z*.45-se*l*1.3,.75);if(Math.random()<.4)hiss(.22,1100,420,.02+.035*veloz)}}
     const f2=phase/TAU,ola=Math.sin(phase);golpe(pos.x-Math.sin(face)*R,pos.z-Math.cos(face)*R,A*1.1,.34*ola*dt*20,0);
     if(paso!==ultimoPaso){const l=paso%2?1:-1,q=clamp(va/1.4,.25,1);pie.set(pos.x+Math.cos(face)*l*R+Math.sin(face)*R*1.1,0,pos.z-Math.sin(face)*l*R+Math.cos(face)*R*1.1);golpe(pie.x,pie.z,A*.7,(.35+.55*q)*(.6+.4*peso),.1+.22*q);if(Math.random()<.35+.4*q)salpica(pie.x,pie.z,A*.4,2+2*q,.55+.6*q,vel.x*.6,vel.z*.6,.6);hiss(.2,900,300,.012+.02*q)}
    }else if(enAire){   // cae al agua
@@ -164,6 +168,11 @@ const agua=(()=>{
   }
   ultimoPaso=paso;enAire=!c.levita&&y>hay+.03&&pos.y>.06;if(enAire)cae=Math.max(0,-vy)
  }
+ // Lo que remueve otro que nada cerca (gente.js)
+ function estela(v,dt,c){
+  const R=v.radio*.8,s=Math.sin(v.cara),k=Math.cos(v.cara),n=Math.floor(c.fasePaso/PI),q=clamp(v.va/2.5);if(v.va>.12)aparta(v.x,v.z,R*1.2,s*v.va,k*v.va,.5);
+  if(n!==v.brazada){v.brazada=n;const l=n%2?1:-1,x=v.x+k*l*R-s*R*.4,z=v.z-s*l*R-k*R*.4;golpe(x,z,R*.8,.22+.5*q,.05+.4*q);if(q>.35)salpica(x,z,R*.5,2+4*q,.6+.7*q,s*v.va*.5,k*v.va*.5,.7)}
+ }
  function actualiza(dt,base){
   U.base.value=base;centra(pos.x,pos.z);U.bruma.value=scene.fog?.density??DENSIDAD;nubeGotas.material.uniforms.alto.value=canvas.height;
   if(!mojadas){vida=0;U.viva.value=0;malla.visible=false;mueveGotas(dt);return}
@@ -177,5 +186,5 @@ const agua=(()=>{
  }
  const mide=()=>{let a=0,s=0;for(let k=0;k<n*n;k++){a=Math.max(a,Math.abs(h[k]));s+=h[k]*h[k]}return {alto:a,energia:s*D*D,gotas:gotas.filter(q=>q.t>0).length}};
  centra(pos.x,pos.z,true);malla.visible=false;
- return {actualiza,golpe,salpica,sacudida,mide,get viva(){return vida>0}}
+ return {actualiza,estela,golpe,salpica,sacudida,mide,get viva(){return vida>0}}
 })();

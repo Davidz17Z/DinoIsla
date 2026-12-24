@@ -33,7 +33,7 @@ function jumpNow(){
  const t=(fichaJugador().capacidades?.preparaSalto||0)*(1-.5*clamp(vel.length()/fichaJugador().velocidad));
  if(t>.02&&!levitate)preparaSalto=duraPrepara=t;else despega()
 }
-function despega(){preparaSalto=0;vy=fichaJugador().capacidades?.salto??6.4;jumpHold=true;airTime=0;play(efectosJugador().sonidos.aire,mundo.polvo?.45:.74,.76);if(mundo.polvo)mundo.polvo(2.6);else ring(pos.clone().add(vec(0,.016,0)),UP,efectosJugador().salto,efectosJugador().anilloSalto??.84)}
+function despega(){preparaSalto=0;vy=(fichaJugador().capacidades?.salto??6.4)*(mundo.nado>.5&&fichaJugador().capacidades.velocidadNado?1+.07*vel.length():1);jumpHold=true;airTime=0;play(efectosJugador().sonidos.aire,mundo.polvo?.45:.74,.76);if(mundo.polvo)mundo.polvo(2.6);else ring(pos.clone().add(vec(0,.016,0)),UP,efectosJugador().salto,efectosJugador().anilloSalto??.84)}
 // Saludo del personaje (F o su botón): cada uno pone su voz y su gesto (instancia.saludo); el texto sale de la ficha.
 function saluda(){
  const s=actorJugador().saludo,f=fichaJugador();

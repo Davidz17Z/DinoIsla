@@ -38,7 +38,8 @@ const bosque=(()=>{
   flota.cae=enPie?0:vy;
   if(dentro&&h>c*.8){flota.t+=dt;const pasos=Math.max(1,Math.ceil(dt*120)),k=dt/pasos;for(let i=0;i<pasos;i++){flota.v+=(-30*flota.y-5.2*flota.v)*k;flota.y+=flota.v*k}flota.y=clamp(flota.y,-Math.max(.12,Math.min(h-c,c*1.5)),.12*c)}
   else flota.y=flota.v=0;
-  const q=dentro&&enPie?ramp(h,c*.86,c*1.12):0;mundo.nado=lerp(mundo.nado,q,1-Math.exp(-dt*12));if(mundo.nado<.002)mundo.nado=0;mundo.agua=Math.max(0,agua_);
+  // Quien nada de verdad («velocidadNado») sale del agua como un delfín: en ese salto sigue siendo nado
+  const q=dentro&&enPie?ramp(h,c*.86,c*1.12):!enPie&&h>c&&mundo.nado>.5&&fichaJugador().capacidades.velocidadNado&&n-base<c+.3?1:0;mundo.nado=lerp(mundo.nado,q,1-Math.exp(-dt*12));if(mundo.nado<.002)mundo.nado=0;mundo.agua=Math.max(0,agua_);
   flota.moja=mundo.nado>.5?1:Math.max(0,flota.moja-dt/40);return mundo.nado
  }
  // Se sacude el agua: gotas en todas direcciones, y cada vez queda menos
@@ -92,18 +93,18 @@ const bosque=(()=>{
   else if(d<0)mueveMundo(d,!enPie||-d>(nada>.3?.5:0)+Math.max(.03,vel.length()*dt*1.25+.012));   // borde de una roca: se cae; cuesta abajo: se pisa
   else if(d>0){mueveMundo(d,true);pos.y=Math.max(fl,pos.y)}
   const h=altura(pos.x,pos.z),g=gradiente(pos.x,pos.z),m=Math.hypot(g.x,g.z),encima=base>h+.05&&nada<.02&&!(calado()&&base<nivel(pos.x,pos.z)-.02);
-  if(nada>.5&&vy>0){const tope=2.1*Math.sqrt(f.altura)*(sprintMix>.5?1.25:1);if(vy>tope)vy=tope}   // desde el agua no hay de dónde saltar: solo un brinco
+  if(nada>.5&&vy>0){const tope=(f.capacidades.velocidadNado?4.3+.35*vel.length():2.1)*Math.sqrt(f.altura)*(sprintMix>.5?1.25:1);if(vy>tope)vy=tope}   // desde el agua no hay de dónde saltar: solo un brinco
   // En una pared casi vertical no se aguanta de pie: resbala
   if(enPie&&!encima&&m>PENDIENTE*1.12){pos.x-=g.x/m*dt*2.4;pos.z-=g.z/m*dt*2.4}
   // Cuánto corre y cuánto responde: cuesta arriba y con agua por las piernas va más despacio; cuesta abajo, algo más deprisa. En un
   // salto apenas se cambia de rumbo. Volando alto hay inercia: tarda en coger velocidad, sigue un poco al soltar y gira en curvas
   // amplias; en picado gana velocidad y al subir la pierde.
-  const alado=!lev&&f.capacidades.vuela&&pos.y>fl+.3,aire=lev||alado,arriba=lev?clamp((pos.y-1.2)/3.5):alado?.8*clamp((pos.y-.4)/1.6):0,v=vel.length(),A=mundo.agarre;let quiere=1.35;
+  const alado=!lev&&f.capacidades.vuela&&pos.y>fl+.3,aire=lev||alado,arriba=lev?clamp((pos.y-1.2)/3.5):alado?.8*clamp((pos.y-.4)/1.6):0,v=vel.length(),A=mundo.agarre,N=f.capacidades.velocidadNado;let quiere=1.35;
   if(aire)quiere*=lerp(1,1.5,clamp((pos.y-2)/8))*(1+arriba*(vy<0?-.045*Math.max(vy,-8):-.018*Math.min(vy,8)));
-  else if(nada>.02)quiere*=lerp(1-.4*clamp(hondo(pos.x,pos.z)/(f.altura*.4)),.43,nada);
+  else if(nada>.02)quiere*=lerp(1-.4*clamp(hondo(pos.x,pos.z)/(f.altura*.4)),N?N/f.velocidad:.43,nada);
   else if(enPie&&v>.2)quiere*=clamp(1-(encima?0:.42*(g.x*vel.x+g.z*vel.z)/v),.62,1.16)*(encima?1:1-.4*clamp(hondo(pos.x,pos.z)/(f.altura*.4)));
   ritmo=lerp(ritmo,quiere,1-Math.exp(-dt*(arriba?1.6:5)));mundo.ritmo=ritmo;
-  A.acelera=aire?lerp(.7,.27,arriba):enPie?lerp(.72,.24,nada):.28;A.frena=aire?lerp(.6,.26,arriba):enPie?lerp(.8,.13,nada):.1;A.gira=aire?lerp(1,.3,arriba*clamp(v/5)):enPie?lerp(1,.42,nada):.5;
+  A.acelera=aire?lerp(.7,.27,arriba):enPie?lerp(.72,N?.4:.24,nada):.28;A.frena=aire?lerp(.6,.26,arriba):enPie?lerp(.8,N?.16:.13,nada):.1;A.gira=aire?lerp(1,.3,arriba*clamp(v/5)):enPie?lerp(1,N?.62:.42,nada):.5;
   // Cuerpo inclinado con la cuesta
   const c=Math.cos(face),s=Math.sin(face),k=encima||nada>.3||!enPie&&!lev?0:lev?.25:.6,sua=1-Math.exp(-dt*9);
   mundo.cuesta.x=lerp(mundo.cuesta.x,-Math.atan(clamp(g.x*s+g.z*c,-1,1))*k,sua);mundo.cuesta.z=lerp(mundo.cuesta.z,Math.atan(clamp(g.x*c-g.z*s,-1,1))*k,sua);

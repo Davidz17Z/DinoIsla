@@ -180,7 +180,7 @@ function validaDatos(D, existe) {
       if (!esObj(o)) return mal(rc, 'debe ser un objeto');
       for (const k of ['levita', 'vuela', 'cola', 'esquivaVertical', 'teletransporte', 'golpesBajos', 'resisteInterrupciones', 'golpesSueltos', 'cuentaCombo', 'cargaEnAire']) if (o[k] !== undefined && typeof o[k] !== 'boolean') mal(rc + '.' + k, 'debe ser sí o no (true/false)');
       num(o, 'aceleracionGiro', rc, {min:.1,max:1000,opcional:true});
-      num(o, 'calado', rc, {max: 50, opcional: true}); num(o, 'salto', rc, {max: 50, opcional: true}); num(o, 'preparaSalto', rc, {max: .4, opcional: true}); num(o, 'masa', rc, {min: .1, max: 100000, opcional: true});
+      num(o, 'calado', rc, {max: 50, opcional: true}); num(o, 'velocidadNado', rc, {min: .1, max: 50, opcional: true}); num(o, 'salto', rc, {max: 50, opcional: true}); num(o, 'preparaSalto', rc, {max: .4, opcional: true}); num(o, 'masa', rc, {min: .1, max: 100000, opcional: true});
       for (const k of ['aceleracion', 'frenado', 'velocidadGiro']) num(o, k, rc, {min: .1, max: 100, opcional: true});
       for (const k of ['retroceso', 'dañoRecibido']) num(o, k, rc, {max: 10, opcional: true});
       num(o, 'ventanaCombo', rc, {max: 10, opcional: true}); num(o, 'aterrizajeMinimo', rc, {max: 50, opcional: true}); num(o, 'flota', rc, {max: 3, opcional: true});
