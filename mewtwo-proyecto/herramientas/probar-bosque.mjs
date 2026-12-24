@@ -89,8 +89,8 @@ async function probar(parte) {
   // Con el límite de 60 puesto y un arranque lento, bucle.js empieza saltándose cuadros: hay que volver a dibujarlos todos (se quedaba en 20 o 30)
   const tope = await p.evaluate(() => { const antes = gfx.fps, pinta = renderer.render; let n = 0; gfx.fps = 60; kStep = 3; __hz = 60; __step(60); renderer.render = (e, c) => { if (e === scene) n++; pinta(e, c); }; __step(120); renderer.render = pinta; gfx.fps = antes; kStep = kBase; RENDIMIENTO.reinicia(); return n; });
   comprueba(tope > 114, 'con límite de 60 y arranque lento vuelve a 60: ' + tope + ' cuadros de 120');
-  const lento = await p.evaluate(() => { RENDIMIENTO.reinicia(); __hz = 30; __step(60); const baja = RENDIMIENTO.paso; __step(30 * 12); const r = [baja, RENDIMIENTO.ajeno, RENDIMIENTO.paso]; __hz = 60; __step(120); RENDIMIENTO.reinicia(); return r; });
-  comprueba(lento[0] > 0 && lento[1] && lento[2] <= 2, 'un equipo a 30 baja la calidad solo; si no sirve, la devuelve [baja a, no es el dibujo, vuelve a]: ' + JSON.stringify(lento));
+  const lento = await p.evaluate(() => { RENDIMIENTO.reinicia(); __hz = 30; __step(60); const baja = RENDIMIENTO.paso; __step(30 * 12); let bien = 0; for (let i = 0; i < 48; i++) { __step(7); if (RENDIMIENTO.ajeno && RENDIMIENTO.paso <= 2) bien++; } const r = [baja, RENDIMIENTO.ajeno, Math.round(bien / .48)]; __hz = 60; __step(120); RENDIMIENTO.reinicia(); return r; });
+  comprueba(lento[0] > 0 && lento[1] && lento[2] >= 80, 'un equipo a 30 baja la calidad solo; si no sirve, la devuelve, y solo de vez en cuando vuelve a comparar [baja a, no es el dibujo, % del tiempo con calidad]: ' + JSON.stringify(lento));
   comprueba(ritmos.every(r => Math.abs(r[1] - r[0]) <= 2) && !ritmos[1][2] && ritmos[1][3] === 1 && ritmos[2][2] > 0, 'sin límite de FPS [Hz, FPS, detalle reducido, escala]: ' + JSON.stringify(ritmos));
   // Un teléfono de 120 Hz que al abrir iba a 60 y luego no siempre llega: se dibujan todos los cuadros y, volando, la cámara no da saltitos
   const desigual = await p.evaluate(() => {
