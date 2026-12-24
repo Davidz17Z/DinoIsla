@@ -140,9 +140,9 @@ const ACTORES=(()=>{
    for(const q of rastro){if(q.t<=0)continue;q.t-=dt;if(q.t<=0){for(const m of q.g)m.visible=false;continue}pon(q.g,q.p,q.cara);q.m.opacity=.38*q.t/q.dura}
   }
   function limpia(){for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)m.visible=false;for(const r of rastro)r.t=0;for(const e of estela)e.limpia()}
-  function quita(){for(let i=0;i<guardados.length;i+=2)guardados[i].quaternion.copy(guardados[i+1]);guardados.length=0;limpia();for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)vecinos.remove(m);for(const r of rastro)r.m.dispose();sitio.removeFromParent();sombra?.removeFromParent();x.stopEffects?.();x.reset?.();sitio.visible=false}
+  function quita(){for(let i=0;i<guardados.length;i+=2)guardados[i].quaternion.copy(guardados[i+1]);guardados.length=0;limpia();for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)vecinos.remove(m);for(const r of rastro)r.m.dispose();ilus.length=rastro.length=0;sitio.removeFromParent();sombra?.removeFromParent();x.stopEffects?.();x.reset?.();sitio.visible=false}
   // Vuelve a empezar con el mismo cuerpo
-  yo.nuevo=n=>{yo.l=l=n;limpia();Object.assign(E,{flota:l.flota,ang:0,meta:0,vuelta:0,lx:0,lz:0,aplasta:0,cae:0,cayo:0,guardia:0,fase:-1,accion:null,de:null,parte:null,giraY:0,tocado:0,roto:0,pose:'pie',rastro:null});c.accion=null;sitio.visible=true;if(sombra)bosque.grupo.add(sombra)};
+  yo.nuevo=n=>{yo.l=l=n;limpia();Object.assign(E,{flota:l.flota,ang:0,meta:0,vuelta:0,lx:0,lz:0,aplasta:0,cae:0,cayo:0,guardia:0,fase:-1,accion:null,de:null,parte:null,giraY:0,tocado:0,roto:0,pose:'pie',rastro:null});c.accion=null;sitio.visible=true;bosque.grupo.add(sitio);if(sombra)bosque.grupo.add(sombra)};
   return yo
  }
  return {crea,HIT}

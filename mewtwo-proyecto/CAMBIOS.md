@@ -2,6 +2,17 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Sistema de combate nuevo (primera etapa)
+
+- **`aventura/combate/`** (nueva): datos en JSON, reglas sin pantalla (`nucleo/`) y lo que se ve (`vista/`). Está explicado en `aventura/combate/LEEME.md`. Se entra desde el menú de pausa, «Combate de
+  prueba»; los combates del guion siguen en `duelo.js`.
+- **Laboratorio** (tecla N): cajas de golpe, trayectorias, estados, decisiones de la IA, daño y rendimiento; parar, avanzar paso a paso y cambiar cualquier número en marcha.
+- `src/nucleo/`: `mundo.simula` (si existe, sustituye a la física de explorar) y `mundo.boton` (botones del ratón). La arena no los usa y no cambia.
+- `bosque.situa(altura)` fija la altura del mapa mientras dura una pelea.
+- **Arreglo en `luz.js`**: los materiales `MeshStandardMaterial` no recibían la carta de luz del bosque (faltaba `physical`) y leían otra textura; Gardevoir salía con manchas negras según el sitio.
+- `vegetacion.js`: en una pelea, las ramas que tapan al rival también se deshacen (`rivalV`).
+- Pruebas: `probar-combate.mjs` (sin navegador) y `probar-pelea.mjs` (parte `pelea` de GitHub Actions).
+
 ## 2026-12-24 · Claude · Texturas nuevas del bosque, sonidos grabados, música propia y carga por etiquetas
 
 - **`aventura/recursos/`** (nueva): dibujos (`*-pc.webp` y `*-movil.webp`), sonidos y música (`*.mp3`). `compilar.mjs` los mete en los HTML de la aventura, cada uno en su etiqueta, y el juego va en

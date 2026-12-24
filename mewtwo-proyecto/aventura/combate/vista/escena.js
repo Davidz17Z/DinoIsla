@@ -11,6 +11,7 @@ const PELEA=(()=>{
   limite(p,v){const L=terreno.LADO/2-3;for(const e of ['x','z'])if(Math.abs(p[e])>L){p[e]=Math.sign(p[e])*L;v[e]=0}}};
  const lugares=()=>COMBATE.DATOS.escenarios[MAPA.id]||[],especies=()=>Object.keys(COMBATE.DATOS.especies).filter(e=>DATOS.pokemon[e]);
  const libre=(x,z,r)=>terreno.hondo(x,z)<.35&&terreno.cerca(x,z).every(s=>{const c=terreno.contacto(s,x,z);return !c||c.d>r||s.bajo>terreno.altura(x,z)+2.6})&&Math.hypot(terreno.gradiente(x,z).x,terreno.gradiente(x,z).z)<.45;
+ let lista=false;   // la primera vez se preparan los materiales, para que no dé un tirón
  // Un sitio sin coordenadas busca el llano más despejado cerca de donde se empieza
  function centroDe(l){if(l.x!==undefined)return l;const [ix,iz]=MAPA.inicio;let m=null,n=1e9;for(let r=0;r<34;r+=3)for(let k=0;k<12;k++){const x=ix+Math.sin(k*.524)*r,z=iz+Math.cos(k*.524)*r;let q=r*.02;for(let i=0;i<16;i++){const a=i*2.4,d=9*Math.sqrt(i/16),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;if(!libre(X,Z,.6))q++;q+=Math.abs(terreno.altura(X,Z)-terreno.altura(x,z))*.25}if(q<n){n=q;m={x,z}}}return m}
  function reparte(l,c,semilla){
@@ -18,12 +19,14 @@ const PELEA=(()=>{
   for(const tipo of l.objetos||[]){const d=D[tipo];for(let i=0;i<40;i++){const a=az()*TAU,r=2.6+az()*10,x=c.x+Math.sin(a)*r,z=c.z+Math.cos(a)*r;if(!libre(x,z,d.radio+.35)||puestos.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+d.radio+.9))continue;puestos.push({x,z,r:d.radio});q.push({tipo,x,z,k:.85+.35*az()});break}}
   return q
  }
- function cuerpo(l){const k=l.especie+'/'+(actores.some(a=>a.l.especie===l.especie)?1:0);let a=cuerpos.get(k);if(a)a.nuevo(l);else cuerpos.set(k,a=ACTORES.crea(l));a.nuevo(l);return a}
+ // Hacia dónde se ponen al empezar: donde haya menos troncos cerca de cada uno, entre los dos y detrás del jugador (ahí va la cámara)
+ function despejado(c,s){let m=0,n=1e9;for(let i=0;i<16;i++){const g=i*TAU/16;let q=0;for(let k=-1.9;k<=1.3;k+=.2)for(const [l,p] of [[0,1.4],[1.6,.5],[-1.6,.5]]){const x=c.x+Math.sin(g)*s*k+Math.cos(g)*l,z=c.z+Math.cos(g)*s*k-Math.sin(g)*l;if(!libre(x,z,.7))q+=p}if(q<n){n=q;m=g}}return m}
+ function cuerpo(l){const k=l.especie+'/'+(actores.some(a=>a.l.especie===l.especie)?1:0);let a=cuerpos.get(k);if(a)a.nuevo(l);else{cuerpos.set(k,a=ACTORES.crea(l));a.nuevo(l)}return a}
 
  function monta(){
   const l=lugares().find(q=>q.id===o.lugar)||lugares()[0],c=centroDe(l),semilla=o.semilla??(Math.random()*1e9|0);o.semillaUsada=semilla;for(const a of actores)a.suelta();actores=[];
   const uno=(id,control,movs,x={})=>({especie:id,ficha:FICHA(id,Object.keys(DATOS.pokemon[id].formas||{})[0]??null),control,movimientos:movs||undefined,nivel:o.nivel,...x});
-  const mueve=q=>libre(q.x,q.z,1)?q:[...Array(24)].map((_,i)=>({x:q.x+Math.sin(i*2.4)*(.6+i*.16),z:q.z+Math.cos(i*2.4)*(.6+i*.16)})).find(p=>libre(p.x,p.z,1))||q,s=COMBATE.REGLAS.arena.separacion/2,g=o.giro||0;
+  const mueve=q=>libre(q.x,q.z,1)?q:[...Array(24)].map((_,i)=>({x:q.x+Math.sin(i*2.4)*(.6+i*.16),z:q.z+Math.cos(i*2.4)*(.6+i*.16)})).find(p=>libre(p.x,p.z,1))||q,s=COMBATE.REGLAS.arena.separacion/2,g=o.giro??despejado(c,s);
   const p1=mueve({x:c.x-Math.sin(g)*s,z:c.z-Math.cos(g)*s}),p2=mueve({x:c.x+Math.sin(g)*s,z:c.z+Math.cos(g)*s}),mira=(p,q)=>Math.atan2(q.x-p.x,q.z-p.z);
   b=COMBATE.creaBatalla({sitio,centro:{x:c.x,z:c.z},luchadores:[uno(o.yo,o.mira?'ia':'jugador',o.movs,{equipo:0,id:'yo',p:V.de(p1.x,0,p1.z),cara:mira(p1,p2),nombre:o.nombre,ajustes:o.ajustes}),uno(o.rival,o.quieto?'nada':'ia',o.movsRival,{equipo:1,id:'rival',p:V.de(p2.x,0,p2.z),cara:mira(p2,p1),personalidad:o.personalidad||undefined,ajustes:o.ajustesRival})],objetos:reparte(l,c,o.semillaObjetos??77),clima:o.clima||'despejado',semilla});
   b.sinFin=!!o.sinFin;b.velocidad=o.velocidad||1;REACCIONES.conecta(b);base0=terreno.altura(c.x,c.z);bosque.situa(base0);for(const l of b.luchadores)actores.push(cuerpo(l));
@@ -33,10 +36,10 @@ const PELEA=(()=>{
  function situa(){const p=actores[0].P;pos.set(p.x,Math.max(0,p.y-base0),p.z);vel.set(0,0,0);vy=0;face=p.cara;fwd.set(Math.sin(face),0,Math.cos(face))}
 
  function empieza(op={}){
-  if(duelo.activo||mundo.cine||dialogo.con&&!op.fuerza)return false;o={lugar:lugares()[0]?.id,yo:'astraver',rival:'mewtwo',nivel:'normal',clima:'despejado',...op};
+  if(!op.fuerza&&!api.puede)return false;o={lugar:lugares()[0]?.id,yo:'astraver',rival:'mewtwo',nivel:'normal',clima:'despejado',...op};
   if(!b){antes={p:pos.clone(),base:bosque.base,cara:face,giro:camYaw,alza:pitch,lejos:dist,fov:cam.fov};clearControls();partida.guarda?.()}
   monta();EFECTOS.grupo.visible=true;player.visible=false;mundo.simula=simula;document.body.classList.add('pelea');mundo.pelea=false;
-  if(!actores.lista){actores.lista=true;renderer.compile(scene,cam)}SONIDO_PELEA.prepara();for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b);return true
+  if(!lista){lista=true;renderer.compile(scene,cam)}SONIDO_PELEA.prepara();for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b);return true
  }
  const repite=()=>{if(!b)return;monta();for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b)};
  function acaba(){
@@ -56,6 +59,8 @@ const PELEA=(()=>{
  }
  const api={
   empieza,repite,acaba,lugares,especies,get activa(){return !!b},get b(){return b},get o(){return o},get yo(){return b?.luchadores[0]},get rival(){return b?.luchadores.find(l=>l.equipo!==0&&!l.ko)||b?.luchadores[1]},actor:l=>actores.find(a=>a.l===l),get actores(){return actores},
+  // en mitad de una escena, de una charla o de un combate de la historia, no
+  get puede(){return !!b||!(duelo.activo||mundo.cine||dialogo.con)},
   mira:null,objetivo:null,get sigue(){return MANDOS_PELEA.sigue},get tension(){return clamp(tension)},get coste(){return coste},
   // Una sola luz de verdad para toda la pelea: la lleva lo más brillante que haya
   luz(p,c,k){if(k>luces.k){luces.k=k;V.pon(luces.p,p);luces.c.copy(EFECTOS.tono(c))}},destello(p,c,k){api.luz(p,c,k*(EFECTOS.CALMA?.4:1))},

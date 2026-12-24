@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 25
     # Las pruebas se reparten en 20 máquinas que trabajan a la vez (GitHub deja 20 y otra compila la app). Las partes largas van en trozos y
     # las cortas, juntas con +, para que todas tarden parecido. Si añades o quitas trozos, mira tramo() en probar.mjs y probar-bosque.mjs.
-    # mapa: el bosque inicial en PC y en móvil (probar-mapa.mjs)
+    # mapa: el bosque inicial en PC y en móvil (probar-mapa.mjs) · pelea: el combate en PC y en móvil (probar-pelea.mjs)
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +37,7 @@ jobs:
           - movil-rivales
           - movil-bosque
           - mapa
+          - pelea
           - movil-ataques+editor
           - movil-arena+pc-nuevo
           - movil-gardevoir+movil-nuevo
@@ -51,6 +52,8 @@ jobs:
         run: node herramientas/compilar.mjs
       - name: Física (saltos, empujes y choques, sin navegador)
         run: node herramientas/probar-fisica.mjs
+      - name: Combate (reglas, choques, IA y repetición exacta, sin navegador)
+        run: node herramientas/probar-combate.mjs
       - name: Ida y vuelta (separar devuelve los mismos archivos)
         run: |
           node herramientas/separar.mjs dist/Charmander-PC.html dist/Charmander-Movil.html --destino "$RUNNER_TEMP/rt"
@@ -63,7 +66,8 @@ jobs:
         run: |
           if [[ "${{ matrix.parte }}" == *bosque* ]]; then LISTA="dist/Aventura-*.html herramientas/probar-bosque.mjs"
           elif [[ "${{ matrix.parte }}" == mapa ]]; then LISTA="dist/Aventura-*.html herramientas/probar-mapa.mjs"
-          else LISTA="dist/Charmander-*.html dist/Editor-Datos.html $(ls herramientas/* | grep -v 'probar-bosque\|probar-mapa')"; fi
+          elif [[ "${{ matrix.parte }}" == pelea ]]; then LISTA="dist/Aventura-*.html herramientas/probar-pelea.mjs"
+          else LISTA="dist/Charmander-*.html dist/Editor-Datos.html $(ls herramientas/* | grep -v 'probar-bosque\|probar-mapa\|probar-pelea\|probar-combate')"; fi
           { cat $LISTA ../.github/workflows/juego.yml; google-chrome --version; node --version; } | sha256sum | sed 's/^\(.\{24\}\).*/h=\1/' | tee -a "$GITHUB_OUTPUT"
       - name: ¿Ya se probó esto mismo?
         id: hecha
@@ -77,7 +81,7 @@ jobs:
         run: npm i --no-save playwright
       - name: Probar en el navegador
         if: steps.hecha.outputs.cache-hit != 'true'
-        run: node herramientas/${{ matrix.parte == 'mapa' && 'probar-mapa' || contains(matrix.parte, 'bosque') && 'probar-bosque' || 'probar' }}.mjs ${{ matrix.parte }}
+        run: node herramientas/${{ matrix.parte == 'mapa' && 'probar-mapa' || matrix.parte == 'pelea' && 'probar-pelea' || contains(matrix.parte, 'bosque') && 'probar-bosque' || 'probar' }}.mjs ${{ matrix.parte }}
         env: { PROBAR_CANAL: chrome }
       - name: Anotar que ha pasado
         run: mkdir -p ../.prueba-hecha && echo '${{ matrix.parte }}' > ../.prueba-hecha/parte

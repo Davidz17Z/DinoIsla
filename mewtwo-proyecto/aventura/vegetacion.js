@@ -3,7 +3,7 @@
 // decide cuál se dibuja, de cerca a lejos, y deja fuera lo que la cámara no ve; de una versión a otra se pasa fundiéndolas, sin salto. «alivia» baja el detalle si el equipo no llega.
 const vegetacion=(()=>{
  const {azar,ruido,fbm,altura,gradiente,LADO,N,PASO}=terreno;
- const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26},racha:{value:.3}};
+ const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},rivalV:{value:new T.Vector4(0,0,0,0)},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26},racha:{value:.3}};
  const entre=(a,b)=>a+(b-a)*azar(),tono=h=>new T.Color(h),mezclaC=(a,b,t)=>a.clone().lerp(b,clamp(t));
 
  // ---- calidad: c = hasta dónde llega la malla completa, m = la sencilla; h = matas de hierba por m²; r = radio de la hierba ----
@@ -100,6 +100,7 @@ const vegetacion=(()=>{
  const DESPEJA=`
   {vec3 rj=jugador-cameraPosition;float lj=length(rj);rj/=lj;vec3 ap=vMundo-cameraPosition;float tj=dot(ap,rj);
   float an=talla*clamp((lj-tj)*.6,0.,1.),tapa=an>.12*talla?1.-smoothstep(.6*an,1.25*an,length(ap-rj*tj)):0.;tapa=max(tapa,1.-smoothstep(.3,.8,length(ap)));
+  if(rivalV.w>0.){vec3 r2=rivalV.xyz-cameraPosition;float l2=length(r2);r2/=l2;float t2=dot(ap,r2);if(l2-t2>.5)tapa=max(tapa,1.-smoothstep(.7*rivalV.w,1.5*rivalV.w,length(ap-r2*t2)));tapa=max(tapa,1.02*(1.-smoothstep(1.4,2.6,length(ap))));}   // en una pelea, tampoco se pierde de vista al rival
   if(tapa>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.004)discard;}`;
  // Corteza en el árbol: los tubos llevan coordenadas mayores que 2, y el corte de la madera, mayores que 200 (radio en la segunda)
  const MADERA=`
@@ -134,7 +135,7 @@ const vegetacion=(()=>{
   s.vertexShader='uniform vec4 pasos;uniform float sobre,corteRoca;uniform vec3 jugador;varying vec2 vFunde;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+vertice);
   s.fragmentShader='varying vec2 vFunde;\n'+s.fragmentShader.replace('void main() {',`void main() {\n{float pf=${PUNTO};if(${['','pf>=vFunde.x','pf<vFunde.x||pf>=vFunde.y'][paso]})discard;}`)
  };
- const CABEZA='varying vec3 vMundo;uniform vec3 jugador,haciaSol;uniform float talla,hora;\n';
+ const CABEZA='varying vec3 vMundo;uniform vec3 jugador,haciaSol;uniform float talla,hora;uniform vec4 rivalV;\n';
  // paso: 0, sin fundido; 1, versión completa; 2, sencilla
  const hazFollaje=paso=>{
  const follaje=new T.MeshLambertMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,alphaTest:.42});follaje.customProgramCacheKey=()=>'follaje'+paso;
@@ -579,7 +580,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   return true
  }
  function actualiza(){
-  U.hora.value=simTime%3600;U.racha.value=luz.racha;U.talla.value=Math.max(.6,fichaJugador().altura*.62);U.jugador.value.copy(pos);U.jugador.value.y+=fichaJugador().altura*.6;
+  U.hora.value=simTime%3600;U.racha.value=luz.racha;U.talla.value=Math.max(.6,fichaJugador().altura*.62);U.jugador.value.copy(pos);U.jugador.value.y+=fichaJugador().altura*.6;U.rivalV.value.w=0;if(PELEA.activa){const a=PELEA.yo,r=PELEA.rival;U.talla.value=Math.max(.75,a.alto*.75);U.jugador.value.set(a.p.x,a.p.y+a.alto*.5-bosque.base,a.p.z);U.rivalV.value.set(r.p.x,r.p.y+r.alto*.5-bosque.base,r.p.z,Math.max(.6,r.alto*.6))}
   U.soplo.value=fichaJugador().capacidades.levita?.35+clamp(vel.length()/6)*.9:0;
   hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;
   const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);

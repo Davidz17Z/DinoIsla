@@ -25,6 +25,7 @@ export function datosCombate(raiz, privado = null) {
     if (!d.anatomias[e.anatomia]) mal.push(`especie ${id}: no existe la anatomía «${e.anatomia}»`);
     if (!d.ia.personalidades[e.personalidad]) mal.push(`especie ${id}: no existe la personalidad «${e.personalidad}»`);
   }
+  for (const [mapa, l] of Object.entries(d.escenarios)) for (const e of l) for (const o of e.objetos || []) if (!d.objetos[o]) mal.push(`escenario ${mapa}/${e.id}: no existe el objeto «${o}»`);
   if (mal.length) throw new Error('Datos del combate con errores:\n  · ' + mal.join('\n  · '));
   return d;
 }

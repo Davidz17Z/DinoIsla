@@ -18,12 +18,12 @@ const CAMARA_PELEA=(()=>{
   if(fin){anda+=dt;camYaw+=dt*.16*f}else anda=0;
   const alto=yo.alto,otro=PELEA.rival,portrait=cam.aspect<1,ancho=clamp(dist/3.93,.62,1.7);
   // Distancia: según el tamaño de los dos y lo separados que estén, sin que el rival se haga diminuto
-  const tam=Math.max(alto,otro?otro.alto*.62:0,.8),quiere=(1.75+1.28*tam+Math.min(3.1,d*.27)+Math.min(3.2,Math.max(0,dv-.5))+(otro?Math.max(0,otro.alto-1.9)*.7:0))*ancho*(portrait?1.45:1)*(ver?1+Math.min(.7,d*.045):1)*(b.concentrado?.82:1)*(b.forcejeos.length?1.12:1)+(ver&&otro?Math.max(0,dv+.5*(yo.alto+otro.alto)-2.2)*1.1:0);
+  const tam=Math.max(alto,otro?otro.alto*.62:0,.8),quiere=(1.75+1.46*tam+Math.min(3.1,d*.27)+Math.min(3.2,Math.max(0,dv-.5))+(otro?Math.max(0,otro.alto-1.9)*.7:0))*ancho*(portrait?1.45:1)*(ver?1+Math.min(.7,d*.045):1)*(b.concentrado?.92:1)*(b.forcejeos.length?1.12:1)+(ver&&otro?Math.max(0,dv+.5*(yo.alto+otro.alto)-2.2)*1.1:0);
   lejos=nueva?quiere:lerp(lejos,quiere,1-Math.exp(-dt*2.6));
   // Punto al que mira: el jugador, corrido hacia el rival lo justo para que quepan los dos
-  const cerca=clamp(1-(d-1)/3),k=ve?ver?.5:Math.min(.42,1.5/Math.max(1,d))*(1-.25*cerca):0;A.set(x.P.x,x.P.y-base+yo.alto*.72+.12,x.P.z);if(ve)B.set(ve.x,ve.y-base,ve.z);if(k){const y=A.y;A.lerp(B,k);A.y=lerp(y,B.y,Math.max(k,Math.min(.48,dv*.2)))}A.y=Math.max(A.y,x.P.y-base+yo.alto*.5);
+  const cerca=clamp(1-(d-1)/3),k=ve?ver?.5:Math.min(.42,1.5/Math.max(1,d))*(1-.25*cerca):0;A.set(x.P.x,x.P.y-base+yo.alto*(mobile?.6:.7)+.1,x.P.z);if(ve)B.set(ve.x,ve.y-base,ve.z);if(k){const y=A.y;A.lerp(B,k);A.y=lerp(y,B.y,Math.max(k,Math.min(.48,dv*.2)))}A.y=Math.max(A.y,x.P.y-base+yo.alto*.5);
   if(nueva)foco.copy(A);else foco.lerp(A,1-Math.exp(-dt*9));
-  const s=Math.sin(camYaw),c=Math.cos(camYaw),hombro=ver?0:(portrait?.14:.52)*Math.sqrt(tam)*clamp(d/2.2,.45,1);mira.copy(foco);
+  const s=Math.sin(camYaw),c=Math.cos(camYaw),hombro=ver?0:(portrait?.14:.44)*Math.sqrt(tam)*clamp(d/2.2,.45,1);mira.copy(foco);
   const pi=clamp(camPitch+.09+.12*cerca,-.4,1.1);D.set(s*Math.cos(pi),Math.sin(pi),c*Math.cos(pi));let L=lejos*(1-.1*golpe);
   mira.x+=c*hombro;mira.z-=s*hombro;
   // Nada entre la cámara y el jugador: si hay un tronco o una roca en medio, se acerca

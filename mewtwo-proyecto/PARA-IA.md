@@ -23,6 +23,7 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
 
 - `src/`: el código, partido en módulos (lee `LEEME.md` → «Estructura»). Se concatenan en el orden de `src/orden.json`, y muchos
   módulos usan constantes de los anteriores.
+- `aventura/combate/`: el **sistema de combate** nuevo de la aventura. Lee `aventura/combate/LEEME.md` antes de tocarlo: los números van en `datos/`, las reglas en `nucleo/` y lo que se ve en `vista/`.
 - `datos/`: la **base de datos**: fichas de cada Pokémon (`datos/pokemon/*.json`), combate (`datos/combate.json`), modelos 3D y
   sonidos.
   - Los números y nombres (daño, vida, velocidad, recargas, textos de botones…) van aquí, **no escritos a mano en el código**.

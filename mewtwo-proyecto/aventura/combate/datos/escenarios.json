@@ -1,7 +1,8 @@
 {
  "nota": "Sitios donde se puede pelear, por mapa. x, z: el centro; objetos: lo que se reparte alrededor (se busca hueco solo). Un sitio nuevo: una línea aquí.",
  "bosque-inicial": [
-  {"id": "claro", "nombre": "El claro", "x": -19, "z": -15, "objetos": ["roca", "roca", "tronco", "penasco", "arbusto", "arbusto", "tronco", "roca"]},
+  {"id": "claro", "nombre": "El claro", "x": 48, "z": -51, "objetos": ["roca", "roca", "tronco", "penasco", "arbusto", "arbusto", "tronco", "roca", "penasco"]},
+  {"id": "arboleda", "nombre": "La arboleda", "x": -19, "z": -15, "objetos": ["roca", "roca", "tronco", "penasco", "arbusto", "arbusto", "tronco", "roca"]},
   {"id": "pantano", "nombre": "La orilla del pantano", "x": -79, "z": -7, "objetos": ["roca", "tronco", "tronco", "arbusto", "penasco", "roca"]},
   {"id": "altiplano", "nombre": "El altiplano", "x": -43, "z": -59, "objetos": ["penasco", "penasco", "roca", "roca", "roca", "arbusto"]}
  ],
