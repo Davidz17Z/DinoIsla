@@ -6,6 +6,9 @@ try{
  const g=history.state?.guardado;if(g){if(Date.now()-g.t<6e4)for(const [k,v] of g.l)if(localStorage.getItem(k)!==v)localStorage.setItem(k,v);history.replaceState(null,'')}
  addEventListener('beforeunload',()=>{try{history.replaceState({guardado:{t:Date.now(),l:Object.entries(localStorage).filter(([k])=>/^(aventura|mewtwo)/.test(k))}},'')}catch{}})
 }catch{}
+// La resolución dinámica pudo quedarse apagada cuando el juego era mucho más ligero, y sin ella no puede ir fluido en equipos justos: se enciende una
+// sola vez. Quien la apague después, la tendrá apagada.
+try{if(!localStorage.getItem('aventura-dinamica')){localStorage.setItem('aventura-dinamica','1');const g=JSON.parse(localStorage.getItem('mewtwoGraficos'));if(g&&!+g.dyn){g.dyn=1;localStorage.setItem('mewtwoGraficos',JSON.stringify(g))}}}catch{}
 (async()=>{
  const listas=window.IMAGENES_AVENTURA={},respira=()=>new Promise(f=>setTimeout(f,0));
  await Promise.all([...document.querySelectorAll('script[data-imagen]')].map(async s=>{

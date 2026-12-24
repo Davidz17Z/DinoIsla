@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · El móvil vuelve a ir ligero
+
+Diagnóstico de un Mali-G57 a 2392×1080 en Ultra: 14 FPS. El 23 iba a 55 en el mismo teléfono; desde entonces la imagen y el procesador costaban casi el doble. Todo esto es solo del móvil, salvo lo que se dice:
+
+- **Agua**: costaba la mitad de la imagen (hasta 50 lecturas por punto para el reflejo de la orilla). El móvil usa siempre `tintaLigera`, con los colores de las demás calidades.
+- **Sombras**: las de las plantas ya vienen calculadas en el suelo (`horno.js`), así que no se vuelven a dibujar; se dibujan las de los personajes, y su borde se suaviza con 4 lecturas en vez de 16.
+- **Suelo** en 25 trozos en vez de 100 (en PC, igual que antes). Filtrado de sus texturas, `ANISO`, a 2 como mucho.
+- **Mallas de copias vacías** (también en PC): ya no se preparan en cada cuadro.
+- **Resolución dinámica**: quien la tenía apagada la encuentra encendida, una sola vez (`aventura-dinamica`); si la vuelve a apagar, se respeta.
+- **Gráficas de móvil sencillas** (`FLOJA`): empiezan a media escalera de calidad y suben si pueden.
+- **«Medir mi equipo»** (Ajustes → Pruebas): quita una cosa cada vez durante unos segundos y escribe en el diagnóstico cuánto tarda un cuadro sin ella. Es lo primero que hay que pedir cuando alguien dice que va lento.
+
 ## 2026-12-24 · Claude · El juego se quedaba en 20 FPS si el teléfono estaba ocupado al abrir
 
 - `rendimiento.js` (desde la v37): si en los primeros segundos bajar la calidad no ayudaba, decidía que el dibujo no tenía la culpa, devolvía la calidad entera y no volvía a mirarlo nunca. Bastaban 3 s ocupados al abrir. Ahora compara de verdad

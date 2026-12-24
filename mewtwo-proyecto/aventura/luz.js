@@ -23,6 +23,10 @@ const luz=(()=>{
  const antes=C.tonemapping_pars_fragment;C.tonemapping_pars_fragment=antes.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{\s*return color;\s*\}/,CURVA);
  if(C.tonemapping_pars_fragment===antes)console.error('luz.js: no encuentra dónde poner el ajuste de color');
  const CON_LUZ='#if defined(LAMBERT)||defined(STANDARD)||defined(PHONG)||defined(TOON)\n';
+ // En el móvil, el borde de las sombras se suaviza con 4 lecturas y no con 16: es lo que más se repite en cada punto de la pantalla
+ if(mobile){const q=C.shadowmap_pars_fragment.replace('if ( frustumTest ) {',`if ( frustumTest ) {
+   vec2 su=shadowCoord.xy*shadowMapSize-.5,sf=fract(su),sp=1./shadowMapSize,sb=(floor(su)+.5)*sp;
+   return mix(mix(texture2DCompare(shadowMap,sb,shadowCoord.z),texture2DCompare(shadowMap,sb+vec2(sp.x,0.),shadowCoord.z),sf.x),mix(texture2DCompare(shadowMap,sb+vec2(0.,sp.y),shadowCoord.z),texture2DCompare(shadowMap,sb+sp,shadowCoord.z),sf.x),sf.y);`);if(q===C.shadowmap_pars_fragment)console.error('luz.js: no encuentra las sombras');C.shadowmap_pars_fragment=q}
  // vAire: cuánto cielo se ve, cuánto sol dejan las nubes y cuánta luz llega de los hongos
  C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogVista;varying float vPiel;\n'+CON_LUZ+'varying vec3 vAire;uniform sampler2D luzCarta,luzManchas;uniform float luzBase,luzHora,luzNubes;\n'+NUBES+'\n#endif\n#endif';
  C.fog_vertex='#ifdef USE_FOG\nvFogVista=mvPosition.xyz;\n#ifdef USE_SKINNING\nvPiel=1.;\n#else\nvPiel=0.;\n#endif\n'+CON_LUZ+`{vec3 lm=mvPosition.xyz*mat3(viewMatrix)+cameraPosition;float ly=lm.y+luzBase;vec4 lc=textureLod(luzCarta,lm.xz/${LADO}+.5,0.);
@@ -122,7 +126,7 @@ ${['opaque_fragment','tonemapping_fragment','colorspace_fragment'].map(k=>'#incl
    c.lineWidth=q/512*(1.6+2.6*az());c.strokeStyle=`rgb(${v},${v},${v})`;
    for(const ox of [-q,0,q])for(const oy of [-q,0,q]){if(x+ox<-g||x+ox>q+g||y+oy<-g||y+oy>q+g)continue;c.beginPath();c.moveTo(x+ox,y+oy);c.quadraticCurveTo(x+ox+dx*.5-dy/g*cu,y+oy+dy*.5+dx/g*cu,x+ox+dx,y+oy+dy);c.stroke()}
   }
-  const t=new T.CanvasTexture(l);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipMapLinearFilter;t.anisotropy=Math.min(gfx.aniso,renderer.capabilities.getMaxAnisotropy());return t
+  const t=new T.CanvasTexture(l);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipMapLinearFilter;t.anisotropy=Math.min(ANISO,renderer.capabilities.getMaxAnisotropy());return t
  })();
  terreno.cesped.value=cesped;
 
@@ -218,5 +222,5 @@ vec3 pintaActor(vec3 c){
   const quiere=mundo.cine?1:lerp(1.75,1,ramp(aqui,.02,.42))*lerp(1.1,1,ramp(aqui,.3,.85))*lerp(1.07,1,suSol),k=snapCamera||dt>=1?1:1-Math.exp(-dt*(quiere>ojo?.75:1.5));
   ojo=lerp(ojo,quiere,mundo.cine?1:k);renderer.toneMappingExposure=ojo
  }
- return {cesped,traza,alumbra,cielo,brillo,sol,actualiza,L,NUBES,get racha(){return racha},get aqui(){return aqui},get suSol(){return suSol}}
+ return {LEJOS,cesped,traza,alumbra,cielo,brillo,sol,actualiza,L,NUBES,get racha(){return racha},get aqui(){return aqui},get suSol(){return suSol}}
 })();

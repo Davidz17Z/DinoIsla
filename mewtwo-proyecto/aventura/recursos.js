@@ -2,6 +2,7 @@
 // HTML, cada uno en su etiqueta; aventura/arranque.html abre las imágenes antes de que empiece el juego. Si uno falta o el navegador no lo abre,
 // cada módulo usa lo que sabe hacer solo. De dónde sale cada cosa: aventura/recursos/CREDITOS.md.
 const LIGERO=!gfx.shadows&&!gfx.floor;   // calidad «baja»: sombreado propio para gráficas muy flojas (luz.js, terreno.js, agua.js)
+const ANISO=mobile?Math.min(gfx.aniso,2):gfx.aniso;   // filtrado de las texturas del suelo: en las gráficas de móvil, 8 cuesta varias veces más y casi no se nota
 const pixelesDe=n=>window.IMAGENES_AVENTURA?.[n]||null;   // {width,height,data}, de arriba abajo
 const hayArchivo=n=>!!document.getElementById('archivo-'+n);
 // Una pieza larga que se va leyendo mientras suena, sin abrirla entera: ocupa en la memoria veinte veces menos. null: aquí no se puede

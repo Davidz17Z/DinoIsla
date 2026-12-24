@@ -83,6 +83,9 @@ async function probar(parte) {
     __hz = 60; __step(60); RENDIMIENTO.reinicia(); return r;
   });
   // Un equipo que ya arranca a 30: tiene que darse cuenta y bajar; y si bajando no gana nada, devolver la calidad
+  // Medir el equipo: quita cosas de una en una y lo deja todo como estaba
+  const medida = await p.evaluate(async () => { const cuenta = () => { let n = 0; scene.traverse(o => { if (o.isMesh && o.layers.mask) n++; if (o.isLight && o.castShadow) n += 1000; }); return n; }, antes = cuenta(); let fin = false; const m = RENDIMIENTO.mideEquipo().then(() => { fin = true; }); for (let i = 0; i < 400 && !fin; i++) { __step(20); await new Promise(f => setTimeout(f, 0)); } if (fin) await m; const t = textoDiagnostico().match(/Medida, .*/)?.[0] || ''; RENDIMIENTO.medida = ''; RENDIMIENTO.reinicia(); return {fin, igual: cuenta() === antes, ciego: !!RENDIMIENTO.ciego, n: t.split(' · ').length, dibuja: renderScale}; });
+  comprueba(medida.fin && medida.igual && !medida.ciego && medida.n === 11 && medida.dibuja === 1, 'medir el equipo da once medidas y lo deja todo igual: ' + JSON.stringify(medida));
   // Al abrir, algo ajeno frena el equipo unos segundos y bajar la calidad no ayuda; después sí. Tiene que volver a intentarlo (se quedaba en 20 para siempre)
   const recupera = await p.evaluate(() => { RENDIMIENTO.reinicia(); __hz = 20; __step(20 * 8); let n = 0; for (let t = 0; t < 40; t += .25) { __hz = RENDIMIENTO.paso >= 4 ? 60 : 20; __step(__hz / 4); if (t >= 20) n += __hz / 4; } const r = [Math.round(n / 20), RENDIMIENTO.paso]; __hz = 60; __step(60); RENDIMIENTO.reinicia(); return r; });
   comprueba(recupera[0] >= 50, 'ocupado al abrir y luego libre: vuelve a ir fluido [FPS, escalón]: ' + JSON.stringify(recupera));

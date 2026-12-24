@@ -33,6 +33,15 @@
    caja.className=f<28?'bajo':f<50?'medio':'';desde=t;n=max=0
   }
  }
+ // Medir el equipo: cierra el menú, prueba unos 20 segundos y vuelve con el diagnóstico ya escrito
+ {
+  const b=document.createElement('button'),nota=document.createElement('div');b.id='mideEquipo';b.textContent='Medir mi equipo (20 s)';$('diagCopia').before(b);nota.id='midiendo';nota.hidden=true;$('hud').append(nota);
+  b.onclick=async()=>{
+   togglePause(false);if(paused)return;nota.hidden=false;for(const k in keys)keys[k]=false;
+   try{await RENDIMIENTO.mideEquipo((i,n,q)=>{nota.textContent='Midiendo '+(i+1)+' de '+n+': '+q+'. No toques nada'})}finally{nota.hidden=true}
+   togglePause(true,'GRÁFICOS');for(const c of document.querySelectorAll('.capitulos button'))if(c.textContent==='Pruebas')c.click();$('diagCopia').click()
+  }
+ }
  // Tarjeta gráfica: si el navegador dibuja sin ella, ningún ajuste basta, así que se avisa
  const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info'),gpu=String((ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))||'desconocida'),INTEGRADA=/intel|iris|uhd|radeon(\(tm\))? (vega \d+ )?graphics/i.test(gpu)&&!/arc|nvidia|rtx|gtx/i.test(gpu);
  $('gfxInfo').insertAdjacentHTML('afterend','<div class="info" id="gfxGpu"></div>');

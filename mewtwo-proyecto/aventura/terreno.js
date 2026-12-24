@@ -78,7 +78,7 @@ const terreno=(()=>{
    px[k+3]=255*clamp((f(x+n*11,y+n*4,4,4)-.5)*1.7+.5)
   }
   const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;
-  t.anisotropy=Math.min(gfx.aniso,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t
+  t.anisotropy=Math.min(ANISO,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t
  })();
  // R, altura del suelo; G, nivel del agua
  const alturas=(()=>{const d=new Uint16Array(V*V*2);for(let i=0;i<H.length;i++){d[i*2]=T.DataUtils.toHalfFloat(H[i]);d[i*2+1]=T.DataUtils.toHalfFloat(W[i])}
@@ -88,7 +88,7 @@ const terreno=(()=>{
  const capas=(()=>{
   const a=pixelesDe('suelo-color'),b=pixelesDe('suelo-forma');if(!a||!b)return null;const n=a.width,k=a.height/n,q=a.data,f=b.data;
   for(let i=0;i<q.length;i+=4)q[i+3]=f[i+2];   // la altura, con el color
-  const hace=(d,srgb)=>{const t=new T.DataArrayTexture(d,n,n,k);if(srgb)t.colorSpace=T.SRGBColorSpace;t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,mobile?2:4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return {value:t}};
+  const hace=(d,srgb)=>{const t=new T.DataArrayTexture(d,n,n,k);if(srgb)t.colorSpace=T.SRGBColorSpace;t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(ANISO,mobile?2:4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return {value:t}};
   return {color:hace(q,true),forma:hace(f)}
  })();
  // capaC: color (rgb, 1 = la media) y altura (a); capaN: hacia dónde mira, en los ejes de la textura (x a la derecha, y hacia abajo)
@@ -138,7 +138,7 @@ const terreno=(()=>{
  function aclara(){for(let k=0;k<M*M;k++){const o=oscuro[k];if(o<1){const f=Math.pow(o,-.8);for(let q=0;q<3;q++)color[k*4+q]=Math.min(255,color[k*4+q]*f)}}mapaColor.needsUpdate=true}
  // qué hay en el suelo: [tierra, roca, orilla], de 0 a 1 (para los pasos)
  const piso=(x,z)=>{const k=(clamp(Math.floor((z/LADO+.5)*M),0,M-1)*M+clamp(Math.floor((x/LADO+.5)*M),0,M-1))*4;return [mezcla[k]/255,mezcla[k+1]/255,mezcla[k+2]/255]};
- const mapa=(d,srgb)=>{const t=new T.DataTexture(d,M,M);if(srgb)t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,8);return t};
+ const mapa=(d,srgb)=>{const t=new T.DataTexture(d,M,M);if(srgb)t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(ANISO,8);return t};
  const mapaColor=mapa(color,true),mapaMezcla=mapa(mezcla);
 
  // ---- malla, en 64 trozos para no dibujar lo que queda fuera de la vista ----
@@ -210,7 +210,7 @@ const terreno=(()=>{
      :'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.05)*(.6+.8*d1.r),m.g*smoothstep(.5,.72,d1.a*.45+capas*.35+vN.y*.35)*.75);'}`)
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+(capas?'normal=normalize((viewMatrix*vec4(nSuelo,0.)).xyz);':''))
   };
-  const tr=20;
+  const tr=mobile?40:20;   // en el móvil, menos trozos: cada uno es una orden más para el procesador
   for(let cj=0;cj<N;cj+=tr)for(let ci=0;ci<N;ci+=tr){
    const p=new Float32Array((tr+1)**2*3),n=new Float32Array(p.length),ix=[];
    for(let j=0;j<=tr;j++)for(let i=0;i<=tr;i++){
@@ -221,7 +221,7 @@ const terreno=(()=>{
    }
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setIndex(ix);
    const o=mesh(g,mat,grupo);o.receiveShadow=true;o.renderOrder=2;let tope=-9;for(let k=1;k<p.length;k+=3)tope=Math.max(tope,p[k]);
-   trozos.push({malla:o,x:(ci+tr/2)*PASO-LADO/2,z:(cj+tr/2)*PASO-LADO/2,r:tr*PASO*.708,tope})
+   o.matrixAutoUpdate=false;trozos.push({malla:o,x:(ci+tr/2)*PASO-LADO/2,z:(cj+tr/2)*PASO-LADO/2,r:tr*PASO*.708,tope})
   }
  }
  const lejania={value:1};   // con menos calidad, el detalle fino se deja de leer antes (vegetacion.js)
