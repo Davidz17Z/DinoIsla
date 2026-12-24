@@ -50,7 +50,7 @@ async function probar(cual) {
   // La primera vez con cada Pokémon sale qué hace cada ataque, y la pelea espera
   const hoja = await p.evaluate(() => { const c = document.querySelector('#peleaFicha>div').getBoundingClientRect(), n = document.querySelectorAll('#peleaFicha li').length, t = PELEA.b.t; __step(20); return {abierta: PANTALLA_PELEA.leyendo, n, cabe: c.y >= 0 && c.bottom <= innerHeight, espera: PELEA.b.t === t}; }); await foto('ataques');
   await p.evaluate(() => document.querySelector('#peleaFicha button').click()); await pasa(20);
-  comprueba(hoja.abierta && hoja.n === 8 && hoja.cabe && hoja.espera && await p.evaluate(() => !PANTALLA_PELEA.leyendo && PELEA.b.t > 0), 'la hoja «Los ataques de…» sale, cabe, y la pelea espera a que se cierre: ' + JSON.stringify(hoja));
+  comprueba(hoja.abierta && hoja.n === 9 && hoja.cabe && hoja.espera && await p.evaluate(() => !PANTALLA_PELEA.leyendo && PELEA.b.t > 0), 'la hoja «Los ataques de…» sale, cabe, y la pelea espera a que se cierre: ' + JSON.stringify(hoja));
   // Una pelea que se pueda repetir: misma semilla y el rival quieto
   await p.evaluate(() => PELEA.empieza({yo: 'astraver', rival: 'mewtwo', lugar: 'claro', semilla: 5, quieto: true, sinFin: true})); await pasa(20); await foto('empieza');
   comprueba(await p.evaluate(() => { const V = e => { const r = document.getElementById(e).getBoundingClientRect(); return r.width > 40 && r.x >= 0 && r.right <= innerWidth && r.y >= 0 && r.bottom <= innerHeight; }; return V('peleaR') && V('peleaY') && (!document.getElementById('pad') || getComputedStyle(document.getElementById('pad')).display === 'none'); }), 'barras a la vista y lo de explorar, escondido');

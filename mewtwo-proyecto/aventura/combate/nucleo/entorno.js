@@ -2,7 +2,7 @@
 // electrifican; nubes de vapor y polvo que no dejan ver; rocas y troncos que se rompen, se empujan y se lanzan; y el tiempo que hace.
 // «sitio» lo pone quien crea la batalla: {altura(x,z), agua(x,z) → nivel o −99, base(x,z) → 'hierba'|'tierra'|'roca'|'arena', solidos(x,z) → [{r,tope,bajo,material,toca(x,z)→{d,nx,nz}}], limite?(p)}
 (()=>{
- const {DATOS,V,lim,mez}=COMBATE,LADO=1,MAX_FUEGO=14,MAX_CASILLAS=700,CADA=6,VECINAS=[[1,0],[-1,0],[0,1],[0,-1]];
+ const {DATOS,V,lim,mez}=COMBATE,LADO=1,MAX_FUEGO=9,MAX_CASILLAS=700,CADA=6,VECINAS=[[1,0],[-1,0],[0,1],[0,-1]];
  const ARDE={hierba:1,hojarasca:1.3,tierra:.12,arena:0,roca:0};
  function creaEntorno(sitio,{centro,radio,clima='despejado',azar,avisos}){
   const casillas=new Map(),objetos=[],nubes=[],E={sitio,centro,radio,casillas,objetos,nubes,clima:null,vientoDir:azar()*COMBATE.DOS_PI,t:0,rayo:null};let paso=0,num=0;

@@ -14,6 +14,8 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 - **Control**: al armar un golpe se puede seguir andando; círculo de carga sobre el rival.
 - **Botones del móvil**: abajo, redondos, lo de siempre (Golpear, Bloquear, Saltar, Esquivar); encima, alargados y con su color, los cuatro ataques, con los segundos que faltan o lo que falta. Se ilumina el
   que toca pulsar cuando el rival ataca.
+- **Fuego en el suelo**: menos extendido (9 casillas en vez de 14) y más oscuro, con brasas, para que no tape a los que pelean.
+- Vida y fuerza de las especies, retocadas: entre el 44 y el 56 % de victorias cada una entre expertos.
 
 ## 2026-12-24 · Claude · Combate: una animación por ataque, más control y pantalla más limpia
 
