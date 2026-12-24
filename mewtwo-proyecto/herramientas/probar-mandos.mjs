@@ -17,6 +17,7 @@ async function probar(cual) {
   p.on('pageerror', e => errores.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   p.on('console', m => { if (m.type() === 'error') errores.push(m.text().slice(0, 600)); });
   await p.addInitScript(() => {
+    window.__dedo = {n: 0, sube: 0, x: 0, y: 0}; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(t, e => { __dedo.n++; __dedo.x = e.clientX; __dedo.y = e.clientY; if (t === 'pointerup' || t === 'pointercancel') __dedo.sube++; }, true);
     localStorage.setItem('aventura-pantalla-completa', '0');
     let vt = performance.now(); const q = [];
     performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
@@ -38,7 +39,9 @@ async function probar(cual) {
   const pelea = (o = {}) => p.evaluate(o => { PELEA.empieza({yo: 'mewtwo', rival: 'charmander', lugar: 'claro', semilla: 5, quieto: true, sinFin: true, movs: ['bola-sombra', 'psiquico', 'rayo', 'hiperrayo'], ...o}); __step(120); PELEA.yo.sinCoste = true; }, o);
   // Dedos de verdad, varios a la vez: el navegador los manda como una pantalla táctil
   const cdp = await contexto.newCDPSession(p), D = new Map(), toca = tipo => cdp.send('Input.dispatchTouchEvent', {type: tipo, touchPoints: [...D].map(([id, [x, y]]) => ({id, x, y}))});
-  const baja = async (id, x, y) => { D.set(id, [x, y]); await toca('touchStart'); }, mueve = async (id, x, y) => { D.set(id, [x, y]); await toca('touchMove'); await p.waitForTimeout(60); }, sube = async id => { const [x, y] = D.get(id); D.delete(id); await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: D.size ? [{id, x, y}] : []}); await p.waitForTimeout(40); };   // al levantar, se dice cuál se levanta
+  // el gesto tarda en llegar a la página, y más en una máquina lenta: se espera a que llegue de verdad
+  const llego = (x, y) => p.waitForFunction(([x, y]) => Math.hypot(__dedo.x - x, __dedo.y - y) < 1.5, [x, y], {polling: 15, timeout: 4000}).catch(() => {});
+  const baja = async (id, x, y) => { D.set(id, [x, y]); await toca('touchStart'); await llego(x, y); }, mueve = async (id, x, y) => { D.set(id, [x, y]); await toca('touchMove'); await llego(x, y); }, sube = async id => { const [x, y] = D.get(id); D.delete(id); const n = await p.evaluate(() => __dedo.sube); await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: D.size ? [{id, x, y}] : []}); await p.waitForFunction(n => __dedo.sube > n, n, {polling: 15, timeout: 4000}).catch(() => {}); };   // al levantar, se dice cuál se levanta
   const donde = s => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s);
 
   if (movil) {

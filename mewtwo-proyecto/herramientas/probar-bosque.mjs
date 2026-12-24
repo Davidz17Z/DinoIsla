@@ -427,7 +427,7 @@ async function probar(parte) {
       const entra = () => document.getAnimations().some(a => a.playState !== 'finished' && a.effect?.getComputedTiming().iterations !== Infinity && document.getElementById('menu').contains(a.effect?.target)); await new Promise(r => setTimeout(r, 450)); for (const fin = Date.now() + 15000; entra() && Date.now() < fin;) await pinta();
       return new Promise(ya => setTimeout(() => {
         const cabe = e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1; }, libre = b => { const r = b.getBoundingClientRect(); return cabe(b) && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; };
-        const botones = [...document.querySelectorAll('#menu button')].filter(b => b.checkVisibility() && !b.closest('#gfxBox'));
+        const botones = [...document.querySelectorAll('#menu button')].filter(b => b.checkVisibility() && !b.closest('#gfxBox,#mandosBox'))   /* listas largas: se ven bajando */;
         ya([document.getElementById('menuTitulo').textContent === pagina, document.getElementById('heading').textContent === como, botones.length > 0 && botones.every(libre), getComputedStyle(document.getElementById('hud')).visibility === 'hidden', document.getElementById('gfxBox').checkVisibility() === (como === 'GRÁFICOS')]);
       }, 30));
     }, [pagina, como]);
