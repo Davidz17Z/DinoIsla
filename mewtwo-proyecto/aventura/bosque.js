@@ -69,14 +69,15 @@ const bosque=(()=>{
  // ---- volar: mantener Espacio sube, Q (o su botón) baja; por encima de 2,6 m se queda flotando al soltar ----
  const TECHO=MAPA.techo||38;   // metros sobre el agua
  let meta=null,sube=0,bajando=false,ritmo=1.35;
+ const minimo=()=>clamp(fichaJugador().altura*3.5,.7,2.05);   // a qué altura se queda al empezar a volar: un pájaro pequeño, más bajo
  function vuelo(dt,volando){
-  if(!volando){meta=null;sube=0;return 2.05}
-  const fl=floorY();if(meta===null)meta=base+Math.max(2.05,pos.y);
-  if(keys.Space&&pos.y>2.6&&!levitate){levitate=true;$('levitate')?.classList.add('on')}
-  sube=lerp(sube,(keys.Space&&pos.y>1.7?7.5:0)-(bajando?8:0),1-Math.exp(-dt*(pos.y<2.6?5:2.8)));   // sube y baja con impulso: no arranca ni para en seco
+  const m=minimo();if(!volando){meta=null;sube=0;return m}
+  const fl=floorY();if(meta===null)meta=base+Math.max(m,pos.y);
+  if(keys.Space&&pos.y>m+.55&&!levitate){levitate=true;$('levitate')?.classList.add('on')}
+  sube=lerp(sube,(keys.Space&&pos.y>(m<2?.12:m*.83)?m<2?5:7.5:0)-(bajando?m<2?5:8:0),1-Math.exp(-dt*(pos.y<m+.55?5:2.8)));   // sube y baja con impulso: no arranca ni para en seco
   meta=Math.min(TECHO,meta+sube*dt);
-  if(!bajando)meta=Math.max(meta,base+1.3);
-  else if(pos.y<fl+.45){levitate=false;$('levitate')?.classList.remove('on')}   // llegó al suelo
+  if(!bajando)meta=Math.max(meta,(m<2?Math.max(base,altura(pos.x+vel.x*.36,pos.z+vel.z*.36)):base)+m*.63);   // el que vuela bajo mira adelante para no rozar las cuestas
+  else if(pos.y<fl+Math.min(.45,m*.35)){levitate=false;$('levitate')?.classList.remove('on')}   // llegó al suelo
   meta=Math.max(meta,base+fl);return meta-base+.13*Math.sin(simTime*1.15)*clamp((pos.y-2.2)/3)   // flotando arriba, el aire lo mece
  }
  const baja=v=>{bajando=v&&!paused};
@@ -95,12 +96,12 @@ const bosque=(()=>{
   // Cuánto corre y cuánto responde: cuesta arriba y con agua por las piernas va más despacio; cuesta abajo, algo más deprisa. En un
   // salto apenas se cambia de rumbo. Volando alto hay inercia: tarda en coger velocidad, sigue un poco al soltar y gira en curvas
   // amplias; en picado gana velocidad y al subir la pierde.
-  const arriba=lev?clamp((pos.y-1.2)/3.5):0,v=vel.length(),A=mundo.agarre;let quiere=1.35;
-  if(lev)quiere*=lerp(1,1.5,clamp((pos.y-2)/8))*(1+arriba*(vy<0?-.045*Math.max(vy,-8):-.018*Math.min(vy,8)));
+  const alado=!lev&&f.capacidades.vuela&&pos.y>fl+.3,aire=lev||alado,arriba=lev?clamp((pos.y-1.2)/3.5):alado?.8*clamp((pos.y-.4)/1.6):0,v=vel.length(),A=mundo.agarre;let quiere=1.35;
+  if(aire)quiere*=lerp(1,1.5,clamp((pos.y-2)/8))*(1+arriba*(vy<0?-.045*Math.max(vy,-8):-.018*Math.min(vy,8)));
   else if(nada>.02)quiere*=lerp(1-.4*clamp(hondo(pos.x,pos.z)/(f.altura*.4)),.43,nada);
   else if(enPie&&v>.2)quiere*=clamp(1-(encima?0:.42*(g.x*vel.x+g.z*vel.z)/v),.62,1.16)*(encima?1:1-.4*clamp(hondo(pos.x,pos.z)/(f.altura*.4)));
   ritmo=lerp(ritmo,quiere,1-Math.exp(-dt*(arriba?1.6:5)));mundo.ritmo=ritmo;
-  A.acelera=lev?lerp(.7,.27,arriba):enPie?lerp(.72,.24,nada):.28;A.frena=lev?lerp(.6,.26,arriba):enPie?lerp(.8,.13,nada):.1;A.gira=lev?lerp(1,.3,arriba*clamp(v/5)):enPie?lerp(1,.42,nada):.5;
+  A.acelera=aire?lerp(.7,.27,arriba):enPie?lerp(.72,.24,nada):.28;A.frena=aire?lerp(.6,.26,arriba):enPie?lerp(.8,.13,nada):.1;A.gira=aire?lerp(1,.3,arriba*clamp(v/5)):enPie?lerp(1,.42,nada):.5;
   // Cuerpo inclinado con la cuesta
   const c=Math.cos(face),s=Math.sin(face),k=encima||nada>.3||!enPie&&!lev?0:lev?.25:.6,sua=1-Math.exp(-dt*9);
   mundo.cuesta.x=lerp(mundo.cuesta.x,-Math.atan(clamp(g.x*s+g.z*c,-1,1))*k,sua);mundo.cuesta.z=lerp(mundo.cuesta.z,Math.atan(clamp(g.x*c-g.z*s,-1,1))*k,sua);
@@ -159,8 +160,8 @@ const bosque=(()=>{
  Object.assign(mundo,{abierto:true,sueloEn:(x,z)=>suelo(x,z,base+.12,false)-base,polvo,limita,paso,vuelo,alivia:vegetacion.alivia,informe:()=>'bosque, detalle reducido '+vegetacion.nivel+' de 3, altura '+Math.round(base+pos.y)+' m',ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:MAPA.centro,inicio:MAPA.inicio,alto:()=>base});
  // Las teclas del combate no hacen nada aquí
  const SIN_USO=new Set(['KeyT','KeyI','KeyQ','KeyE','KeyR','KeyX','KeyJ','KeyK','KeyL','KeyN','KeyO']);
- addEventListener('keydown',e=>{if(mundo.tecla?.(e)){e.preventDefault();e.stopImmediatePropagation();return}if(SIN_USO.has(e.code)&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
- addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation()}},true);
+ addEventListener('keydown',e=>{if(mundo.tecla?.(e)){e.preventDefault();e.stopImmediatePropagation();return}if(SIN_USO.has(e.code)&&!(mundo.pelea&&e.code==='KeyJ')&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
+ addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation();if(mundo.pelea&&!paused&&!e.button){unlock();lockMouse();attack(0)}}},true);
 
  // Las sombras se rehacen en todos los cuadros: con la del cuadro anterior, la sombra del cuerpo sobre sí mismo queda fuera de sitio y
  // parpadea (se nota mucho a 90 o 120 Hz). Si el equipo no llega, dan sombra menos plantas (vegetacion.js)

@@ -10,7 +10,7 @@
  const cartel=(grande,debajo)=>{lugar.querySelector('strong').textContent=grande;lugar.querySelector('small').textContent=debajo;lugar.hidden=true;void lugar.offsetWidth;lugar.hidden=false};
  mundo.alNombrar=n=>cartel(n,'Así te llaman');   // al terminar la conversación en la que le ponen nombre
  function textos(f){
-  const lev=f.capacidades.levita,saludo=actorJugador().saludo;
+  const lev=f.capacidades.levita||f.capacidades.vuela,saludo=actorJugador().saludo;
   const filas=mobile?[['Palanca','Desliza para caminar o correr.'],['Cámara','Arrastra para girar y pellizca para acercar.'],['Salto',lev?'Mantén para subir volando.':'Mantén para saltar más alto.'],['Rápido','Tócalo para ir más deprisa y otra vez para volver.'],['Esquiva','Impulso en la dirección en la que vas.'],[lev?'Levitar':saludo?.nombre||'Saludo',lev?'Flota o se deja caer. Con ⬇ bajas despacio.':'Saluda si estás quieto.'],['Hablar','Acércate a alguien o a algo y toca el botón que aparece.']]
    :[['WASD','Moverse'],['Ratón','Girar la cámara'],['Espacio',lev?'Saltar. Mantén para subir volando':'Saltar. Mantén para saltar más'],['Mayús','Ir más deprisa'],['Z','Impulso'],...(lev?[['Q','Bajar volando'],['Espacio ×2','Flotar o dejarse caer']]:[['F',saludo?.nombre||'Saludar']]),['E','Hablar o mirar (cerca de alguien)'],['Rueda','Acercar o alejar'],['V','Cámara a la espalda'],...(prota.prueba?[['B','Cambiar de personaje']]:[]),['C',MAPA.vuelve],['G','Ajustes'],['P','Mostrar u ocultar los FPS'],['M','Sonido'],['Esc','Menú']];
   mundo.mandos?.(filas);
@@ -48,7 +48,7 @@
  $('jump').classList.add('grande');
  $('levitate').insertAdjacentHTML('beforebegin','<button id="bajar" class="minor" aria-label="Bajar" hidden><svg viewBox="0 0 24 24"><path d="M12 4v15M5 12l7 7 7-7"/></svg><span>Bajar</span></button>');
  const bajar=$('bajar');bajar.onpointerdown=e=>{e.preventDefault();bajar.setPointerCapture(e.pointerId);bosque.baja(true)};bajar.onpointerup=bajar.onpointercancel=bajar.onlostpointercapture=()=>bosque.baja(false);
- setInterval(()=>{const ver=fichaJugador().capacidades.levita&&(levitate||pos.y>2);if(bajar.hidden===ver){bajar.hidden=!ver;if(!ver)bosque.baja(false)}},200);
+ setInterval(()=>{const c=fichaJugador().capacidades,ver=(c.levita||c.vuela)&&(levitate||pos.y>(c.levita?2:.6));if(bajar.hidden===ver){bajar.hidden=!ver;if(!ver)bosque.baja(false)}},200);
  const rapido=$('rapido');rapido.onpointerdown=e=>{e.preventDefault();if(paused)return;unlock();keys.ShiftLeft=!keys.ShiftLeft;rapido.classList.toggle('on',keys.ShiftLeft)};
  setInterval(()=>rapido.classList.toggle('on',!!keys.ShiftLeft),300);
  function coloca(){

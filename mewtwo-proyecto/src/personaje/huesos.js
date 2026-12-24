@@ -1,6 +1,39 @@
 // Personajes con un esqueleto ya hecho (.glb con huesos, pesos y texturas). creaEsqueleto(ficha, opc) da las herramientas para moverlo;
 // la forma de moverse la pone cada personaje. Las medidas van en unidades del modelo: +X es su izquierda y +Z el frente.
 // Los giros se dan en los ejes del cuerpo, no en los de cada hueso: así no hay que saber cómo se orientó cada uno al modelar.
+// Redondea una malla de pocos triángulos: parte cada uno en n×n y curva los trozos según hacia dónde miran sus esquinas (triángulos PN).
+// Lo que hace esquina viva se queda como estaba. Lleva también las uv, los pesos y la sombra propia de cada vértice.
+function redondea(P,N,U,J,W,S,F,n){
+ const nv=P.length/3,sitio=new Map(),de=new Uint32Array(nv);let ns=0,alto=0;for(let i=1;i<P.length;i+=3)alto=Math.max(alto,Math.abs(P[i]));const Q=4e3/alto;
+ for(let i=0;i<nv;i++){const k=Math.round(P[i*3]*Q)+'_'+Math.round(P[i*3+1]*Q)+'_'+Math.round(P[i*3+2]*Q);let j=sitio.get(k);if(j===undefined)sitio.set(k,j=ns++);de[i]=j}
+ const M=new Float64Array(ns*3),viva=new Float64Array(ns).fill(1),nc=new Float64Array(F.length);
+ for(let t=0;t<F.length;t+=3){
+  const a=F[t]*3,b=F[t+1]*3,c=F[t+2]*3,x1=P[b]-P[a],y1=P[b+1]-P[a+1],z1=P[b+2]-P[a+2],x2=P[c]-P[a],y2=P[c+1]-P[a+1],z2=P[c+2]-P[a+2],v=[y1*z2-z1*y2,z1*x2-x1*z2,x1*y2-y1*x2],l=Math.hypot(...v)||1;
+  for(let k=0;k<3;k++){nc[t+k]=v[k]/l;for(let q=0;q<3;q++)M[de[F[t+q]]*3+k]+=v[k]}
+ }
+ for(let i=0;i<ns;i++){const l=Math.hypot(M[i*3],M[i*3+1],M[i*3+2])||1;for(let k=0;k<3;k++)M[i*3+k]/=l}
+ for(let t=0;t<F.length;t+=3)for(let q=0;q<3;q++){const j=de[F[t+q]]*3,d=M[j]*nc[t]+M[j+1]*nc[t+1]+M[j+2]*nc[t+2];viva[j/3]=Math.min(viva[j/3],clamp((d-.25)/.45))}
+ const o={P:[],N:[],U:[],J:[],W:[],S:[],F:[]},hechos=new Map(),peso=new Map();
+ const punto=(v,b)=>{   // v: las tres esquinas; b: cuánto de cada una, en n-avos
+  const fuera=[0,1,2].filter(k=>b[k]),clave=fuera.length<3?fuera.map(k=>[v[k],b[k]]).sort((x,y)=>x[0]-y[0]).join():'';if(clave&&hechos.has(clave))return hechos.get(clave);
+  const w=b.map(x=>x/n),p=[0,0,0],nn=[0,0,0];for(let k=0;k<3;k++)for(let q=0;q<3;q++){nn[k]+=w[q]*N[v[q]*3+k];p[k]+=w[q]*w[q]*w[q]*P[v[q]*3+k]}
+  let centro=[0,0,0],esq=[0,0,0];for(let k=0;k<3;k++)for(let q=0;q<3;q++)esq[k]+=P[v[q]*3+k]/3;
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){   // punto de control pegado a la esquina i, camino de la j
+   const s=de[v[i]]*3,A=v[i]*3,B=v[j]*3,h=((P[B]-P[A])*M[s]+(P[B+1]-P[A+1])*M[s+1]+(P[B+2]-P[A+2])*M[s+2])*Math.min(viva[s/3],viva[de[v[j]]]);
+   for(let k=0;k<3;k++){const c=(2*P[A+k]+P[B+k]-h*M[s+k])/3;p[k]+=3*w[i]*w[i]*w[j]*c;centro[k]+=c/6}
+  }
+  const l=Math.hypot(...nn)||1,id=o.P.length/3;for(let k=0;k<3;k++)p[k]+=6*w[0]*w[1]*w[2]*(1.5*centro[k]-.5*esq[k]);
+  o.P.push(...p);o.N.push(nn[0]/l,nn[1]/l,nn[2]/l);if(U)for(let k=0;k<2;k++)o.U.push(w[0]*U[v[0]*2+k]+w[1]*U[v[1]*2+k]+w[2]*U[v[2]*2+k]);if(S)o.S.push(w[0]*S[v[0]]+w[1]*S[v[1]]+w[2]*S[v[2]]);
+  peso.clear();for(let q=0;q<3;q++)if(w[q])for(let k=0;k<4;k++){const x=W[v[q]*4+k]*w[q];if(x)peso.set(J[v[q]*4+k],(peso.get(J[v[q]*4+k])||0)+x)}
+  const m=[...peso].sort((x,y)=>y[1]-x[1]).slice(0,4),t=m.reduce((x,y)=>x+y[1],0)||1;for(let k=0;k<4;k++){o.J.push(m[k]?.[0]||0);o.W.push((m[k]?.[1]||0)/t)}
+  if(clave)hechos.set(clave,id);return id
+ };
+ for(let t=0;t<F.length;t+=3){
+  const v=[F[t],F[t+1],F[t+2]],fila=[];for(let i=0;i<=n;i++){fila[i]=[];for(let j=0;j<=n-i;j++)fila[i][j]=punto(v,[n-i-j,j,i])}
+  for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){o.F.push(fila[i][j],fila[i][j+1],fila[i+1][j]);if(j<n-i-1)o.F.push(fila[i][j+1],fila[i+1][j+1],fila[i+1][j])}
+ }
+ return o
+}
 const patronesHueso=new Map(),limpiaHueso=t=>t.replace(/_\d+$/,'');
 function patronHueso(modelo){
  const clave=modelo[mobile?'movil':'pc'];if(patronesHueso.has(clave))return patronesHueso.get(clave);
@@ -21,12 +54,31 @@ function patronHueso(modelo){
  const huesos=piel.joints.map((j,k)=>{const m=new T.Matrix4().fromArray(inv,k*16).invert(),p=vec(),q=new T.Quaternion(),s=vec();m.decompose(p,q,s);return {nombre:limpiaHueso(g.nodes[j].name||'h'+k),padre:piel.joints.indexOf(padre.get(j)),p,q}});
  let alto=0;const partes=[];
  for(const m of g.meshes)for(const pr of m.primitives){
-  const a=pr.attributes,geo=new T.BufferGeometry(),pon=(n,arr,d)=>geo.setAttribute(n,new T.BufferAttribute(arr,d));
-  pon('position',lee(a.POSITION),3);pon('normal',lee(a.NORMAL),3);if(a.TEXCOORD_0!=null)pon('uv',lee(a.TEXCOORD_0),2);pon('skinIndex',Uint16Array.from(lee(a.JOINTS_0)),4);pon('skinWeight',Float32Array.from(lee(a.WEIGHTS_0)),4);
-  geo.setIndex(new T.BufferAttribute(lee(pr.indices),1));geo.computeBoundingBox();alto=Math.max(alto,geo.boundingBox.max.y);
+  const a=pr.attributes,geo=new T.BufferGeometry(),pon=(n,arr,d)=>geo.setAttribute(n,new T.BufferAttribute(arr,d)),parte=modelo.suave?.[mobile?'movil':'pc']||1;
+  let P=lee(a.POSITION),N=lee(a.NORMAL),U=a.TEXCOORD_0!=null?lee(a.TEXCOORD_0):null,J=lee(a.JOINTS_0),W=lee(a.WEIGHTS_0),S=a._SOMBRA!=null?lee(a._SOMBRA):null,F=lee(pr.indices);
+  if(parte>1)({P,N,U,J,W,S,F}=redondea(P,N,U,J,W,S,F,parte));
+  pon('position',Float32Array.from(P),3);pon('normal',Float32Array.from(N),3);if(U)pon('uv',Float32Array.from(U),2);pon('skinIndex',Uint16Array.from(J),4);pon('skinWeight',Float32Array.from(W),4);
+  pon('propia',S?.length?Float32Array.from(S):new Float32Array(P.length/3).fill(1),1);geo.setIndex(new T.BufferAttribute(Uint32Array.from(F),1));geo.computeBoundingBox();alto=Math.max(alto,geo.boundingBox.max.y);
   const mt=g.materials[pr.material].pbrMetallicRoughness||{};partes.push({nombre:m.name||'',geo,mapa:mapas[mt.baseColorTexture?.index]||null,color:mt.baseColorFactor||[1,1,1]})
  }
  const patron={huesos,partes,alto,falta};patronesHueso.set(clave,patron);return patron
+}
+// Luz de los modelos con huesos: la sombra que se hace el cuerpo a sí mismo, un borde que coge la luz del cielo y un brillo suave.
+const GLSL_PROPIA=`{
+ float propia=smoothstep(.1,.93,vPropia);vec3 mira=normalize(vViewPosition);float canto=1.-clamp(dot(normal,mira),0.,1.);
+ vec3 cenit=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);float cielo=.5+.5*dot(normal,cenit);
+ outgoingLight*=mix(vec3(.36,.33,.44),vec3(1.),propia);
+ outgoingLight+=diffuseColor.rgb*vec3(.2,.11,.07)*(1.-propia)*propia*2.;
+ outgoingLight+=(diffuseColor.rgb*.75+.07)*vec3(.82,.95,1.12)*pow(canto,3.)*cielo*cielo*propia*bordeH;
+ vec3 medio=normalize(mira+normalize(cenit+vec3(.35,0.,.25)));outgoingLight+=vec3(1.,.97,.9)*pow(clamp(dot(normal,medio),0.,1.),pulidoH.y)*pulidoH.x*propia;
+}
+#include <opaque_fragment>`;
+function luzPropia(m,{borde=.55,pulido=[.05,26]}={}){
+ const u={bordeH:{value:borde},pulidoH:{value:new T.Vector2(...pulido)}};
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
+  s.vertexShader='attribute float propia;varying float vPropia;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPropia=propia;');
+  s.fragmentShader='varying float vPropia;uniform float bordeH;uniform vec2 pulidoH;\n'+s.fragmentShader.replace('#include <opaque_fragment>',GLSL_PROPIA)};
+ m.customProgramCacheKey=()=>'huesos';return m
 }
 // Muelle: sigue a «meta» con peso; w = rapidez (rad/s), z = freno (1 = sin rebote)
 const muelleH=(s,meta,w,z,dt)=>{for(let n=Math.ceil(dt/.008),h=dt/n;n--;){s.v+=(w*w*(meta-s.x)-2*z*w*s.v)*h;s.x+=s.v*h}return s.x};
@@ -41,9 +93,11 @@ function creaEsqueleto(ficha,opc={}){
   R[n]={p:h.p,q:h.q,qi,pl};M[n]=new T.Quaternion();A[n]=new T.Quaternion();O[n]=vec();b.position.copy(pl);b.quaternion.copy(qi).multiply(h.q);return b
  });
  patron.huesos.forEach((h,i)=>(h.padre>=0?huesos[h.padre]:cuerpo).add(huesos[i]));
- const inversas=patron.huesos.map(h=>new T.Matrix4().compose(h.p,h.q,vec(1,1,1)).invert()),esqueleto=new T.Skeleton(huesos,inversas),mallas={},materiales=new Map();
+ const inversas=patron.huesos.map(h=>new T.Matrix4().compose(h.p,h.q,vec(1,1,1)).invert()),esqueleto=new T.Skeleton(huesos,inversas),mallas={},materiales=new Map(),cambia={};
  for(const p of patron.partes){
-  const k=p.mapa||p.color.join();if(!materiales.has(k)){const m=new T.MeshLambertMaterial({map:p.mapa,side:T.DoubleSide});if(!p.mapa)m.color.setRGB(...p.color);else m.color.setScalar(ficha.modelo.brillo??1.35);if(patron.falta.n){m.visible=false;patron.falta.lista.push(m)}materiales.set(k,m)}
+  const k=p.mapa||p.color.join();if(!materiales.has(k)){const caras=ficha.modelo.caras?.[p.nombre];let mapa=p.mapa;
+   if(caras){mapa=p.mapa.clone();cambia[caras]=mapa;if(patron.falta.n)patron.falta.lista.push({set visible(_){mapa.needsUpdate=true}});else mapa.needsUpdate=true}   // esta pieza cambia de dibujo: ojos o boca
+   const m=luzPropia(new T.MeshLambertMaterial({map:mapa,side:T.DoubleSide}),ficha.modelo.luz);if(!p.mapa)m.color.setRGB(...p.color);else m.color.setScalar(ficha.modelo.brillo??1.35);if(patron.falta.n){m.visible=false;patron.falta.lista.push(m)}materiales.set(k,m)}
   const o=new T.SkinnedMesh(p.geo,materiales.get(k));o.userData.conLuz=true;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;cuerpo.add(o);o.bind(esqueleto,new T.Matrix4());mallas[p.nombre]=o
  }
  const e=new T.Euler(0,0,0,'YXZ'),q1=new T.Quaternion(),q2=new T.Quaternion(),q3=new T.Quaternion(),a=vec(),b=vec(),d=vec(),n1=vec(),k1=vec();let fresco=true;
@@ -57,6 +111,8 @@ function creaEsqueleto(ficha,opc={}){
  }
  return {
   raiz,cuerpo,H,R,M,A,O,E,mallas,rival,alto:patron.alto,
+  // cara('ojos',columna,fila): qué dibujo se ve, contando desde el que trae el modelo
+  cara(n,c,f){cambia[n]?.offset.set(c*.5,f*.25)},
   get fresco(){return fresco},
   limpia(){for(const n of lista){M[n].identity();O[n].set(0,0,0);ritmo[n]=0}},
   gira:suma,

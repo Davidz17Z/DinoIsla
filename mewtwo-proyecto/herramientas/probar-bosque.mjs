@@ -371,6 +371,15 @@ async function probar(parte) {
     comprueba(libre && cabe.every(Boolean), 'con el móvil de pie cabe todo: ' + JSON.stringify([libre, ...cabe]));
     await responde(2); await hasta(c => !c.con); await p.setViewportSize({width: 915, height: 412}); await p.waitForTimeout(700); await avanza(30);
   }
+  // Una pelea en el bosque: el rival ataca si no se hace nada, los golpes del jugador le quitan vida y al acabar todo queda como estaba
+  await junto('prueba-charmander', 1.4); await p.evaluate(() => { window.__fin = ''; duelo.empieza(gente.lista.find(v => v.d.id === 'prueba-charmander'), {vida: 12, alGanar: () => __fin = 'gana', alPerder: () => __fin = 'pierde'}); });
+  await avanza(60); await foto('duelo');
+  const pelea = await p.evaluate(() => {
+    const barras = ['vidaRival', 'vidaMia'].every(q => !document.getElementById(q).hidden), v = gente.lista.find(v => v.d.id === 'prueba-charmander'); __step(720); const herido = duelo.jugador.vida;
+    for (let i = 0; i < 400 && !__fin; i++) { if (duelo.activo) { const a = v.cara; pos.x = v.x + Math.sin(a) * .8; pos.z = v.z + Math.cos(a) * .8; if (!action) attack(0); } __step(6); }
+    __step(20); return {barras, herido, fin: __fin, libre: !mundo.pelea && !v.mando && !document.body.classList.contains('duelo') && document.getElementById('vidaRival').hidden};
+  });
+  comprueba(pelea.barras && pelea.herido < 100 && pelea.fin === 'gana' && pelea.libre, 'se pelea en el bosque y al ganar todo vuelve a su sitio: ' + JSON.stringify(pelea));
   await p.evaluate(() => gente.lista.forEach(v => { v.x = v.x0; v.z = v.z0; v.destino = null; v.quieto = 99; }));   // cada uno en su sitio: paseando pueden estar más cerca o más lejos
   await ve(0, 0, 2.9);   // mirando hacia ellos desde el centro del claro
   const gasto = await p.evaluate(() => { const mide = () => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return [renderer.info.render.triangles, renderer.info.render.calls]; }, con = mide(); const t = gente.lista.map(v => v.sitio.parent); gente.lista.forEach(v => v.sitio.removeFromParent()); const sin = mide(); gente.lista.forEach((v, i) => t[i].add(v.sitio)); return {con, sin}; });

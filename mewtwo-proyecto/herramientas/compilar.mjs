@@ -46,7 +46,9 @@ const orden = JSON.parse(lee('src/orden.json')).juego;
 const une = lista => lista.map(m => `//#modulo ${m}\n` + lee((m.startsWith('aventura/') ? '' : 'src/') + m)).join('');
 const juegoBase = une(orden), aventura = JSON.parse(lee('aventura/orden.json'));
 const suyos = privado ? fs.readdirSync(privado).filter(f => f.endsWith('.js')).sort().map(f => '../privado/' + f) : [];
-const juegoAventura = une([...orden.filter(m => !aventura.quita.includes(m)).flatMap(m => m === 'personaje/huesos.js' ? [m, ...suyos] : [m]), ...aventura.añade.map(m => 'aventura/' + m)]);
+// privado/escenas/*.js va al final, cuando ya existe todo lo demás (cine, gente, duelo)
+const escenas = privado && fs.existsSync(path.join(privado, 'escenas')) ? fs.readdirSync(path.join(privado, 'escenas')).filter(f => f.endsWith('.js')).sort().map(f => '../privado/escenas/' + f) : [];
+const juegoAventura = une([...orden.filter(m => !aventura.quita.includes(m)).flatMap(m => m === 'personaje/huesos.js' ? [m, ...suyos] : [m]), ...aventura.añade.map(m => 'aventura/' + m), ...escenas]);
 const DATOS = leeDatos(raiz), DATOS_AVENTURA = {...DATOS, pokemon: {...DATOS.pokemon}};
 if (privado) for (const f of fs.readdirSync(path.join(privado, 'pokemon')).sort()) DATOS_AVENTURA.pokemon[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(privado, 'pokemon', f), 'utf8'));
 // La base de datos se valida antes de compilar (mismo esquema que usa el editor).

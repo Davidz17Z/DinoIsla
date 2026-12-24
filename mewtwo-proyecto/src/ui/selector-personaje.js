@@ -7,7 +7,7 @@
  const busca=(id,forma)=>{const i=opciones.findIndex(o=>o.id===id&&(o.forma??null)===(forma??null));return i<0?opciones.findIndex(o=>o.id===id):i};
  let slot=busca(idJugador(),seleccion.forma);
  function controles(ficha){
-  const vuela=ficha.capacidades.levita,saludo=actorJugador().saludo,accion=vuela?'Levitar':saludo?.nombre||'Saludo';
+  const vuela=ficha.capacidades.levita||ficha.capacidades.vuela,saludo=actorJugador().saludo,accion=vuela?'Levitar':saludo?.nombre||'Saludo';
   const nombre=id=>ATQ(id).nombre;
   const entries=mobile?[
    ['Joystick','Desliza para caminar o correr.'],['Cámara','Arrastra para girar y pellizca para acercar.'],

@@ -2,6 +2,20 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-23 · Claude · Peleas en el mundo, volar con alas y más calidad en los personajes con huesos
+
+- **`aventura/duelo.js`** y **`interfaz-duelo.js`** (nuevos): pelea contra un personaje del guion sin salir del mapa. `duelo.empieza(gente.busca('Fulano'),{vida,daño,x,z,radio,
+  alGanar,alPerder})`. El rival rodea, avisa con un destello, ataca y se cansa un momento. Se golpea con clic o J (en el móvil, el botón grande), se esquiva con el impulso y lo
+  que va bajo se salta. Perder no es el final: decide la escena. Mientras dura, `rival` contesta por el duelo; la sala de combate no cambia.
+- **Personajes dirigidos** (`gente.js`): `v.mando(v,dt)` los lleva desde una escena o una pelea, `gente.guia` los mueve a un sitio (andando o volando), `v.enEscena` los deja ver
+  en el cine y `v.forzado` los hace salir aunque el guion diga que no. Reciben ya golpes, saltos y altura.
+- **Subtítulos en el cine**: `cine.di(quien,texto)` dentro de un plano.
+- **Volar sin levitar**: una ficha con `vuela:true, levita:false` despega con E, sube con Espacio, baja con Q y se posa. Los pequeños vuelan más bajo y miran adelante en las
+  cuestas. Los del guion que vuelan y tienen `pasea` van a veces por el aire.
+- **`huesos.js`**: `modelo.suave` redondea la malla al cargar, `_SOMBRA` lleva la sombra propia de cada vértice, `modelo.luz` da borde de cielo y brillo suave, y `modelo.caras`
+  cambia los dibujos de ojos y boca (`K.cara`).
+- **`privado/escenas/*.js`**: se añade al final del todo, para escenas que usan el cine, la gente y los duelos.
+
 ## 2026-12-23 · Claude · Personajes con esqueleto propio y carpeta privada
 
 - **`src/personaje/huesos.js`** (nuevo): carga un `.glb` con huesos, pesos y texturas (formato `huesos` en la ficha) y da las herramientas para moverlo: giros en los ejes

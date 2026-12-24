@@ -46,10 +46,10 @@ function advance(dt){
  fwd.copy(faceDir());
  // Mewtwo levita: se inclina hacia donde acelera y se ladea al girar, como si planeara
  const fl=floorY();
- if(cap.levita){const fwdSpeed=vel.x*fwd.x+vel.z*fwd.z,side=vel.x*fwd.z-vel.z*fwd.x;bankX=lerp(bankX,clamp(fwdSpeed*.032,-.12,.2),1-Math.exp(-dt*6));bankZ=lerp(bankZ,clamp(-yawRate*Math.min(1,vel.length()/4)*.06+side*.02,-.3,.3),1-Math.exp(-dt*6))}else bankX=bankZ=0;
+ if(cap.levita||cap.vuela&&pos.y>fl+.25){const fwdSpeed=vel.x*fwd.x+vel.z*fwd.z,side=vel.x*fwd.z-vel.z*fwd.x;bankX=lerp(bankX,clamp(fwdSpeed*.032,-.12,.2),1-Math.exp(-dt*6));bankZ=lerp(bankZ,clamp(-yawRate*Math.min(1,vel.length()/4)*.06+side*.02,-.3,.3),1-Math.exp(-dt*6))}else bankX=bankZ=0;
  player.rotation.set(bankX+mundo.cuesta.x,face,bankZ+mundo.cuesta.z,'YXZ');
  const slow=a?pulse(a.p,0,a.i===-1?.084:.235,peel(a)-.054,1):0;
- let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(cap.levita?lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)):fichaJugador().velocidad)*(1+.32*sprintMix)*rival.ritmo()*mundo.ritmo;
+ let speed=lerp(1,a?.i===3?.95:a?.i===4?.82:a?.i===5?.55:a?.i===-1?0:.5,slow)*(cap.levita||cap.vuela?lerp(fichaJugador().velocidad,fichaJugador().velocidadAire??fichaJugador().velocidad,clamp((pos.y-fl)*1.2)):fichaJugador().velocidad)*(1+.32*sprintMix)*rival.ritmo()*mundo.ritmo;
  vel.lerp(dir.multiplyScalar(speed*(guardia.activa?.38:1)),1-Math.exp(-dt*(moving?(cap.aceleracion??10)*agarre.acelera:(cap.frenado??8)*agarre.frena)));
  mundo.limita(pos,roomEdge,vel);
  let pace=vel.length();run=lerp(run,clamp(pace/fichaJugador().velocidad),1-Math.exp(-dt*12));
@@ -88,7 +88,7 @@ function advance(dt){
  cj.bajo=lerp(cj.bajo,tg&&tg.y<1.1&&Math.hypot(tg.x-pos.x,tg.z-pos.z)<4.6?1:0,1-Math.exp(-dt*5));
  cj.tiempo=simTime;cj.pos.copy(pos);cj.vel.copy(vel);cj.adelante.copy(fwd);cj.cara=face;cj.giro=yawRate;cj.viraje=turn;cj.rapidez=pace;
  cj.correr=run;cj.vuelo=flight;cj.aterrizaje=land;cj.velocidadVertical=vy;cj.enSuelo=pos.y<=fl+.005;cj.fasePaso=phase;cj.cadencia=cadence;
- cj.inclinacion=fightPitch;cj.accion=a;cj.carga=chargeMix;cj.saludo=saludo;cj.vozNivel=actor.vozNivel();cj.aturdido=0;cj.nado=mundo.nado;cj.agua=mundo.agua;
+ cj.inclinacion=fightPitch;cj.accion=a;cj.carga=chargeMix;cj.saludo=saludo;cj.vozNivel=actor.vozNivel();cj.aturdido=mundo.aturdido;cj.nado=mundo.nado;cj.agua=mundo.agua;
  actor.animate(cj,dt);
  const center=pos.clone().add(vec(0,medidas.pecho,0));
  const ap=actor.getAttachments(),propios=actor.efectosPropios&&(!a||a.propio),hands=propios||!ap.manoD?null:[ap.manoD(),ap.manoI()],boots=[ap.pieD(),ap.pieI()];
@@ -129,7 +129,7 @@ function advance(dt){
   let o=pools[i],pt=i?boots[i-1]:pos;o.position.x=pt.x;o.position.z=pt.z;let r=i?sombra.pie:sombra.base+pos.y*sombra.expansion;o.scale.set(r,r*(i?.86:.72),1);o.material.opacity=(i?.84:.56)/(1+1.52*pos.y)*(i?1-ramp(pt.y,sombra.inicio,sombra.fin):1)
  }
  if(cap.levita&&pos.y<fl+.05&&Math.floor(simTime*5)!==Math.floor((simTime-dt)*5)){const p=vec(pos.x,.03,pos.z);flare(p,efecto.flotar??0x9b7bff,.5+.3*run,.3)}
- if(hover&&pos.y>1.33&&Math.floor(simTime*7)!==Math.floor((simTime-dt)*7)){
+ if(hover&&cap.levita&&pos.y>1.33&&Math.floor(simTime*7)!==Math.floor((simTime-dt)*7)){
    const foot=boots[Math.floor(simTime*7)%2],p=foot.clone().add(vec(0,-.2,0));flare(p,efecto.flotar??0xa17bff,.85,.26);
    let s=sprite(efecto.flotar??0xa983ff,.107);s.position.copy(p);fade(s,.38,(t,d)=>{s.position.y-=d*.91;s.material.opacity=1-t})
  }

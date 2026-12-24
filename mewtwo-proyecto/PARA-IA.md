@@ -52,7 +52,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
     oscuras redondeadas, brillos ni otra paleta. Al jugar, la pantalla se queda limpia.
   - **Escenas de cine**: `cine.js` es el director (sirve para cualquier escena) y `caida.js` la escena del principio. Para una nueva, copiar la forma de
     `caida.js`: `planos` (`dura`, `entra()`, `va(t, u, dt)`) y `sonidos`. La cámara se pone en `cine.toma` y los fundidos en `cine.velo`.
-  - **`privado/`** (opcional, no está en GitHub y no debe subirse): personajes que solo van en los juegos compilados en local. Lo lee `compilar.mjs`; se mueven con `src/personaje/huesos.js`.
+  - **`privado/`** (opcional, no está en GitHub y no debe subirse): personajes que solo van en los juegos compilados en local. Lo lee `compilar.mjs`; se mueven con `src/personaje/huesos.js`. Las escenas van en `privado/escenas/*.js`.
+  - Peleas en el mundo: `aventura/duelo.js` (barras en `interfaz-duelo.js`). Escenas: `cine.js`, con `cine.di` para los subtítulos y `gente.guia` para mover a los personajes.
   - **Personajes, objetos y conversaciones** salen de `aventura/guion.txt` (cómo se escribe: `aventura/COMO-ESCRIBIR-EL-GUION.md`). `guion.js` lo lee,
     `gente.js` los coloca en el mundo y los pasea, `objetos.js` hace los carteles y piedras, `dialogo.js` lleva la conversación y `interfaz-dialogo.js` la dibuja. El guion lo escribe el usuario: no inventes historia.
   - **El protagonista** (`prota.js`): su nombre (`prota.nombre`, vacío al empezar) y el modo prueba (`prota.prueba`). Para enseñar cómo se llama usa siempre

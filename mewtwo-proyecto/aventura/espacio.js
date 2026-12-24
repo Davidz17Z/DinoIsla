@@ -145,7 +145,7 @@ const espacio=(()=>{
   // viento: grave siempre, y las hojas cuando sopla y hay árboles
   fondo('viento',(.16+.5*r)*(.75+.55*alta-.25*media)*fuera*lerp(1,.6,dentro),260+900*r+500*alta,.8+.35*r);
   fondo('hojas',(.012+.17*r**1.6)*lerp(.45,1.15,clamp(bosqueCerca*1.4))*clamp(1-aire/16)*(1-dentro),3200+7000*r,.82+.3*r);
-  fondo('vuelo',fichaJugador().capacidades.levita&&v>2?ramp(v,2,13)*.3*clamp(aire/3):ramp(-vy,8,20)*.26,320+45*Math.min(v+Math.max(0,-vy),14),.85+.02*Math.min(v,14));
+  fondo('vuelo',(fichaJugador().capacidades.levita||fichaJugador().capacidades.vuela&&aire>.4)&&v>2?ramp(v,2,13)*.3*clamp(aire/3):ramp(-vy,8,20)*.26,320+45*Math.min(v+Math.max(0,-vy),14),.85+.02*Math.min(v,14));
   fondo('cueva',.34*dentro);
   // agua
   cascadas.forEach((s,i)=>{fuente('salto'+i,'salto',s.x,s.a+1,s.z+2,.8,58)});

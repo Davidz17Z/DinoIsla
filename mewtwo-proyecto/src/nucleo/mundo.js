@@ -11,6 +11,7 @@ const mundo={
  caida:null,              // (m/s): al tocar el suelo
  sueloEn:null,            // (x, z) → altura del suelo en ese punto (m, 0 bajo el jugador) o null: para que cada pata pise donde toca
  sacude:null,             // (): se está sacudiendo el agua
+ aturdido:0,              // el jugador encaja un golpe (0 a 1)
  nado:0,agua:0,           // cuánto está nadando (0 a 1) y a qué altura de los pies le llega el agua (m)
  ritmo:1,                 // multiplica la velocidad al moverse
  agarre:{acelera:1,frena:1,gira:1},   // cuánto responde el cuerpo: menos de 1, más inercia (en el aire, volando deprisa…)
@@ -25,6 +26,7 @@ const mundo={
  plano:null,              // (dt, punto): mueve la cámara y el punto al que mira, para una conversación
  tecla:null,              // (evento) → true si ya la ha usado una conversación
  alto:null,               // (): cuánto se ha movido el mundo hacia abajo (m), para dejar quietas las sombras
+ pelea:false,             // hay una pelea en el mundo abierto (aventura/duelo.js)
  cine:false,              // hay una escena en marcha: los mandos y el marcador esperan
  dibuja:null,             // (): dibuja otra cosa en lugar de este lugar (el espacio, el cielo…)
  alCambiar:null           // (ficha): al elegir otro personaje

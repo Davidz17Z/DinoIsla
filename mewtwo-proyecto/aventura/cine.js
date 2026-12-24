@@ -3,7 +3,7 @@
 // Una escena: {planos:[{dura, entra(), va(t,u,dt), fuera}], sonidos:[[segundo, fn]], monta(), desmonta()}. «fuera»: () => dibuja otro lugar.
 // Cada plano pone la cámara en cine.toma: ojo y mira en metros del mapa (la altura, sobre el agua), giro, fov, tiembla y mezcla.
 const cine=(()=>{
- const toma={ojo:vec(),mira:vec(),giro:0,fov:45,tiembla:0,mano:.25,mezcla:1},velo={negro:0,blanco:0,parpado:0,borroso:0,barras:1};
+ const toma={ojo:vec(),mira:vec(),giro:0,fov:45,tiembla:0,mano:.25,mezcla:1},velo={negro:0,blanco:0,parpado:0,borroso:0,barras:1,quien:'',texto:''};
  let escena=null,n=-1,t=0,total=0,cola=[],alFinal=null,bus=null,ruidoT=0;const eje=vec(),arriba=vec(),frente=vec();
  // En una pantalla en vertical se abre el plano para que quepa lo mismo de ancho
  const abre=f=>{const a=cam.aspect;return a>1.25?f:Math.min(96,2*Math.atan(Math.tan(f*PI/360)*Math.min(1.75,1.25/a))*180/PI)};
@@ -22,10 +22,10 @@ const cine=(()=>{
 
  function pasa(){
   n++;t=0;const p=escena.planos[n];if(!p)return acaba();
-  toma.giro=toma.tiembla=0;toma.mezcla=1;toma.mano=.25;toma.arriba=null;mundo.dibuja=p.fuera?dibujaFuera:null;transitionUntil=performance.now()+1500;p.entra?.()
+  toma.giro=toma.tiembla=0;toma.mezcla=1;toma.mano=.25;toma.arriba=null;mundo.dibuja=p.fuera?dibujaFuera:null;di();transitionUntil=performance.now()+1500;p.entra?.()
  }
  function acaba(){
-  const e=escena,f=alFinal;if(!e)return;escena=null;n=-1;cola=[];mundo.cine=false;mundo.dibuja=null;cam.up.set(0,1,0);Object.assign(velo,{negro:0,blanco:0,parpado:0,borroso:0,barras:0});
+  const e=escena,f=alFinal;if(!e)return;escena=null;n=-1;cola=[];mundo.cine=false;mundo.dibuja=null;cam.up.set(0,1,0);Object.assign(velo,{negro:0,blanco:0,parpado:0,borroso:0,barras:0});di();
   ambiente.volumen=1;document.body.classList.remove('cine');e.desmonta?.();transitionUntil=performance.now()+1500;api.alPintar?.();f?.()
  }
  function empieza(e,fin){
@@ -33,6 +33,9 @@ const cine=(()=>{
   escena=e;alFinal=fin;n=-1;total=0;cola=[...(e.sonidos||[])].sort((a,b)=>a[0]-b[0]);mundo.cine=true;clearControls();dialogo.cierra();vel.set(0,0,0);vy=0;levitate=false;document.body.classList.add('cine');
   Object.assign(velo,{negro:1,blanco:0,parpado:0,borroso:0,barras:1});e.monta?.();pasa();api.alPintar?.();return true
  }
+ // Lo que dice alguien durante el plano: sale abajo hasta que cambia el plano o se dice otra cosa
+ function di(quien='',texto=''){velo.quien=quien;velo.texto=texto}
+
  // Saltarla: se corta a negro, se deja todo como al final y se abre
  function salta(){if(!escena)return;corta(.25);velo.negro=1;api.alPintar?.();escena.salta?.();acaba();snapCamera=true}
 
@@ -85,7 +88,7 @@ const cine=(()=>{
  function soplo(vol,f,{ritmo=.42,tipo='lowpass',q=.6,ladea}={}){if(!canal())return;const s=audio.createBufferSource();s.buffer=noise;s.loop=true;s.playbackRate.value=ritmo;suena(s,vol,{tipo,f,q},ladea)}
 
  const api={
-  toma,velo,empieza,salta,sitio,nota,soplo,corta,alPintar:null,
+  toma,velo,di,empieza,salta,sitio,nota,soplo,corta,alPintar:null,
   get activa(){return !!escena},get plano(){return n},get segundo(){return total},get dura(){return escena?escena.planos.reduce((s,p)=>s+p.dura,0):0}
  };
  return api
