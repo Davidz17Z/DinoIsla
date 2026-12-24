@@ -70,7 +70,7 @@
    }else if(rota&&!templado){corta(l);l.guardia=null;l.temple=Q.temple;l.v.x=dir.x*2*k;l.v.z=dir.z*2*k;pose(l,'roto',Q.rota);clase=3;b.avisos.di('equilibrio',{l,de})}
    else if(clase>=2){corta(l);l.guardia=null;l.v.x=dir.x*(h.empuje||1.5)*k;l.v.z=dir.z*(h.empuje||1.5)*k;pose(l,'tocado',clase>=3?Q.fuerte:Q.media)}
    else{const s=h.continuo?h.parteTiempo*3:1;l.v.x+=dir.x*(h.empuje||0)*k*.7*s;l.v.z+=dir.z*(h.empuje||0)*k*.7*s;if(clase===1&&!h.continuo&&!templado){if(a&&a.fase===0)corta(l);if(!l.accion)pose(l,'tocado',Q.leve)}}
-   if(!h.continuo){const c=REGLAS.congela[h.mov?.rango]||.04;l.congela=Math.max(l.congela,c);if(de&&h.cuerpo)de.congela=Math.max(de.congela,c*.85)}
+   if(!h.continuo){const c=(REGLAS.congela[h.mov?.rango]||.04)*lim(Math.pow(R||1,.3),.8,1.5);l.congela=Math.max(l.congela,c);if(de&&h.cuerpo)de.congela=Math.max(de.congela,c*.85)}
    l.golpeDir={x:dir.x,z:dir.z,t:b.t,clase,fuerza:n};b.avisos.di('impacto',{l,de,h,daño:n,ef,clase,contra,crit,R,nada});return {daño:n,clase,ef,crit}
   }
   // Choca volando contra una roca o un árbol

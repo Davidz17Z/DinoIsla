@@ -38,12 +38,12 @@ const ATAQUES=(()=>{
  function chorro(b,o,dt,h){
   const m=o.mov,e=o.e,act=PELEA.actor(o.de),L=o.punta?V.dist(o.o,o.punta):o.largo;let a=V.suma(o.o,o.d,o.cola);const z=o.punta||V.suma(o.o,o.d,o.largo),ini=a;
   if(o.sale&&o.cola<.05&&act){const q=act.sale(m);if(V.dist(q,o.o)<.9+act.l.alto)a=q}   // sale de las manos o de la boca, no del centro del cuerpo
-  const I=INTENSIDAD.ataque(o);dt*=I.particulas;const lucha=(o.lucha?1.25:1)*I.tamaño,viva=1+.08*Math.sin(h*43+o.id),r0=o.r*.75*viva*lucha,r1=(o.r+(m.abre||0)*L)*1.05*viva*lucha;haz(a,z,r0,r1,e,1);
-  {const s=act?Math.min(1,.45+.3*act.l.alto):1;una('brillo',a.x,a.y,a.z,o.r*2.6*viva*s,e.color,e.claro,.4);if(e.estilo!=='agua')una('estrella',a.x,a.y,a.z,o.r*3*viva*s,e.color,e.claro,.42,1,0,0,h*3)}
+  const I=INTENSIDAD.ataque(o);dt*=I.particulas;const lucha=(o.lucha?1.25:1)*I.haz,fu=I.fulgor,viva=1+.08*Math.sin(h*43+o.id),r0=o.r*.75*viva*lucha,r1=(o.r+(m.abre||0)*L)*1.05*viva*lucha;haz(a,z,r0,r1,e,.45+.55*Math.min(1.2,fu));
+  {const s=act?Math.min(1,.45+.3*act.l.alto):1;una('brillo',a.x,a.y,a.z,o.r*2.6*viva*s*Math.min(1.15,I.haz),e.color,e.claro,.42*fu);if(e.estilo!=='agua')una('estrella',a.x,a.y,a.z,o.r*3*viva*s*Math.min(1.15,I.haz),e.color,e.claro,.44*fu,1,0,0,h*3)}
   if((o.potencia>25||I.p>.78)&&cada(dt,16*I.p))suelta('anillo',V.suma(a,o.d,Math.random()*Math.min(5,L)),o.r*1.7,e.color,e.claro,{vida:.24,crece:2,alfa:.7,plano:o.d});
   if(cada(dt,mobile?9:20)){const p=V.suma(a,o.d,(.2+.8*Math.random())*L);echa(o.tipo,p,o.d,m.velocidad*.2,.22,r1*.8)}
-  if(o.tope&&!o.lucha){const n=o.tope.n||V.esc(o.d,-1);if(cada(dt,mobile?10:18))echa(o.tipo,z,n,3.4,.45,.16+o.r);una('brillo',z.x,z.y,z.z,o.r*3.6*viva,e.color,e.claro,.5)}
-  else if(!o.lucha)una('brillo',z.x,z.y,z.z,r1*2.2,e.color,e.claro,.6);
+  if(o.tope&&!o.lucha){const n=o.tope.n||V.esc(o.d,-1);if(cada(dt,mobile?10:18))echa(o.tipo,z,n,3.4,.45,.16+o.r);una('brillo',z.x,z.y,z.z,o.r*3.6*viva*I.haz,e.color,e.claro,.5*fu)}
+  else if(!o.lucha)una('brillo',z.x,z.y,z.z,r1*2.2,e.color,e.claro,.6*fu);
   PELEA.luz(o.tope?z:a,e.color,(.8+o.potencia*.05)*I.luz);if(I.p>INTENSIDAD.D.suelo.desde)roza(V.suma(a,o.d,Math.random()*L),I,dt)
  }
  function campo(o,h,dt){
@@ -68,7 +68,7 @@ const ATAQUES=(()=>{
  function luchador(b,l,dt,h){
   const x=PELEA.actor(l),P=x.P,a=l.accion,al=l.alto,R=l.radio,sobre=k=>V.de(P.x+az()*R*2.2,P.y+al*k,P.z+az()*R*2.2);if(l.ko)return;
   if(a&&a.fase<2&&!['golpe','carga'].includes(a.mov.forma)){   // junta energía donde va a salir: se ve venir qué es y cuánto lleva
-   const e=COMBATE.elemento(a.tipo),T=a.mov.tiempos,u=clamp((a.total||0)/(T[0]+T[1])),c=a.carga||0,p=a.objeto?V.de(a.objeto.p.x,a.objeto.p.y+a.objeto.alto/2,a.objeto.p.z):['onda','muro'].includes(a.mov.forma)?V.de(P.x,P.y+.15,P.z):x.sale(a.mov),k=(a.mov.forma==='refuerzo'?.05:.1+.034*Math.min(4,a.mov.potencia/8))*(.3+.7*u)*(1+.55*c)*(.62+.24*al);
+   const e=COMBATE.elemento(a.tipo),T=a.mov.tiempos,u=clamp((a.total||0)/(T[0]+T[1])),c=a.carga||0,p=a.objeto?V.de(a.objeto.p.x,a.objeto.p.y+a.objeto.alto/2,a.objeto.p.z):['onda','muro'].includes(a.mov.forma)?V.de(P.x,P.y+.15,P.z):x.sale(a.mov),k=(a.mov.forma==='refuerzo'?.05:.1+.034*Math.min(4,a.mov.potencia/8))*(.3+.7*u)*(1+.55*c)*(.62+.24*al)*INTENSIDAD.de(l).haz;
    if(['onda','muro'].includes(a.mov.forma)){if(cada(dt,40*u))echa(a.tipo,V.de(P.x+az()*2.2*R*3,P.y+.05,P.z+az()*2.2*R*3),V.de(0,1,0),2.4,.3,.2)}
    else{const d=a.mov.dibujo;if(d==='orbeNegro'||d==='astro')una('orbeNegro',p.x,p.y,p.z,k*1.9,e.color,e.claro,u,0,0,.3);else if(d==='luna')una('luna',p.x,p.y,p.z,k*1.7,e.color,'#fff6fb',u,.5,0,0,.3);else una('orbe',p.x,p.y,p.z,k*1.8,e.color,e.claro,u,.9,0,.2);
     una('brillo',p.x,p.y,p.z,k*(2.6+Math.sin(h*31)*.2),e.color,e.claro,.26*u);if(c>=1)una('estrella',p.x,p.y,p.z,k*4.4,e.claro,'#ffffff',.8,1,0,0,h*4);

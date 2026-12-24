@@ -1,5 +1,5 @@
 {
- "nota": "Cuánto se ve, se oye y se nota un ataque según el poder de quien lo hace (vista/intensidad.js). No cambia ninguna cuenta de la pelea. curvas: [con lo más flojo, con lo más fuerte, codo]; codo mayor que 1: solo se nota arriba del todo. El poder no es ruido: lo fuerte se nota sobre todo en la luz, el peso del sonido y el suelo, y casi nada en el tamaño.",
+ "nota": "Cuánto se ve, se oye y se nota un ataque según el poder de quien lo hace (vista/intensidad.js). No cambia ninguna cuenta de la pelea. curvas: [con lo más flojo, con lo más fuerte, codo]; codo mayor que 1: solo se nota arriba del todo. El poder no es ruido: lo fuerte se nota sobre todo en la luz, el peso del sonido y el suelo, y casi nada en el tamaño. haz: lo ancho y lleno que es un rayo; fulgor: el resplandor de un ataque de energía. Lo que alcanza un ataque es siempre lo mismo: esto es solo el dibujo.",
  "medio": 0.5,
  "pendiente": 0.42,
  "nivel": 0.3,
@@ -9,7 +9,9 @@
   "luz": [0.62, 1.8, 1.2],
   "particulas": [0.7, 1.45, 1.2],
   "brio": [0.85, 1.3, 1],
-  "tamaño": [0.94, 1.15, 1],
+  "tamaño": [0.9, 1.18, 1],
+  "haz": [0.35, 1.9, 1.4],
+  "fulgor": [0.08, 1.3, 1.4],
   "temblor": [0.45, 1.9, 1.5],
   "camara": [0.7, 1.4, 1.3],
   "sonido": [0.84, 1.2, 1],

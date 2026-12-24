@@ -31,6 +31,7 @@ El mundo del juego se cuenta como lo contaría alguien que mira el cielo y toma 
 | `gui/preferencias.js` | Lo que elige cada jugador: letra, contraste, movimiento, destellos, cantidad de información, volumen. `GUI.cfg`, `GUI.pon` |
 | `gui/saber.js` | Lo que el jugador sabe: Pokémon vistos y registrados, zonas pisadas del mapa, señales, meta, diario |
 | `gui/escaparate.js` | El Pokémon vivo dentro de un menú y los retratos (se dibujan con el propio modelo; no hay imágenes) |
+| `gui/fuerza.js` | Las seis estadísticas: gráfico de seis puntas (`FUERZA.astro`), nivel y naturaleza, «Avanzado» y comparación. Quien se compara va en azul **y** a trazos |
 | `gui/hud.js` | Rumbo, meta, notas, cartel de lugar y botones al explorar |
 | `gui/personaje.js`, `pokedex.js`, `mapa.js`, `diario.js`, `ajustes.js` | Las páginas |
 | `menu.js` | Une las páginas: `MENU.pagina('RUTA', {titulo, icono, caja, abre, cierra, tecla})`, `MENU.ve('MAPA')` |

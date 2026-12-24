@@ -2,6 +2,20 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Estadísticas, niveles y escala de poder
+
+- **Seis estadísticas de verdad** (`combate/nucleo/estadisticas.js`, `datos/estadisticas.json`): fórmulas oficiales de estadísticas, daño, experiencia y críticos; niveles 1–100, IV, EV, 25 naturalezas, etapas −6 a +6, tabla de
+  tipos completa. De ellas salen los atributos que se notan peleando. Explicado en `combate/LEEME.md`.
+- **Escala de poder**: empujar depende de fuerza y peso; las rocas tienen dureza (hay una nueva, el monolito); los choques, de la energía. Mewtwo para ataques flojos con la mente; Regigigas arrolla rocas y despierta despacio.
+  Sin multiplicadores de legendario.
+- **Se ve y se oye** (`vista/intensidad.js`): luz, polvo, temblor, sonido y pausa del golpe crecen con el poder y tienen tope. Los heridos resuellan y se tambalean; los pesados hacen temblar el suelo.
+- **Ocho movimientos de estado** (forma `refuerzo`) y habilidades por piezas. Nadie puede quedar encadenado sin fin: tras varios golpes se sale (`temple`).
+- **Progreso** (`aventura/progreso.js`): el protagonista empieza al nivel 5 y gana experiencia y esfuerzo en las peleas con `cuenta: true` (y un poco corriendo y nadando). Va con la partida.
+- **Pantallas** (`gui/fuerza.js`): Personaje → Fuerza, con «Avanzado»; Pokédex, con comparación. En la pelea, el nivel junto al nombre y lo que está subido o bajado.
+- **Laboratorio** (`vista/banco.js`): editor de criaturas y «Campo de pruebas de poder», con medidores; se cambia de Pokémon sin salir. «Combate de prueba» deja elegir niveles.
+- La cámara se pone por delante de las rocas que tapan.
+- Provisional: las cifras de Astraver y Astreo, y el tipo Astral.
+
 ## 2026-12-24 · Claude · Interfaz nueva: «Tinta y órbita»
 
 - **Toda la interfaz de la aventura** rehecha con un mismo lenguaje (guía completa en `aventura/INTERFAZ.md`): portada, pausa, ajustes, controles, HUD, pelea, botones del móvil, diálogos y escenas. La Arena no cambia.
