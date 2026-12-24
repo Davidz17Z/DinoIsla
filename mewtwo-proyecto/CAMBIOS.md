@@ -2,6 +2,14 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Fluidez: un PC que arrancaba a 25–30 FPS ya no se queda ahí
+
+- **Fallo arreglado**: `bucle.js` mide la pantalla con los primeros cuadros. Si el equipo ya arrancaba a 30, creía que la pantalla era de 30, daba todo por bueno y nunca bajaba la calidad (hasta la subía).
+- **`aventura/rendimiento.js`** (`RENDIMIENTO`): escalera de ocho pasos contra los 60 FPS de verdad. Baja varios pasos de golpe si va muy lento, recuerda dónde se quedó para la próxima vez y, si bajar no sirve de nada, devuelve la
+  calidad y lo dice. `mundo.regula` sustituye a `govern` solo en la aventura; la arena sigue igual.
+- El detalle reducido ahora también ahorra dibujo de verdad: relieve y dibujo fino del suelo, corteza y rocas, y reflejos de la orilla (`terreno.lejania`). Antes solo acortaba distancias, que casi no pesan.
+- El contador de FPS (P) enseña cuántos ms tardan la gráfica y el procesador. Ajustes → Gráficos avisa si se usa la gráfica integrada.
+
 ## 2026-12-24 · Claude · Estadísticas, niveles y escala de poder
 
 - **Seis estadísticas de verdad** (`combate/nucleo/estadisticas.js`, `datos/estadisticas.json`): fórmulas oficiales de estadísticas, daño, experiencia y críticos; niveles 1–100, IV, EV, 25 naturalezas, etapas −6 a +6, tabla de

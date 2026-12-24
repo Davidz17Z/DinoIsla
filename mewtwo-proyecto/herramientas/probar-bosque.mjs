@@ -71,7 +71,7 @@ async function probar(parte) {
   await p.evaluate(() => { __step(60 * 100); pos.set(0, floorY(), 0); vel.set(0, 0, 0); camYaw = .19; face = camYaw + PI; pitch = camPitch = .12; bosque.vistos.clear(); __step(2); });
   await avanza(70); await foto('inicio');
   const fps = await p.evaluate(() => { const c = document.getElementById('fps'), t = c.textContent, tecla = () => document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyP', bubbles: true})), antes = c.hidden; tecla(); const sale = !c.hidden; tecla(); return [t, antes && sale, !c.hidden]; });
-  comprueba(/^(59|60|61) FPS, mín \d+$/.test(fps[0]) && fps[1] && !fps[2], 'contador de FPS: ' + fps[0]);
+  comprueba(/^(59|60|61) FPS, mín \d+.* · procesador \d+ ms$/.test(fps[0]) && fps[1] && !fps[2], 'contador de FPS: ' + fps[0]);
   if (!movil || errores.length) console.log('  errores hasta aquí: ' + (errores.join(' | ') || 'ninguno'));
   const datos = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return {tri: renderer.info.render.triangles, llamadas: renderer.info.render.calls, arboles: vegetacion.capas.slice(0, 7).reduce((a, k) => a + k.items.length, 0), hierba: vegetacion.hierba.matas}; });
   console.log(`  medidas: ${datos.tri} triángulos, ${datos.llamadas} llamadas, ${datos.arboles} árboles, ${datos.hierba} matas de hierba`);
@@ -80,8 +80,11 @@ async function probar(parte) {
   const ritmos = await p.evaluate(() => {
     const r = [], fps = () => parseInt(document.getElementById('fps').textContent);
     for (const hz of [120, 80, 50]) { __hz = hz; __step(hz * 5); r.push([hz, fps(), vegetacion.nivel, renderScale]); }
-    __hz = 60; __step(60); while (mundo.alivia(-1)); renderScale = 1; resize(); return r;
+    __hz = 60; __step(60); RENDIMIENTO.reinicia(); return r;
   });
+  // Un equipo que ya arranca a 30: tiene que darse cuenta y bajar; y si bajando no gana nada, devolver la calidad
+  const lento = await p.evaluate(() => { RENDIMIENTO.reinicia(); __hz = 30; __step(60); const baja = RENDIMIENTO.paso; __step(30 * 12); const r = [baja, RENDIMIENTO.ajeno, RENDIMIENTO.paso]; __hz = 60; __step(120); RENDIMIENTO.reinicia(); return r; });
+  comprueba(lento[0] > 0 && lento[1] && lento[2] <= 2, 'un equipo a 30 baja la calidad solo; si no sirve, la devuelve [baja a, no es el dibujo, vuelve a]: ' + JSON.stringify(lento));
   comprueba(ritmos.every(r => Math.abs(r[1] - r[0]) <= 2) && !ritmos[1][2] && ritmos[1][3] === 1 && ritmos[2][2] > 0, 'sin límite de FPS [Hz, FPS, detalle reducido, escala]: ' + JSON.stringify(ritmos));
   // Un teléfono de 120 Hz que al abrir iba a 60 y luego no siempre llega: se dibujan todos los cuadros y, volando, la cámara no da saltitos
   const desigual = await p.evaluate(() => {
@@ -90,7 +93,7 @@ async function probar(parte) {
     const hz = i => (i * 7) % 5 < 3 ? 120 : 60, L = []; for (let i = 0; i < 60; i++) { __hz = hz(i); __step(1); } n = 0;
     for (let i = 0; i < 200; i++) { __hz = hz(i); __step(1); L.push(Math.hypot(pos.x - cam.position.x, pos.y - cam.position.y, pos.z - cam.position.z)); }
     const salto = Math.max(...L.slice(1).map((x, i) => Math.abs(x - L[i]))), va = vel.length(); keys.KeyW = false; __hz = 60; santuario.actualiza = antes;
-    eligePersonaje('astreo', null); levitate = false; pos.set(0, floorY(), 0); vel.set(0, 0, 0); vy = 0; __step(90); while (mundo.alivia(-1)); renderScale = 1; resize(); return {cuadros: n, salto: +(salto * 100).toFixed(2), va: +va.toFixed(1)};
+    eligePersonaje('astreo', null); levitate = false; pos.set(0, floorY(), 0); vel.set(0, 0, 0); vy = 0; __step(90); RENDIMIENTO.reinicia(); return {cuadros: n, salto: +(salto * 100).toFixed(2), va: +va.toFixed(1)};
   });
   comprueba(desigual.cuadros === 200 && desigual.salto < .6 && desigual.va > 4, 'con cuadros desiguales no se pierde ninguno y el vuelo va suave (salto en cm): ' + JSON.stringify(desigual));
   // A 120 Hz, andando y volando: sombra nueva en cada cuadro (con la de antes, el cuerpo parpadea), el tiempo del juego es el de verdad y
@@ -103,7 +106,7 @@ async function probar(parte) {
       let t = 0; for (let i = 0; i < 120; i++) t += 1 / ((i * 7) % 5 < 3 ? 120 : 60); keys.KeyW = false; L.sort((x, y) => x - y);
       r[n] = {van, viejas, desfase: +(Math.abs(simTime - t0 - t) * 1000).toFixed(1), rapidez: [L[6], L[113]].map(x => +x.toFixed(2))};
     }
-    renderer.render = pinta; __hz = 60; eligePersonaje('astreo', null); levitate = false; pos.set(0, floorY(), 0); vel.set(0, 0, 0); vy = 0; __step(90); while (mundo.alivia(-1)); renderScale = 1; resize(); return r;
+    renderer.render = pinta; __hz = 60; eligePersonaje('astreo', null); levitate = false; pos.set(0, floorY(), 0); vel.set(0, 0, 0); vy = 0; __step(90); RENDIMIENTO.reinicia(); return r;
   });
   comprueba(Object.values(parejo).every(r => r.van === 120 && !r.viejas && r.desfase < 9 && r.rapidez[1] - r.rapidez[0] < r.rapidez[1] * .08), 'el movimiento es parejo a 120 Hz [sombras viejas, desfase en ms, m/s]: ' + JSON.stringify(parejo));
   // El detalle automático quita trabajo de verdad, y vuelve

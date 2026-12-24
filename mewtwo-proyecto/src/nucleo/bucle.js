@@ -41,7 +41,7 @@ function loop(now){
  acc+=Math.min(raw,.1);
  if(acc<(gfx.fps?(kStep-.5)*vsync:.002))return;   // sin límite no se salta ningún cuadro
  const n=Math.max(1,Math.round(acc/vsync)),tarde=gfx.fps?n>kStep:acc>Math.max(1/60,vsync)*1.17;let dt=Math.abs(acc-n*vsync)<vsync*.1?n*vsync:acc;acc=clamp(acc-dt,-.002,.002);   // el tiempo real, sin la imprecisión del reloj
- govern(tarde,now);dt=Math.min(dt,.0833);
+ if(mundo.regula)mundo.regula(raw*1000,now);else govern(tarde,now);dt=Math.min(dt,.0833);
  if(paused){if(viewportDirty){mundo.dibuja?mundo.dibuja():renderer.render(scene,cam);viewportDirty=false}return}
  viewportDirty=false;
  if(mundo.simula){hitStop=slowMo=0;mundo.simula(dt);updateCamera(dt);santuario.actualiza(dt);followLighting();mundo.dibuja?mundo.dibuja():renderer.render(scene,cam);return}

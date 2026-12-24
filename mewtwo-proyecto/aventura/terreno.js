@@ -145,13 +145,13 @@ const terreno=(()=>{
  function construye(grupo){
   const mat=new T.MeshLambertMaterial();
   mat.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},detalle:{value:detalle},cesped,haciaSol:vegetacionSol,...capas&&{capasColor:capas.color,capasForma:capas.forma}});
+   Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},detalle:{value:detalle},cesped,lejania,haciaSol:vegetacionSol,...capas&&{capasColor:capas.color,capasForma:capas.forma}});
    s.vertexShader='varying vec3 vP;varying vec3 vN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vN=normal;');
-   s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle,cesped;uniform vec3 haciaSol;vec3 nSuelo;\n'+(capas?CAPAS:'')+s.fragmentShader.replace('#include <map_fragment>',`
+   s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle,cesped;uniform vec3 haciaSol;uniform float lejania;vec3 nSuelo;\n'+(capas?CAPAS:'')+s.fragmentShader.replace('#include <map_fragment>',`
     vec2 uvm=vP.xz/${LADO.toFixed(1)}+.5;vec4 m=texture2D(mapaMezcla,uvm);
     vec4 d2=texture2D(detalle,vP.xz*.061+.37);
     vec3 lados=abs(vN);lados/=lados.x+lados.z+.001;
-    ${capas?`float emp=smoothstep(.86,.62,normalize(vN).y),vd=length(vViewPosition),tie=m.r;vec3 dib=vec3(1.);nSuelo=normalize(vN);bool pared=false,deX=false;vec2 mp;
+    ${capas?`float emp=smoothstep(.86,.62,normalize(vN).y),vd=length(vViewPosition)*lejania,tie=m.r;vec3 dib=vec3(1.);nSuelo=normalize(vN);bool pared=false,deX=false;vec2 mp;
     // Los sitios se funden por la altura del dibujo: la hierba asoma entre las hojas y las piedras salen de la tierra. Se leen solo las dos capas que más pesan
     {vec3 aN=nSuelo;
      // el lado por el que se pinta sale de la cara de verdad, no de la normal suavizada: así no se estira en las paredes
@@ -215,5 +215,6 @@ const terreno=(()=>{
    trozos.push({malla:o,x:(ci+tr/2)*PASO-LADO/2,z:(cj+tr/2)*PASO-LADO/2,r:tr*PASO*.708,tope})
   }
  }
- return {...forma,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,piso,pinta,construye,CRATER,abreCrater,trozos,cesped,copas,detalle,alturas,mapaColor,capas,CAPAS,viste}
+ const lejania={value:1};   // con menos calidad, el detalle fino se deja de leer antes (vegetacion.js)
+ return {...forma,lejania,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,piso,pinta,construye,CRATER,abreCrater,trozos,cesped,copas,detalle,alturas,mapaColor,capas,CAPAS,viste}
 })();

@@ -3,7 +3,7 @@
 // decide cuál se dibuja, de cerca a lejos, y deja fuera lo que la cámara no ve; de una versión a otra se pasa fundiéndolas, sin salto. «alivia» baja el detalle si el equipo no llega.
 const vegetacion=(()=>{
  const {azar,ruido,fbm,altura,gradiente,LADO,N,PASO}=terreno;
- const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},rivalV:{value:new T.Vector4(0,0,0,0)},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26},racha:{value:.3}};
+ const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},rivalV:{value:new T.Vector4(0,0,0,0)},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26},racha:{value:.3},lejania:terreno.lejania};
  const entre=(a,b)=>a+(b-a)*azar(),tono=h=>new T.Color(h),mezclaC=(a,b,t)=>a.clone().lerp(b,clamp(t));
 
  // ---- calidad: c = hasta dónde llega la malla completa, m = la sencilla; h = matas de hierba por m²; r = radio de la hierba ----
@@ -123,7 +123,7 @@ const vegetacion=(()=>{
    }else{vec4 hj=textureGrad(map,vMapUv,gU,gV);diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*${(atlas.image.width**2).toFixed(1)}))*.3;}`;
  const RUGOSA=RELIEVE?`
    {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition);if(madera&&vMapUv.y<150.){vec3 qa=cross(pY,normal),qb=cross(normal,pX),tg=qa*gU.x+qb*gV.x,bt=qa*gU.y+qb*gV.y;float de=max(dot(tg,tg),dot(bt,bt));
-    vec2 nk=(kor.rg*2.-1.)*smoothstep(26.,8.,length(vViewPosition));if(de>0.)normal=normalize((tg*nk.x+bt*nk.y)*inversesqrt(de)+normal*max(.35,sqrt(max(0.,1.-dot(nk,nk)))));}}`:'';
+    vec2 nk=(kor.rg*2.-1.)*smoothstep(26.,8.,(length(vViewPosition)*lejania));if(de>0.)normal=normalize((tg*nk.x+bt*nk.y)*inversesqrt(de)+normal*max(.35,sqrt(max(0.,1.-dot(nk,nk)))));}}`:'';
  const NORMAL='vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;';
  // Paso de una versión a otra: se reparten los puntos de la pantalla, así que entre las dos siempre hacen un árbol entero. El reparto depende
  // de la distancia al jugador. pasos: hasta dónde llegan la completa y la sencilla, y en cuántos metros se funde cada una
@@ -135,7 +135,7 @@ const vegetacion=(()=>{
   s.vertexShader='uniform vec4 pasos;uniform float sobre,corteRoca;uniform vec3 jugador;varying vec2 vFunde;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+vertice);
   s.fragmentShader='varying vec2 vFunde;\n'+s.fragmentShader.replace('void main() {',`void main() {\n{float pf=${PUNTO};if(${['','pf>=vFunde.x','pf<vFunde.x||pf>=vFunde.y'][paso]})discard;}`)
  };
- const CABEZA='varying vec3 vMundo;uniform vec3 jugador,haciaSol;uniform float talla,hora;uniform vec4 rivalV;\n';
+ const CABEZA='varying vec3 vMundo;uniform vec3 jugador,haciaSol;uniform float talla,hora,lejania;uniform vec4 rivalV;\n';
  // paso: 0, sin fundido; 1, versión completa; 2, sencilla
  const hazFollaje=paso=>{
  const follaje=new T.MeshLambertMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,alphaTest:.42});follaje.customProgramCacheKey=()=>'follaje'+paso;
@@ -167,18 +167,18 @@ const vegetacion=(()=>{
    float pr=texture2D(detalle,vPd.zy*.37).b*w3.x+texture2D(detalle,vPd.xz*.37).b*w3.y+texture2D(detalle,vPd.xy*.37).b*w3.z;
    ${L&&mobile?'':'pr=pr*.62+.38*(texture2D(detalle,vPd.zy*1.7).g*w3.x+texture2D(detalle,vPd.xz*1.7).g*w3.y+texture2D(detalle,vPd.xy*1.7).g*w3.z);'}
    // grano fino, grietas y manchas de liquen
-   vec2 uf=w3.y>.5?vPd.xz:w3.x>.5?vPd.zy:vPd.xy;float fi=.5,lq=.5;if(length(vViewPosition)<20.){fi=texture2D(detalle,uf*4.3).g;lq=texture2D(detalle,uf*.83+.41).a;}
+   vec2 uf=w3.y>.5?vPd.xz:w3.x>.5?vPd.zy:vPd.xy;float fi=.5,lq=.5;if((length(vViewPosition)*lejania)<20.){fi=texture2D(detalle,uf*4.3).g;lq=texture2D(detalle,uf*.83+.41).a;}
    pr=clamp(pr*.8+.2*fi+.02,0.,1.);bulto=pr;
-   ${L&&mobile?`vec3 dib=vec3(0.);vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42;dib=capaC(3.,vec2(q.z,-q.y)).rgb*w3.x+capaC(3.,q.xz).rgb*w3.y+capaC(3.,vec2(q.x,-q.y)).rgb*w3.z;bulto=dot(dib,vec3(.3));pr=mix(.52,pr,.55);}`:L?`vec3 dib=vec3(0.);nRoca=vNd;vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42;float ce=smoothstep(20.,6.,length(vViewPosition)),pe=0.;vec3 nn=vec3(0.);
+   ${L&&mobile?`vec3 dib=vec3(0.);vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42;dib=capaC(3.,vec2(q.z,-q.y)).rgb*w3.x+capaC(3.,q.xz).rgb*w3.y+capaC(3.,vec2(q.x,-q.y)).rgb*w3.z;bulto=dot(dib,vec3(.3));pr=mix(.52,pr,.55);}`:L?`vec3 dib=vec3(0.);nRoca=vNd;vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42;float ce=smoothstep(20.,6.,(length(vViewPosition)*lejania)),pe=0.;vec3 nn=vec3(0.);
      // tres lados, y solo se leen los que cuentan
-     if(length(vViewPosition)>34.)dib=vec3(pe=1.);else{if(w3.x>.12){dib+=capaC(3.,vec2(q.z,-q.y)).rgb*w3.x;pe+=w3.x;if(ce>0.){vec2 n=capaN(3.,vec2(q.z,-q.y));nn+=vec3(0.,-n.y,n.x)*w3.x;}}
+     if((length(vViewPosition)*lejania)>34.)dib=vec3(pe=1.);else{if(w3.x>.12){dib+=capaC(3.,vec2(q.z,-q.y)).rgb*w3.x;pe+=w3.x;if(ce>0.){vec2 n=capaN(3.,vec2(q.z,-q.y));nn+=vec3(0.,-n.y,n.x)*w3.x;}}
      if(w3.y>.12){dib+=capaC(3.,q.xz).rgb*w3.y;pe+=w3.y;if(ce>0.){vec2 n=capaN(3.,q.xz);nn+=vec3(n.x,0.,n.y)*w3.y;}}
      if(w3.z>.12){dib+=capaC(3.,vec2(q.x,-q.y)).rgb*w3.z;pe+=w3.z;if(ce>0.){vec2 n=capaN(3.,vec2(q.x,-q.y));nn+=vec3(n.x,-n.y,0.)*w3.z;}}}
      dib/=pe;pr=mix(.52,pr,.55);if(vNd.y>.05){mus=capaC(5.,vPd.xz*.8);if(ce>0.){vec2 n=capaN(5.,vPd.xz*.8);nn=mix(nn/pe,vec3(n.x,0.,n.y),smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9));}}nRoca=normalize(vNd+nn*ce*1.1);}`:''}
    float mu=smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9);
    ${L?'mu=smoothstep(.3,.62,mu+(mus.a-.5)*.45);':''}diffuseColor.rgb*=.42+1.1*pr;${L?'diffuseColor.rgb*=mix(vec3(1.),dib,.95);':''}diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.2,.86)+.02,smoothstep(.62,.7,lq)*.75);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*${L?'mus.rgb*(.8+.4*texture2D(detalle,vPd.xz*.6).r)':'(.6+.9*texture2D(detalle,vPd.xz*.6).r)'},mu*.88);`).replace('#include <normal_fragment_begin>',L&&!mobile?'#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(nRoca,0.)).xyz);':RELIEVE?`#include <normal_fragment_begin>
-   {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition),r1=cross(pY,normal),r2=cross(normal,pX);float dt=dot(pX,r1)*faceDirection,al=.055*smoothstep(22.,5.,length(vViewPosition));vec3 gr=sign(dt)*(dFdx(bulto)*r1+dFdy(bulto)*r2)*al;normal=normalize(abs(dt)*normal-gr);}`:'#include <normal_fragment_begin>');
+   {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition),r1=cross(pY,normal),r2=cross(normal,pX);float dt=dot(pX,r1)*faceDirection,al=.055*smoothstep(22.,5.,(length(vViewPosition)*lejania));vec3 gr=sign(dt)*(dFdx(bulto)*r1+dFdy(bulto)*r2)*al;normal=normalize(abs(dt)*normal-gr);}`:'#include <normal_fragment_begin>');
   conFundido(s,paso,'vFunde=vec2(1.-smoothstep(corteRoca*.82,corteRoca,length((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz-jugador.xz)),1.);')
  };return roca};
  const roca=hazRoca(0);roca.versiones=[hazRoca(1),hazRoca(2)];
@@ -584,7 +584,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   U.soplo.value=fichaJugador().capacidades.levita?.35+clamp(vel.length()/6)*.9:0;
   hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;
   const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);
-  const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;refresca(Math.abs(suave-suaveLista)>.04)
+  const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;terreno.lejania.value=1+.75*suave;refresca(Math.abs(suave-suaveLista)>.04)
  }
  return {grupo,U,piedra,mata:arbustos.cerca,follaje,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
 })();
