@@ -32,7 +32,7 @@
  function pinta(){
   if(tapa.hidden){antes='';return}
   const p=PAGINAS[titulo.textContent]?titulo.textContent:'PAUSA';if(p===antes)return;
-  const volvia=antes;antes=p;$('menuTitulo').textContent=p==='FIN'?pelea().fin:PAGINAS[p];$('menuVolver').hidden=p==='PAUSA'||p==='FIN';const clases=()=>{menu.classList.toggle('muchas',p==='PERSONAJE');menu.classList.toggle('ancho',['CONTROLES','GRÁFICOS','CRÉDITOS','COMBATE'].includes(p))};if(volvia){estira(menu,clases);anima([$('menuTitulo'),$('menuVolver')])}else clases();
+  const volvia=antes;antes=p;$('menuTitulo').textContent=p==='FIN'?pelea().fin:PAGINAS[p];$('menuVolver').hidden=p==='PAUSA'||p==='FIN';const clases=()=>{menu.classList.toggle('muchas',p==='PERSONAJE'||p==='PAUSA'&&raiz().length>7);menu.classList.toggle('ancho',['CONTROLES','GRÁFICOS','CRÉDITOS','COMBATE'].includes(p))};if(volvia){estira(menu,clases);anima([$('menuTitulo'),$('menuVolver')])}else clases();
   const conLista=['PAUSA','PERSONAJE','FIN'].includes(p),suya=$('peleaBox');if(suya){suya.hidden=p!=='COMBATE';if(p==='COMBATE')pelea().pagina()}lista.hidden=!conLista;rollo.hidden=conLista;mandos.hidden=p!=='CONTROLES';ajustes.hidden=p!=='GRÁFICOS';creditos.hidden=p!=='CRÉDITOS';rollo.scrollTop=0;$('verSonido').value=muted?'0':'1';pintaPrueba();
   if(conLista)lista.replaceChildren(...(p==='PAUSA'?raiz():p==='FIN'?pelea().final(boton,ir):personajes()));
   const t=Math.round(partida.tiempo/60),pie=$('menuPie');pie.hidden=p!=='PAUSA'||PELEA.activa;const n=prota.nombre,viaje=(t<1?'recién llegado':t<60?t+(t===1?' minuto':' minutos')+' de viaje':Math.floor(t/60)+' h '+t%60+' min de viaje');pie.textContent=(n?n+', '+viaje:viaje[0].toUpperCase()+viaje.slice(1))+'. '+bosque.vistos.size+' de '+bosque.total+' lugares.';

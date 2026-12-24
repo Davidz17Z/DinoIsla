@@ -25,7 +25,7 @@ async function probar(cual) {
   await p.goto('file://' + path.join(raiz, 'dist', movil ? 'Aventura-Movil.html' : 'Aventura-PC.html'));
   await p.waitForFunction(() => typeof LABORATORIO !== 'undefined' && document.getElementById('partida'), null, {polling: 50, timeout: 60000});
   await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; document.querySelector('#sinGpu button')?.click(); __step(8); });
-  await p.waitForFunction(() => !document.getElementById('carga'), null, {polling: 50, timeout: 4000}).catch(() => {}); await p.evaluate(() => document.getElementById('carga')?.remove());
+  await p.waitForFunction(() => !document.getElementById('carga'), null, {polling: 50, timeout: 4000}).catch(() => {}); await p.evaluate(() => {const c = document.getElementById('carga'); if (c) c.style.display = 'none'; });
   const foto = async nombre => {
     await p.evaluate(() => { __dibuja = true; __step(1); const g = renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); __dibuja = false; });
     const jpg = await p.screenshot({type: 'jpeg', quality: 62, scale: 'css', timeout: 60000, ...(process.env.FOTOS ? {path: path.join(process.env.FOTOS, `${cual}-${nombre}.jpg`)} : {})});
