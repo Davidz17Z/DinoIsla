@@ -65,7 +65,9 @@
   }
   function esquiva(l,hacia){
    const R=REGLAS.esquiva,o=l.orden;if(!puede(l)||l.esquiva||l.tEsquiva<R.espera||l.agotado)return false;const a=l.accion;if(a){if(a.fase===2&&!a.sostiene||a.fase===3&&a.t<a.dura*(a.mov.rango==='fuerte'?.35:.12))return false;if(a.fase<2)finta(l);b.corta(l,'esquiva')}
-   let x=hacia?hacia.x:o.mx,z=hacia?hacia.z:o.mz;const m=Math.hypot(x,z);if(m<.2){const f=adelante(l);x=-f.x;z=-f.z}else{x/=m;z/=m}
+   let x=hacia?hacia.x:o.mx,z=hacia?hacia.z:o.mz;const m=Math.hypot(x,z);if(m<.2){   // sin decir hacia dónde: atrás, pero si le viene alguien embistiendo, a un lado, que hacia atrás lo alcanzaría igual
+    const f=adelante(l),q=l.control==='jugador'&&b.luchadores.find(v=>v.equipo!==l.equipo&&!v.ko&&v.accion?.mov.forma==='carga'&&v.accion.fase<3);if(q){const u=V.norm(V.de(l.p.x-q.p.x,0,l.p.z-q.p.z)),s=u.z*f.x-u.x*f.z>0?-1:1;x=u.z*s;z=-u.x*s}else{x=-f.x;z=-f.z}
+   }else{x/=m;z/=m}
    const largo=l.anatomia.esquiva*(1-R.seguidas*Math.min(3,l.esquivas))*(1-.2*l.cansado)*(l.suelo?1:.8)*(b.entorno.agarre(l.p.x,l.p.z)*.35+.65);cansa(l,REGLAS.recursos.aguante.esquiva*(1+.2*l.esquivas));l.esquivas++;l.guardia=null;l.esquiva={t:0,x,z,largo,perfecta:false,desde:V.copia(l.p)};if(!l.suelo&&l.v.y<0)l.v.y*=.3;b.avisos.di('esquiva',{l,x,z});return true
   }
   function salta(l){

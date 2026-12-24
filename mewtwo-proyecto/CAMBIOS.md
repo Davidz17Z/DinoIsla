@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Botón «Poder» nuevo, pelear sin poderes y tutorial dentro de la pelea
+
+- **Poder** (móvil, 4 botones): ya no se empuja hacia un lado. Un toque cambia los botones por los cuatro ataques, con su nombre; se toca uno (sin soltar, se carga) y vuelven los de siempre. El mismo botón,
+  hecho ✕, los quita. Mientras se elige el tiempo afloja, como mucho segundo y medio seguido. Con teclado (Z) y mando (LB) sigue la rueda. `vista/mandos.js` (`abreMenu`) y `vista/interfaz.js` (`ponMenu`).
+- **Tutorial** (`combate/vista/tutorial.js`): `PELEA.empieza({…,tutorial:true})`. Indicaciones de una en una mientras se pelea (andar, golpear, tres seguidos, bloquear, esquivar, saltar, golpe fuerte, pegar en
+  el aire); no se pasa hasta hacerlo, el rival hace lo justo para practicarla y nadie cae hasta el final. Se repite desde «Combate de prueba» y se salta desde la pausa.
+- **Sin poderes**: `movs:[]` deja solo golpes; desaparecen el botón, la barra de energía y la concentración.
+- **Peleas dentro de una escena** (`vista/escena.js`): `lugar` con sitio propio, `puestos` (nadie se mueve al empezar ni al acabar), `nombre`, y `alAcabar(gana, sitioDelRival)` en vez del menú de final.
+  En `gente.js`, `fuera` (su cuerpo lo lleva la pelea) y `publico` (mira la pelea).
+- **Esquivar** una embestida sin decir hacia dónde va a un lado: hacia atrás alcanzaba igual.
+- **Grietas del suelo**: placas de tierra partida; antes parecían manchas negras.
+
 ## 2026-12-24 · Claude · Controles: cuatro botones en el móvil, mando físico y todo se puede cambiar
 
 - **`aventura/controles/`** (nueva). `entradas.js`: lista de acciones y con qué se hace cada una (teclas, ratón, mando); lo que cambia el jugador se guarda en `mewtwo-controles`. El juego pregunta por

@@ -1,18 +1,18 @@
 // Lo que hace el jugador (InputController): las acciones de controles/entradas.js, vengan de teclas, ratón, mando o dedos, convertidas en las mismas
 // órdenes que usa la IA. Cada cosa que está pulsada se apunta con su origen («KeyW», «dedo3», «mando7»): soltar una no suelta las demás.
-// Aquí también están los dos mandos con doble uso, Poder y Defensa, y se decide a quién se apunta (TargetingSystem).
+// Aquí también están Poder y Defensa, y se decide a quién se apunta (TargetingSystem).
 const MANDOS_PELEA=(()=>{
  const V=COMBATE.V,{cfg}=ENTRADAS,P=new Map(),ACC=['mov0','mov1','mov2','mov3'];
- let tPega=9,quieto=0,cubre=false,ultimo=-1,elegido=null,tFijo=0,fijo=false,rueda=null,poder=0,trabado=new Set(),marca=null,retardo=0;
+ let tPega=9,quieto=0,cubre=false,ultimo=-1,elegido=null,tFijo=0,fijo=false,rueda=null,menu=null,reposo=1.6,trabado=new Set(),marca=null,retardo=0;
  const b=id=>{for(const v of P.values())if(v===id)return true;return trabado.has(id)};
- const suelta=()=>{P.clear();trabado.clear();cubre=false;ultimo=-1;if(rueda?.lenta&&PELEA.yo)PELEA.yo.orden.concentra=false;rueda=null};
+ const suelta=()=>{P.clear();trabado.clear();cubre=false;ultimo=-1;rueda=menu=null};
  const vivo=()=>PELEA.activa&&!paused&&!PELEA.b.quieta&&PELEA.yo&&PELEA.b.fase==='lucha',orden=()=>PELEA.yo.orden;
  // Una acción suelta: 0-3 movimientos · ligero · fuerte · salta · esquiva · concentra · otro · fijar · centra
  function pulsa(q){
   if(!vivo())return;const l=PELEA.yo,o=orden(),lucha=l.accion?.chorro?.lucha;unlock();marca??=performance.now();
-  if(typeof q==='number'){const id=l.movs[q];if(id&&!lucha){o.mov=id;ultimo=poder=q}}
+  if(typeof q==='number'){const id=l.movs[q];if(id&&!lucha){o.mov=id;ultimo=q}}
   else if(q==='ligero'){tPega=0;if(!lucha)o.mov='ligero'}else if(q==='fuerte')o.mov='fuerte';else if(q==='salta')o.salta=true;
-  else if(q==='esquiva')o.esquiva=true;else if(q==='concentra'){if(!o.concentra&&l.rec.concentracion<COMBATE.REGLAS.recursos.concentracion.minimo)PELEA.di('concentracion');else o.concentra=!o.concentra}
+  else if(q==='esquiva')o.esquiva=true;else if(q==='concentra'){if(!l.movs.length)return;if(!o.concentra&&l.rec.concentracion<COMBATE.REGLAS.recursos.concentracion.minimo)PELEA.di('concentracion');else o.concentra=!o.concentra}
   else if(q==='otro')cambia();else if(q==='fijar')fija();else if(q==='centra')centra()
  }
  function cubrirse(si){cubre=si;const a=PELEA.yo?.accion;if(si&&vivo()&&a&&a.fase<2)orden().cancela=true}   // cubrirse mientras se prepara algo es una finta
@@ -26,17 +26,16 @@ const MANDOS_PELEA=(()=>{
   if(id==='guardia')cubrirse(true);else if(id==='poder')abreRueda();else pulsa(m>=0?m:id)
  }
  // ---- Poder: un solo botón para los cuatro ataques ----
- // Un toque repite el último. Empujando hacia un lado sale el que está ahí (arriba 1, derecha 2, abajo 3, izquierda 4) y, mientras no se suelte, se carga o
- // sigue. Si se mantiene sin elegir, el tiempo va más despacio para poder pensar.
- function abreRueda(){if(vivo())rueda={t:0,i:-1,lenta:false,ya:false,x:0,y:0}}
+ // Con los dedos (menu): un toque cambia los botones por los cuatro ataques, y al soltar el elegido vuelven los de siempre.
+ // Con mando o teclado (rueda): se mantiene y se empuja hacia un lado (arriba 1, derecha 2, abajo 3, izquierda 4); sin soltar, se carga o sigue.
+ // Mientras se elige, todo va más despacio un momento; ese rato se gasta, y vuelve poco a poco.
+ const abreMenu=(si=!menu)=>{menu=si&&vivo()&&PELEA.yo.movs.length?{t:0}:null};
+ function abreRueda(){if(vivo()&&PELEA.yo.movs.length)rueda={t:0,i:-1,ya:false,x:0,y:0}}
  function dirige(x,y){   // x a la derecha, y hacia arriba, de 0 a 1
   if(!rueda||rueda.ya)return;rueda.x=x;rueda.y=y;if(Math.hypot(x,y)<.3)return;elige(Math.abs(y)>=Math.abs(x)?y>0?0:2:x>0?1:3)
  }
- function elige(i){if(!rueda||!PELEA.yo.movs[i])return;rueda.ya=true;rueda.i=i;if(rueda.lenta){orden().concentra=false;rueda.lenta=false}pulsa(i);if(!cfg.alterna)P.set('rueda',ACC[i]);else trabado.add(ACC[i])}
- function cierraRueda(cancela=false){
-  const r=rueda;rueda=null;P.delete('rueda');if(!r||!PELEA.yo)return;if(r.lenta)orden().concentra=false;
-  if(cancela){if(r.ya){const l=PELEA.yo;l.orden.cancela=true;if(l.cola?.que===l.movs[r.i])l.cola=null;if(l.orden.mov===l.movs[r.i])l.orden.mov=null}}else if(!r.ya&&r.t<.24)pulsa(PELEA.yo.movs[poder]?poder:0)
- }
+ function elige(i){if(!rueda||!PELEA.yo.movs[i])return;rueda.ya=true;rueda.i=i;pulsa(i);if(!cfg.alterna)P.set('rueda',ACC[i]);else trabado.add(ACC[i])}
+ function cierraRueda(){rueda=null;P.delete('rueda')}
  // ---- Defensa (móvil): mantener bloquea, un toque esquiva, y deslizar esquiva hacia ese lado ----
  const mundoDe=(x,y)=>{const s=Math.sin(camYaw),c=Math.cos(camYaw);return {x:-s*y+c*x,z:-c*y-s*x}};
  function esquivaHacia(x,y,fuente){if(!vivo())return;P.delete(fuente);if(!b('guardia'))cubre=false;const m=Math.hypot(x,y)||1;pulsa('esquiva');orden().hacia=mundoDe(x/m,y/m)}
@@ -62,6 +61,7 @@ const MANDOS_PELEA=(()=>{
  function centra(){const q=PELEA.objetivo||PELEA.rival;if(!q)return;const p=q.p;gira={h:Math.atan2(PELEA.yo.p.x-p.x,PELEA.yo.p.z-p.z),t:.32};lastManual=0}let gira=null;
  // Tocar la pantalla encima de alguien lo fija (o lo suelta). Devuelve si había alguien
  const Q=vec();function toca(x,y){if(!vivo())return false;let m=null,n=Math.min(innerWidth,innerHeight)*.17;for(const q of candidatos()){Q.set(q.p.x,q.p.y+q.h-bosque.base,q.p.z).project(cam);if(Q.z>1)continue;const d=Math.hypot((Q.x+1)/2*innerWidth-x,(1-Q.y)/2*innerHeight-y);if(d<n){n=d;m=q}}if(m)fija(m.id);return !!m}
+ const eligiendo=()=>!!rueda&&!rueda.ya||!!menu&&!ACC.some(b);
  let tVe=0;const tapado=new Map();
  function apunta(dt){
   const yo=PELEA.yo,r=CAMARA_PELEA.rayo(),c=candidatos();tFijo=Math.max(0,tFijo-dt);let mejor=null,n=99;
@@ -81,8 +81,8 @@ const MANDOS_PELEA=(()=>{
   MANDO.pasa();if(gira){const q=gira.h-camYaw;camYaw+=Math.atan2(Math.sin(q),Math.cos(q))*(1-Math.exp(-dt*13));pitch+=(.1-pitch)*(1-Math.exp(-dt*9));if((gira.t-=dt)<=0)gira=null}const l=PELEA.yo;if(!l||l.control!=='jugador')return;const o=l.orden,k=id=>b(id)?1:0;
   let x=k('derecha')-k('izquierda')+stick.x,z=k('adelante')-k('atras')+stick.z;
   const m=Math.hypot(x,z);if(m>1){x/=m;z/=m}const w=mundoDe(x,z);o.mx=w.x;o.mz=w.z;l.sinAyuda=!cfg.acerca;
-  if(PELEA.b.fase!=='lucha'){Object.assign(o,{mx:0,mz:0,corre:false,guardia:false,manten:false,respira:false,concentra:false});rueda=null;return}
-  if(rueda&&!rueda.ya){rueda.t+=dt;if(rueda.t>.24&&!rueda.lenta&&cfg.lento&&!o.concentra&&l.rec.concentracion>=COMBATE.REGLAS.recursos.concentracion.minimo){rueda.lenta=true;o.concentra=true}}
+  if(PELEA.b.fase!=='lucha'){Object.assign(o,{mx:0,mz:0,corre:false,guardia:false,manten:false,respira:false,concentra:false});rueda=menu=null;return}
+  if(rueda)rueda.t+=dt;if(menu&&!ACC.some(b)&&(menu.t+=dt)>6)menu=null;reposo=clamp(reposo+(eligiendo()?-dt:dt*.5),0,1.6);
   const a=l.accion,lucha=a?.chorro?.lucha,tm=ultimo>=0&&b(ACC[ultimo]),pega=b('ligero');
   const r=PELEA.rival,lejos=r?V.plano(l.p,r.p):9;
   // en el móvil corre solo cuando la palanca va a tope y el rival está lejos; llevando el dedo más allá del borde, siempre
@@ -100,5 +100,5 @@ const MANDOS_PELEA=(()=>{
  const otra=mundo.tecla;mundo.tecla=e=>tecla(e)||!!otra?.(e);mundo.boton=boton;
  return {lee,pulsa,suelta,despista,cubrirse,accion,toca,fija,abreRueda,dirige,cierraRueda,esquivaHacia,toqueDefensa,medido,ACC,
   dedo:(q,si,fuente='dedo-'+q)=>accion(typeof q==='number'?ACC[q]:q,si,fuente),
-  empieza(){fijo=false;elegido=null;poder=0;tapado.clear()},get rueda(){return rueda},get poder(){return poder},get fijo(){return fijo},get pulsado(){return P},get retardo(){return retardo},get sigue(){return fijo||!!cfg.sigue}}
+  empieza(){fijo=false;elegido=null;menu=null;reposo=1.6;tapado.clear()},abreMenu,get menu(){return !!menu},get rueda(){return rueda},get calma(){return cfg.lento&&reposo>0&&eligiendo()?.32:1},get fijo(){return fijo},get pulsado(){return P},get retardo(){return retardo},get sigue(){return fijo||!!cfg.sigue}}
 })();

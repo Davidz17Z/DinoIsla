@@ -26,6 +26,7 @@ retraso (`reaccion` en `ia.json`) y se equivoca según su nivel.
 | `vista/ataques.js`, `efectos.js`, `suelo.js` | dibujo de ataques, partículas en una sola llamada, suelo y clima |
 | `vista/reacciones.js` | un renglón por aviso: efecto, sonido, cámara, voz, vibración |
 | `vista/camara.js`, `sonido.js`, `mandos.js`, `interfaz.js`, `laboratorio.js` | lo que dice su nombre |
+| `vista/tutorial.js` | aprender a pelear peleando: lista `PASOS`, una indicación por línea |
 
 `vista/mandos.js` recibe **acciones** (`MANDOS_PELEA.accion('guardia', true, 'KeyB')`), nunca teclas: qué tecla o botón hace cada una está en `aventura/controles/entradas.js`.
 

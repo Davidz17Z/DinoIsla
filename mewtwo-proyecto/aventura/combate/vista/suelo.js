@@ -12,12 +12,15 @@ void main(){vec3 p=position;w=(modelMatrix*vec4(p,1.)).xyz;for(int i=0;i<3;i++)i
  vec4 m=modelViewMatrix*vec4(p,1.);v=-m.xyz;w=vec3(p.x+modelMatrix[3].x,p.y,p.z+modelMatrix[3].z);gl_Position=projectionMatrix*m;}`,
  fragmentShader:`varying vec3 w,v;uniform sampler2D mapa,mapa2;uniform vec2 centro;uniform float hora;uniform vec4 ondas[3],aviso,borde,apunta;uniform vec3 tonoOnda[3];\n${RUIDO}
 void tapa(inout vec4 o,vec3 c,float a){o.rgb=mix(o.rgb,c,a);o.a=a+o.a*(1.-a);}
+vec2 pto(vec2 c){return .5+.42*sin(6.283*vec2(az(c),az(c+17.3)));}
+// Lo lejos que está el borde de la placa de tierra más cercana: así una grieta corre recta, se quiebra y se junta con otras
+float placa(vec2 p){vec2 i=floor(p),f=fract(p),mr=vec2(0.);float m=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),r=g+pto(i+g)-f;float d=dot(r,r);if(d<m){m=d;mr=r;}}float b=9.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 g=vec2(float(x),float(y)),r=g+pto(i+g)-f,q=r-mr;if(dot(q,q)>1e-4)b=min(b,dot(.5*(mr+r),normalize(q)));}return b;}
 void main(){vec2 p=w.xz,u=(p-centro)/${LADO}.+.5;if(u.x<.01||u.y<.01||u.x>.99||u.y>.99)discard;vec4 e=texture2D(mapa,u),g=texture2D(mapa2,u);float adit=0.;vec4 o=vec4(0.);vec3 luz=vec3(0.);
  float n=fb(p*1.7),n2=ru(p*6.3);
  float quem=smoothstep(.12,.5,g.g+(n-.5)*.5)*g.g*1.5;if(g.g>.02)tapa(o,vec3(.018,.014,.012),clamp(quem*.78,0.,.8));
  if(e.r>.02){float m=smoothstep(.05,.42,e.r+(n-.5)*.42);vec3 no=normalize(vec3((ru(p*2.6+hora*.5)-.5)*.35,1.,(ru(p*2.6+9.-hora*.4)-.5)*.35));vec3 vi=normalize(transpose(mat3(viewMatrix))*v);float fr=pow(1.-max(0.,dot(no,vi)),3.);tapa(o,vec3(.02,.03,.035),m*.42);luz+=vec3(.42,.56,.62)*fr*m*.8+vec3(1.,.93,.75)*pow(max(0.,dot(reflect(-vi,no),normalize(vec3(.5,.62,.3)))),60.)*m;}
  if(e.g>.02){float h=smoothstep(.12,.34,e.g+(n-.5)*.3);float gr=abs(fb(p*2.1+3.)-.5),gr2=abs(ru(p*4.7)-.5);float l=smoothstep(.028,.0,gr)*.7+smoothstep(.02,0.,gr2)*.35;vec3 vi=normalize(transpose(mat3(viewMatrix))*v);float fr=pow(1.-max(0.,vi.y),2.5);tapa(o,mix(vec3(.36,.62,.76),vec3(.8,.93,1.),n*.7+l),h*.8);luz+=(vec3(.5,.72,.86)*fr+vec3(1.)*step(.985,az(floor(p*42.)))*.6)*h;}
- if(g.r>.02){float k=abs(fb(p*1.15+vec2(ru(p*3.)*.35))-.5),q=smoothstep(.055*g.r+.006,.0,k);tapa(o,vec3(.012,.009,.007),q*min(1.,g.r*1.8));luz+=vec3(.11,.085,.05)*smoothstep(.1,.055,k)*(1.-q)*g.r;}
+ if(g.r>.02){vec2 r=p*1.05+(vec2(ru(p*5.),ru(p*5.+7.))-.5)*.16;float k=placa(r),s=smoothstep(.25,.8,g.r+(n-.5)*.7),q=smoothstep(.034*s+.004,.0,k)*s;tapa(o,vec3(.03,.021,.014),q*.86);luz+=vec3(.075,.058,.036)*smoothstep(.075,.03,k)*(1.-q)*s;}
  if(e.b>.02){float f=smoothstep(.0,.4,e.b),b=fb(p*3.1+vec2(0.,-hora*.7)),r=smoothstep(.5,.78,b+f*.12);luz+=vec3(.72,.15,.02)*r*f+vec3(.16,.03,.004)*f*.5;tapa(o,vec3(.02,.01,.006),f*.72);}
  if(e.a>.02){float k=floor(hora*24.),l=0.;for(int i=0;i<2;i++){float q=abs(fb(p*(1.7+float(i))+vec2(k*1.7,k*.9)+float(i)*5.)-.5);l+=smoothstep(.035,.0,q);}luz+=vec3(1.5,1.25,.45)*l*e.a*2.2+vec3(.32,.3,.12)*e.a;}
  for(int i=0;i<3;i++)if(ondas[i].z>0.){float d=distance(p,ondas[i].xy)-ondas[i].z,k=exp(-d*d*(d>0.?16.:2.4))*ondas[i].w;tapa(o,tonoOnda[i]*(.25+.35*n2),k*.62);luz+=tonoOnda[i]*exp(-d*d*42.)*ondas[i].w*.7;}
