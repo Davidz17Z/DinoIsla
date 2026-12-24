@@ -5,14 +5,14 @@ const CAMARA_PELEA=(()=>{
  const foco=vec(),mira=vec(),A=vec(),D=vec(),B=vec();let lejos=0,entra=0,golpe=0,ladea=0,ladeaA=0,libre=9,nueva=true,tiembla=0,fov=0,guia=1,anda=0;
  const guardada=()=>{try{return localStorage.getItem('mewtwo-pelea-camara')||''}catch{return ''}};let modo=['cine','suave','quieta'].includes(guardada())?guardada():matchMedia('(prefers-reduced-motion:reduce)').matches?'suave':'cine';
  const fuerza=()=>modo==='cine'?1:modo==='suave'?.35:0,ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
- function golpea(k,lado=0){golpe=Math.max(golpe,k*fuerza());ladeaA=clamp(lado,-1,1)*.045*k*fuerza()}
- const sacude=k=>{tiembla=Math.min(.6,Math.max(tiembla,k*fuerza()*(camCfg.shake??1)))};
+ function golpea(k,lado=0){golpe=Math.max(golpe,k*.6*fuerza());ladeaA=clamp(lado,-1,1)*.045*k*fuerza()}
+ const sacude=k=>{tiembla=Math.min(.3,Math.max(tiembla,k*.5*fuerza()*(camCfg.shake??1)))};
  function plano(dt,camFocus){
   const b=PELEA.b,yo=PELEA.yo,x=yo&&PELEA.actor(yo);if(!x)return;const base=bosque.base,ver=PELEA.o.mira,ve=ver&&PELEA.rival?COMBATE.centro(PELEA.rival):PELEA.mira,fin=b.fase==='fin',f=fuerza();
   // ayuda suave: solo si el jugador no la está moviendo. Va hacia el rival cuando se sale de la vista
   const quieto=performance.now()-lastManual>(mobile?700:900);let d=0,h=0,dv=0;
   if(ve){const ex=ve.x-x.P.x,ez=ve.z-x.P.z;d=Math.hypot(ex,ez);dv=Math.abs(ve.y-(x.P.y+yo.alto*.6));h=Math.atan2(-ex,-ez);
-   const q=ang(h-camYaw),orilla=mobile?.34:.5;guia=lerp(guia,quieto&&!fin?1:0,1-Math.exp(-dt*4));if(Math.abs(q)>orilla&&d>.6&&PELEA.sigue&&!ver)camYaw+=(q-Math.sign(q)*orilla)*(1-Math.exp(-dt*3.1*guia*(modo==='quieta'?.6:1)))}
+   const q=ang(h-camYaw),orilla=mobile?.2:.28;guia=lerp(guia,quieto&&!fin?1:0,1-Math.exp(-dt*4));if(Math.abs(q)>orilla&&d>.6&&PELEA.sigue&&!ver)camYaw+=(q-Math.sign(q)*orilla)*(1-Math.exp(-dt*3.1*guia*(modo==='quieta'?.6:1)))}
   // al mirar una pelea sin jugar: de lado, con los dos a la vista
   if(ver&&ve&&!fin&&d>.8){const a=ang(h+PI/2-camYaw),c=ang(h-PI/2-camYaw),q=Math.abs(a)<Math.abs(c)?a:c;camYaw+=clamp(q,-.9,.9)*(1-Math.exp(-dt*1.6));if(quieto)camPitch=lerp(camPitch,.0,1-Math.exp(-dt))}
   if(fin){anda+=dt;camYaw+=dt*.16*f}else anda=0;

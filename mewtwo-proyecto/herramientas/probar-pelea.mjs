@@ -47,6 +47,10 @@ async function probar(cual) {
   const pagina = await p.evaluate(() => { const s = [...document.querySelectorAll('#peleaBox label')].map(l => l.firstChild.textContent + ':' + l.querySelector('select').value); [...document.querySelectorAll('#peleaBox label')].find(l => /^Dificultad/.test(l.textContent)).querySelector('select').value; document.querySelector('#peleaBox .ya').click(); return s; });
   await p.waitForFunction(() => PELEA.activa, null, {polling: 50, timeout: 20000}); await espera(300);
   comprueba(menu.caben && pagina.length >= 16 && await p.evaluate(() => PELEA.activa && !paused && PELEA.yo.especie === 'astraver' && document.body.classList.contains('pelea')), `se entra a la pelea desde el menú (${menu.n} botones, ${pagina.length} opciones)`);
+  // La primera vez con cada Pokémon sale qué hace cada ataque, y la pelea espera
+  const hoja = await p.evaluate(() => { const c = document.querySelector('#peleaFicha>div').getBoundingClientRect(), n = document.querySelectorAll('#peleaFicha li').length, t = PELEA.b.t; __step(20); return {abierta: PANTALLA_PELEA.leyendo, n, cabe: c.y >= 0 && c.bottom <= innerHeight, espera: PELEA.b.t === t}; }); await foto('ataques');
+  await p.evaluate(() => document.querySelector('#peleaFicha button').click()); await pasa(20);
+  comprueba(hoja.abierta && hoja.n === 8 && hoja.cabe && hoja.espera && await p.evaluate(() => !PANTALLA_PELEA.leyendo && PELEA.b.t > 0), 'la hoja «Los ataques de…» sale, cabe, y la pelea espera a que se cierre: ' + JSON.stringify(hoja));
   // Una pelea que se pueda repetir: misma semilla y el rival quieto
   await p.evaluate(() => PELEA.empieza({yo: 'astraver', rival: 'mewtwo', lugar: 'claro', semilla: 5, quieto: true, sinFin: true})); await pasa(20); await foto('empieza');
   comprueba(await p.evaluate(() => { const V = e => { const r = document.getElementById(e).getBoundingClientRect(); return r.width > 40 && r.x >= 0 && r.right <= innerWidth && r.y >= 0 && r.bottom <= innerHeight; }; return V('peleaR') && V('peleaY') && (!document.getElementById('pad') || getComputedStyle(document.getElementById('pad')).display === 'none'); }), 'barras a la vista y lo de explorar, escondido');
@@ -64,6 +68,11 @@ async function probar(cual) {
   await p.evaluate(() => { const y = PELEA.yo, r = PELEA.rival, d = COMBATE.V.norm({x: y.p.x - r.p.x, y: 0, z: y.p.z - r.p.z}); y.p.x = r.p.x + d.x * 1.05; y.p.z = r.p.z + d.z * 1.05; }); await pasa(30);
   if (movil) await pulsa('Golpear', 70); else { await p.mouse.move(560, 300); await p.evaluate(() => mundo.boton({button: 0})); await pasa(70); await p.mouse.down(); await p.mouse.up(); await p.evaluate(() => dispatchEvent(new MouseEvent('mouseup', {button: 0}))); } const v2 = await vida(); await foto('golpes');
   comprueba(v1 < v0 && v2 < v1, `el movimiento a distancia y los golpes seguidos llegan (${v0.toFixed(0)} → ${v1.toFixed(0)} → ${v2.toFixed(0)})`);
+
+  // Mantener el botón de golpear: primero el rápido y enseguida el fuerte. Y el aviso de lo que viene
+  const largo = await p.evaluate(() => { const y = PELEA.yo, r = PELEA.rival, v = []; r.orden.mov = null; __step(60); y.p.x = r.p.x + 1.3; y.p.z = r.p.z; __step(20); mobile ? MANDOS_PELEA.dedo('ligero', true) : mundo.boton({button: 0}); for (let i = 0; i < 50; i++) { __step(1); const m = PELEA.yo.accion?.mov.id; if (m && v.at(-1) !== m) v.push(m); } mobile ? MANDOS_PELEA.dedo('ligero', false) : dispatchEvent(new MouseEvent('mouseup', {button: 0})); return v; });
+  const aviso = await p.evaluate(() => { __step(80); const r = PELEA.rival; r.orden.apunta = COMBATE.centro(PELEA.yo); r.orden.mov = r.movs[0]; let v = 0; for (let i = 0; i < 40; i++) { __step(1); v = Math.max(v, +document.getElementById('peleaAviso').style.opacity || 0); if (v && r.accion?.total > .2) break; } return [v, document.getElementById('peleaQue').textContent]; }); await foto('aviso');
+  comprueba(largo[0] === 'golpe-1' && largo.includes('alza') && aviso[0] === 1 && aviso[1].length > 3, 'mantener da el golpe fuerte y se avisa del ataque del rival: ' + JSON.stringify([largo, aviso]));
 
   // 3. Un choque de rayos, que se vea y se decida
   await p.evaluate(() => PELEA.empieza({yo: 'mewtwo', rival: 'charmander', lugar: 'claro', movs: ['rayo', 'psiquico', 'bola-sombra', 'hiperrayo'], semilla: 3, quieto: true, sinFin: true})); await pasa(10);

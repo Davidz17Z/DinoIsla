@@ -13,19 +13,26 @@
    if(!l.suelo&&!l.volando&&['onda','muro'].includes(m.forma))return false;
    const c=coste(m);if(!l.sinCoste){l.rec.energia-=c.energia||0;l.rec.concentracion-=c.concentracion||0;if(c.aguante||m.aguante)cansa(l,c.aguante||m.aguante)}
    if(l.accion)termina(l,false);l.guardia=null;l.esquiva=null;l.volando=l.volando&&m.forma!=='onda';
-   const a=l.accion={mov:m,tipo:tipoDe(l,m),fase:-1,t:0,total:0,dura:0,carga:0,sigueApunta:true,fijo:null,vivo:[],dados:new Set(),id:b.nuevoId()};l.ultimo={id,t:b.t};b.avisos.di('movimiento',{l,mov:m,accion:a});fase(l,a,0);return true
+   const a=l.accion={mov:m,tipo:tipoDe(l,m),fase:-1,t:0,total:0,dura:0,carga:0,sigueApunta:true,fijo:null,vivo:[],dados:new Set(),id:b.nuevoId(),alarga:1};
+   // la máquina avisa: el primer golpe de cada tanda se ve venir el tiempo justo para contestar (más cuanto más fácil)
+   if(l.mente){const N=l.mente.N,T=m.tiempos[0]+m.tiempos[1];a.alarga=Math.max(N.avisa||1,m.forma!=='barrera'&&!l.combo?(N.minimo||0)/T:0)}
+  l.ultimo={id,t:b.t};
+   // golpear de cerca: mientras arma el golpe se acerca solo al que tiene delante, salvo que se esté pidiendo ir hacia otro lado
+   if(m.forma==='golpe'&&(l.suelo||l.volando)){const v=b.cercano(l,m.avance+m.alcance+1.7,1.9),o=l.orden;if(v){const x=v.p.x-l.p.x,z=v.p.z-l.p.z;if((o.mx*x+o.mz*z)/(Math.hypot(x,z)||1)>-.35)a.presa=v}}
+   b.avisos.di('movimiento',{l,mov:m,accion:a});fase(l,a,0);return true
   }
   const frena=l=>1+REGLAS.cansancio.recupera*l.cansado;
   function fase(l,a,n){
-   a.fase=n;a.t=0;a.dura=a.mov.tiempos[n]*(n===3?frena(l):n<2&&l.ventaja>0?.8:n<2?1+.12*l.cansado:1);b.avisos.di('fase',{l,mov:a.mov,accion:a,fase:FASES[n]});
+   a.fase=n;a.t=0;a.dura=a.mov.tiempos[n]*(n===3?frena(l):n<2&&l.ventaja>0?.8:n<2?1+.12*l.cansado:1)*(n<2?a.alarga:1);b.avisos.di('fase',{l,mov:a.mov,accion:a,fase:FASES[n]});
    if(n===2){if(a.mov.recarga)l.recargas[a.mov.id]=a.mov.recarga;b.lanza(l,a)}
    if(n===3){a.sigueApunta=false;a.fijo=null;l.avanza=null;l.pica=0}
   }
-  function termina(l,avisa=true){const a=l.accion;if(!a)return;l.accion=null;l.avanza=null;l.pica=0;a.fin=true;for(const x of a.vivo)x.suelta?.('fin');if(avisa)b.avisos.di('fin',{l,mov:a.mov})}
+  function termina(l,avisa=true){const a=l.accion;if(!a)return;l.accion=null;l.avanza=null;l.acerca=false;l.pica=0;a.fin=true;for(const x of a.vivo)x.suelta?.('fin');if(avisa)b.avisos.di('fin',{l,mov:a.mov})}
   // Cortar uno mismo lo que empieza: así se hace una finta. Solo en la anticipación, o al preparar algo cargado
   function finta(l){const a=l.accion;if(!a||a.fase>1||a.fase===1&&!a.mov.carga)return false;if(a.fase===1)l.recargas[a.mov.id]=Math.max(l.recargas[a.mov.id]||0,(a.mov.recarga||0)*.4);const c=coste(a.mov);l.rec.energia=Math.min(l.max.energia,l.rec.energia+(c.energia||0)*(a.fase===0?.8:.4));b.corta(l,'finta');return true}
   function pasaAccion(l,dt){
-   const a=l.accion;if(!a)return;if(a.parado>0){a.parado-=dt;return}const m=a.mov,o=l.orden;a.t+=dt;a.total+=dt;
+   const a=l.accion;if(!a)return;if(a.parado>0){a.parado-=dt;return}const m=a.mov,o=l.orden;a.t+=dt;a.total+=dt;l.acerca=false;
+   if(a.presa&&a.fase<2&&!a.presa.ko){const v=a.presa,x=v.p.x-l.p.x,z=v.p.z-l.p.z,d=Math.hypot(x,z)||1,falta=d-(l.radio+v.radio)-m.avance*.7-m.alcance*.35*Math.min(1,l.alto);if(falta>0){const queda=Math.max(.03,(m.tiempos[0]+m.tiempos[1])*a.alarga-a.total),s=Math.min(falta/queda,l.anatomia.pesado?3.4:7.5);l.v.x+=(x/d*s-l.v.x)*Math.min(1,dt*22);l.v.z+=(z/d*s-l.v.z)*Math.min(1,dt*22);l.acerca=true}}
    if(a.fase===1&&m.carga&&o.manten&&a.carga<1&&a.t>=a.dura){a.carga=Math.min(1,a.carga+dt/m.carga);l.rec.energia=Math.max(0,l.rec.energia-(l.sinCoste?0:dt*7));if(l.rec.energia>0){if(a.carga>=1)b.avisos.di('cargado',{l,mov:m,accion:a});return}}
    if(a.fase===2){b.sigue(l,a,dt);if(l.accion!==a)return;if(a.sostiene){if(a.t<a.dura)return;a.sostiene=false}}
    if(a.t>=a.dura){if(a.fase<3)fase(l,a,a.fase+1);else{termina(l)}}
@@ -37,7 +44,7 @@
   function obedece(l,dt){
    const o=l.orden,R=REGLAS;if(l.ko){o.mov=null;o.esquiva=o.salta=false;return}
    if(o.cancela)finta(l);
-   if(o.mov){l.cola={que:o.mov,t:.22};o.mov=null}else if(o.esquiva&&l.pose!=='volando'){l.cola={que:'esquiva',t:.16};o.esquiva=false}else if(o.salta&&l.pose!=='volando'){l.cola={que:'salta',t:.14};o.salta=false}
+   if(o.mov){l.cola={que:o.mov,t:.34};o.mov=null}else if(o.esquiva&&l.pose!=='volando'){l.cola={que:'esquiva',t:.26};o.esquiva=false}else if(o.salta&&l.pose!=='volando'){l.cola={que:'salta',t:.2};o.salta=false}
    if(l.cola){
     const q=l.cola.que;let hecho=false;
     if(q==='esquiva')hecho=esquiva(l);else if(q==='salta')hecho=salta(l);
@@ -48,12 +55,12 @@
    const quiere=o.guardia&&puede(l)&&!l.accion&&!l.esquiva&&!l.agotado&&(l.suelo||l.volando);if(quiere&&!l.guardia){l.guardia={t:-R.guardia.sube};b.avisos.di('cubre',{l})}else if(!quiere&&l.guardia)l.guardia=null;if(l.guardia)l.guardia.t+=dt
   }
   function esquiva(l){
-   const R=REGLAS.esquiva,o=l.orden;if(!puede(l)||l.esquiva||l.tEsquiva<R.espera||l.agotado)return false;const a=l.accion;if(a){if(a.fase===2&&!a.sostiene||a.fase===3&&a.t<a.dura*.35)return false;if(a.fase<2)finta(l);b.corta(l,'esquiva')}
+   const R=REGLAS.esquiva,o=l.orden;if(!puede(l)||l.esquiva||l.tEsquiva<R.espera||l.agotado)return false;const a=l.accion;if(a){if(a.fase===2&&!a.sostiene||a.fase===3&&a.t<a.dura*(a.mov.rango==='fuerte'?.35:.12))return false;if(a.fase<2)finta(l);b.corta(l,'esquiva')}
    let x=o.mx,z=o.mz;const m=Math.hypot(x,z);if(m<.2){const f=adelante(l);x=-f.x;z=-f.z}else{x/=m;z/=m}
    const largo=l.anatomia.esquiva*(1-R.seguidas*Math.min(3,l.esquivas))*(1-.2*l.cansado)*(l.suelo?1:.8)*(b.entorno.agarre(l.p.x,l.p.z)*.35+.65);cansa(l,REGLAS.recursos.aguante.esquiva*(1+.2*l.esquivas));l.esquivas++;l.guardia=null;l.esquiva={t:0,x,z,largo,perfecta:false,desde:V.copia(l.p)};if(!l.suelo&&l.v.y<0)l.v.y*=.3;b.avisos.di('esquiva',{l,x,z});return true
   }
   function salta(l){
-   if(!puede(l)||l.esquiva||!l.suelo&&l.saltos>=l.anatomia.saltos)return false;const a=l.accion;if(a){if(a.fase>=1&&!(a.fase===3&&enlaza(l)))return false;b.corta(l,'salto')}
+   if(!puede(l)||l.esquiva||!l.suelo&&l.saltos>=l.anatomia.saltos)return false;const a=l.accion;if(a){if(a.fase>=1&&!(a.fase===3&&(enlaza(l)||a.mov.rango==='leve')))return false;b.corta(l,'salto')}
    cansa(l,REGLAS.recursos.aguante.salto);l.guardia=null;l.v.y=l.salto*(1-.12*l.cansado)*(l.campo?1.15:1);l.suelo=false;l.saltos++;l.aire=0;b.avisos.di('salta',{l});return true
   }
   Object.assign(b,{empieza,termina,finta,pasaAccion,obedece,falta,enlaza,tipoDe,resuelve})

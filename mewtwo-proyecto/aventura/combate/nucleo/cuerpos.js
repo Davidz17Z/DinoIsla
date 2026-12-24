@@ -56,7 +56,7 @@
   const v=l.velocidad*rapidez(b,l)*freno*(corre?A.correr:1),tx=mx*v,tz=mz*v,agarra=l.suelo?E.agarre(l.p.x,l.p.z):1;
   // ---- hacia los lados: acelera y frena con peso; en el aire apenas se corrige ----
   if(l.pose==='volando'){}
-  else if(l.avanza){}   // un golpe o una embestida lo lleva: ver movimientos.js
+  else if(l.avanza||l.acerca){}   // un golpe o una embestida lo lleva: ver movimientos.js
   else{const quiere=Math.hypot(tx,tz)>.05,k=1-Math.exp(-dt*(!l.suelo&&!l.volando?A.aire:quiere?A.acelera:A.frena)*agarra*(l.pose==='pie'?1:.45));l.v.x+=(tx-l.v.x)*k;l.v.z+=(tz-l.v.z)*k}
   if(!l.avanza&&!l.esquiva){l.p.x+=l.v.x*dt;l.p.z+=l.v.z*dt}
   // ---- esquiva: un desplazamiento real que arranca fuerte y se apaga ----
@@ -93,11 +93,11 @@
   // ---- hacia dónde mira ----
   const blanco=a||l.guardia||respira?o.apunta:null;let quiere=l.cara;
   if(a&&a.fijo!=null)quiere=a.fijo;else if(blanco&&(!a||a.sigueApunta))quiere=Math.atan2(blanco.x-l.p.x,blanco.z-l.p.z);else if(!a&&Math.hypot(mx,mz)>.1)quiere=(!corre&&o.apunta&&l.mira==='fija')?Math.atan2(o.apunta.x-l.p.x,o.apunta.z-l.p.z):Math.atan2(mx,mz);else if(!a&&o.apunta&&libre)quiere=Math.atan2(o.apunta.x-l.p.x,o.apunta.z-l.p.z);
-  if(libre||a){const falta=ang(quiere,l.cara),max=A.gira*(a?1.25:1)*dt,g=lim(falta*Math.min(1,dt*A.gira*1.6),-max,max);l.giro=g/dt;l.cara=ang(l.cara+g,0)}else l.giro=0
+  if(libre||a){const falta=ang(quiere,l.cara),vivo=a&&a.fase<2?A.pesado?1.8:2.6:a?1.25:1,max=A.gira*vivo*dt,g=lim(falta*Math.min(1,dt*A.gira*1.6*Math.max(1,vivo*.8)),-max,max);l.giro=g/dt;l.cara=ang(l.cara+g,0)}else l.giro=0
  }
  // Dos cuerpos no caben en el mismo sitio: se apartan según su peso
  function separa(b,dt){
-  const L=b.luchadores;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const x=L[i],y=L[j];if(x.ko||y.ko)continue;const min=(x.radio+y.radio)*.92,dx=x.p.x-y.p.x,dz=x.p.z-y.p.z,d=Math.hypot(dx,dz);if(d>=min||x.p.y>=y.p.y+y.alto*.9||y.p.y>=x.p.y+x.alto*.9)continue;
+  const L=b.luchadores;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const x=L[i],y=L[j];if(x.ko||y.ko)continue;const min=(x.radio+y.radio)*1.12,dx=x.p.x-y.p.x,dz=x.p.z-y.p.z,d=Math.hypot(dx,dz);if(d>=min||x.p.y>=y.p.y+y.alto*.9||y.p.y>=x.p.y+x.alto*.9)continue;
    const nx=d>1e-6?dx/d:1,nz=d>1e-6?dz/d:0,q=Math.min(min-d,9*dt),k=lim(y.masa/(x.masa+y.masa),.08,.92);x.p.x+=nx*q*k;x.p.z+=nz*q*k;y.p.x-=nx*q*(1-k);y.p.z-=nz*q*(1-k)}
  }
  Object.assign(COMBATE,{creaLuchador,ordenNueva,cajas,centro,adelante,puede,enPie,cansa,recursos,mueve,separa,GRAVEDAD:G})

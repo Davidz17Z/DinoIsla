@@ -4,7 +4,7 @@
  COMBATE.impactos=b=>{
   const D=REGLAS.daño,Q=REGLAS.reaccion;
   // Corta lo que esté haciendo
-  function corta(l,motivo='golpe'){const a=l.accion;l.esquiva=null;l.avanza=null;l.pica=0;if(!a)return;a.fin=true;l.accion=null;a.vivo?.forEach?.(x=>x.suelta?.(motivo));if(a.objeto&&!a.objeto.fuera&&a.objeto.lleva){a.objeto.lleva=null;a.objeto.vuela=false}b.avisos.di('corta',{l,mov:a.mov,motivo})}
+  function corta(l,motivo='golpe'){const a=l.accion;l.esquiva=null;l.avanza=null;l.acerca=false;l.pica=0;if(!a)return;a.fin=true;l.accion=null;a.vivo?.forEach?.(x=>x.suelta?.(motivo));if(a.objeto&&!a.objeto.fuera&&a.objeto.lleva){a.objeto.lleva=null;a.objeto.vuela=false}b.avisos.di('corta',{l,mov:a.mov,motivo})}
   function pose(l,que,t=0){l.pose=que;l.tPose=t}
   function vence(l,de){l.rec.vida=0;l.ko=true;l.guardia=null;corta(l,'ko');l.v.y=Math.max(l.v.y,2.4);l.suelo=false;pose(l,'ko');b.avisos.di('ko',{l,de});b.revisaFin()}
   // Daño sin golpe: quemadura, veneno, suelo ardiendo

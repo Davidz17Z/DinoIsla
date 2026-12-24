@@ -22,6 +22,7 @@ retraso (`reaccion` en `ia.json`) y se equivoca según su nivel.
 | `nucleo/batalla.js` | junta todo: `COMBATE.creaBatalla(...)`, `b.avanza(dt)` |
 | `vista/escena.js` | `PELEA.empieza({...})`, `repite()`, `acaba()` |
 | `vista/actores.js` | animación de los cuerpos por fases, inclinación, golpes por dirección, cansancio, mirada |
+| `vista/poses.js` | la postura de cada movimiento (`pre`, `da`, `fin`), las guardias y la victoria. Un movimiento nuevo necesita aquí su entrada; `'movimiento@especie'` la cambia para una sola |
 | `vista/ataques.js`, `efectos.js`, `suelo.js` | dibujo de ataques, partículas en una sola llamada, suelo y clima |
 | `vista/reacciones.js` | un renglón por aviso: efecto, sonido, cámara, voz, vibración |
 | `vista/camara.js`, `sonido.js`, `mandos.js`, `interfaz.js`, `laboratorio.js` | lo que dice su nombre |

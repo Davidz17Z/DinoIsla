@@ -1,14 +1,14 @@
 // Qué se ve, se oye y se nota de cada cosa que avisa el núcleo. Una línea por aviso: aquí no se decide nada de la pelea.
 const REACCIONES=(()=>{
- const V=COMBATE.V,{suelta,echa,CALMA,az}=EFECTOS,S=SONIDO_PELEA,C=CAMARA_PELEA,ARRIBA=V.de(0,1,0),TAM={leve:.34,media:.62,fuerte:1.05};
+ const V=COMBATE.V,{suelta,echa,CALMA,az}=EFECTOS,S=SONIDO_PELEA,C=CAMARA_PELEA,ARRIBA=V.de(0,1,0),TAM={leve:.3,media:.5,fuerte:.82},corta=l=>l?clamp(.4+.38*l.alto,.48,1.1):1;   // el golpe de uno pequeño se ve pequeño
  const act=l=>PELEA.actor(l),voz=(l,t,v=.6,p=1)=>{if(Math.random()<p)act(l)?.x.playVoice(t,v)},mia=l=>l===PELEA.yo,vibra=ms=>{if(mobile&&!CALMA)try{navigator.vibrate?.(ms)}catch{}};
  const lado=d=>d?clamp(d.x*Math.cos(camYaw)-d.z*Math.sin(camYaw),-1,1):0,pie=l=>V.de(l.p.x,l.p.y-l.flota+.05,l.p.z);
  const polvo=(p,k,n=6)=>{const q=PELEA.b.entorno.casilla?.(p.x,p.z),moja=q&&(q.honda||q.moja>.4)||terreno.nivel(p.x,p.z)>terreno.altura(p.x,p.z)+.02;if(moja)return echa('Agua',p,ARRIBA,2.4*k,.7*k,.22);for(let i=EFECTOS.cant(n*k);i--;){const a=Math.random()*TAU;suelta('humo',p,.12+.12*k,0xa99a7c,0xa99a7c,{v:V.de(Math.cos(a)*1.9*k,.3+.5*Math.random(),Math.sin(a)*1.9*k),vida:.5+.3*Math.random(),crece:2.4,frena:3,alfa:.42,suma:0})}};
  // Los anillos de golpe miran hacia donde va el golpe, pero nunca se ponen de canto a la cámara: de canto solo se vería una raya
  const deCara=(p,d)=>{const c=V.norm(V.de(cam.position.x-p.x,cam.position.y+bosque.base-p.y,cam.position.z-p.z));if(!d||V.largo(d)<.1)return V.norm(V.suma(c,ARRIBA,.8));const n=V.norm(d);return V.norm(V.suma(c,n,V.punto(c,n)<0?-.8:.8))};
  // La estrella del impacto, como en el anime: una forma dura que dura un instante, chispas en la dirección del golpe y un anillo
- function estalla(p,tipo,clase,dir,ef=1){
-  const e=COMBATE.elemento(tipo),r=TAM[clase]||.4,k=clase==='fuerte'?1.7:clase==='media'?1:.5;suelta('golpe',p,r,e.color,'#ffffff',{vida:.13+.05*k,crece:1.35});suelta('brillo',p,r*1.9,e.color,e.claro,{vida:.1,alfa:.5});echa(tipo,p,dir||ARRIBA,4+2*k,k*(ef>1?1.4:1),.14+.1*k);
+ function estalla(p,tipo,clase,dir,ef=1,quien=null){
+  const e=COMBATE.elemento(tipo),r=(TAM[clase]||.4)*corta(quien),k=clase==='fuerte'?1.7:clase==='media'?1:.5;suelta('golpe',p,r,e.color,'#ffffff',{vida:.13+.05*k,crece:1.35});suelta('brillo',p,r*1.9,e.color,e.claro,{vida:.1,alfa:.5});echa(tipo,p,dir||ARRIBA,4+2*k,.7*k*(ef>1?1.4:1),(.14+.1*k)*corta(quien));
   if(k>.8)suelta('anillo',p,r*.55,e.claro,'#ffffff',{vida:.2+.07*k,crece:3,alfa:.34,plano:deCara(p,dir)});PELEA.destello(p,e.color,1.6+2.6*k)
  }
  const HAZ={
@@ -19,7 +19,7 @@ const REACCIONES=(()=>{
   impacto({l,de,h,daño,ef,clase,contra}){
    const a=act(l);if(!a)return;const p=h.punto||a.centro(),r=h.continuo?'leve':clase>=3?'fuerte':clase===2?'media':h.mov?.rango==='leve'?'leve':'media',d=h.dir||V.de();
    if(h.continuo){echa(h.tipo,p,V.esc(d,-1),2.6,.5,.16);if(Math.random()<.3)S.toca('leve',p,.25,1.3)}
-   else{estalla(p,h.tipo,r,d,ef);S.toca(r,p,r==='fuerte'?1:.8,l.anatomia.pesado?.8:clamp(1.25-l.masa/300,.8,1.2));if((h.fisico??0)<.5)S.elemento(h.tipo,p,.5);a.E.aplasta=r==='fuerte'?.16:.08;C.sacude(r==='fuerte'?.38:r==='media'?.17:.06);if(r==='fuerte')C.golpea(contra?.95:.65,lado(d))}
+   else{estalla(p,h.tipo,r,d,ef,h.cuerpo?de:null);S.toca(r,p,r==='fuerte'?1:.8,l.anatomia.pesado?.8:clamp(1.25-l.masa/300,.8,1.2));if((h.fisico??0)<.5)S.elemento(h.tipo,p,.5);a.E.aplasta=r==='fuerte'?.16:.08;C.sacude(r==='fuerte'?.38:r==='media'?.17:.06);if(r==='fuerte')C.golpea(contra?.95:.65,lado(d))}
    voz(l,'dolor',.75,r==='fuerte'?1:h.continuo?.1:.5);if(mia(l))vibra(r==='fuerte'?70:r==='media'?35:14);PELEA.anima(.16)
   },
   guardia({l,h}){const a=act(l),p=h?.punto||a.centro();a.E.tocado=1;S.toca('guardia',p,.7);suelta('anillo',p,.3,'#bfe0ff','#ffffff',{vida:.2,crece:1.8,alfa:.8,plano:h?.dir});echa(h?.tipo||'Normal',p,V.esc(h?.dir||V.de(),-1),3,.45,.14);C.sacude(.1)},

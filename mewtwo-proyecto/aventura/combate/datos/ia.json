@@ -1,10 +1,10 @@
 {
- "nota": "La dificultad cambia sobre todo lo bien que piensa: reaccion (s que tarda en ver algo), yerro (m de error al situar al rival), azar (cuánto se equivoca al elegir), mira (error al apuntar, rad), piensa (s entre decisiones), lee (cuánto reconoce lo que el rival prepara), memoria (cuánto aprende durante la pelea), trucos (fintas, cobertura, trampas). «daño» y «vida» casi no cambian.",
+ "nota": "La dificultad cambia sobre todo lo bien que piensa: reaccion (s que tarda en ver algo), yerro (m de error al situar al rival), azar (cuánto se equivoca al elegir), mira (error al apuntar, rad), piensa (s entre decisiones), lee (cuánto reconoce lo que el rival prepara), memoria (cuánto aprende durante la pelea), trucos (fintas, cobertura, trampas), pausa (s que deja respirar después de atacar), avisa (cuánto alarga lo que se ve antes de cada ataque), minimo (s que se ve venir, como poco, el primer golpe de una tanda). «daño» y «vida» casi no cambian.",
  "niveles": {
-  "novato":  {"nombre": "Novato", "reaccion": 0.5, "yerro": 0.55, "azar": 0.42, "mira": 0.1, "piensa": 0.5, "lee": 0.3, "memoria": 0.2, "trucos": 0.05, "defiende": 0.35, "daño": 0.82, "vida": 0.9},
-  "normal":  {"nombre": "Normal", "reaccion": 0.34, "yerro": 0.3, "azar": 0.24, "mira": 0.055, "piensa": 0.34, "lee": 0.6, "memoria": 0.5, "trucos": 0.25, "defiende": 0.6, "daño": 0.92, "vida": 1},
-  "experto": {"nombre": "Experto", "reaccion": 0.24, "yerro": 0.16, "azar": 0.13, "mira": 0.03, "piensa": 0.24, "lee": 0.82, "memoria": 0.8, "trucos": 0.55, "defiende": 0.8, "daño": 1, "vida": 1},
-  "maestro": {"nombre": "Maestro", "reaccion": 0.18, "yerro": 0.08, "azar": 0.07, "mira": 0.018, "piensa": 0.18, "lee": 0.94, "memoria": 1, "trucos": 0.85, "defiende": 0.92, "daño": 1, "vida": 1}
+  "novato":  {"nombre": "Novato", "pausa": 1.5, "avisa": 1.5, "minimo": 0.5, "reaccion": 0.5, "yerro": 0.55, "azar": 0.42, "mira": 0.1, "piensa": 0.5, "lee": 0.3, "memoria": 0.2, "trucos": 0.05, "defiende": 0.35, "daño": 0.82, "vida": 0.9},
+  "normal":  {"nombre": "Normal", "pausa": 0.95, "avisa": 1.25, "minimo": 0.36, "reaccion": 0.34, "yerro": 0.3, "azar": 0.24, "mira": 0.055, "piensa": 0.34, "lee": 0.6, "memoria": 0.5, "trucos": 0.25, "defiende": 0.6, "daño": 0.92, "vida": 1},
+  "experto": {"nombre": "Experto", "pausa": 0.4, "avisa": 1, "minimo": 0.2, "reaccion": 0.24, "yerro": 0.16, "azar": 0.13, "mira": 0.03, "piensa": 0.24, "lee": 0.82, "memoria": 0.8, "trucos": 0.55, "defiende": 0.8, "daño": 1, "vida": 1},
+  "maestro": {"nombre": "Maestro", "pausa": 0.12, "avisa": 1, "reaccion": 0.18, "yerro": 0.08, "azar": 0.07, "mira": 0.018, "piensa": 0.18, "lee": 0.94, "memoria": 1, "trucos": 0.85, "defiende": 0.92, "daño": 1, "vida": 1}
  },
  "personalidades": {
   "agresivo":    {"ataca": 1.35, "presiona": 1.5, "distancia": 0.6, "defiende": 0.8, "estudia": 0.4, "riesgo": 1.4, "finta": 0.7, "entorno": 0.8, "respira": 0.7},

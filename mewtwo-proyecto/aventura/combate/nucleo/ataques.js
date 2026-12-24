@@ -19,7 +19,9 @@
    const m=a.mov,f=adelante(l),de=boca(l);a.fijo=l.cara;
    switch(m.forma){
     case 'golpe':{   // avanza hacia el rival si lo tiene delante y a tiro, pero ya no corrige el rumbo: apartarse a tiempo lo hace fallar
-     const v=b.cercano(l,m.avance+m.alcance+1.2,1),alcance=m.alcance*(l.alto/(l.anatomia.pesado?3.7:l.alto>1.2?1.85:.72)),hueco=v?V.plano(l.p,v.p)-(l.radio+v.radio)*.86:9;a.alcance=alcance;a.antes=null;a.largo=v?lim(hueco,0,m.avance):m.avance*.55;a.dv=v&&!l.suelo?lim(v.p.y+v.pecho*.6-l.p.y-l.alto*.4,-3,.5):0;
+     const v=b.cercano(l,m.avance+m.alcance+1.2,1),alcance=m.alcance*(l.alto/(l.anatomia.pesado?3.7:l.alto>1.2?1.85:.72)),hueco=v?V.plano(l.p,v.p)-(l.radio+v.radio)*.86:9;a.alcance=alcance;a.antes=null;
+     // si el rival es más bajo (o más alto) que el golpe, el puño baja a buscarlo: sin esto, un Pokémon alto le pasaba por encima a uno pequeño
+     {const g=m.golpe.reduce((x,y)=>y[2]>=x[2]?y:x)[1],y0=m.pica&&!l.suelo?Math.max(E.suelo(l.p.x,l.p.z)+l.flota,l.p.y-m.pica*m.tiempos[2]):l.p.y,y=y0+g*l.alto;a.dy=v?lim(lim(y,v.p.y+v.alto*.3,v.p.y+v.alto*.85)-y,-g*l.alto-l.flota+.08,.85*l.alto):0}a.largo=v?lim(hueco,0,m.avance):m.avance*.55;a.dv=v&&!l.suelo?lim(v.p.y+v.pecho*.6-l.p.y-l.alto*.4,-3,.5):0;
      if(v){a.fijo=Math.atan2(v.p.x-l.p.x,v.p.z-l.p.z);const g=ang(a.fijo,l.cara);l.cara=ang(l.cara+lim(g,-.45,.45),0);a.fijo=l.cara}l.avanza=true;if(m.pica&&!l.suelo)l.pica=m.pica;break}
     case 'carga':{
      const o=l.orden,libre=Math.hypot(o.mx,o.mz)>.35,q=o.apunta;let d=m.guiaPorMovimiento&&libre&&l.control==='jugador'?V.norm(V.de(o.mx,0,o.mz)):q?V.norm(V.resta(V.de(q.x,l.suelo?l.p.y:q.y-l.pecho,q.z),l.p)):f;if(l.suelo)d=V.norm(V.de(d.x,0,d.z));else d=V.norm(V.de(d.x,lim(d.y,-.7,.45),d.z));
@@ -43,8 +45,8 @@
    }else if(m.forma==='carga'){
     if(a.frenado)return;const v=a.persigue?b.cercano(l,m.alcance+2,.9):null;
     if(v){const q=V.resta(V.de(v.p.x,l.suelo?l.p.y:v.p.y+v.alto*.35,v.p.z),l.p),d=V.norm(l.suelo?V.de(q.x,0,q.z):q);a.dir=V.hacia(a.dir,d,m.gira*dt)}
-    const fr=1-Math.max(0,(a.t/a.dura-.75)/.25)*.6,s=m.velocidad*fr*(l.campo?.8:1),p0=centro(l);l.v.x=a.dir.x*s;l.v.z=a.dir.z*s;l.v.y=l.suelo?l.v.y:a.dir.y*s;l.p.x+=l.v.x*dt;l.p.z+=l.v.z*dt;a.hecho+=s*dt;l.cara=a.fijo=Math.atan2(a.dir.x,a.dir.z);
-    golpea(l,a,p0,V.de(l.p.x,l.p.y+l.pecho,l.p.z),l.radio+m.radio,a.dir);
+    const fr=1-Math.max(0,(a.t/a.dura-.75)/.25)*.6,s=m.velocidad*fr*(l.campo?.8:1),ob=b.cercano(l,1.4,1.6),py=ob?lim(ob.p.y+ob.pecho-l.p.y,.1,l.alto*.9):l.pecho,p0=V.de(l.p.x,l.p.y+py,l.p.z);l.v.x=a.dir.x*s;l.v.z=a.dir.z*s;l.v.y=l.suelo?l.v.y:a.dir.y*s;l.p.x+=l.v.x*dt;l.p.z+=l.v.z*dt;a.hecho+=s*dt;l.cara=a.fijo=Math.atan2(a.dir.x,a.dir.z);
+    golpea(l,a,p0,V.de(l.p.x,l.p.y+py,l.p.z),l.radio+m.radio,a.dir);
     if(a.dados.size&&!a.frenado){a.frenado=true;l.v.x*=.18;l.v.z*=.18;a.t=Math.max(a.t,a.dura-.05)}
     else if(a.hecho>=m.alcance)a.t=a.dura;
     else if(E.camino(p0,V.suma(p0,a.dir,l.radio+.3),l.radio*.6)?.que!=null){const c=E.camino(p0,V.suma(p0,a.dir,l.radio+.35),l.radio*.6);if(c.que!=='suelo'){if(c.objeto)E.daña(c.objeto,m.potencia*1.6*Math.min(2,l.masa/40+.5),a.dir,elemento(a.tipo));b.avisos.di('chocaMuro',{l,p:c.p});l.v.x*=-.2;l.v.z*=-.2;a.frenado=true;a.t=a.dura}}
@@ -60,8 +62,9 @@
   // ---- golpes: la mano o el pie recorre un camino; se mira lo que barre entre dos pasos ----
   function barre(l,a,u){
    const m=a.mov,g=m.golpe,n=g.length-1,q=lim(u)*n,i=Math.min(n-1,Math.floor(q)),w=q-i,c=[0,1,2].map(k=>mez(g[i][k],g[i+1][k],w)),f=adelante(l),s=V.de(f.z,0,-f.x),R=l.radio+a.alcance*.9;
-   const p=V.de(l.p.x+f.x*(l.radio*.4+c[2]*a.alcance)+s.x*c[0]*a.alcance,l.p.y+c[1]*l.alto,l.p.z+f.z*(l.radio*.4+c[2]*a.alcance)+s.z*c[0]*a.alcance),p0=a.antes||V.de(l.p.x+f.x*l.radio*.5,p.y,l.p.z+f.z*l.radio*.5);a.antes=p;a.punta=p;
-   golpea(l,a,p0,p,m.radio*(l.anatomia.pesado?1:1),f);
+   const p=V.de(l.p.x+f.x*(l.radio*.4+c[2]*a.alcance)+s.x*c[0]*a.alcance,l.p.y+c[1]*l.alto+(a.dy||0)*lim(u*1.7),l.p.z+f.z*(l.radio*.4+c[2]*a.alcance)+s.z*c[0]*a.alcance),p0=a.antes||V.de(l.p.x+f.x*l.radio*.5,p.y,l.p.z+f.z*l.radio*.5);a.antes=p;a.punta=p;
+   golpea(l,a,p0,p,m.radio,f);if(u>.25)golpea(l,a,V.de(l.p.x,p.y,l.p.z),p,m.radio*.8,f);   // también cuenta el brazo, no solo el puño: a quien está pegado se le da
+   const v=a.presa;if(v&&u>.35&&!v.ko){const x=v.p.x-l.p.x,z=v.p.z-l.p.z,d=Math.hypot(x,z);if(d<(l.radio+v.radio)*1.22&&(x*f.x+z*f.z)>d*.5){const k=Math.max(0,d-v.radio*.3)/(d||1);golpea(l,a,V.de(l.p.x,p.y,l.p.z),V.de(l.p.x+x*k,p.y,l.p.z+z*k),m.radio*.8,f)}}   // y cuerpo a cuerpo con uno enorme, aunque el brazo sea cortísimo
    if(m.tiembla&&u>=1&&!a.temblo){a.temblo=true;nuevo('onda',l,{...a,vivo:null,mov:{...m,potencia:m.potencia*.45,velocidad:8,alcance:m.tiembla,ancho:.5,altoMax:.35,elevacion:0,empuje:2,rompe:14,interrumpe:1}},{p:V.copia(p),radio:.2,antes:.2,fuerza:4})}
    if(!a.suelo&&p.y<E.suelo(p.x,p.z)+.12&&u>.6){a.suelo=true;b.avisos.di('golpeSuelo',{l,p,fuerza:m.potencia})}
   }
@@ -193,7 +196,7 @@
    if(m.agrieta&&Math.floor(o.radio)!==Math.floor(o.antes)){const n=6;for(let i=0;i<n;i++){const a=(i+b.azar())/n*6.283,c=E.casilla(o.p.x+Math.sin(a)*o.radio,o.p.z+Math.cos(a)*o.radio);if(c){c.grieta=lim(c.grieta+.5*k);if(c.hielo>0)c.hielo=Math.max(0,c.hielo-.5)}}}
    if(o.radio>=m.alcance)quita(o,'fin')
   }
-  function mueveCampo(o,dt){o.t+=dt;o.tic=(o.tic||0)+dt;if(o.t>o.vida||o.de.ko)return quita(o,'fin');if(o.tic>=.5){o.tic-=.5;for(const v of otros(o.de))if(V.dist(centro(v),o.p)<o.r*.42)b.hiere(v,{de:o.de,mov:o.mov,tipo:o.tipo,potencia:o.mov.potencia*.5,fisico:o.mov.fisico,dir:V.norm(V.resta(o.p,v.p)),punto:centro(v),rompe:o.mov.rompe,interrumpe:0,continuo:true,parteTiempo:.5})}}
+  function mueveCampo(o,dt){o.t+=dt;o.tic=(o.tic||0)+dt;if(o.t>o.vida||o.de.ko)return quita(o,'fin');if(o.tic>=.5){o.tic-=.5;for(const v of otros(o.de))if(V.dist(centro(v),o.p)<o.r*.42||cajas(v).some(c=>segmentos(o.p,o.p,c.a,c.b).d-c.r<o.r*.24))b.hiere(v,{de:o.de,mov:o.mov,tipo:o.tipo,potencia:o.mov.potencia*.5,fisico:o.mov.fisico,dir:V.norm(V.resta(o.p,v.p)),punto:centro(v),rompe:o.mov.rompe,interrumpe:0,continuo:true,parteTiempo:.5})}}
 
   // ---- psíquico: coge lo que haya y lo lanza ----
   function buscaObjeto(l,m){let mejor=null,n=1e9;for(const o of E.objetos){if(o.vuela||o.masa>m.masaMax||o.lleva)continue;const d=V.plano(o.p,l.p);if(d<m.alcance&&d+o.masa*.01<n){n=d+o.masa*.01;mejor=o}}return mejor}

@@ -102,7 +102,7 @@ void main(){vec3 L=vec3(20.,12.,20.),p=az.xyz*L+vel*hora*(.8+.4*az.w);p.xz+=redo
    if(c.fuego>.14)llamas(c.x+Math.sin(c.k)*.2,Math.max(c.y,c.nivel)-.05,c.z+Math.cos(c.k)*.2,.52,c.fuego,c.k%97);
    if(c.carga>0&&Math.random()<dt*9)suelta('rayito',V.de(c.x+az(),Math.max(c.y,c.nivel)+.12,c.z+az()),.36,0xffd93a,0xfffde0,{vida:.1,giro:Math.random()*6})
   }
-  for(const q of E.nubes){const v=q.que==='vapor',k=mobile?4:7;for(let i=0;i<k;i++){const a=i*2.4+q.r0*7,r=q.r*.62*Math.sqrt((i+.5)/k);una('humo',q.p.x+Math.sin(a+h*.12)*r,q.p.y+.25*q.r*Math.sin(i*1.7+h*.4),q.p.z+Math.cos(a+h*.12)*r,q.r*.72,v?0xdfe9ee:0xb39b7a,0xffffff,clamp(q.densidad*1.1)*.85,0,.12,(i*.37+q.r0)%1,a+h*.1)}}
+  for(const q of E.nubes){const v=q.que==='vapor',k=mobile?4:7;for(let i=0;i<k;i++){const a=i*2.4+q.r0*7,r=q.r*.62*Math.sqrt((i+.5)/k);una('humo',q.p.x+Math.sin(a+h*.12)*r,q.p.y+.25*q.r*Math.sin(i*1.7+h*.4),q.p.z+Math.cos(a+h*.12)*r,q.r*.72,v?0xdfe9ee:0xb39b7a,0xffffff,clamp(q.densidad*1.1)*(v?.6:.4),0,.12,(i*.37+q.r0)%1,a+h*.1)}}
   if(gotas.visible){UL.hora.value=h;UL.ojo.value.set(cam.position.x,cam.position.y+bosque.base,cam.position.z)}
   if(quiere===TIEMPO.lluvia||quiere===TIEMPO.tormenta)for(let k=cant(dt*(mobile?14:40));k--;){const a=Math.random()*TAU,r=8*Math.sqrt(Math.random()),x=cam.position.x-Math.sin(camYaw)*4+Math.sin(a)*r,z=cam.position.z-Math.cos(camYaw)*4+Math.cos(a)*r,yy=Math.max(terreno.altura(x,z),terreno.nivel(x,z))+.03;suelta('anillo',V.de(x,yy,z),.03,0xcfe2ee,0xffffff,{vida:.32,crece:5,alfa:.45,plano:V.de(0,1,0)})}
  }

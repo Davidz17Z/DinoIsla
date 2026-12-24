@@ -3,6 +3,6 @@
  "quita": ["escena/santuario.js"],
  "añade": ["recursos.js", "mapa.js", "mapas/prueba.js", "mapas/inicial.js", "terreno.js", "luz.js", "vegetacion.js", "ambiente.js", "agua.js", "paisaje.js", "espacio.js", "vida.js", "sueltos.js", "musica.js", "bosque.js", "prota.js", "partida.js", "guion.js", "objetos.js", "gente.js", "dialogo.js", "animaciones.js", "cine.js", "caida.js", "duelo.js",
   "combate/nucleo/base.js", "combate/nucleo/choques.js", "combate/nucleo/entorno.js", "combate/nucleo/cuerpos.js", "combate/nucleo/estados.js", "combate/nucleo/impactos.js", "combate/nucleo/movimientos.js", "combate/nucleo/ataques.js", "combate/nucleo/ia.js", "combate/nucleo/batalla.js",
-  "combate/vista/efectos.js", "combate/vista/suelo.js", "combate/vista/sonido.js", "combate/vista/actores.js", "combate/vista/ataques.js", "combate/vista/camara.js", "combate/vista/reacciones.js", "combate/vista/mandos.js", "combate/vista/escena.js"],
+  "combate/vista/efectos.js", "combate/vista/suelo.js", "combate/vista/sonido.js", "combate/vista/poses.js", "combate/vista/actores.js", "combate/vista/ataques.js", "combate/vista/camara.js", "combate/vista/reacciones.js", "combate/vista/mandos.js", "combate/vista/escena.js"],
  "interfaz": ["sonidos.js", "estilo.js", "interfaz.js", "creditos.js", "menu.js", "pantalla.js", "interfaz-partida.js", "interfaz-dialogo.js", "interfaz-cine.js", "interfaz-duelo.js", "combate/vista/interfaz.js", "combate/vista/laboratorio.js"]
 }

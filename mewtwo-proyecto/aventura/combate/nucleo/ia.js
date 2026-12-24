@@ -132,11 +132,12 @@
    const reserva=en-c<18?.6:1;return n*mez(1,ef===0?.35:ef,.8)*reserva*(m.potencia?P.ataca:1)*(l.ventaja>0||l.contra>0?1.35:1)*(.5+tasa(M.mem.ataques,q,.5))*(l.ultimo?.id===q&&m.forma!=='golpe'?.7:1)
   }
   function decide(){
-   const r=M.rival,en=l.rec.energia/l.max.energia,O=[],mete=(que,n,x)=>{if(n>.02)O.push({que,nota:n*(1+(az()-.5)*2*N.azar*P.azar),...x})};
+   // tras atacar deja un hueco (más largo cuanto más fácil): así la pelea va por turnos que se entienden, y se puede contestar
+   const r=M.rival,calma=b.t<(M.descansa||0)&&!(r&&(r.accion?.fase===3||['roto','suelo'].includes(r.pose))),en=l.rec.energia/l.max.energia,O=[],mete=(que,n,x)=>{if(n>.02)O.push({que,nota:n*(1+(az()-.5)*2*N.azar*P.azar),...x})};
    if(!r)return M.plan={que:'espera',hasta:b.t+.4};
    if(r.ve<.25||M.visto>.5){M.plan={que:'busca',hasta:b.t+.8,meta:V.copia(r.p)};return}
-   if(!l.anatomia.pesado||r.d<alcanceCuerpo+3)for(const g of ['ligero','fuerte'])mete('cuerpo',nota(g)*1,{mov:g});for(const id of l.movs)mete('ataque',nota(id),{mov:id});
-   const S=M.estrategia,d=r.d;mete('acerca',.55*lim((d-alcanceCuerpo)/3)*(r.respira||r.accion?.fase===3?1.6:1)*(S==='presiona'||S==='remata'?1.7:S==='distancia'?.3:1)*(A.pesado?1.4:1)*P.presiona);
+   if(!calma)if(!l.anatomia.pesado||r.d<alcanceCuerpo+3)for(const g of ['ligero','fuerte'])mete('cuerpo',nota(g)*1,{mov:g});if(!calma)for(const id of l.movs)mete('ataque',nota(id),{mov:id});
+   const S=M.estrategia,d=r.d;mete('acerca',(calma?.2:.55)*lim((d-alcanceCuerpo)/3)*(r.respira||r.accion?.fase===3?1.6:1)*(S==='presiona'||S==='remata'?1.7:S==='distancia'?.3:1)*(A.pesado?1.4:1)*P.presiona);
    if(l.sinGolpe<.6||r.accion&&['golpe','carga'].includes(r.accion.mov.forma))mete('guardia',.62*N.defiende*P.defiende*lim(1-(d-2.2)/2)*lim(l.rec.aguante/45)*(l.sinGolpe<.6?1.3:1));
    mete('aleja',.55*lim((comodo-d)/3)*P.distancia*(S==='distancia'||S==='recupera'?1.5:.7));mete('orbita',.36*(S==='estudia'?1.8:1)*P.estudia**.4);
    const seguro=d>5.5||r.ve<.5||r.pose==='suelo';mete('respira',P.respira*(seguro?1:.25)*(1.1*lim(1-en/.42)+.8*lim(1-l.rec.aguante/28))*(r.accion?.4:1));
@@ -195,7 +196,7 @@
    if(M.plan&&b.t>M.plan.hasta&&!a)M.plan=null;actua(o)
   }
   const hacia2=r=>V.norm(V.de(l.p.x-r.p.x,0,l.p.z-r.p.z));
-  b.avisos.oye('impacto',e=>{if(e.de===l)M.toco=b.t});b.avisos.oye('cargado',e=>{if(e.l===l&&M.plan)M.plan.carga=0});
+  b.avisos.oye('impacto',e=>{if(e.de===l)M.toco=b.t});b.avisos.oye('fin',e=>{if(e.l===l&&N.pausa)M.descansa=b.t+N.pausa*(.7+.6*az())});b.avisos.oye('cargado',e=>{if(e.l===l&&M.plan)M.plan.carga=0});
   return Object.assign(M,{pasa})
  }
 })();

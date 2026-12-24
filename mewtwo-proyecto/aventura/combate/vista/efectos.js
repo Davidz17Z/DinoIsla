@@ -23,7 +23,7 @@ void main(){q=position.xy;vT=tinte;vC=claro;vF=forma;vec4 m;float g=forma.w,co=c
   if(eje.w>0.){vec2 d=(modelViewMatrix*vec4(eje.xyz,0.)).xy;float l=length(d);d=l>1e-4?d/l:vec2(0.,1.);m.xy+=d*q.x*(sitio.w+eje.w*l)+vec2(-d.y,d.x)*q.y*sitio.w;}
   else m.xy+=vec2(q.x*co-q.y*se,q.x*se+q.y*co)*sitio.w;}
  gl_Position=projectionMatrix*m;
- if(eje.w>=0.){vec4 k=projectionMatrix*vec4(m.xy,min(m.z+min(sitio.w*.85,1.3),-.12),1.);gl_Position.z=k.z/k.w*gl_Position.w;}}`,   // se tapa como si estuviera un poco más cerca: así el humo no se corta en línea recta contra el suelo
+ float cer=smoothstep(.35,1.7,-m.z);vT.a*=cer;vC.a*=1.;if(eje.w>=0.){vec4 k=projectionMatrix*vec4(m.xy,min(m.z+min(sitio.w*.85,1.3),-.12),1.);gl_Position.z=k.z/k.w*gl_Position.w;}}`,   // se tapa como si estuviera un poco más cerca: así el humo no se corta en línea recta contra el suelo
  fragmentShader:`varying vec2 q;varying vec4 vT,vC,vF;uniform float hora;\n${RUIDO}
 void main(){int f=int(vF.x+.5);float t=vF.y,s=vF.z,r=length(q),a=0.,adit=vC.a;vec3 c=vT.rgb,K=vC.rgb;
  if(f==0){a=pow(max(0.,1.-r),2.2);c=mix(c,K,a);}
@@ -56,10 +56,12 @@ void main(){int f=int(vF.x+.5);float t=vF.y,s=vF.z,r=length(q),a=0.,adit=vC.a;ve
   if(n>=TOPE||alfa<=.004)return;const i=n++*4,a=tono(col),b=tono(claro);
   S[i]=x;S[i+1]=y;S[i+2]=z;S[i+3]=tam;J[i]=ex;J[i+1]=ey;J[i+2]=ez;J[i+3]=ew;C[i]=a.r;C[i+1]=a.g;C[i+2]=a.b;C[i+3]=alfa;K[i]=b.r;K[i+1]=b.g;K[i+2]=b.b;K[i+3]=suma;F[i]=FORMA[tipo];F[i+1]=u;F[i+2]=sem;F[i+3]=giro
  }
- const NP=mobile?330:900,P=Array.from({length:NP},()=>({v:0,p:V.de(),d:V.de()}));let sig=0,cuanto=1;
+ const NP=mobile?330:900,P=Array.from({length:NP},()=>({v:0,p:V.de(),d:V.de()}));let sig=0,cuanto=mobile?.55:.75;
+ // Lo que tapa o deslumbra va flojo: en una pelea lo primero es ver a los dos
+ const FLOJO={humo:.42,brillo:.55,anillo:.6,viento:.7,espuma:.7};
  // Suelta una partícula que vive sola. o: {v:{x,y,z}, vida, crece, cae, frena, alfa, suma, giro, gira, estira, plano:{x,y,z}, rebota, revuelve}
  function suelta(tipo,p,tam,col,claro,o={}){
-  const q=P[sig];sig=(sig+1)%NP;q.tipo=tipo;V.pon(q.p,p);if(o.v)V.pon(q.d,o.v);else q.d.x=q.d.y=q.d.z=0;q.v=q.vida=o.vida??.5;q.tam=tam;q.crece=o.crece??1;q.col=col;q.claro=claro;q.cae=o.cae??0;q.frena=o.frena??0;q.alfa=o.alfa??1;q.suma=o.suma??1;q.giro=o.giro??Math.random()*TAU;q.gira=o.gira??0;q.estira=o.estira??0;q.plano=o.plano||null;q.rebota=o.rebota??null;q.revuelve=o.revuelve??0;q.sem=Math.random();q.nace=o.nace??0
+  const q=P[sig];sig=(sig+1)%NP;q.tipo=tipo;V.pon(q.p,p);if(o.v)V.pon(q.d,o.v);else q.d.x=q.d.y=q.d.z=0;q.v=q.vida=o.vida??.5;q.tam=tam;q.crece=o.crece??1;q.col=col;q.claro=claro;q.cae=o.cae??0;q.frena=o.frena??0;q.alfa=(o.alfa??1)*(FLOJO[tipo]||1);q.suma=o.suma??1;q.giro=o.giro??Math.random()*TAU;q.gira=o.gira??0;q.estira=o.estira??0;q.plano=o.plano||null;q.rebota=o.rebota??null;q.revuelve=o.revuelve??0;q.sem=Math.random();q.nace=o.nace??0
  }
  const az=()=>Math.random()-.5,cant=k=>{const x=k*cuanto;return Math.floor(x)+(Math.random()<x%1?1:0)};
  const lanza=(d,f,abre)=>V.de(d.x*f+az()*abre,d.y*f+az()*abre,d.z*f+az()*abre);

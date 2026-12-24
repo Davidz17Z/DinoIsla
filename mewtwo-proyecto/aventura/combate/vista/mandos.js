@@ -1,13 +1,13 @@
 // Lo que hace el jugador (InputController): teclado y ratón, o los botones del móvil, convertidos en las mismas órdenes que usa la IA.
 // Aquí también se decide a quién se apunta (TargetingSystem): al que esté más cerca del centro de la pantalla, sea de verdad o una imagen.
 const MANDOS_PELEA=(()=>{
- const V=COMBATE.V,T=new Set(),MOV=['KeyQ','KeyE','KeyR','KeyF'];let raton=false,cubre=false,ultimo=-1,dedo=new Set(),elegido=null,tFijo=0,sigue=true;
+ const V=COMBATE.V,T=new Set(),MOV=['KeyQ','KeyE','KeyR','KeyF'];let raton=false,tPega=9,quieto=0,cubre=false,ultimo=-1,dedo=new Set(),elegido=null,tFijo=0,sigue=true;
  const suelta=()=>{T.clear();raton=cubre=false;ultimo=-1;dedo.clear()};
- const vivo=()=>PELEA.activa&&!paused&&PELEA.yo&&PELEA.b.fase==='lucha',orden=()=>PELEA.yo.orden;
+ const vivo=()=>PELEA.activa&&!paused&&!PELEA.b.quieta&&PELEA.yo&&PELEA.b.fase==='lucha',orden=()=>PELEA.yo.orden;
  function pulsa(q){   // q: 0-3 movimientos · ligero · fuerte · salta · esquiva · concentra · cambia · camara
   if(!vivo())return;const l=PELEA.yo,o=orden(),lucha=l.accion?.chorro?.lucha;unlock();
   if(typeof q==='number'){const id=l.movs[q];if(id&&!lucha){o.mov=id;ultimo=q}}
-  else if(q==='ligero'){if(!lucha)o.mov='ligero'}else if(q==='fuerte')o.mov='fuerte';else if(q==='salta')o.salta=true;
+  else if(q==='ligero'){tPega=0;if(!lucha)o.mov='ligero'}else if(q==='fuerte')o.mov='fuerte';else if(q==='salta')o.salta=true;
   else if(q==='esquiva')o.esquiva=true;else if(q==='concentra'){if(!o.concentra&&l.rec.concentracion<COMBATE.REGLAS.recursos.concentracion.minimo)PELEA.di('concentracion');else o.concentra=!o.concentra}
   else if(q==='cambia')cambia();else if(q==='camara'){sigue=!sigue;PELEA.di(sigue?'camaraSi':'camaraNo')}
  }
@@ -15,10 +15,10 @@ const MANDOS_PELEA=(()=>{
  const TECLA={Space:'salta',ShiftLeft:'esquiva',ShiftRight:'esquiva',KeyC:'concentra',Tab:'cambia',KeyV:'camara',KeyG:'fuerte'};
  function tecla(e){
   if(!PELEA.activa||paused||e.ctrlKey||e.metaKey)return false;if(e.code==='Escape'||/^F\d/.test(e.code)||e.code==='KeyP'||e.code==='KeyM')return false;
-  if(PELEA.b.fase==='fin'||PELEA.panel?.())return false;if(PELEA.tecla?.(e))return true;if(e.repeat)return true;T.add(e.code);const m=MOV.indexOf(e.code);if(m>=0)pulsa(m);else if(TECLA[e.code])pulsa(TECLA[e.code]);return true
+  if(PANTALLA_PELEA.leyendo){if(['Enter','Space','NumpadEnter'].includes(e.code)&&!e.repeat)PANTALLA_PELEA.cierra();return true}if(PELEA.b.fase==='fin'||PELEA.panel?.())return false;if(PELEA.tecla?.(e))return true;if(e.repeat)return true;T.add(e.code);const m=MOV.indexOf(e.code);if(m>=0)pulsa(m);else if(TECLA[e.code])pulsa(TECLA[e.code]);return true
  }
  addEventListener('keyup',e=>T.delete(e.code),true);addEventListener('blur',suelta);
- function boton(e){if(!PELEA.activa)return false;if(paused||PELEA.b.fase==='fin'||PELEA.panel?.())return true;unlock();lockMouse();if(e.button===0){raton=true;pulsa('ligero')}else if(e.button===2)cubrirse(true);else if(e.button===1)pulsa('fuerte');return true}
+ function boton(e){if(!PELEA.activa)return false;if(PANTALLA_PELEA.leyendo)return true;if(paused||PELEA.b.fase==='fin'||PELEA.panel?.())return true;unlock();lockMouse();if(e.button===0){raton=true;pulsa('ligero')}else if(e.button===2)cubrirse(true);else if(e.button===1)pulsa('fuerte');return true}
  addEventListener('mouseup',e=>{if(e.button===0)raton=false;if(e.button===2)cubrirse(false)},true);
  // ---- apuntar ----
  const candidatos=()=>{const b=PELEA.b,yo=PELEA.yo,q=[];for(const l of b.luchadores)if(!l.ko&&l.equipo!==yo.equipo)q.push({id:l.id,l,p:l.p,h:l.pecho,v:l.v});for(const s of b.ilusiones)if(!s.fin&&s.de.equipo!==yo.equipo)q.push({id:'i'+s.id,l:s.de,s,p:s.p,h:s.de.pecho,v:s.de.v});return q};
@@ -40,9 +40,14 @@ const MANDOS_PELEA=(()=>{
   const m=Math.hypot(x,z);if(m>1){x/=m;z/=m}const s=Math.sin(camYaw),c=Math.cos(camYaw);o.mx=-s*z+c*x;o.mz=-c*z-s*x;
   if(PELEA.b.fase!=='lucha'){Object.assign(o,{mx:0,mz:0,corre:false,guardia:false,manten:false,respira:false,concentra:false});return}
   const a=l.accion,lucha=a?.chorro?.lucha,b=n=>dedo.has(n),tm=ultimo>=0&&(T.has(MOV[ultimo])||b(ultimo));
-  o.corre=!!(k('ShiftLeft')||k('ShiftRight')||b('esquiva'));o.sube=!!(k('Space')||b('salta'));o.baja=!!(k('KeyZ')||k('ControlLeft'));
-  o.guardia=cubre||b('guardia')||!!k('KeyB');o.manten=tm||!!lucha&&(tm||raton||b('ligero'));o.forzar=!!lucha&&(raton||b('ligero'));o.respira=!!(k('KeyX')||b('respira'));
-  if((raton||b('ligero'))&&!lucha&&!a&&!o.mov&&l.sinPulsar>.25)o.mov='ligero';l.sinPulsar=a?0:(l.sinPulsar||0)+dt;   // dejar pulsado también encadena
+  const r=PELEA.rival,lejos=r?V.plano(l.p,r.p):9;
+  // en el móvil corre solo cuando la palanca va a tope y el rival está lejos
+  o.corre=!!(k('ShiftLeft')||k('ShiftRight')||b('esquiva')||mobile&&m>.92&&lejos>4.5&&l.rec.aguante>35);o.sube=!!(k('Space')||b('salta'));o.baja=!!(k('KeyZ')||k('ControlLeft'));
+  o.guardia=cubre||b('guardia')||!!k('KeyB');o.manten=tm||!!lucha&&(tm||raton||b('ligero'));o.forzar=!!lucha&&(raton||b('ligero'));
+  // si se queda quieto y a salvo, recupera el aliento él solo
+  quieto=m<.1&&!a&&!raton&&!dedo.size&&!o.guardia&&!l.cola&&l.sinGolpe>1?quieto+dt:0;o.respira=!!k('KeyX')||quieto>.7&&lejos>3.2&&!(r?.accion?.fase<2)&&(l.rec.energia<l.max.energia*.85||l.rec.aguante<l.max.aguante*.6);
+  // un toque: golpe rápido. Dejar pulsado: el rápido y, enseguida, el fuerte
+  if((raton||b('ligero'))&&!lucha){const antes=tPega;tPega+=dt;if(antes<.24&&tPega>=.24&&!o.mov)o.mov='fuerte'}
   o.apunta=apunta(dt);if(a&&!tm)ultimo=a.mov.id===l.movs[ultimo]?ultimo:-1
  }
  const otra=mundo.tecla;mundo.tecla=e=>tecla(e)||!!otra?.(e);mundo.boton=boton;

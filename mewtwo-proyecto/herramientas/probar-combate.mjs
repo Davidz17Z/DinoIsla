@@ -37,6 +37,11 @@ prueba('la combinación de cuatro golpes enlaza y no es infinita', () => {
   const a = monta('astraver', 'mewtwo', {dist: 1.4}); let n = 0; a.p.avisos.oye('impacto', () => n++); a.pasa(6, () => { a.y.orden.apunta = C.centro(a.z); if (!a.y.accion || a.y.accion.fase === 3) a.y.orden.mov = 'ligero'; const d = V.norm(V.resta(a.z.p, a.y.p)); if (V.plano(a.y.p, a.z.p) > 1.4) { a.y.orden.mx = d.x; a.y.orden.mz = d.z; } else a.y.orden.mx = a.y.orden.mz = 0; });
   pide(n >= 4, `solo ${n} golpes`); pide(a.hay('impacto').some(e => e.d.clase === 3), 'el último no tumba'); pide(!a.z.ko, 'vencido en 6 s sin poder hacer nada'); return `${n} golpes en 6 s, quedan ${f1(a.z.rec.vida)}`;
 });
+prueba('los golpes de cada especie llegan a uno pequeño y a uno enorme', () => {
+  let n = 0; for (const e of Object.keys(DATOS.especies)) { const x = DATOS.especies[e]; if (!x.movimientos) continue; for (const id of new Set([...x.ligero, x.fuerte])) for (const r of ['astreo', 'regigigas']) for (const hueco of [.05, .6]) {
+    const a = monta(e, r, {dist: 3}); a.z.p.z = (a.y.radio + a.z.radio) * 1.12 + hueco; a.y.orden.apunta = C.centro(a.z); a.p.empieza(a.y, id); a.pasa(1.6); n++; pide(a.daño(a.z) > .5, `${id} de ${e} no llega a ${r} a ${hueco} m`); } }
+  return n + ' casos';
+});
 prueba('apartarse a tiempo hace fallar el golpe', () => {
   const a = monta('astraver', 'astraver', {dist: 1.5}); a.y.orden.mov = 'fuerte'; let q = false; a.pasa(.9, t => { if (t > .2 && !q) { q = true; a.z.orden.mx = 1; a.z.orden.esquiva = true; } else a.z.orden.mx = 0; }); pide(a.daño(a.z) === 0, 'le dio igual'); });
 prueba('esquiva perfecta: rozar un proyectil da ventaja', () => {

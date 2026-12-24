@@ -2,6 +2,17 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Combate: una animación por ataque, más control y pantalla más limpia
+
+- **`vista/poses.js`** (nueva): cada movimiento tiene su preparación, su golpe y su salida, dichos en direcciones del cuerpo (valen para cualquier esqueleto) y movidos con muelles. También las guardias de
+  espera y la victoria. El ataque sale de la mano, la boca o la cabeza según el movimiento. Las rocas y el hueso son piezas 3D.
+- **Fallos**: los altos no alcanzaban a los bajos; algunos golpes fallaban con el rival pegado; Pozo Astral no dañaba a los gigantes; Ascuas no acertaba a los pequeños. Vida y fuerza de las especies, reajustadas.
+- **Control**: mientras arma el golpe, se acerca al que tiene delante; las órdenes dadas un poco antes de tiempo se guardan; esquivar corta la recuperación. Un toque es golpe rápido y mantener da el fuerte.
+  Se descansa solo al quedarse quieto y lejos; en el móvil se corre solo cuando el rival está lejos.
+- **Claridad**: aro que se cierra sobre el rival antes de pegar (blanco: se bloquea; naranja: hay que apartarse), nombre de su ataque y hoja «Los ataques de…» con lo que hace cada uno (`ayuda` en
+  `datos/movimientos.json`). La IA descansa entre tandas y avisa según el nivel (`pausa`, `avisa` y `minimo` en `datos/ia.json`). Menos polvo, destellos y temblor.
+- **Móvil**: de 11 botones a 9, con su nombre y el color del tipo; «Lento» solo sale cuando se puede usar.
+
 ## 2026-12-24 · Claude · Sistema de combate nuevo (primera etapa)
 
 - **`aventura/combate/`** (nueva): datos en JSON, reglas sin pantalla (`nucleo/`) y lo que se ve (`vista/`). Está explicado en `aventura/combate/LEEME.md`. Se entra desde el menú de pausa, «Combate de
