@@ -4,7 +4,7 @@
  const {DATOS,REGLAS,V,lim,mez,ang}=COMBATE,G=14.8,BAJA=1.3;
  // Cuánto se puede andar mientras se hace cada clase de ataque
  const PASEA={proyectil:.72,golpe:.55,flujo:.42,agarre:.55,barrera:.5,ilusion:1};
- const ordenNueva=()=>({mx:0,mz:0,corre:false,sube:false,baja:false,guardia:false,manten:false,respira:false,forzar:false,salta:false,esquiva:false,cancela:false,concentra:false,mov:null,apunta:null,objetivo:null});
+ const ordenNueva=()=>({mx:0,mz:0,corre:false,sube:false,baja:false,guardia:false,manten:false,respira:false,forzar:false,salta:false,esquiva:false,cancela:false,concentra:false,mov:null,hacia:null,apunta:null,objetivo:null});
  // especie: id de datos/especies.json; ficha: la de datos/pokemon (medidas, velocidad, salto, peso)
  function creaLuchador(especie,ficha,{id,equipo=0,p,cara=0,control=null,movimientos,ajustes={},...x}={}){
   const e={...DATOS.especies[especie],...ajustes},A=DATOS.anatomias[e.anatomia],cap=ficha.capacidades||{},R=REGLAS.recursos,c=ficha.cuerpo;

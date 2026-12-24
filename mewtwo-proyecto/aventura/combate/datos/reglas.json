@@ -29,5 +29,6 @@
  "congela": {"leve": 0.03, "media": 0.06, "fuerte": 0.1},
  "tiempo": {"concentrado": 0.22, "entra": 0.12},
  "aire": {"cuelga": 0.75},
+ "guardado": {"nota": "Segundos que se recuerda lo que se pulsa antes de tiempo, hasta que se pueda hacer.", "jugador": {"mov": 0.24, "esquiva": 0.2, "salta": 0.15}, "ia": {"mov": 0.34, "esquiva": 0.26, "salta": 0.2}},
  "arena": {"radio": 17, "separacion": 7}
 }

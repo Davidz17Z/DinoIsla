@@ -2,6 +2,20 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Controles: cuatro botones en el móvil, mando físico y todo se puede cambiar
+
+- **`aventura/controles/`** (nueva). `entradas.js`: lista de acciones y con qué se hace cada una (teclas, ratón, mando); lo que cambia el jugador se guarda en `mewtwo-controles`. El juego pregunta por
+  acciones, no por teclas. `mando.js`: mandos de Xbox, PlayStation y Bluetooth. `tactil.js`: palanca, sitios de los botones y editor para moverlos. `ajustes.js`: la página «Controles» del menú.
+- **Móvil, de 9 botones a 4** (Golpear, Poder, Defensa y Saltar), con los mismos movimientos. *Poder* se empuja hacia un lado y sale ese ataque (sin soltar, se carga; volver al centro lo cancela; un toque
+  repite el último; quieto, el tiempo va lento). *Defensa*: mantener bloquea, un toque o deslizar esquiva. *Saltar* hacia abajo, baja. Los 9 de antes siguen en Ajustes («9 botones»).
+- **Palanca**: sale donde se pone el dedo; llevándolo más allá del borde se corre. Al explorar quedan dos botones: Saltar (dos toques, flotar; hacia abajo, bajar) e Impulso.
+- **PC**: ataques con 1 2 3 4 o Q E R F; T fija al rival; Tab, concentración; C baja; V centra la cámara; Z abre la rueda de ataques. «Volver al inicio» (antes C) está en el menú.
+- **Fijar al rival** (T, R3 o tocarlo en la pantalla): se anda de lado sin perderlo de vista (`l.mira='fija'`).
+- **Respuesta** (`nucleo/movimientos.js`, `guardado` en `reglas.json`): esquivar gana a todo y borra el ataque que esperaba; cubrirse también lo borra; el final de un golpe se corta andando.
+- **Ajustes**: sensibilidad horizontal y vertical, ejes, tamaño y transparencia, zurdos, perfiles, zona muerta, vibración y ayudas que se quitan una a una (apuntar, acercarse, cámara, tiempo lento, avisos).
+- **Laboratorio**: apartado «Mandos» (qué se pulsa, dedos, palanca, tiempo de respuesta, orden guardada, objetivo) y «Practicar contra» un rival quieto, que anda, en el aire o que dispara.
+- Pruebas: `probar-mandos.mjs` (parte `mandos` de GitHub Actions), con varios dedos a la vez y un mando simulado.
+
 ## 2026-12-24 · Claude · Combate: atacar saltando, saltos nuevos, copias de verdad y botones más claros
 
 - **Saltos**: despegue, subida, punto alto, caída y aterrizaje, distintos según el cuerpo (`POSES.SALTO` en `vista/poses.js`). Toque corto, saltito; mantener, salto entero; segundo salto con voltereta.

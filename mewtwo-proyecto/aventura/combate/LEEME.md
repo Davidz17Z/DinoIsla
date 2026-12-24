@@ -8,7 +8,7 @@ Combate en tiempo real para la aventura. Se prueba en el juego: menú de pausa �
 - `nucleo/*.js`: las reglas, en JavaScript puro (sin three.js ni pantalla). Pasos fijos de 1/60 s y azar con semilla: la misma semilla y las mismas órdenes dan la misma pelea a cualquier velocidad.
 - `vista/*.js`: lo que se ve, se oye y se pulsa. Lee el núcleo y nunca decide daño ni reglas.
 
-El jugador y la IA rellenan lo mismo: `luchador.orden` (`mx, mz, corre, salta, sube, baja, mov, manten, guardia, esquiva, cancela, concentra, respira, forzar, apunta`). La IA no lee los botones: ve la pelea con
+El jugador y la IA rellenan lo mismo: `luchador.orden` (`mx, mz, corre, salta, sube, baja, mov, manten, guardia, esquiva, cancela, concentra, respira, forzar, apunta, hacia`). La IA no lee los botones: ve la pelea con
 retraso (`reaccion` en `ia.json`) y se equivoca según su nivel.
 
 | Archivo | Qué hace |
@@ -26,6 +26,8 @@ retraso (`reaccion` en `ia.json`) y se equivoca según su nivel.
 | `vista/ataques.js`, `efectos.js`, `suelo.js` | dibujo de ataques, partículas en una sola llamada, suelo y clima |
 | `vista/reacciones.js` | un renglón por aviso: efecto, sonido, cámara, voz, vibración |
 | `vista/camara.js`, `sonido.js`, `mandos.js`, `interfaz.js`, `laboratorio.js` | lo que dice su nombre |
+
+`vista/mandos.js` recibe **acciones** (`MANDOS_PELEA.accion('guardia', true, 'KeyB')`), nunca teclas: qué tecla o botón hace cada una está en `aventura/controles/entradas.js`.
 
 ## Añadir cosas
 
@@ -46,4 +48,5 @@ retraso (`reaccion` en `ia.json`) y se equivoca según su nivel.
 ## Pruebas
 
 - `node herramientas/probar-combate.mjs`: las reglas, sin navegador (unos segundos).
+- `node herramientas/probar-mandos.mjs [pc|movil]`: dedos, teclado y mando simulados; formas de pantalla; ajustes.
 - `node herramientas/probar-pelea.mjs [pc|movil]`: en navegador, con teclas y botones. `FOTOS=carpeta` guarda capturas.

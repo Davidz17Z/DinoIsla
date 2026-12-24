@@ -2,7 +2,7 @@
 // golpe, trayectorias, estados, qué piensa la IA), deja parar el tiempo y cambiar cualquier número en marcha. No forma parte del juego final.
 const LABORATORIO=(()=>{
  const V=COMBATE.V,H=$('hud'),D=COMBATE.DATOS;let abierto=false,reloj=0,datosOriginales=null;
- const S={cajas:false,golpes:false,rutas:false,estados:false,ia:false,daño:false,rinde:false,yoInmortal:false,rivalInmortal:false,sinCoste:false,iaQuieta:false,velocidad:1,parado:false};
+ const S={cajas:false,golpes:false,rutas:false,estados:false,ia:false,daño:false,rinde:false,mandos:false,practica:'',yoInmortal:false,rivalInmortal:false,sinCoste:false,iaQuieta:false,velocidad:1,parado:false};
  document.head.insertAdjacentHTML('beforeend',`<style>
  #labo{position:absolute;left:max(14px,env(safe-area-inset-left));top:14px;bottom:14px;width:min(350px,46vw);z-index:6;display:none;flex-direction:column;background:#0c1738e0;color:var(--crema);font:500 15px/1.3 var(--texto);pointer-events:auto;text-shadow:none;box-sizing:border-box;padding:10px 12px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}.pelea.labo #labo{display:flex}.en-menu #labo{display:none!important}
  #labo h4{margin:10px 0 3px;color:var(--oro);font:400 18px/1.2 var(--titulo)}#labo h4:first-child{margin-top:0}#labo label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}#labo input[type=checkbox]{width:20px;height:20px;accent-color:var(--oro)}#labo :is(select,input[type=number]){min-height:30px;max-width:58%;background:var(--hondo);color:var(--crema);border:0;padding:0 6px;font:500 15px/1 var(--texto)}#labo input[type=number]{width:84px}
@@ -34,13 +34,19 @@ const LABORATORIO=(()=>{
   if(S.estados)for(const l of b.luchadores){const a=l.accion;t.push(l.nombre.toUpperCase()+' '+l.pose+(l.suelo?'':' en el aire')+(l.guardia?' guardia':'')+(l.esquiva?' esquiva':''),`vida ${n1(l.rec.vida)}/${n0(l.max.vida)} energía ${n0(l.rec.energia)} aguante ${n0(l.rec.aguante)} concentr. ${n0(l.rec.concentracion)} equilibrio ${n0(l.rec.estabilidad)}`,`cansancio ${l.cansado.toFixed(2)} vel ${n1(Math.hypot(l.v.x,l.v.z))} m/s vertical ${n1(l.v.y)} · ${a?a.mov.nombre+' fase '+['anticipa','prepara','ejecuta','recupera'][a.fase]+' '+a.t.toFixed(2)+'/'+a.dura.toFixed(2)+(a.carga?' carga '+a.carga.toFixed(2):''):'sin acción'}`,'estados: '+(Object.keys(l.estados).filter(k=>l.estados[k]?.activa).join(', ')||'—')+' · llenando: '+(Object.entries(l.llenan).filter(([,v])=>v>.02).map(([k,v])=>k+' '+v.toFixed(2)).join(', ')||'—'),'')}
   if(S.ia)t.push('LO QUE DECIDE LA IA',...decisiones.slice(-8),'');
   if(S.daño)t.push('DAÑO',...b.registro.slice(-9).map(r=>`${n1(r.t)} ${r.de?.nombre||'—'} → ${r.a.nombre}: ${n1(r.n)} ${r.por}${r.golpes>1?' ×'+r.golpes:''}${r.nota?' ('+r.nota+')':''}`));
+  if(S.mandos){
+   const l=PELEA.yo,o=l.orden,a=l.accion,M=MANDOS_PELEA,r=Math.hypot(stick.x,stick.z),g=MANDO.actual,fase=a&&['anticipa','prepara','ejecuta','recupera'][a.fase],sale=!a?'libre':a.fase<2?'finta o esquiva':a.fase===3?'esquiva'+(b.enlaza(l)?', golpe o andar':''):a.sostiene?'esquiva o soltar':'nada: está golpeando';
+   t.push('CONTROLES · '+{tactil:'dedos',teclado:'teclado y ratón',mando:'mando '+ENTRADAS.marca}[ENTRADAS.aparato],'pulsado: '+([...M.pulsado].map(([f,q])=>q+' ['+f+']').join(' · ')||'nada'),'dedos: '+([...TACTIL.dedos].map(([i,q])=>'#'+i+' '+q).join(' · ')||'ninguno'),
+    `palanca ${n0(r*100)} % · quiere ir a ${n0(Math.atan2(o.mx,o.mz)*57.3)}° (${o.mx.toFixed(2)}, ${o.mz.toFixed(2)}) · ${o.corre?'corre':r>.6?'trota':r?'anda':'quieto'}`,`velocidad de verdad ${Math.hypot(l.v.x,l.v.z).toFixed(1)} m/s · vertical ${l.v.y.toFixed(1)}`,`de pulsar a verse ${n0(M.retardo)} ms (sin contar la pantalla)`,'guardado: '+(l.cola?l.cola.que+' '+n0(l.cola.t*1000)+' ms':'nada'),`acción: ${a?a.mov.nombre+' ('+fase+')':'ninguna'} · se puede cortar con: ${sale}`,
+    `objetivo: ${PELEA.objetivo?PELEA.objetivo.l.nombre+' a '+n1(COMBATE.V.dist(l.p,PELEA.objetivo.p))+' m':'nadie'}${M.fijo?' · FIJADO':''} · Poder ${M.rueda?(M.rueda.ya?'lanzado '+(M.rueda.i+1):'eligiendo'):'cerrado'}`,`cámara: ${n0(camYaw*57.3)}° / ${n0(pitch*57.3)}° · sigue ${M.sigue?'sí':'no'} · la mueves tú: ${performance.now()-lastManual<300?'sí':'no'}`,g?`mando: ${g.id.slice(0,40)} · ejes ${[...g.axes].map(x=>x.toFixed(2)).join(' ')}`:'','')
+  }
   texto.textContent=t.join('\n');document.body.classList.toggle('laboT',t.length>0)
  }
  let decisiones=[];
  // ---- el panel ----
  const boton=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{f();b.blur()};return b},titulo=t=>{const h=document.createElement('h4');h.textContent=t;return h},grupo=(...x)=>{const d=document.createElement('div');d.className='fila';d.append(...x);return d};
  const marca=(t,k,hace)=>{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=S[k];i.onchange=()=>{S[k]=i.checked;hace?.(S[k]);aplica()};l.append(t,i);return l},elige=(t,o,v,f)=>{const l=document.createElement('label'),s=document.createElement('select');for(const [a,b] of o)s.add(new Option(b,a));s.value=v;s.onchange=()=>f(s.value);l.append(t,s);return l};
- function aplica(){const b=PELEA.b;if(!b)return;const [yo,r]=b.luchadores;yo.inmortal=S.yoInmortal;r.inmortal=S.rivalInmortal;yo.sinCoste=r.sinCoste=S.sinCoste;r.sinMente=S.iaQuieta;if(S.iaQuieta)Object.assign(r.orden,COMBATE.ordenNueva());PELEA.o.velocidad=S.velocidad;b.quieta=S.parado}
+ function aplica(){const b=PELEA.b;if(!b)return;const [yo,r]=b.luchadores;yo.inmortal=S.yoInmortal;r.inmortal=S.rivalInmortal;yo.sinCoste=r.sinCoste=S.sinCoste;r.sinMente=S.iaQuieta||!!S.practica;if(S.iaQuieta)Object.assign(r.orden,COMBATE.ordenNueva());PELEA.o.velocidad=S.velocidad;b.quieta=S.parado}
  // Cualquier número de los datos se puede cambiar en marcha: se elige el archivo, la ficha y sale una casilla por número
  let que='movimientos',cual='';const numeros=(o,ruta=[])=>Object.entries(o).flatMap(([k,v])=>typeof v==='number'?[[[...ruta,k],v]]:v&&typeof v==='object'?numeros(v,[...ruta,k]):[]);
  function parametros(){
@@ -57,21 +63,31 @@ const LABORATORIO=(()=>{
  function monta(){
   datosOriginales??=JSON.parse(JSON.stringify(D));const yo=PELEA.yo,r=PELEA.b.luchadores[1];
   caja.replaceChildren(titulo('Laboratorio'),grupo(boton('Cerrar',()=>abre(false)),boton('Repetir',()=>PELEA.repite()),boton('Misma pelea',()=>{PELEA.o.semilla=PELEA.o.semillaUsada;PELEA.repite();delete PELEA.o.semilla})),
-   titulo('Ver'),marca('Cajas del cuerpo','cajas'),marca('Golpes y ataques','golpes'),marca('Trayectorias','rutas'),marca('Estados y recursos','estados'),marca('Qué decide la IA','ia'),marca('Registro de daño','daño'),marca('Rendimiento','rinde'),
+   titulo('Ver'),marca('Cajas del cuerpo','cajas'),marca('Golpes y ataques','golpes'),marca('Trayectorias','rutas'),marca('Estados y recursos','estados'),marca('Qué decide la IA','ia'),marca('Registro de daño','daño'),marca('Rendimiento','rinde'),marca('Mandos: qué se pulsa y qué pasa','mandos'),
    titulo('Tiempo'),marca('Parado','parado'),grupo(boton('Un paso',()=>{PELEA.b.paso();PELEA.b.alfa=1}),boton('Diez pasos',()=>{for(let i=0;i<10;i++)PELEA.b.paso();PELEA.b.alfa=1})),elige('Velocidad',[[1,'Normal'],[.5,'Mitad'],[.25,'Un cuarto'],[.1,'Un décimo'],[2,'Doble']],S.velocidad,x=>{S.velocidad=+x;aplica()}),
-   titulo('Reglas'),marca('Tú, invulnerable','yoInmortal'),marca('Rival, invulnerable','rivalInmortal'),marca('Nada cuesta energía','sinCoste'),marca('Rival quieto','iaQuieta'),grupo(boton('Recuperar todo',()=>{for(const l of PELEA.b.luchadores)if(!l.ko){Object.assign(l.rec,l.max);l.agotado=false}})),
+   titulo('Reglas'),marca('Tú, invulnerable','yoInmortal'),marca('Rival, invulnerable','rivalInmortal'),marca('Nada cuesta energía','sinCoste'),marca('Rival quieto','iaQuieta'),elige('Practicar contra',PRACTICA,S.practica,x=>{S.practica=x;tP=0;Object.assign(PELEA.b.luchadores[1].orden,COMBATE.ordenNueva());aplica()}),grupo(boton('Recuperar todo',()=>{for(const l of PELEA.b.luchadores)if(!l.ko){Object.assign(l.rec,l.max);l.agotado=false}})),
    elige('Que el rival use',[['','…'],...[...new Set([...r.movs,'ligero','fuerte'])].map(m=>[m,D.movimientos[m]?.nombre||m])],'',x=>{if(x){r.orden.apunta=COMBATE.centro(yo);r.orden.mov=x}}),
    elige('Estado al rival',[['','…'],...Object.keys(D.estados).map(i=>[i,D.estados[i].nombre||i])],'',x=>x&&estado(r,x)),elige('Estado a ti',[['','…'],...Object.keys(D.estados).map(i=>[i,D.estados[i].nombre||i])],'',x=>x&&estado(yo,x)),
    titulo('Escenario'),...escenario(),titulo('Números'),parametros(),grupo(boton('Copiar cambios',()=>copia(JSON.stringify(cambios(),null,1))),boton('Copiar daño',()=>copia(PELEA.b.registro.map(r=>[n1(r.t),r.de?.nombre||'',r.a.nombre,n1(r.n),r.por,r.nota].join(';')).join('\n')))))
  }
  function abre(si=!abierto){if(!PELEA.activa)return;abierto=si;document.body.classList.toggle('labo',si);if(si){monta();if(document.pointerLockElement){sueltaRaton=false;suelto=true;paraRaton()}}else if(!mobile)lockMouse()}
+ // Para probar los mandos sin prisa: el rival hace siempre lo mismo
+ const PRACTICA=[['','(pelea normal)'],['quieto','Quieto'],['anda','Se mueve de lado'],['vuela','En el aire'],['dispara','Dispara cada 3 segundos']];let tP=0;
+ function practica(b,dt){
+  const l=PELEA.yo,r=b.luchadores[1],o=r?.orden;if(!S.practica||!r||r.ko||b.quieta)return;tP+=dt;const d=V.norm(V.de(l.p.x-r.p.x,0,l.p.z-r.p.z)),lejos=V.plano(l.p,r.p);o.apunta=COMBATE.centro(l);r.rec.energia=r.max.energia;o.mx=o.mz=0;o.sube=false;
+  if(S.practica==='anda'){const s=Math.sin(tP*.9)>0?1:-1,k=lejos<4?-.5:lejos>8?.5:0;o.mx=-d.z*s+d.x*k;o.mz=d.x*s+d.z*k}
+  else if(S.practica==='vuela'){if(r.vuela){if(r.suelo&&tP>.6){o.salta=true;tP=0}else if(!r.suelo)o.sube=r.p.y-r.flota-terreno.altura(r.p.x,r.p.z)<2.4}else if(r.suelo&&tP>1.5){o.salta=true;tP=0}else o.sube=!r.suelo&&r.v.y>0}
+  else if(S.practica==='dispara'&&tP>3){tP=0;o.mov=r.movs.find(m=>D.movimientos[m].forma==='proyectil')||r.movs.find(m=>D.movimientos[m].forma==='flujo')||r.movs[0]}
+ }
+ // Desde el menú de Controles: se entra a pelear contra un rival de práctica con esta parte abierta
+ function prueba(que='quieto'){const v={yo:PELEA.o?.yo||PANTALLA_PELEA.op.yo,rival:'gardevoir'};if(!PELEA.especies().includes(v.rival))v.rival=PANTALLA_PELEA.op.rival;S.practica=que;S.mandos=true;PANTALLA_PELEA.arranca({...v,lugar:PANTALLA_PELEA.op.lugar,sinFin:true,nivel:'facil'})}
  // El ratón se suelta sin que salte la pausa
  let suelto=false;function paraRaton(){wasLocked=false;document.exitPointerLock()}
  PELEA.panel=()=>abierto;$('laboAbre').onclick=()=>abre(true);
  addEventListener('keydown',e=>{if(e.code!=='KeyN'||e.repeat||e.ctrlKey||e.metaKey||!PELEA.activa||paused||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;e.preventDefault();e.stopImmediatePropagation();abre()},true);
  caja.addEventListener('pointerdown',e=>e.stopPropagation());
- const antes=PELEA.alPintar;PELEA.alPintar=dt=>{antes?.(dt);const b=PELEA.b;if(!b)return;dibuja(b);if((reloj+=dt)>.12){reloj=0;escribe(b)}};
+ const antes=PELEA.alPintar;PELEA.alPintar=dt=>{antes?.(dt);const b=PELEA.b;if(!b)return;MANDOS_PELEA.medido();practica(b,dt);dibuja(b);if((reloj+=dt)>.12){reloj=0;escribe(b)}};
  const empieza=PELEA.alEmpezar;PELEA.alEmpezar=b=>{empieza?.(b);decisiones=[];b.avisos.oye('decide',({l,que,nota,extra})=>{decisiones.push(n1(b.t)+' '+l.nombre+': '+que+' ('+n1(nota)+')'+(extra?' '+extra:''));if(decisiones.length>40)decisiones.shift()});aplica();if(abierto)monta()};
- const sale=PELEA.alSalir;PELEA.alSalir=()=>{sale?.();abierto=false;document.body.classList.remove('labo','laboT');lineas.visible=false;S.parado=false;S.velocidad=1};
- return {S,abre,aplica,cambios,get abierto(){return abierto}}
+ const sale=PELEA.alSalir;PELEA.alSalir=()=>{sale?.();abierto=false;document.body.classList.remove('labo','laboT');lineas.visible=false;S.parado=false;S.velocidad=1;S.practica='';S.mandos=false};
+ return {S,abre,aplica,prueba,cambios,get abierto(){return abierto}}
 })();

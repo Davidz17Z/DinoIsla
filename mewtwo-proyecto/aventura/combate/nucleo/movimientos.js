@@ -18,7 +18,7 @@
    if(l.mente){const N=l.mente.N,T=m.tiempos[0]+m.tiempos[1];a.alarga=Math.max(N.avisa||1,m.forma!=='barrera'&&!l.combo?(N.minimo||0)/T:0)}
   l.ultimo={id,t:b.t};
    // golpear de cerca: mientras arma el golpe se acerca solo al que tiene delante, salvo que se esté pidiendo ir hacia otro lado
-   if(m.forma==='golpe'){const v=b.cercano(l,m.avance+m.alcance+1.7,1.9),o=l.orden;if(v){const x=v.p.x-l.p.x,z=v.p.z-l.p.z;if((o.mx*x+o.mz*z)/(Math.hypot(x,z)||1)>-.35)a.presa=v}}
+   if(m.forma==='golpe'){const v=l.sinAyuda?null:b.cercano(l,m.avance+m.alcance+1.7,1.9),o=l.orden;if(v){const x=v.p.x-l.p.x,z=v.p.z-l.p.z;if((o.mx*x+o.mz*z)/(Math.hypot(x,z)||1)>-.35)a.presa=v}}
    b.avisos.di('movimiento',{l,mov:m,accion:a});fase(l,a,0);return true
   }
   const frena=l=>1+REGLAS.cansancio.recupera*l.cansado;
@@ -32,6 +32,8 @@
   function finta(l){const a=l.accion;if(!a||a.fase>1||a.fase===1&&!a.mov.carga)return false;if(a.fase===1)l.recargas[a.mov.id]=Math.max(l.recargas[a.mov.id]||0,(a.mov.recarga||0)*.4);const c=coste(a.mov);l.rec.energia=Math.min(l.max.energia,l.rec.energia+(c.energia||0)*(a.fase===0?.8:.4));b.corta(l,'finta');return true}
   function pasaAccion(l,dt){
    const a=l.accion;if(!a)return;if(a.parado>0){a.parado-=dt;return}const m=a.mov,o=l.orden;a.t+=dt;a.total+=dt;l.acerca=false;
+   // el final de un golpe se puede dejar andando: el cuerpo no se queda clavado hasta que acabe la animación
+   if(l.control==='jugador'&&a.fase===3&&!l.cola&&enlaza(l)&&Math.hypot(o.mx,o.mz)>.6){termina(l);return}
    if(a.presa&&a.fase<2&&!a.presa.ko){const v=a.presa,x=v.p.x-l.p.x,z=v.p.z-l.p.z,d=Math.hypot(x,z)||1,falta=d-(l.radio+v.radio)-m.avance*.7-m.alcance*.35*Math.min(1,l.alto);if(falta>0){const queda=Math.max(.03,(m.tiempos[0]+m.tiempos[1])*a.alarga-a.total),s=Math.min(falta/queda,l.anatomia.pesado?3.4:l.suelo?7.5:9);l.v.x+=(x/d*s-l.v.x)*Math.min(1,dt*22);l.v.z+=(z/d*s-l.v.z)*Math.min(1,dt*22);l.acerca=true}
     // saltando, también se pone a su altura
     if(!l.suelo&&!l.volando&&!m.pica&&d<4.5){const queda=Math.max(.06,(m.tiempos[0]+m.tiempos[1])*a.alarga+m.tiempos[2]*.5-a.total),y=lim((v.p.y+v.alto*.55-l.p.y-l.alto*.5)/queda,-7,4.2);l.v.y+=(y-l.v.y)*Math.min(1,dt*13)}}
@@ -48,19 +50,22 @@
   function obedece(l,dt){
    const o=l.orden,R=REGLAS;if(l.ko){o.mov=null;o.esquiva=o.salta=false;return}
    if(o.cancela)finta(l);
-   if(o.mov){l.cola={que:o.mov,t:.34};o.mov=null}else if(o.esquiva&&l.pose!=='volando'){l.cola={que:'esquiva',t:.26};o.esquiva=false}else if(o.salta&&l.pose!=='volando'){l.cola={que:'salta',t:.2};o.salta=false}
+   // Esquivar manda sobre todo lo demás y borra lo que estuviera guardado: nunca sale después un ataque viejo. Cuánto se guarda está en reglas.json
+   const G=R.guardado[l.control==='jugador'?'jugador':'ia'],quieto=l.pose!=='volando',cubre=l.control==='jugador'&&o.guardia&&!l.cubria;l.cubria=o.guardia;if(cubre&&l.cola&&l.cola.que!=='esquiva')l.cola=null;   // se cubre: ha cambiado de idea, y lo que esperaba turno se olvida
+   if(o.esquiva&&quieto){l.cola={que:'esquiva',t:G.esquiva,hacia:o.hacia};o.esquiva=false;o.mov=null}else if(o.mov){l.cola={que:o.mov,t:G.mov};o.mov=null}else if(o.salta&&quieto){l.cola={que:'salta',t:G.salta};o.salta=false}
+   o.hacia=null;
    if(l.cola){
     const q=l.cola.que;let hecho=false;
-    if(q==='esquiva')hecho=esquiva(l);else if(q==='salta')hecho=salta(l);
+    if(q==='esquiva')hecho=esquiva(l,l.cola.hacia);else if(q==='salta')hecho=salta(l);
     else{const id=resuelve(l,q),g=q==='ligero';hecho=empieza(l,id);if(hecho){if(g){const m=MOVS[id];l.combo=m.sigue??0;l.tCombo=-(m.tiempos[0]+m.tiempos[1]+m.tiempos[2]+m.tiempos[3])}else l.combo=0}else if(!l.accion&&falta(l,id)){b.avisos.di('noPuede',{l,id,falta:falta(l,id)});hecho=true}}
     if(hecho||(l.cola.t-=dt)<=0)l.cola=null
    }
    // guardia: se puede levantar en cualquier momento libre, y tarda un instante
    const quiere=o.guardia&&puede(l)&&!l.accion&&!l.esquiva&&!l.agotado&&(l.suelo||l.volando);if(quiere&&!l.guardia){l.guardia={t:-R.guardia.sube};b.avisos.di('cubre',{l})}else if(!quiere&&l.guardia)l.guardia=null;if(l.guardia)l.guardia.t+=dt
   }
-  function esquiva(l){
+  function esquiva(l,hacia){
    const R=REGLAS.esquiva,o=l.orden;if(!puede(l)||l.esquiva||l.tEsquiva<R.espera||l.agotado)return false;const a=l.accion;if(a){if(a.fase===2&&!a.sostiene||a.fase===3&&a.t<a.dura*(a.mov.rango==='fuerte'?.35:.12))return false;if(a.fase<2)finta(l);b.corta(l,'esquiva')}
-   let x=o.mx,z=o.mz;const m=Math.hypot(x,z);if(m<.2){const f=adelante(l);x=-f.x;z=-f.z}else{x/=m;z/=m}
+   let x=hacia?hacia.x:o.mx,z=hacia?hacia.z:o.mz;const m=Math.hypot(x,z);if(m<.2){const f=adelante(l);x=-f.x;z=-f.z}else{x/=m;z/=m}
    const largo=l.anatomia.esquiva*(1-R.seguidas*Math.min(3,l.esquivas))*(1-.2*l.cansado)*(l.suelo?1:.8)*(b.entorno.agarre(l.p.x,l.p.z)*.35+.65);cansa(l,REGLAS.recursos.aguante.esquiva*(1+.2*l.esquivas));l.esquivas++;l.guardia=null;l.esquiva={t:0,x,z,largo,perfecta:false,desde:V.copia(l.p)};if(!l.suelo&&l.v.y<0)l.v.y*=.3;b.avisos.di('esquiva',{l,x,z});return true
   }
   function salta(l){

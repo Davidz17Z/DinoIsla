@@ -1,7 +1,7 @@
 // Qué se ve, se oye y se nota de cada cosa que avisa el núcleo. Una línea por aviso: aquí no se decide nada de la pelea.
 const REACCIONES=(()=>{
  const V=COMBATE.V,{suelta,echa,CALMA,az}=EFECTOS,S=SONIDO_PELEA,C=CAMARA_PELEA,ARRIBA=V.de(0,1,0),TAM={leve:.3,media:.5,fuerte:.82},corta=l=>l?clamp(.4+.38*l.alto,.48,1.1):1;   // el golpe de uno pequeño se ve pequeño
- const act=l=>PELEA.actor(l),voz=(l,t,v=.6,p=1)=>{if(Math.random()<p)act(l)?.x.playVoice(t,v)},mia=l=>l===PELEA.yo,vibra=ms=>{if(mobile&&!CALMA)try{navigator.vibrate?.(ms)}catch{}};
+ const act=l=>PELEA.actor(l),voz=(l,t,v=.6,p=1)=>{if(Math.random()<p)act(l)?.x.playVoice(t,v)},mia=l=>l===PELEA.yo,vibra=ms=>ENTRADAS.vibra(ms);
  const lado=d=>d?clamp(d.x*Math.cos(camYaw)-d.z*Math.sin(camYaw),-1,1):0,pie=l=>V.de(l.p.x,l.p.y-l.flota+.05,l.p.z);
  const polvo=(p,k,n=6)=>{const q=PELEA.b.entorno.casilla?.(p.x,p.z),moja=q&&(q.honda||q.moja>.4)||terreno.nivel(p.x,p.z)>terreno.altura(p.x,p.z)+.02;if(moja)return echa('Agua',p,ARRIBA,2.4*k,.7*k,.22);for(let i=EFECTOS.cant(n*k);i--;){const a=Math.random()*TAU;suelta('humo',p,.12+.12*k,0xa99a7c,0xa99a7c,{v:V.de(Math.cos(a)*1.9*k,.3+.5*Math.random(),Math.sin(a)*1.9*k),vida:.5+.3*Math.random(),crece:2.4,frena:3,alfa:.42,suma:0})}};
  // Los anillos de golpe miran hacia donde va el golpe, pero nunca se ponen de canto a la cámara: de canto solo se vería una raya
