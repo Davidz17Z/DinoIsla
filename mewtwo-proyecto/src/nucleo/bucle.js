@@ -44,6 +44,7 @@ function loop(now){
  govern(tarde,now);dt=Math.min(dt,.0833);
  if(paused){if(viewportDirty){mundo.dibuja?mundo.dibuja():renderer.render(scene,cam);viewportDirty=false}return}
  viewportDirty=false;
+ if(mundo.simula){hitStop=slowMo=0;mundo.simula(dt);updateCamera(dt);santuario.actualiza(dt);followLighting();mundo.dibuja?mundo.dibuja():renderer.render(scene,cam);return}
  // Efectos de tiempo: congelado breve al impactar (hit-stop) y cámara lenta en los K.O.
  const scale=hitStop>0?(mobile?.55:.2):slowMo>0?.3+.7*ramp(1.4-slowMo,1.1,1.4):1;hitStop=Math.max(0,hitStop-dt);slowMo=Math.max(0,slowMo-dt);
  // La física no depende del tamaño del paso (fisica.js): a 60 fps basta un paso por cuadro.

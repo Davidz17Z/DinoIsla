@@ -26,16 +26,17 @@
   return opcionesPersonajes().map(o=>{
    const yo=o.id===idJugador()&&(o.forma??null)===(seleccion.forma??null),b=boton(o.nombre,()=>{eligePersonaje(o.id,o.forma);togglePause(false)},yo?estrella():'');if(yo)b.setAttribute('aria-current','true');return b})
  }
- const raiz=()=>[boton('Seguir',()=>togglePause(false)),boton('Partida',()=>$('partidaAbre').click()),...(prota.prueba?[boton('Personaje',()=>ir('PERSONAJE'))]:[]),boton('Controles',()=>ir('CONTROLES')),boton('Ajustes',()=>ir('GRÁFICOS')),boton('Créditos',()=>ir('CRÉDITOS')),...(mobile?[boton(MAPA.vuelve,()=>$('restart').click())]:[])];
- const PAGINAS={PAUSA:'Pausa',PERSONAJE:'Personaje',CONTROLES:'Controles','GRÁFICOS':'Ajustes','CRÉDITOS':'Créditos'};let antes='';
+ const pelea=()=>typeof PANTALLA_PELEA==='undefined'?null:PANTALLA_PELEA;   // combate/vista/interfaz.js se carga después
+ const raiz=()=>PELEA.activa?pelea().raiz(boton,ir):[boton('Seguir',()=>togglePause(false)),boton('Partida',()=>$('partidaAbre').click()),...(prota.prueba?[boton('Personaje',()=>ir('PERSONAJE'))]:[]),boton('Combate de prueba',()=>ir('COMBATE')),boton('Controles',()=>ir('CONTROLES')),boton('Ajustes',()=>ir('GRÁFICOS')),boton('Créditos',()=>ir('CRÉDITOS')),...(mobile?[boton(MAPA.vuelve,()=>$('restart').click())]:[])];
+ const PAGINAS={PAUSA:'Pausa',PERSONAJE:'Personaje',CONTROLES:'Controles','GRÁFICOS':'Ajustes','CRÉDITOS':'Créditos',COMBATE:'Combate de prueba',FIN:'Fin'};let antes='';
  function pinta(){
   if(tapa.hidden){antes='';return}
   const p=PAGINAS[titulo.textContent]?titulo.textContent:'PAUSA';if(p===antes)return;
-  const volvia=antes;antes=p;$('menuTitulo').textContent=PAGINAS[p];$('menuVolver').hidden=p==='PAUSA';const clases=()=>{menu.classList.toggle('muchas',p==='PERSONAJE');menu.classList.toggle('ancho',['CONTROLES','GRÁFICOS','CRÉDITOS'].includes(p))};if(volvia){estira(menu,clases);anima([$('menuTitulo'),$('menuVolver')])}else clases();
-  const conLista=p==='PAUSA'||p==='PERSONAJE';lista.hidden=!conLista;rollo.hidden=conLista;mandos.hidden=p!=='CONTROLES';ajustes.hidden=p!=='GRÁFICOS';creditos.hidden=p!=='CRÉDITOS';rollo.scrollTop=0;$('verSonido').value=muted?'0':'1';pintaPrueba();
-  if(conLista)lista.replaceChildren(...(p==='PAUSA'?raiz():personajes()));
-  const t=Math.round(partida.tiempo/60),pie=$('menuPie');pie.hidden=p!=='PAUSA';const n=prota.nombre,viaje=(t<1?'recién llegado':t<60?t+(t===1?' minuto':' minutos')+' de viaje':Math.floor(t/60)+' h '+t%60+' min de viaje');pie.textContent=(n?n+', '+viaje:viaje[0].toUpperCase()+viaje.slice(1))+'. '+bosque.vistos.size+' de '+bosque.total+' lugares.';
-  if(!conLista)anima([...(p==='CONTROLES'?mandos:p==='CRÉDITOS'?creditos:ajustes).children]);
+  const volvia=antes;antes=p;$('menuTitulo').textContent=p==='FIN'?pelea().fin:PAGINAS[p];$('menuVolver').hidden=p==='PAUSA'||p==='FIN';const clases=()=>{menu.classList.toggle('muchas',p==='PERSONAJE');menu.classList.toggle('ancho',['CONTROLES','GRÁFICOS','CRÉDITOS','COMBATE'].includes(p))};if(volvia){estira(menu,clases);anima([$('menuTitulo'),$('menuVolver')])}else clases();
+  const conLista=['PAUSA','PERSONAJE','FIN'].includes(p),suya=$('peleaBox');if(suya){suya.hidden=p!=='COMBATE';if(p==='COMBATE')pelea().pagina()}lista.hidden=!conLista;rollo.hidden=conLista;mandos.hidden=p!=='CONTROLES';ajustes.hidden=p!=='GRÁFICOS';creditos.hidden=p!=='CRÉDITOS';rollo.scrollTop=0;$('verSonido').value=muted?'0':'1';pintaPrueba();
+  if(conLista)lista.replaceChildren(...(p==='PAUSA'?raiz():p==='FIN'?pelea().final(boton,ir):personajes()));
+  const t=Math.round(partida.tiempo/60),pie=$('menuPie');pie.hidden=p!=='PAUSA'||PELEA.activa;const n=prota.nombre,viaje=(t<1?'recién llegado':t<60?t+(t===1?' minuto':' minutos')+' de viaje':Math.floor(t/60)+' h '+t%60+' min de viaje');pie.textContent=(n?n+', '+viaje:viaje[0].toUpperCase()+viaje.slice(1))+'. '+bosque.vistos.size+' de '+bosque.total+' lugares.';
+  if(!conLista)anima([...(p==='CONTROLES'?mandos:p==='CRÉDITOS'?creditos:p==='COMBATE'?suya:ajustes).children]);
   const foco=conLista?(p==='PERSONAJE'?lista.querySelector('[aria-current]'):[...lista.children].find(b=>b.textContent===PAGINAS[volvia]))||lista.firstElementChild:$('menuVolver');foco.focus({preventScroll:true})
  }
  $('menuVolver').onclick=()=>ir('PAUSA');
@@ -43,7 +44,7 @@
  señala(tapa);
  addEventListener('keydown',e=>{
   if(tapa.hidden||!$('partida').hidden)return;
-  if(e.code==='Escape'&&antes&&antes!=='PAUSA'){e.preventDefault();e.stopImmediatePropagation();SONIDOS.toca('vuelve');ir('PAUSA')}
+  if(e.code==='Escape'&&antes&&antes!=='PAUSA'&&antes!=='FIN'){e.preventDefault();e.stopImmediatePropagation();SONIDOS.toca('vuelve');ir('PAUSA')}
   else if(mueve(menu,e)||e.code==='Space')e.stopImmediatePropagation()
  },true);
  // La lista de mandos la escribe interfaz.js según el personaje

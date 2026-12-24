@@ -120,7 +120,7 @@ const bosque=(()=>{
  const vistos=new Set((()=>{try{return JSON.parse(localStorage.getItem(LUGARES_VISTOS))||[]}catch{return []}})().filter(i=>LUGARES.some(l=>l.id===i)));
  const recuerda=()=>{aqui=null;try{localStorage.setItem(LUGARES_VISTOS,JSON.stringify([...vistos]))}catch{}};
  function visita(){
-  if(mundo.cine)return;
+  if(mundo.cine||mundo.simula)return;
   const l=LUGARES.find(l=>pos.y<14&&Math.hypot(pos.x-l.x,pos.z-l.z)<l.r&&!(base>l.tope));
   if(!l){if(aqui&&Math.hypot(pos.x-aqui.x,pos.z-aqui.z)>aqui.r+3)aqui=null;return}
   if(l===aqui)return;const nuevo=!vistos.has(l.id);
@@ -164,7 +164,7 @@ const bosque=(()=>{
  // Las teclas del combate no hacen nada aquí
  const SIN_USO=new Set(['KeyT','KeyI','KeyQ','KeyE','KeyR','KeyX','KeyJ','KeyK','KeyL','KeyN','KeyO']);
  addEventListener('keydown',e=>{if(mundo.tecla?.(e)){e.preventDefault();e.stopImmediatePropagation();return}if(SIN_USO.has(e.code)&&!(mundo.pelea&&e.code==='KeyJ')&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
- addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation();if(mundo.pelea&&!paused&&!e.button){unlock();lockMouse();attack(0)}}},true);
+ addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation();if(mundo.boton?.(e))return;if(mundo.pelea&&!paused&&!e.button){unlock();lockMouse();attack(0)}}},true);
 
  // Las sombras se rehacen en todos los cuadros: con la del cuadro anterior, la sombra del cuerpo sobre sí mismo queda fuera de sitio y
  // parpadea (se nota mucho a 90 o 120 Hz). Si el equipo no llega, dan sombra menos plantas (vegetacion.js)
@@ -173,7 +173,7 @@ const bosque=(()=>{
   luz.actualiza(dt,base);vegetacion.actualiza();paisaje.actualiza(dt,base);scene.fog.density=ambiente.DENSIDAD*paisaje.densidad*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base);vida.actualiza(dt,base);sueltos.actualiza(dt,base);espacio.actualiza(dt,base)
  }
  look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
- return {grupo,actualiza,limita,vistos,recuerda,baja,TECHO,get base(){return base},total:LUGARES.length}
+ return {grupo,actualiza,situa:y=>mueveMundo(y-base,false),limita,vistos,recuerda,baja,TECHO,get base(){return base},total:LUGARES.length}
 })();
 // El protagonista de la aventura. El selector (tecla B o tocar el nombre) empieza por él.
 seleccion={id:'astreo',forma:null};

@@ -24,6 +24,8 @@ const mundo={
  inicio:[0,0],            // dónde se empieza y se vuelve con C
  mira:null,               // hacia dónde se gira el jugador si está quieto (rad): al hablar con alguien
  plano:null,              // (dt, punto): mueve la cámara y el punto al que mira, para una conversación
+ simula:null,             // (dt): sustituye a la simulación normal mientras hay otra cosa en marcha (aventura/combate)
+ boton:null,              // (evento del ratón) → true si ya lo ha usado una pelea
  tecla:null,              // (evento) → true si ya la ha usado una conversación
  alto:null,               // (): cuánto se ha movido el mundo hacia abajo (m), para dejar quietas las sombras
  pelea:false,             // hay una pelea en el mundo abierto (aventura/duelo.js)

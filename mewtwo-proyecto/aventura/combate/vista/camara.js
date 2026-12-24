@@ -1,0 +1,44 @@
+// Cámara de la pelea (CinematicCameraController). Manda siempre el jugador: el ratón o el dedo la giran y esto solo encuadra. Se pone detrás del
+// Pokémon, algo a un lado, y mira entre él y el rival; se aleja si se separan, se acerca y se inclina un instante en los golpes grandes y en los
+// choques, y nunca cambia hacia dónde se mueve el jugador. En Ajustes de la pelea se puede suavizar o quitar del todo.
+const CAMARA_PELEA=(()=>{
+ const foco=vec(),mira=vec(),A=vec(),D=vec(),B=vec();let lejos=0,entra=0,golpe=0,ladea=0,ladeaA=0,libre=9,nueva=true,tiembla=0,fov=0,guia=1,anda=0;
+ const guardada=()=>{try{return localStorage.getItem('mewtwo-pelea-camara')||''}catch{return ''}};let modo=['cine','suave','quieta'].includes(guardada())?guardada():matchMedia('(prefers-reduced-motion:reduce)').matches?'suave':'cine';
+ const fuerza=()=>modo==='cine'?1:modo==='suave'?.35:0,ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ function golpea(k,lado=0){golpe=Math.max(golpe,k*fuerza());ladeaA=clamp(lado,-1,1)*.045*k*fuerza()}
+ const sacude=k=>{tiembla=Math.min(.6,Math.max(tiembla,k*fuerza()*(camCfg.shake??1)))};
+ function plano(dt,camFocus){
+  const b=PELEA.b,yo=PELEA.yo,x=yo&&PELEA.actor(yo);if(!x)return;const base=bosque.base,ver=PELEA.o.mira,ve=ver&&PELEA.rival?COMBATE.centro(PELEA.rival):PELEA.mira,fin=b.fase==='fin',f=fuerza();
+  // ayuda suave: solo si el jugador no la está moviendo. Va hacia el rival cuando se sale de la vista
+  const quieto=performance.now()-lastManual>(mobile?700:900);let d=0,h=0,dv=0;
+  if(ve){const ex=ve.x-x.P.x,ez=ve.z-x.P.z;d=Math.hypot(ex,ez);dv=Math.abs(ve.y-(x.P.y+yo.alto*.6));h=Math.atan2(-ex,-ez);
+   const q=ang(h-camYaw),orilla=mobile?.34:.5;guia=lerp(guia,quieto&&!fin?1:0,1-Math.exp(-dt*4));if(Math.abs(q)>orilla&&d>.6&&PELEA.sigue&&!ver)camYaw+=(q-Math.sign(q)*orilla)*(1-Math.exp(-dt*3.1*guia*(modo==='quieta'?.6:1)))}
+  // al mirar una pelea sin jugar: de lado, con los dos a la vista
+  if(ver&&ve&&!fin&&d>.8){const a=ang(h+PI/2-camYaw),c=ang(h-PI/2-camYaw),q=Math.abs(a)<Math.abs(c)?a:c;camYaw+=clamp(q,-.9,.9)*(1-Math.exp(-dt*1.6));if(quieto)camPitch=lerp(camPitch,.0,1-Math.exp(-dt))}
+  if(fin){anda+=dt;camYaw+=dt*.16*f}else anda=0;
+  const alto=yo.alto,otro=PELEA.rival,portrait=cam.aspect<1,ancho=clamp(dist/3.93,.62,1.7);
+  // Distancia: según el tamaño de los dos y lo separados que estén, sin que el rival se haga diminuto
+  const tam=Math.max(alto,otro?otro.alto*.62:0,.8),quiere=(1.75+1.28*tam+Math.min(3.1,d*.27)+Math.min(3.2,Math.max(0,dv-.5))+(otro?Math.max(0,otro.alto-1.9)*.7:0))*ancho*(portrait?1.45:1)*(ver?1+Math.min(.7,d*.045):1)*(b.concentrado?.82:1)*(b.forcejeos.length?1.12:1)+(ver&&otro?Math.max(0,dv+.5*(yo.alto+otro.alto)-2.2)*1.1:0);
+  lejos=nueva?quiere:lerp(lejos,quiere,1-Math.exp(-dt*2.6));
+  // Punto al que mira: el jugador, corrido hacia el rival lo justo para que quepan los dos
+  const cerca=clamp(1-(d-1)/3),k=ve?ver?.5:Math.min(.42,1.5/Math.max(1,d))*(1-.25*cerca):0;A.set(x.P.x,x.P.y-base+yo.alto*.72+.12,x.P.z);if(ve)B.set(ve.x,ve.y-base,ve.z);if(k){const y=A.y;A.lerp(B,k);A.y=lerp(y,B.y,Math.max(k,Math.min(.48,dv*.2)))}A.y=Math.max(A.y,x.P.y-base+yo.alto*.5);
+  if(nueva)foco.copy(A);else foco.lerp(A,1-Math.exp(-dt*9));
+  const s=Math.sin(camYaw),c=Math.cos(camYaw),hombro=ver?0:(portrait?.14:.52)*Math.sqrt(tam)*clamp(d/2.2,.45,1);mira.copy(foco);
+  const pi=clamp(camPitch+.09+.12*cerca,-.4,1.1);D.set(s*Math.cos(pi),Math.sin(pi),c*Math.cos(pi));let L=lejos*(1-.1*golpe);
+  mira.x+=c*hombro;mira.z-=s*hombro;
+  // Nada entre la cámara y el jugador: si hay un tronco o una roca en medio, se acerca
+  let L2=L;for(const q of terreno.cerca(mira.x,mira.z)){if(q.r<.18)continue;for(let i=3;i<=10;i++){const u=L*i/10,px=mira.x+D.x*u,pz=mira.z+D.z*u,py=mira.y+D.y*u+base,m=terreno.contacto(q,px,pz);if(m&&m.d<.16&&py<(q.tope??m.alto??1e9)&&py>(q.bajo??-1e9)){L2=Math.min(L2,Math.max(alto*.9+.5,u-L/10));break}}}
+  libre=nueva?L2:L2<libre?lerp(libre,L2,1-Math.exp(-dt*14)):lerp(libre,L2,1-Math.exp(-dt*2.2));const l=Math.min(L,libre);
+  cam.position.copy(mira).addScaledVector(D,l);
+  const y=Math.max(terreno.altura(cam.position.x,cam.position.z),terreno.nivel(cam.position.x,cam.position.z))-base+.22;if(cam.position.y<y)cam.position.y=y;
+  camFocus.copy(mira);
+  // efectos cortos: acercarse, ladearse y temblar. No mueven el punto al que se apunta
+  golpe*=Math.exp(-dt*6);ladeaA*=Math.exp(-dt*7);ladea=lerp(ladea,ladeaA,1-Math.exp(-dt*16));cam.up.set(Math.sin(ladea)*c,Math.cos(ladea),-Math.sin(ladea)*s);
+  const meta=(portrait?50:46)-7*golpe-(b.concentrado?5*f:0)+(yo.corre?3*f:0)+(b.forcejeos.length?-3*f:0);fov=nueva?meta:lerp(fov,meta,1-Math.exp(-dt*(golpe>.2?14:5)));if(Math.abs(cam.fov-fov)>.02){cam.fov=fov;cam.updateProjectionMatrix()}
+  if(tiembla>.002){const t=EFECTOS.hora;A.set(Math.sin(t*71),Math.cos(t*63),Math.sin(t*57)).multiplyScalar(tiembla*.16);camFocus.add(A);cam.position.addScaledVector(A,.6);tiembla*=Math.exp(-dt*9)}
+  nueva=false
+ }
+ // Desde la cámara hacia delante, en el mapa: con esto se apunta
+ function rayo(){const d=cam.getWorldDirection(A);return {o:{x:cam.position.x,y:cam.position.y+bosque.base,z:cam.position.z},d:{x:d.x,y:d.y,z:d.z}}}
+ return {plano,golpea,sacude,rayo,empieza(){nueva=true;golpe=tiembla=ladea=ladeaA=0;libre=99},acaba(){cam.up.set(0,1,0);camFov=cam.fov},get modo(){return modo},set modo(m){modo=m;try{localStorage.setItem('mewtwo-pelea-camara',m)}catch{}}}
+})();

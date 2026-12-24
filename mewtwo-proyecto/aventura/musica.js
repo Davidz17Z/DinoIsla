@@ -35,12 +35,12 @@ const musica=(()=>{
  async function remate(n){const b=await busca(n);if(!b)return;aparta=n==='lugar'?6:9;suelta(b,n,.02,sale)}
  const puede=()=>si&&!muted&&!!audio&&audio.state==='running'&&abre(),zona=()=>{const {media,alta}=paisaje.peso;return media>.5?'niebla':alta>.5?'altura':'bosque'};
  const enPortada=()=>{const e=document.getElementById('partida');return !!e&&!e.hidden&&e.classList.contains('portada')};
- const P=.25;
+ const P=.25;let animo=null;
  function tic(){
   if(!audio||audio.state!=='running'||document.hidden||!abre())return;const t=audio.currentTime;aparta=Math.max(0,aparta-P);
-  sale.gain.setTargetAtTime(si&&!muted?fuerte:0,t,.3);baja.gain.setTargetAtTime((dialogo.con?.5:1)*(aparta?.15:1),t,aparta?.12:.8);if(!si||muted)return;
+  sale.gain.setTargetAtTime(si&&!muted?fuerte:0,t,.3);baja.gain.setTargetAtTime((dialogo.con?.5:1)*(aparta?.15:1)*(animo??1),t,aparta?.12:.8);if(!si||muted)return;
   const n=ahora?.n;
-  if(mundo.pelea){if(n!=='pelea'&&viene!=='pelea')pone('pelea',.15);return}
+  if(mundo.pelea||mundo.simula){if(n!=='pelea'&&viene!=='pelea')pone('pelea',.15);return}
   if(n==='pelea'||viene==='pelea'){corta(1.4);silencio=14;return}
   if(enPortada()){if(!n&&!viene&&(silencio-=P)<=4.5)pone('portada',1);return}
   if(mundo.cine){if(n||viene)corta(2.5);silencio=4;return}
@@ -54,7 +54,8 @@ const musica=(()=>{
  for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{if(enPortada())unlock()},{capture:true,once:true});
  // frase(true): al descubrir un lugar. frase(): que empiece ya la pieza de este sitio
  function frase(corta){if(!puede()||mundo.pelea)return false;if(corta){if(!hayArchivo('musica-lugar'))return false;remate('lugar')}else pone(zona());return true}
- return {toca,frase,victoria(){if(puede())remate('victoria')},get suena(){return ahora?.n||''},get frases(){return frases},
+ // Cuánto aprieta la pelea (0 a 1): la música sube con ella. null: como siempre
+ return {toca,frase,animo(k){animo=k==null?null:.62+.5*k},victoria(){if(puede())remate('victoria')},get suena(){return ahora?.n||''},get frases(){return frases},
   get si(){return si},set si(v){si=v;guarda('musica',v?'1':'0');if(v)silencio=Math.min(silencio,2);else if(ahora)corta(.8)},
   get volumen(){return fuerte},set volumen(v){fuerte=clamp(+v||1,.3,1.8);guarda('musica-volumen',fuerte)}}
 })();

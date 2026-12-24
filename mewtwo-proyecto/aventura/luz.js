@@ -8,7 +8,7 @@ const luz=(()=>{
  renderer.toneMapping=T.CustomToneMapping;renderer.toneMappingExposure=1;
  // Lo que comparten todos los materiales. three copia los valores de cada material; aquí se meten sin copiar, para cambiarlos una vez para todos
  const L={luzCarta:{value:null},luzManchas:{value:terreno.detalle},luzBase:{value:0},luzHora:{value:0},luzNubes:{value:1}},LADO=terreno.LADO.toFixed(1);
- {const U=T.UniformsUtils,copia=U.clone,suyos=new Set(['lambert','standard','phong','toon'].map(k=>T.ShaderLib[k].uniforms));U.clone=u=>{const r=copia(u);if(suyos.has(u))Object.assign(r,L);return r}}
+ {const U=T.UniformsUtils,copia=U.clone,suyos=new Set(['lambert','standard','physical','phong','toon'].map(k=>T.ShaderLib[k].uniforms));U.clone=u=>{const r=copia(u);if(suyos.has(u))Object.assign(r,L);return r}}
  // cuánto sol dejan pasar las nubes en un punto del mapa (xz) a una altura (1, todo). La misma cuenta está en «sol», para el sonido y los rayos
  const NUBES=`float solNube(vec2 q,float y){q-=vec2(${n(S.x/S.y)},${n(S.z/S.y)})*y;q-=vec2(1.9,.7)*luzHora;return 1.-luzNubes*.62*smoothstep(.57,.72,textureLod(luzManchas,q*.0052,0.).a*.72+textureLod(luzManchas,q*.017+.3,0.).a*.28);}`;
  const CURVA=`vec3 CustomToneMapping(vec3 c){

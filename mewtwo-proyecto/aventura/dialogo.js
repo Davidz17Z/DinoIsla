@@ -57,7 +57,7 @@ const dialogo=(()=>{
   return mejor
  }
  function actualiza(dt){
-  gente.actualiza(dt,con);descanso=Math.max(0,descanso-dt);listo=Math.max(0,listo-dt);
+  gente.actualiza(dt,con);if(mundo.simula){cerca=null;return}descanso=Math.max(0,descanso-dt);listo=Math.max(0,listo-dt);
   if(!con){cerca=busca();return}
   if(con.lejos>7){cierra();return}   // algo se ha llevado al jugador lejos
   mundo.mira=aProta();
