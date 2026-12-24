@@ -109,6 +109,7 @@ const TRAZO=(()=>{
   ilusion:'p 12,3.500 15.800,7.500 14.800,13.500 17,21 7,21 9.200,13.500 8.200,7.500|r 1.900 6.500,12 4,8 95,265|r 1.900 17.500,12 4,8 -85,85',
   agarre:'R 2.800 12,11 9,8.500 20,-120|R 2.800 12,11 9,8.500 160,300|c 2.400 6,17 9,19.500 12,22.500|c 2.400 18,17 15,19.500 12,22.500|o 12,11 2.600',
   campo:'R 2.800 12,12 9.800,9.800 0,210|R 2.600 12,12 6.200,6.200 180,390|o 12,12 2.400|* 20,4.500 2.700',
+  refuerzo:'c 4 12,22 12.6,13 12,2|c 3 5,21 5.800,14.500 4.200,9|c 3 19,21 18.2,14.500 19.8,9|h 2.600 7,8 12,2|h 2.600 17,8 12,2',
   muro:'P 2.500,21 3.800,9.500 7.500,6 9.200,21|P 9.800,21 10.600,5.500 13.500,2 15.800,21|P 16.400,21 17,10.500 20,8 21.800,21'
  };
  // Los tipos. Cada uno se reconoce por la forma, no solo por el color
@@ -157,7 +158,7 @@ const TRAZO=(()=>{
   area:'M26 5C38 -1 50 7 62 4 74 0 86 8 98 4 118 -1 139 9 139 28 139 47 118 57 98 52 86 48 74 56 62 52 50 49 38 57 26 51 12 49 1 42 1 28 1 14 12 7 26 5Z',
   astral:'M29 0C31 6 36 7 44 5H108C124 8 128 20 139 28 128 36 124 48 108 51H44C36 49 31 50 29 56 24 40 14 33 1 28 14 23 24 16 29 0Z'
  };
- const FAMILIA={golpe:'fisica',carga:'fisica',proyectil:'proyectil',flujo:'proyectil',barrera:'defensa',ilusion:'defensa',muro:'defensa',onda:'area',agarre:'area',campo:'area'};
+ const FAMILIA={golpe:'fisica',carga:'fisica',proyectil:'proyectil',flujo:'proyectil',barrera:'defensa',ilusion:'defensa',muro:'defensa',refuerzo:'defensa',onda:'area',agarre:'area',campo:'area'};
  return {pincel,curva,camino,arco,estrella,punto,dibuja,silueta,placa,svg,
   icono:(k,c)=>svg(trazado.icono(k),c),familia:(k,c)=>svg(trazado.familia(k),c),elemento:(k,c)=>svg(trazado.elemento(k),c),estado:(k,c)=>svg(trazado.estado(k),c),d:trazado,
   placaDe:m=>placa[m.tipo==='Astral'?'astral':FAMILIA[m.forma]||'proyectil'],lista:{iconos:Object.keys(D),familias:Object.keys(F),elementos:Object.keys(T_)}}

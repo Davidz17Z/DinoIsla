@@ -1,7 +1,8 @@
 // La pelea dentro del juego (BattleManager, lado visible): prepara el sitio, los cuerpos y los mandos, avanza el núcleo y dibuja lo que pasa.
 //   PELEA.empieza({yo:'astraver',rival:'mewtwo',lugar:'claro',clima:'despejado',nivel:'normal',personalidad:null,movs:null,movsRival:null,mira:false})
 //   De la historia: además fuerza, puestos:[{x,z},{x,z}], lugar:{id,x,z,objetos}, movs:[] (sin poderes), nombre, tutorial y alAcabar(gana): acaba donde estén, sin menú.
-//   PELEA.repite() · PELEA.acaba() · PELEA.alAcabar(gana)
+//   Niveles: nivelYo, nivelRival (50 si no se dice), individuo, individuoRival {nivel, iv, ev, naturaleza, habilidad}; cuenta:true → pelea el ejemplar guardado y gana experiencia.
+//   PELEA.cambia({yo:'mewtwo'}) cambia a alguien (o cualquier otra cosa) y vuelve a montar la pelea al momento · PELEA.repite() · PELEA.acaba() · PELEA.alAcabar(gana)
 // Mientras hay pelea, mundo.simula sustituye a la simulación normal: el resto del juego espera y no se guarda nada.
 const PELEA=(()=>{
  const V=COMBATE.V,cuerpos=new Map(),luces={k:0,p:V.de(),c:new T.Color()},GUARDA='mewtwo-pelea';let b=null,o=null,antes=null,actores=[],base0=0,tension=0,lenta=0,tFin=0,calma=1,cuadro=0,coste=0;
@@ -21,16 +22,16 @@ const PELEA=(()=>{
   return q
  }
  // Hacia dónde se ponen al empezar: donde haya menos troncos cerca de cada uno, entre los dos y detrás del jugador (ahí va la cámara)
- function despejado(c,s){let m=0,n=1e9;for(let i=0;i<16;i++){const g=i*TAU/16;let q=0;for(let k=-1.9;k<=1.3;k+=.2)for(const [l,p] of [[0,1.4],[1.6,.5],[-1.6,.5]]){const x=c.x+Math.sin(g)*s*k+Math.cos(g)*l,z=c.z+Math.cos(g)*s*k-Math.sin(g)*l;if(!libre(x,z,.7))q+=p}if(q<n){n=q;m=g}}return m}
+ function despejado(c,s,ob=[]){let m=0,n=1e9;for(let i=0;i<16;i++){const g=i*TAU/16;let q=0;for(let k=-1.9;k<=1.3;k+=.2)for(const [l,p] of [[0,1.4],[1.6,.5],[-1.6,.5]]){const x=c.x+Math.sin(g)*s*k+Math.cos(g)*l,z=c.z+Math.cos(g)*s*k-Math.sin(g)*l;if(!libre(x,z,.7))q+=p;if(k<-.45)for(const o of ob)if(Math.hypot(o.x-x,o.z-z)<COMBATE.DATOS.objetos[o.tipo].radio*o.k+.4)q+=p*.8}if(q<n){n=q;m=g}}return m}
  function cuerpo(l){const k=l.especie+'/'+(actores.some(a=>a.l.especie===l.especie)?1:0);let a=cuerpos.get(k);if(a)a.nuevo(l);else{cuerpos.set(k,a=ACTORES.crea(l));a.nuevo(l)}return a}
 
  function monta(){
   const l=typeof o.lugar==='object'?o.lugar:lugares().find(q=>q.id===o.lugar)||lugares()[0],c=centroDe(l),semilla=o.semilla??(Math.random()*1e9|0);o.semillaUsada=semilla;for(const a of actores)a.suelta();actores=[];
-  const uno=(id,control,movs,x={})=>({especie:id,ficha:FICHA(id,Object.keys(DATOS.pokemon[id].formas||{})[0]??null),control,movimientos:movs||undefined,nivel:o.nivel,...x});
-  const mueve=q=>libre(q.x,q.z,1)?q:[...Array(24)].map((_,i)=>({x:q.x+Math.sin(i*2.4)*(.6+i*.16),z:q.z+Math.cos(i*2.4)*(.6+i*.16)})).find(p=>libre(p.x,p.z,1))||q,s=COMBATE.REGLAS.arena.separacion/2,g=o.giro??(o.puestos?0:despejado(c,s));
+  const uno=(id,control,movs,x={})=>({especie:id,ficha:FICHA(id,Object.keys(DATOS.pokemon[id].formas||{})[0]??null),control,individuo:x.equipo?{nivel:+o.nivelRival||50,...o.individuoRival}:{...(o.cuenta?PROGRESO.individuo:{}),...(o.nivelYo?{nivel:+o.nivelYo}:{}),...o.individuo},movimientos:movs||undefined,nivel:o.nivel,...x});
+  const cosas=reparte(l,c,o.semillaObjetos??77),mueve=q=>libre(q.x,q.z,1)?q:[...Array(24)].map((_,i)=>({x:q.x+Math.sin(i*2.4)*(.6+i*.16),z:q.z+Math.cos(i*2.4)*(.6+i*.16)})).find(p=>libre(p.x,p.z,1))||q,s=COMBATE.REGLAS.arena.separacion/2,g=o.giro??(o.puestos?0:despejado(c,s,cosas));
   const p1=o.puestos?.[0]||mueve({x:c.x-Math.sin(g)*s,z:c.z-Math.cos(g)*s}),p2=o.puestos?.[1]||mueve({x:c.x+Math.sin(g)*s,z:c.z+Math.cos(g)*s}),mira=(p,q)=>Math.atan2(q.x-p.x,q.z-p.z);
-  b=COMBATE.creaBatalla({sitio,centro:{x:c.x,z:c.z},luchadores:[uno(o.yo,o.mira?'ia':'jugador',o.movs,{equipo:0,id:'yo',p:V.de(p1.x,0,p1.z),cara:mira(p1,p2),nombre:o.nombre,ajustes:o.ajustes}),uno(o.rival,o.quieto?'nada':'ia',o.movsRival,{equipo:1,id:'rival',p:V.de(p2.x,0,p2.z),cara:mira(p2,p1),personalidad:o.personalidad||undefined,ajustes:o.ajustesRival})],objetos:reparte(l,c,o.semillaObjetos??77),clima:o.clima||'despejado',semilla});
-  b.sinFin=!!o.sinFin;b.velocidad=o.velocidad||1;REACCIONES.conecta(b);base0=terreno.altura(c.x,c.z);bosque.situa(base0);for(const l of b.luchadores)actores.push(cuerpo(l));
+  b=COMBATE.creaBatalla({sitio,centro:{x:c.x,z:c.z},luchadores:[uno(o.yo,o.mira?'ia':'jugador',o.movs,{equipo:0,id:'yo',p:V.de(p1.x,0,p1.z),cara:mira(p1,p2),nombre:o.nombre,ajustes:o.ajustes}),uno(o.rival,o.quieto?'nada':'ia',o.movsRival,{equipo:1,id:'rival',p:V.de(p2.x,0,p2.z),cara:mira(p2,p1),personalidad:o.personalidad||undefined,ajustes:o.ajustesRival})],objetos:cosas,clima:o.clima||'despejado',semilla});
+  if(o.cuenta)PROGRESO.pelea(b);b.sinFin=!!o.sinFin;b.velocidad=o.velocidad||1;REACCIONES.conecta(b);base0=terreno.altura(c.x,c.z);bosque.situa(base0);for(const l of b.luchadores)actores.push(cuerpo(l));
   EFECTOS.limpia();ATAQUES.limpia();SUELO.pega(c.x,c.z);SUELO.tiempo(b.entorno.climaId,b.entorno.vientoDir);SONIDO_PELEA.calla();CAMARA_PELEA.empieza();MANDOS_PELEA.suelta();
   camYaw=Math.atan2(p1.x-p2.x,p1.z-p2.z)+.32;pitch=camPitch=.1;camTarget=null;tension=.3;lenta=tFin=0;calma=1;luces.k=0;api.mira=api.objetivo=null;situa()
  }
@@ -42,6 +43,7 @@ const PELEA=(()=>{
   monta();EFECTOS.grupo.visible=true;player.visible=false;mundo.simula=simula;document.body.classList.add('pelea');document.body.classList.toggle('historia',!!o.alAcabar);mundo.pelea=false;
   if(!lista){lista=true;renderer.compile(scene,cam)}SONIDO_PELEA.prepara();for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b);return true
  }
+ function cambia(op){if(!b)return;for(const [q,m] of [['yo','movs'],['rival','movsRival']])if(op[q]&&op[q]!==o[q]&&!(m in op))o[m]=null;Object.assign(o,op);repite()}
  const repite=()=>{if(!b)return;monta();for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b)};
  // queda: se sigue desde donde ha acabado la pelea, no desde donde se estaba antes
  function acaba(queda=false){
@@ -56,11 +58,11 @@ const PELEA=(()=>{
  }
  function pinta(dt){
   const d=b.quieta?0:dt*b.lento*b.velocidad;luces.k*=Math.exp(-dt*11);EFECTOS.empieza(d);
-  for(const a of actores)a.muestra(d,b.alfa);situa();ATAQUES.dibuja(b,d);SUELO.actualiza(b,d);EFECTOS.acaba(d);SONIDO_PELEA.sigue(b,dt);tension=Math.max(b.luchadores.some(l=>l.rec.vida<l.max.vida*.3)?.65:.25,tension-dt*.05);
+  for(const a of actores)a.muestra(d,b.alfa);situa();ATAQUES.dibuja(b,d);REACCIONES.pasa(b,d);SUELO.actualiza(b,d);EFECTOS.acaba(d);SONIDO_PELEA.sigue(b,dt);tension=Math.max(b.luchadores.some(l=>l.rec.vida<l.max.vida*.3)?.65:.25,tension-dt*.05);
   flash.position.set(luces.p.x,luces.p.y-base0,luces.p.z);flash.color.copy(luces.c);flash.distance=11;flash.intensity=luces.k*3;api.alPintar?.(dt)
  }
  const api={
-  empieza,repite,acaba,lugares,especies,get activa(){return !!b},get b(){return b},get o(){return o},get yo(){return b?.luchadores[0]},get rival(){return b?.luchadores.find(l=>l.equipo!==0&&!l.ko)||b?.luchadores[1]},actor:l=>actores.find(a=>a.l===l),get actores(){return actores},
+  empieza,repite,cambia,acaba,lugares,especies,get activa(){return !!b},get b(){return b},get o(){return o},get yo(){return b?.luchadores[0]},get rival(){return b?.luchadores.find(l=>l.equipo!==0&&!l.ko)||b?.luchadores[1]},actor:l=>actores.find(a=>a.l===l),get actores(){return actores},
   // en mitad de una escena, de una charla o de un combate de la historia, no
   get puede(){return !!b||!(duelo.activo||mundo.cine||dialogo.con)},
   mira:null,objetivo:null,get sigue(){return MANDOS_PELEA.sigue},frena:f=>frenos.push(f),get calma(){return calma},get tension(){return clamp(tension)},get coste(){return coste},

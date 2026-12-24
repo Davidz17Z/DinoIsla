@@ -28,7 +28,10 @@ const CAMARA_PELEA=(()=>{
   alza=nueva?tapa:lerp(alza,tapa,1-Math.exp(-dt*3));const pi=clamp(camPitch+.09+.12*cerca+.24*alza,-.4,1.1);D.set(s*Math.cos(pi),Math.sin(pi),c*Math.cos(pi));let L=lejos*(1-.1*golpe);
   mira.x+=c*hombro;mira.z-=s*hombro;
   // Nada entre la cámara y el jugador: si hay un tronco o una roca en medio, se acerca
-  let L2=L;for(const q of terreno.cerca(mira.x,mira.z)){if(q.r<.18)continue;for(let i=3;i<=10;i++){const u=L*i/10,px=mira.x+D.x*u,pz=mira.z+D.z*u,py=mira.y+D.y*u+base,m=terreno.contacto(q,px,pz);if(m&&m.d<.16&&py<(q.tope??m.alto??1e9)&&py>(q.bajo??-1e9)){L2=Math.min(L2,Math.max(alto*.9+.5,u-L/10));break}}}
+  let L2=L;
+  // las rocas del sitio también tapan: la cámara se pone por delante de ellas
+  for(const o of PELEA.b.entorno.objetos){if(o.vuela||o.blando||o.alto<alto*.45)continue;for(let i=2;i<=12;i++){const u=L*i/12;if(Math.hypot(mira.x+D.x*u-o.p.x,mira.z+D.z*u-o.p.z)<o.r+.18&&mira.y+D.y*u+base<o.p.y+o.alto+.12){L2=Math.min(L2,Math.max(alto*.9+.5,u-L/12));break}}}
+  for(const q of terreno.cerca(mira.x,mira.z)){if(q.r<.18)continue;for(let i=3;i<=10;i++){const u=L*i/10,px=mira.x+D.x*u,pz=mira.z+D.z*u,py=mira.y+D.y*u+base,m=terreno.contacto(q,px,pz);if(m&&m.d<.16&&py<(q.tope??m.alto??1e9)&&py>(q.bajo??-1e9)){L2=Math.min(L2,Math.max(alto*.9+.5,u-L/10));break}}}
   libre=nueva?L2:L2<libre?lerp(libre,L2,1-Math.exp(-dt*14)):lerp(libre,L2,1-Math.exp(-dt*2.2));const l=Math.min(L,libre);
   cam.position.copy(mira).addScaledVector(D,l);
   const y=Math.max(terreno.altura(cam.position.x,cam.position.z),terreno.nivel(cam.position.x,cam.position.z))-base+.22;if(cam.position.y<y)cam.position.y=y;

@@ -1,9 +1,10 @@
 {
- "nota": "Cosas del escenario que participan en la pelea. masa en kg; vida: potencia que aguanta; solido/arde/calor: como en elementos.json; deja: en qué se rompe; empuja: se puede desplazar de una patada.",
- "roca":     {"nombre": "Roca", "radio": 0.62, "alto": 0.95, "masa": 90, "vida": 26, "solido": 1, "deja": "cascote", "trozos": 3},
- "penasco":  {"nombre": "Peñasco", "radio": 1.05, "alto": 1.8, "masa": 420, "vida": 60, "solido": 1, "deja": "roca", "trozos": 2},
- "cascote":  {"nombre": "Cascote", "radio": 0.3, "alto": 0.42, "masa": 14, "vida": 9, "solido": 1, "empuja": true, "dura": 25},
- "tronco":   {"nombre": "Tronco", "radio": 0.5, "alto": 0.6, "masa": 45, "vida": 18, "solido": 0.9, "arde": 1, "empuja": true},
- "arbusto":  {"nombre": "Arbusto", "radio": 0.6, "alto": 0.8, "masa": 8, "vida": 6, "solido": 0, "arde": 1, "blando": true},
- "losa":     {"nombre": "Muro de roca", "radio": 0.55, "alto": 1.9, "masa": 160, "vida": 24, "solido": 1, "deja": "cascote", "trozos": 1}
+ "nota": "Cosas del escenario que participan en la pelea. masa en kg; vida: fuerza que aguanta en total; material: ver materiales.json; solido/arde/calor: como en elementos.json; deja: en qué se rompe; empuja: se puede desplazar de una patada.",
+ "roca":     {"nombre": "Roca", "material": "roca", "radio": 0.62, "alto": 0.95, "masa": 90, "vida": 26, "solido": 1, "deja": "cascote", "trozos": 3},
+ "penasco":  {"nombre": "Peñasco", "material": "roca", "radio": 1.05, "alto": 1.8, "masa": 420, "vida": 60, "solido": 1, "deja": "roca", "trozos": 2},
+ "cascote":  {"nombre": "Cascote", "material": "roca", "radio": 0.3, "alto": 0.42, "masa": 14, "vida": 9, "solido": 1, "empuja": true, "dura": 25},
+ "tronco":   {"nombre": "Tronco", "material": "madera", "radio": 0.5, "alto": 0.6, "masa": 45, "vida": 18, "solido": 0.9, "arde": 1, "empuja": true},
+ "arbusto":  {"nombre": "Arbusto", "material": "hoja", "radio": 0.6, "alto": 0.8, "masa": 8, "vida": 6, "solido": 0, "arde": 1, "blando": true},
+ "losa":     {"nombre": "Muro de roca", "material": "roca", "radio": 0.55, "alto": 1.9, "masa": 160, "vida": 24, "solido": 1, "deja": "cascote", "trozos": 1},
+ "monolito": {"nombre": "Monolito", "material": "roca-dura", "radio": 1.25, "alto": 2.9, "masa": 5200, "vida": 120, "solido": 1, "deja": "penasco", "trozos": 2}
 }

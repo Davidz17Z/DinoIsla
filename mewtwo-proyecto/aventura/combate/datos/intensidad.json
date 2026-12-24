@@ -1,0 +1,26 @@
+{
+ "nota": "Cuánto se ve, se oye y se nota un ataque según el poder de quien lo hace (vista/intensidad.js). No cambia ninguna cuenta de la pelea. curvas: [con lo más flojo, con lo más fuerte, codo]; codo mayor que 1: solo se nota arriba del todo. El poder no es ruido: lo fuerte se nota sobre todo en la luz, el peso del sonido y el suelo, y casi nada en el tamaño.",
+ "medio": 0.5,
+ "pendiente": 0.42,
+ "nivel": 0.3,
+ "masa": 0.2,
+ "critico": 0.16,
+ "curvas": {
+  "luz": [0.62, 1.8, 1.2],
+  "particulas": [0.7, 1.45, 1.2],
+  "brio": [0.85, 1.3, 1],
+  "tamaño": [0.94, 1.15, 1],
+  "temblor": [0.45, 1.9, 1.5],
+  "camara": [0.7, 1.4, 1.3],
+  "sonido": [0.84, 1.2, 1],
+  "tono": [1.12, 0.78, 1],
+  "polvo": [0.5, 1.8, 1.4],
+  "eco": [0, 1, 2.4]
+ },
+ "movil": {"particulas": 0.75},
+ "eco": {"desde": 0.34, "crece": 6},
+ "suelo": {"alto": 1.7, "desde": 0.66},
+ "presencia": {"activa": true, "desde": 0.5, "espera": 0.5, "dura": 1.5},
+ "pasos": {"masa": 180, "zancada": 0.62, "temblor": 0.13},
+ "fatiga": {"resuella": 0.5, "tambalea": 0.25, "ritmo": [2.4, 7.5]}
+}

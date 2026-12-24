@@ -34,6 +34,7 @@ const SONIDO_PELEA=(()=>{
   trueno:[2.6,(t,k)=>k.g(1700*Math.exp(-t*5)+70)*(Math.exp(-t*1.7)*(.75+.4*Math.sin(t*17+3*Math.sin(t*7))))*2.5+k.r()*Math.exp(-t*36)*.9+k.o(40)*Math.exp(-t*2)*.55],
   concentra:[1.1,(t,k)=>k.o(240*Math.exp(-t*1.6)+42)*Math.exp(-t*2.4)*.75+k.g(500*Math.exp(-t*2))*Math.exp(-t*3)*1.1],
   vuelve:[.5,(t,k)=>k.o(60+260*t)*Math.sin(PI*t/.5)*.5+k.b(500+2600*t)*t*1.3],
+  jadeo:[.42,(t,k)=>k.b(620+520*Math.sin(PI*t/.42))*Math.sin(PI*t/.42)**1.6*.8],
   corazon:[.5,(t,k)=>k.o(54)*(Math.exp(-((t-.06)**2)*900)+.7*Math.exp(-((t-.25)**2)*900))*1.1]
  };
  // Los chorros suenan sin parar mientras duran: un segundo que empalma consigo mismo

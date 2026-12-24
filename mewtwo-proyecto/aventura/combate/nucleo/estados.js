@@ -3,14 +3,15 @@
  const {DATOS,lim}=COMBATE;
  const inmune=(l,id)=>DATOS.estados[id].inmunes?.some(t=>l.tipos.includes(t));
  function llena(b,l,id,cuanto,de=null){
+  cuanto/=l.at?.temple||1;   // la Defensa Especial frena lo que deja la energía ajena
   const D=DATOS.estados[id];if(!D||l.ko||l.inmortal||l.estados[id]?.activa||l.resisten[id]>0)return;if(inmune(l,id))return;
   l.llenan[id]=(l.llenan[id]||0)+cuanto;if(l.llenan[id]>=1)empieza(b,l,id,de)
  }
  function empieza(b,l,id,de=null,dura){
   const D=DATOS.estados[id];l.llenan[id]=0;l.estados[id]={activa:true,t:0,dura:dura??D.dura,total:dura??D.dura,prox:D.cada?b.azar.entre(...D.cada):0,aviso:false,de};
-  if(id==='congelacion'||id==='sueño'){b.corta(l,'estado');l.guardia=null}b.avisos.di('estado',{l,id,datos:D})
+  if(id==='congelacion'||id==='sueño'){b.corta(l,'estado');l.guardia=null}COMBATE.stats.recalcula(b,l);b.avisos.di('estado',{l,id,datos:D});COMBATE.habilidades.estado(b,l,id,de)
  }
- function acaba(b,l,id,motivo='tiempo'){if(!l.estados[id]?.activa)return;delete l.estados[id];l.resisten[id]=DATOS.estados[id].resiste;b.avisos.di('estadoFin',{l,id,motivo})}
+ function acaba(b,l,id,motivo='tiempo'){if(!l.estados[id]?.activa)return;delete l.estados[id];l.resisten[id]=DATOS.estados[id].resiste;COMBATE.stats.recalcula(b,l);b.avisos.di('estadoFin',{l,id,motivo})}
  function pasa(b,l,dt){
   for(const id in l.resisten)l.resisten[id]=Math.max(0,l.resisten[id]-dt);
   for(const id in l.llenan)if(l.llenan[id]>0)l.llenan[id]=Math.max(0,l.llenan[id]-dt*DATOS.estados[id].pierde);

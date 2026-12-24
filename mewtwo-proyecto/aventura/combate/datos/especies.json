@@ -1,9 +1,45 @@
 {
- "nota": "Cómo pelea cada uno. Las medidas, el peso y la velocidad son los de su ficha (datos/pokemon). ataque: golpes; especial: energía; defensa: divide el daño. movimientos: hasta cuatro. Todos los números son PROVISIONALES hasta que se decida el diseño.",
- "astraver":  {"tipos": ["Astral", "Lucha"], "anatomia": "bipedo", "personalidad": "disciplinado", "vida": 96, "ataque": 0.86, "especial": 0.8, "defensa": 1.08, "estabilidad": 1.05, "golpe": "Lucha", "ligero": ["golpe-1", "golpe-2", "golpe-3", "golpe-4"], "fuerte": "alza", "aereo": "caida", "movimientos": ["ataque-rapido", "onda-certera", "pulso-astral", "pozo-astral"]},
- "astreo":    {"tipos": ["Astral", "Normal"], "anatomia": "pequeño", "personalidad": "impulsivo", "vida": 107, "ataque": 0.98, "especial": 1.01, "defensa": 0.94, "estabilidad": 0.85, "golpe": "Normal", "ligero": ["zarpa-1", "zarpa-2", "zarpa-3"], "fuerte": "cabezazo", "aereo": "caida", "movimientos": ["ataque-rapido", "rapidez", "chispa-astral", "doble-equipo"]},
- "mewtwo":    {"tipos": ["Psíquico"], "anatomia": "levita", "personalidad": "calculador", "vida": 98, "ataque": 0.89, "especial": 1.03, "defensa": 1, "estabilidad": 1.05, "golpe": "Psíquico", "ligero": ["golpe-1", "golpe-2", "golpe-4"], "fuerte": "alza", "aereo": "caida", "movimientos": ["bola-sombra", "rayo", "psiquico", "hiperrayo"]},
- "gardevoir": {"tipos": ["Psíquico", "Hada"], "anatomia": "levita", "personalidad": "protector", "vida": 92, "ataque": 0.77, "especial": 1.02, "defensa": 1.08, "estabilidad": 0.95, "golpe": "Psíquico", "ligero": ["golpe-1", "golpe-2", "golpe-4"], "fuerte": "alza", "aereo": "caida", "movimientos": ["fuerza-lunar", "psiquico", "rayo", "proteccion"]},
- "charmander":{"tipos": ["Fuego"], "anatomia": "pequeño", "personalidad": "agresivo", "vida": 111, "ataque": 1.01, "especial": 1.12, "defensa": 0.95, "estabilidad": 0.85, "golpe": "Normal", "ligero": ["zarpa-1", "zarpa-2", "zarpa-3"], "fuerte": "cabezazo", "aereo": "caida", "movimientos": ["ascuas", "lanzallamas", "ataque-rapido", "proteccion"]},
- "regigigas": {"tipos": ["Normal"], "anatomia": "gigante", "personalidad": "territorial", "vida": 117, "ataque": 0.57, "especial": 0.55, "defensa": 1.15, "estabilidad": 1.6, "golpe": "Normal", "ligero": ["mazo-1", "mazo-2"], "fuerte": "mazo-3", "aereo": "caida", "movimientos": ["terremoto", "avalancha", "muro-roca", "hiperrayo"]}
+ "nota": "Una especie por entrada. Solo datos: el combate no sabe el nombre de nadie. base: estadísticas base (las oficiales dicen de dónde salen en «fuente»; las de las especies propias llevan «provisional» y son para probar hasta que se decidan). El peso, la altura y la marcha son los de su ficha (datos/pokemon). categoria: ver estadisticas.json. crece: curva de experiencia. da: lo que gana quien la vence. fisico y energia: lo suyo que no sale de las estadísticas (1 = lo corriente). aprende: movimientos que también puede llevar. capacidades: lo que solo sabe hacer ella (nucleo/capacidades.js). formas: otras formas, cada una con lo que cambia.",
+ "astraver": {
+  "tipos": ["Astral", "Lucha"], "categoria": "excepcional", "anatomia": "bipedo", "personalidad": "disciplinado", "naturaleza": "seria",
+  "base": {"ps": 85, "atq": 105, "def": 85, "ate": 95, "dfe": 85, "vel": 90}, "provisional": true,
+  "habilidades": [], "oculta": null, "crece": "media", "da": {"exp": 230, "ev": {"atq": 2, "ate": 1}},
+  "fisico": {"equilibrio": 1.1, "solidez": 1.1}, "energia": {"nombre": "Energía astral", "energia": 1.15, "eficiencia": 1.1, "sostiene": 1.1}, "capacidades": {},
+  "golpe": "Lucha", "ligero": ["golpe-1", "golpe-2", "golpe-3", "golpe-4"], "fuerte": "alza", "aereo": "caida", "movimientos": ["ataque-rapido", "onda-certera", "pulso-astral", "pozo-astral"]
+ },
+ "astreo": {
+  "tipos": ["Astral", "Normal"], "categoria": "desarrollo", "anatomia": "pequeño", "personalidad": "impulsivo", "naturaleza": "seria",
+  "base": {"ps": 50, "atq": 55, "def": 45, "ate": 65, "dfe": 50, "vel": 70}, "provisional": true,
+  "habilidades": [], "oculta": null, "crece": "media", "da": {"exp": 70, "ev": {"vel": 1}}, "evoluciona": [{"a": "astraver", "nivel": null, "nota": "Cuándo, lo dirá la historia."}],
+  "fisico": {"equilibrio": 0.95, "solidez": 0.95}, "energia": {"nombre": "Energía astral", "energia": 1.05}, "capacidades": {},
+  "golpe": "Normal", "ligero": ["zarpa-1", "zarpa-2", "zarpa-3"], "fuerte": "cabezazo", "aereo": "caida", "movimientos": ["ataque-rapido", "rapidez", "chispa-astral", "doble-equipo"]
+ },
+ "mewtwo": {
+  "tipos": ["Psíquico"], "categoria": "legendario", "anatomia": "levita", "personalidad": "calculador", "naturaleza": "modesta",
+  "base": {"ps": 106, "atq": 110, "def": 90, "ate": 154, "dfe": 90, "vel": 130}, "num": 150, "fuente": "@pkmn/dex 0.11.3 y oakdex-pokedex 0.4.5 (npm), comprobadas entre sí",
+  "habilidades": ["presion"], "oculta": "nerviosismo", "crece": "lenta", "da": {"exp": 306, "ev": {"ate": 3}},
+  "fisico": {"equilibrio": 1.0, "solidez": 1.0}, "energia": {"nombre": "Energía psíquica", "energia": 1.25, "regenera": 1.25, "eficiencia": 1.15, "sostiene": 1.15}, "capacidades": {"control": {"nota": "Con la guardia arriba, para en el aire los ataques que se acercan y los devuelve.", "radio": 2.3, "coste": 7, "limite": 1.15, "espera": 0.35}, "telequinesis": {"nota": "Psíquico levanta más peso y lanza más lejos a quien pesa poco.", "masa": 2.4, "empuje": 1.35}, "presencia": {"clase": "mente", "radio": 5}},
+  "golpe": "Psíquico", "ligero": ["golpe-1", "golpe-2", "golpe-4"], "fuerte": "alza", "aereo": "caida", "movimientos": ["bola-sombra", "rayo", "psiquico", "hiperrayo"], "aprende": ["agilidad", "paz-mental", "amnesia", "corpulencia"]
+ },
+ "gardevoir": {
+  "tipos": ["Psíquico", "Hada"], "categoria": "evolucionado", "anatomia": "levita", "personalidad": "protector", "naturaleza": "serena",
+  "base": {"ps": 68, "atq": 65, "def": 65, "ate": 125, "dfe": 115, "vel": 80}, "num": 282, "fuente": "@pkmn/dex 0.11.3 y oakdex-pokedex 0.4.5 (npm), comprobadas entre sí (Rastro, solo en la primera)",
+  "habilidades": ["sincronia", "rastro"], "oculta": "telepatia", "crece": "lenta", "da": {"exp": 233, "ev": {"ate": 3}},
+  "fisico": {"equilibrio": 0.95, "solidez": 0.95}, "energia": {"nombre": "Energía psíquica", "energia": 1.1, "regenera": 1.1, "eficiencia": 1.05, "sostiene": 1.05}, "capacidades": {},
+  "golpe": "Psíquico", "ligero": ["golpe-1", "golpe-2", "golpe-4"], "fuerte": "alza", "aereo": "caida", "movimientos": ["fuerza-lunar", "psiquico", "rayo", "proteccion"], "aprende": ["paz-mental"]
+ },
+ "charmander": {
+  "tipos": ["Fuego"], "categoria": "comun", "anatomia": "pequeño", "personalidad": "agresivo", "naturaleza": "activa",
+  "base": {"ps": 39, "atq": 52, "def": 43, "ate": 60, "dfe": 50, "vel": 65}, "num": 4, "fuente": "@pkmn/dex 0.11.3 y oakdex-pokedex 0.4.5 (npm), comprobadas entre sí",
+  "habilidades": ["mar-llamas"], "oculta": "poder-solar", "crece": "parabolica", "da": {"exp": 62, "ev": {"vel": 1}},
+  "fisico": {"equilibrio": 1, "solidez": 1}, "energia": {}, "capacidades": {},
+  "golpe": "Normal", "ligero": ["zarpa-1", "zarpa-2", "zarpa-3"], "fuerte": "cabezazo", "aereo": "caida", "movimientos": ["ascuas", "lanzallamas", "ataque-rapido", "proteccion"], "aprende": ["danza-espada"]
+ },
+ "regigigas": {
+  "tipos": ["Normal"], "categoria": "legendario", "anatomia": "gigante", "personalidad": "territorial", "naturaleza": "firme",
+  "base": {"ps": 110, "atq": 160, "def": 110, "ate": 80, "dfe": 110, "vel": 100}, "num": 486, "fuente": "@pkmn/dex 0.11.3 y oakdex-pokedex 0.4.5 (npm), comprobadas entre sí",
+  "habilidades": ["inicio-lento"], "oculta": null, "crece": "lenta", "da": {"exp": 302, "ev": {"atq": 3}},
+  "fisico": {"equilibrio": 1.2, "solidez": 1.2}, "energia": {"nombre": "Energía tectónica", "energia": 0.95, "regenera": 0.9, "eficiencia": 1, "sostiene": 1}, "capacidades": {"coloso": {"nota": "Los golpes flojos ni lo frenan ni lo mueven.", "umbral": 0.6}, "arrolla": {"nota": "Al andar o caer rompe lo que pilla por delante.", "fuerza": 15}, "pisada": {"nota": "Al caer de un salto, el suelo tiembla a su alrededor.", "fuerza": 5, "radio": 4.2}, "presencia": {"clase": "tierra", "radio": 5}},
+  "golpe": "Normal", "ligero": ["mazo-1", "mazo-2"], "fuerte": "mazo-3", "aereo": "caida", "movimientos": ["terremoto", "avalancha", "muro-roca", "hiperrayo"], "aprende": ["pulimento"]
+ }
 }

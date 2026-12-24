@@ -5,7 +5,7 @@
 //  3. Plan: una estrategia que dura unos segundos y, dentro de ella, acciones con una nota cada una. La personalidad cambia las notas; el nivel, lo fino que ve y elige.
 // Al final solo rellena su «orden», igual que hacen los mandos. Números: datos/ia.json. Lo que decide queda en mente.registro (se ve en el laboratorio).
 (()=>{
- const {DATOS,REGLAS,V,PASO,lim,mez,ang,centro,eficacia,afinidad}=COMBATE,MOVS=DATOS.movimientos,CADA=2;
+ const {DATOS,REGLAS,V,PASO,lim,mez,ang,centro,eficacia,afinidad,claseDe,stats}=COMBATE,MOVS=DATOS.movimientos,CADA=2;
  // Lo que cualquiera ve de la pelea. Se guarda un segundo de historia: cada mente lee el cuadro de hace «reaccion» segundos
  COMBATE.retrata=b=>{
   const f={t:b.t,cuerpos:[]};
@@ -18,7 +18,7 @@
   b.historia.push(f);if(b.historia.length>40)b.historia.shift()
  };
  COMBATE.creaMente=(b,l,{nivel='normal',personalidad}={})=>{
-  const N=DATOS.ia.niveles[nivel]||DATOS.ia.niveles.normal,P={ataca:1,presiona:1,distancia:1,defiende:1,estudia:1,riesgo:1,finta:1,entorno:1,respira:1,azar:1,centro:1,aliados:1,potentes:1,...DATOS.ia.personalidades[personalidad||l.personalidad]};
+  const N={...(DATOS.ia.niveles[nivel]||DATOS.ia.niveles.normal)},P={ataca:1,presiona:1,distancia:1,defiende:1,estudia:1,riesgo:1,finta:1,entorno:1,respira:1,azar:1,centro:1,aliados:1,potentes:1,...DATOS.ia.personalidades[personalidad||l.personalidad]};
   const az=COMBATE.creaAzar(Math.floor(b.azar()*4294967295)),A=l.anatomia,E=b.entorno,registro=[];
   const M={nivel,personalidad:personalidad||l.personalidad,N,P,registro,estrategia:'estudia',tEstrategia:1.2,plan:null,tPlan:.3+az()*.4,rival:null,respuesta:null,vistos:new Map(),amenazas:[],toco:-9,paso:Math.floor(az()*3),
    mem:{ataques:{},defensa:{},rival:{cuerpo:0,lejos:0,guardia:0,esquiva:0,n:0}},error:V.de(),tError:0,creo:null,tCreo:0,giro:az.signo(),dir:V.de(),visto:0};
@@ -107,10 +107,18 @@
   }
   function cobertura(){const r=M.rival;if(!r)return null;let mejor=null,n=9;for(const o of E.objetos){if(o.blando||o.vuela||o.alto<l.alto*.55||o.r<.4)continue;const d=V.norm(V.de(o.p.x-r.p.x,0,o.p.z-r.p.z)),q=V.de(o.p.x+d.x*(o.r+l.radio+.35),l.p.y,o.p.z+d.z*(o.r+l.radio+.35)),k=V.plano(q,l.p)+(Math.hypot(q.x-E.centro.x,q.z-E.centro.z)>E.radio-1?9:0);if(k<n&&k<7){n=k;mejor=q}}return mejor}
   // ---- 3. plan ----
+  // A quién tiene delante: lo que impone (tamaño, energía, lo que ya le ha dolido) frente a lo que puede él. 1, a la par; más de 1, le supera. Lo ve
+  // mejor quien piensa mejor. No le cambia ninguna cuenta, solo lo prudente que se vuelve; y también vale para una leyenda que se topa con otra
+  function respeto(){
+   const r=M.rival?.de;if(!r?.stats)return 1;if(M.midio!==r){M.midio=r;M.ojo=1+(az()-.5)*(1-N.lee)*.9;M.duele=0}
+   const q=stats.poderio(r)/stats.poderio(l)*M.ojo*(1+Math.min(.5,(M.duele||0)*.012))*Math.pow((.4+.6*(M.rival.vida||1))/(.4+.6*l.rec.vida/l.max.vida),.5);return M.respeto=lim(q,.3,3.2)
+  }
   function estrategia(){
-   const r=M.rival,v=l.rec.vida/l.max.vida,en=l.rec.energia/l.max.energia,O={
-    estudia:.55*P.estudia*(b.t<6?1.6:.5)*N.lee,presiona:.8*P.presiona*(.4+.6*lim(l.rec.aguante/60))*(1.25-lejos*.6)*(r?.cansado>.4?1.4:1),distancia:.7*P.distancia*(.45+lejos)*(M.mem.rival.cuerpo>M.mem.rival.lejos?1.2:.9),
-    acecha:.4*P.entorno*N.trucos*(E.objetos.length?1.3:.4)*(1+(E.clima.vista?.5:0)),recupera:P.respira*(1.3*lim(1-en/.4)+lim(1-l.rec.aguante/30)),remata:r&&r.vida<.25?1.3*P.riesgo:0};
+   const r=M.rival,q=respeto(),miedo=lim(q-1.15,0,1.6),manda=lim(1.05-q,0,.7),v=l.rec.vida/l.max.vida,en=l.rec.energia/l.max.energia,O={
+    estudia:.55*P.estudia*(1+.4*miedo-.8*manda)*(b.t<6?1.6:.5)*N.lee,presiona:.8*P.presiona*(1-.45*miedo+.7*manda)*(.4+.6*lim(l.rec.aguante/60))*(1.25-lejos*.6)*(r?.cansado>.4?1.4:1),distancia:.7*P.distancia*(1+.75*miedo-.4*manda)*(.45+lejos)*(M.mem.rival.cuerpo>M.mem.rival.lejos?1.2:.9),
+    acecha:.4*P.entorno*N.trucos*(1+1.1*miedo)*(E.objetos.length?1.3:.4)*(1+(E.clima.vista?.5:0)),recupera:P.respira*(1.3*lim(1-en/.4)+lim(1-l.rec.aguante/30)),remata:r&&r.vida<.25?1.3*P.riesgo:0,
+    // le supera de largo y ya va mal: deja de dar la cara y busca aire o una roca
+    evita:miedo>.35&&v<.55?(.5+miedo)*(2-P.riesgo):0};
    let m='presiona',n=-1;for(const k in O){const q=O[k]*(1+(az()-.5)*N.azar*P.azar)*(k===M.estrategia?1.1:1);if(q>n){n=q;m=k}}if(m!==M.estrategia)apunta('estrategia: '+m,n);M.estrategia=m;M.tEstrategia=2.4+az()*2.6
   }
   function nota(id){   // cuánto conviene un movimiento ahora
@@ -128,6 +136,8 @@
     case 'barrera':n=.03;break;
     case 'muro':n=.5*P.entorno*(d>4?1:.5)*(M.mem.rival.lejos>M.mem.rival.cuerpo?1.4:.5)*(E.objetos.length>12?.3:1);break
    }
+   if(m.forma==='refuerzo'){const k=Object.keys(m.sube)[0],ya=l.etapas[k]||0,vale=k==='atq'||k==='ate'?(l.efectivas[k]>=.8*Math.max(l.efectivas.atq,l.efectivas.ate)?1:.25):.8;return ya>=2?0:.8*vale*(ya?.4:1)*lim((d-2.4)/2)*(r.accion&&r.accion.fase<2?.4:1)*(.6+.4*P.estudia)*(l.rec.vida/l.max.vida>.35?1:.4)*(.5+tasa(M.mem.ataques,q,.5))}
+   if(m.clase&&m.potencia)n*=Math.sqrt(l.efectivas[claseDe(m)==='fisico'?'atq':'ate']/Math.max(l.efectivas.atq,l.efectivas.ate));
    if(l.suelo===false&&!l.volando&&['onda','muro'].includes(m.forma))return 0;
    const reserva=en-c<18?.6:1;return n*mez(1,ef===0?.35:ef,.8)*reserva*(m.potencia?P.ataca:1)*(l.ventaja>0||l.contra>0?1.35:1)*(.5+tasa(M.mem.ataques,q,.5))*(l.ultimo?.id===q&&m.forma!=='golpe'?.7:1)
   }
@@ -139,9 +149,9 @@
    if(!calma)if(!l.anatomia.pesado||r.d<alcanceCuerpo+3)for(const g of ['ligero','fuerte'])mete('cuerpo',nota(g)*1,{mov:g});if(!calma)for(const id of l.movs)mete('ataque',nota(id),{mov:id});
    const S=M.estrategia,d=r.d;mete('acerca',(calma?.2:.55)*lim((d-alcanceCuerpo)/3)*(r.respira||r.accion?.fase===3?1.6:1)*(S==='presiona'||S==='remata'?1.7:S==='distancia'?.3:1)*(A.pesado?1.4:1)*P.presiona);
    if(l.sinGolpe<.6||r.accion&&['golpe','carga'].includes(r.accion.mov.forma))mete('guardia',.62*N.defiende*P.defiende*lim(1-(d-2.2)/2)*lim(l.rec.aguante/45)*(l.sinGolpe<.6?1.3:1));
-   mete('aleja',.55*lim((comodo-d)/3)*P.distancia*(S==='distancia'||S==='recupera'?1.5:.7));mete('orbita',.36*(S==='estudia'?1.8:1)*P.estudia**.4);
+   mete('aleja',.55*lim((comodo-d)/3)*P.distancia*(S==='evita'?2.4:S==='distancia'||S==='recupera'?1.5:.7));mete('orbita',.36*(S==='estudia'?1.8:1)*P.estudia**.4);
    const seguro=d>5.5||r.ve<.5||r.pose==='suelo';mete('respira',P.respira*(seguro?1:.25)*(1.1*lim(1-en/.42)+.8*lim(1-l.rec.aguante/28))*(r.accion?.4:1));
-   if(S==='acecha'||S==='recupera'){const c=cobertura();if(c)mete('cubre',.75*P.entorno,{meta:c})}
+   if(S==='acecha'||S==='recupera'||S==='evita'){const c=cobertura();if(c)mete('cubre',.75*P.entorno,{meta:c})}
    if(P.centro>1)mete('centro',.2*P.centro*lim((V.plano(l.p,E.centro)-6)/6),{meta:E.centro});
    O.sort((x,y)=>y.nota-x.nota);const q=O[0]||{que:'orbita',nota:0};M.plan={...q,hasta:b.t+(q.que==='cuerpo'?1.5:q.que==='ataque'?.6:q.que==='respira'?1.2:.5+az()*.7)};
    if(q.que==='ataque'){const m=MOVS[q.mov];if(m.tiempos[1]>.2&&az()<N.trucos*P.finta*.16){M.plan.finta=b.t+m.tiempos[0]+.05;apunta('finta con '+m.nombre,q.nota);return}
@@ -182,7 +192,7 @@ if(r.d>alcanceCuerpo+.25){q=hacia;corre=r.d>3.2}if(r.d<alcanceCuerpo+(MOVS[b.res
    const r=M.rival;if(!r)return;
    // Apunta adelantándose a donde estará, con el pulso de su nivel
    const a=l.accion,m=a?.mov,vel=m?.velocidad||18,lleva=m&&['proyectil','agarre'].includes(m.forma)?Math.min(.7,r.d/vel)*N.lee:0;o.apunta=V.suma(V.suma(r.p,r.v,lleva),M.error,N.mira*r.d*.8);if(m?.ras||m?.forma==='campo')o.apunta.y=l.p.y+.4;o.objetivo=r.de.id;
-   if(M.juzga&&b.t>M.juzga.t){if(l.rec.vida>M.juzga.vida-2.5)M.juzga.q.ok++;M.juzga=null}
+   if(M.juzga&&b.t>M.juzga.t){if(l.rec.vida>M.juzga.vida-l.max.vida*.025)M.juzga.q.ok++;M.juzga=null}
    if(M.usado&&b.t-M.usado.t>1.1){const q=dado(M.mem.ataques,M.usado.id);q.n++;if(M.toco>M.usado.t)q.ok++;M.usado=null}
    // Atrapado, tumbado o por el aire: sale en cuanto puede
    if(l.pose==='volando'){if(az()<N.defiende*.05&&l.tVuelo>.45)o.salta=true;else if(l.v.y<0&&l.p.y-E.suelo(l.p.x,l.p.z)<.5&&az()<N.defiende*.2)o.esquiva=true;return}
@@ -196,14 +206,15 @@ if(r.d>alcanceCuerpo+.25){q=hacia;corre=r.d>3.2}if(r.d<alcanceCuerpo+(MOVS[b.res
    if(E.peligro(l.p.x,l.p.z)&&l.suelo&&!l.flota&&!a){const q=rumbo(V.norm(V.de(l.p.x-r.p.x,0,l.p.z-r.p.z)));o.mx=q.x;o.mz=q.z;o.corre=true;return}
    // Encadena mientras acierte
    if(a&&a.fase===3&&b.enlaza(l)&&b.t-M.toco<.5&&a.mov.forma==='golpe'&&r.d<alcanceCuerpo+1.2&&l.rec.aguante>12&&!M.enlazo){M.enlazo=a.id;if(az()<.55+.35*N.lee){o.mov=az()<.16&&!b.falta(l,l.perfil.fuerte)?'fuerte':'ligero';M.usado={id:b.resuelve(l,o.mov),t:b.t};return}}if(!a)M.enlazo=null;
-   if((M.tEstrategia-=PASO)<=0||M.vidaAntes-l.rec.vida>14){M.vidaAntes=l.rec.vida;estrategia()}
+   if((M.tEstrategia-=PASO)<=0||M.vidaAntes-l.rec.vida>l.max.vida*.14){M.vidaAntes=l.rec.vida;estrategia()}
    M.vidaAntes=Math.max(M.vidaAntes||0,l.rec.vida);
    M.tPlan-=PASO;const libre=!a||a.fase===3&&b.enlaza(l);if(M.tPlan<=0&&libre&&(!M.plan||b.t>=M.plan.hasta||M.plan.que!=='ataque'&&M.plan.que!=='cuerpo'||M.plan.que==='cuerpo'&&r.d>6)){M.tPlan=N.piensa*(.75+az()*.5);decide()}
    if(M.plan&&b.t>M.plan.hasta&&!a)M.plan=null;actua(o)
   }
   const hacia2=r=>V.norm(V.de(l.p.x-r.p.x,0,l.p.z-r.p.z));
-  b.avisos.oye('impacto',e=>{if(e.de===l)M.toco=b.t;if(e.l===l&&e.de&&b.ilusiones.some(s=>s.de===e.de)&&az()<N.lee*.4){M.creo=e.de.marca;M.tCreo=.8}});
+  b.avisos.oye('impacto',e=>{if(e.de===l){M.toco=b.t;M.duele=Math.max(0,(M.duele||0)-e.daño/e.l.max.vida*60)}if(e.l===l)M.duele=(M.duele||0)+e.daño/l.max.vida*100;if(e.l===l&&e.de&&b.ilusiones.some(s=>s.de===e.de)&&az()<N.lee*.4){M.creo=e.de.marca;M.tCreo=.8}});
   b.avisos.oye('ilusiones',e=>{if(e.l.equipo===l.equipo)return;M.plan=M.respuesta=null;M.creo=null;M.duda=b.t+.95-.4*N.lee;apunta('no sabe cuál es',1)});b.avisos.oye('ilusionFin',e=>{if(e.por!==l)return;M.creo=null;M.plan=null;M.duda=b.t+.75-.4*N.lee;M.engaños=(M.engaños||0)+1;apunta('era una copia',1)});b.avisos.oye('fin',e=>{if(e.l===l&&N.pausa)M.descansa=b.t+N.pausa*(.7+.6*az())});b.avisos.oye('cargado',e=>{if(e.l===l&&M.plan)M.plan.carga=0});
+ N.reaccion/=lim(l.at?.reaccion||1,.7,1.4)*(1/(DATOS.habilidades[l.habilidad]?.reaccion||1));N.lee=Math.min(1,N.lee*(DATOS.habilidades[l.habilidad]?.lee||1));
   return Object.assign(M,{pasa})
  }
 })();

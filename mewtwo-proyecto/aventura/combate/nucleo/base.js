@@ -29,5 +29,7 @@ const COMBATE=(()=>{
  const elementos={},elemento=t=>elementos[t]??={...NADA,...DATOS.elementos[t]};
  // Tabla de tipos: la de siempre más los tipos propios de reglas.json. Devuelve lo que multiplica a la parte elemental del daño
  function eficacia(tipo,tipos){const R=DATOS.reglas.tipos,fila=R.extra[tipo]?.tabla||DATOS.tipos[tipo]||{};return tipos.reduce((k,t)=>{const v=fila[t]??R.extra[t]?.recibe?.[tipo];return k*(v?R[v]:1)},1)}
- return {DATOS,REGLAS:DATOS.reglas,PASO,DOS_PI,lim,mez,suave,ang,V,segmentos,creaAzar,creaAvisos,elemento,eficacia}
+ // Con qué estadística pega un golpe y contra cuál se defiende: lo dice el movimiento y, si no lo es (una explosión), lo físico que sea
+ const claseDe=(mov,fisico=.5)=>mov?.clase==='fisico'||mov?.clase==='especial'?mov.clase:fisico>.5?'fisico':'especial';
+ return {claseDe,DATOS,REGLAS:DATOS.reglas,PASO,DOS_PI,lim,mez,suave,ang,V,segmentos,creaAzar,creaAvisos,elemento,eficacia}
 })();

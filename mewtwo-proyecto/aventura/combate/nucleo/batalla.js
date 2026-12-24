@@ -19,11 +19,16 @@
    revisaFin(){const vivos=new Set(b.luchadores.filter(l=>!l.ko).map(l=>l.equipo));if(vivos.size>1||b.fase!=='lucha'||b.sinFin)return;b.fase='fin';b.tFin=b.t;b.ganador=[...vivos][0]??null;avisos.di('fin-pelea',{ganador:b.ganador})},
    por:id=>b.luchadores.find(l=>l.id===id)
   });
-  COMBATE.impactos(b);COMBATE.movimientos(b);COMBATE.ataques(b);
-  luchadores.forEach((q,i)=>{
+  COMBATE.impactos(b);COMBATE.movimientos(b);COMBATE.ataques(b);COMBATE.capacidades(b);
+  function mete(q,i){
    const n=luchadores.length,g=(q.sitio??i)/n*COMBATE.DOS_PI,d=REGLAS.arena.separacion/2,p=q.p||V.de(c.x+Math.sin(g)*d,0,c.z+Math.cos(g)*d);p.y=b.entorno.suelo(p.x,p.z);
-   const l=COMBATE.creaLuchador(q.especie,q.ficha,{id:q.id||'l'+i,equipo:q.equipo??i,p,cara:q.cara??Math.atan2(c.x-p.x,c.z-p.z),control:q.control||'ia',movimientos:q.movimientos,ajustes:q.ajustes,nombre:q.nombre});l.marca=b.nuevoId();l.mira=l.vuela?'fija':null;l.antes=V.copia(l.p);l.caraAntes=l.cara;
-   if(l.control==='ia'){const N=DATOS.ia.niveles[q.nivel]||DATOS.ia.niveles.normal;l.nivelDaño=N.daño;l.max.vida*=N.vida;l.rec.vida=l.max.vida;l.pendiente={nivel:q.nivel||'normal',personalidad:q.personalidad}}b.luchadores.push(l)});
+   const l=COMBATE.creaLuchador(q.especie,q.ficha,{id:q.id||'l'+i,equipo:q.equipo??i,p,cara:q.cara??Math.atan2(c.x-p.x,c.z-p.z),control:q.control||'ia',movimientos:q.movimientos,ajustes:q.ajustes,individuo:q.individuo,forma:q.forma,nombre:q.nombre});l.marca=b.nuevoId();l.mira=l.vuela?'fija':null;l.antes=V.copia(l.p);l.caraAntes=l.cara;
+   if(l.control==='ia'){const N=DATOS.ia.niveles[q.nivel]||DATOS.ia.niveles.normal;l.nivelDaño=N.daño;l.nivelVida=N.vida;l.max.vida*=N.vida;l.rec.vida=l.max.vida;l.pendiente={nivel:q.nivel||'normal',personalidad:q.personalidad}}b.luchadores.push(l);return l}
+  // El nivel más alto de la pelea es la vara de medir fuerzas. «obra»: lo que pesa ese nivel contra las cosas del mapa, que no suben de nivel
+  function mide(){b.nivelRef=Math.max(...b.luchadores.map(l=>l.nivel));b.obra=Math.pow(COMBATE.stats.referencia(b.nivelRef).otra/COMBATE.stats.referencia(50).otra,.35);for(const l of b.luchadores)COMBATE.stats.recalcula(b,l)}
+  // Vuelve a contar a alguien con otro nivel, otras bases… sin parar la pelea (laboratorio)
+  b.rehace=(l,{individuo,ajustes})=>{const v=l.rec.vida/l.max.vida,S=COMBATE.stats;if(ajustes)Object.assign(l.perfil,ajustes);l.individuo=S.individuo(l.perfil,{...l.individuo,...individuo});l.nivel=l.individuo.nivel;l.habilidad=l.individuo.habilidad;l.stats=S.calcula(l.perfil.base,l.individuo);l.max.vida=l.stats.ps*(l.nivelVida||1);l.rec.vida=l.max.vida*v;mide();for(const k of ['energia','aguante','estabilidad'])l.rec[k]=l.max[k];return l};
+  luchadores.forEach(mete);mide();for(const l of b.luchadores)for(const k of ['energia','aguante','estabilidad'])l.rec[k]=l.max[k];
   for(const o of objetos)b.entorno.pon(o.tipo,o.x,o.z,o.k||1,o.extra);
   for(const l of b.luchadores)if(l.pendiente)l.mente=COMBATE.creaMente(b,l,l.pendiente);
   avisos.oye('ilusiones',({l})=>{l.marca=b.nuevoId()});
@@ -32,18 +37,19 @@
   function pisa(l,dt){
    const E=b.entorno,q=E.mira(l.p.x,l.p.z);if(!q||l.ko)return;const alto=l.p.y-l.flota-E.suelo(l.p.x,l.p.z);
    if(q.fuego>.2&&alto<.35&&!l.flota&&!l.inmortal){l.tPisa=(l.tPisa||0)+dt;if(l.tPisa>=.3){l.tPisa=0;b.desgasta(l,.7*COMBATE.eficacia('Fuego',l.tipos),'suelo ardiendo');COMBATE.estados.llena(b,l,'quemadura',.13)}}
-   if(q.carga>0&&alto<.2&&(!l.flota||q.honda&&alto<.05)&&q.de&&q.de.equipo!==l.equipo&&!(l.tCarga>b.t)){l.tCarga=b.t+1.2;b.hiere(l,{de:q.de,mov:{nombre:'Corriente',rango:'media'},tipo:'Eléctrico',potencia:Math.max(2,q.potencia),fisico:0,dir:V.de(0,0,.01),punto:V.copia(l.p),rompe:12,interrumpe:1,estado:{id:'paralisis',llena:.45},bajo:true})}
+   if(q.carga>0&&alto<.2&&(!l.flota||q.honda&&alto<.05)&&q.de&&q.de.equipo!==l.equipo&&!(l.tCarga>b.t)){l.tCarga=b.t+1.2;b.hiere(l,{de:q.de,mov:{nombre:'Corriente',rango:'media'},tipo:'Eléctrico',potencia:Math.max(2,q.potencia),emite:1,fisico:0,dir:V.de(0,0,.01),punto:V.copia(l.p),rompe:12,interrumpe:1,estado:{id:'paralisis',llena:.45},bajo:true})}
   }
   function paso(){
-   const dt=PASO;b.t+=dt;b.pasos++;for(const l of b.luchadores){V.pon(l.antes,l.p);l.caraAntes=l.cara}
+   const dt=PASO;if(!b.pasos)for(const l of [...b.luchadores].sort((x,y)=>y.efectivas.vel-x.efectivas.vel))COMBATE.habilidades.entra(b,l),COMBATE.stats.recalcula(b,l);   // la iniciativa: el más rápido, primero
+   b.t+=dt;b.pasos++;for(const l of b.luchadores){V.pon(l.antes,l.p);l.caraAntes=l.cara}
    if(b.fase==='lucha'){if(b.pasos%2===0)COMBATE.retrata(b);for(const l of b.luchadores)if(l.mente&&!l.sinMente)l.mente.pasa()}
    else for(const l of b.luchadores)if(l.control!=='jugador')Object.assign(l.orden,COMBATE.ordenNueva());
    for(const l of b.luchadores){
     if(l.congela>0){l.congela-=dt;continue}
-    COMBATE.recursos(b,l,dt);COMBATE.estados.pasa(b,l,dt);b.pasaPose(l,dt);b.obedece(l,dt);if(l.pose==='pie')b.pasaAccion(l,dt);COMBATE.mueve(b,l,dt);pisa(l,dt);const o=l.orden;o.salta=o.esquiva=o.cancela=false;o.mov=null
+    COMBATE.recursos(b,l,dt);COMBATE.estados.pasa(b,l,dt);COMBATE.stats.pasaEtapas(b,l,dt);COMBATE.habilidades.pasa(b,l,dt);b.pasaPose(l,dt);b.obedece(l,dt);if(l.pose==='pie')b.pasaAccion(l,dt);COMBATE.mueve(b,l,dt);pisa(l,dt);const o=l.orden;o.salta=o.esquiva=o.cancela=false;o.mov=null
    }
    COMBATE.separa(b,dt);b.avanzaAtaques(dt);const x=b.entorno.avanza(dt);
-   if(x?.rayo){avisos.di('rayoCae',{p:x.rayo});b.entorno.descarga(x.rayo.x,x.rayo.z,10,{equipo:-1,id:'cielo',nivelDaño:1,perfil:{},estados:{},rec:{},max:{},v:V.de(),danioHecho:0});for(const l of b.luchadores)if(V.plano(l.p,x.rayo)<1.7+l.radio)b.hiere(l,{de:null,mov:{nombre:'Rayo del cielo',rango:'fuerte'},tipo:'Eléctrico',potencia:12,fisico:.1,dir:V.norm(V.de(l.p.x-x.rayo.x,0,l.p.z-x.rayo.z)),punto:centro(l),empuje:3,elevacion:2.6,rompe:30,interrumpe:3,estado:{id:'paralisis',llena:.7}});for(const o of [...b.entorno.objetos])if(V.plano(o.p,x.rayo)<1.4+o.r)b.entorno.daña(o,14,null,elemento('Eléctrico'))}
+   if(x?.rayo){avisos.di('rayoCae',{p:x.rayo});b.entorno.descarga(x.rayo.x,x.rayo.z,10,{equipo:-1,id:'cielo',nivelDaño:1,perfil:{},estados:{},rec:{},max:{},v:V.de(),masa:40,danioHecho:0});for(const l of b.luchadores)if(V.plano(l.p,x.rayo)<1.7+l.radio)b.hiere(l,{de:null,mov:{nombre:'Rayo del cielo',rango:'fuerte'},tipo:'Eléctrico',potencia:12,fisico:.1,dir:V.norm(V.de(l.p.x-x.rayo.x,0,l.p.z-x.rayo.z)),punto:centro(l),empuje:3,elevacion:2.6,rompe:30,interrumpe:3,estado:{id:'paralisis',llena:.7}});for(const o of [...b.entorno.objetos])if(V.plano(o.p,x.rayo)<1.4+o.r)b.entorno.daña(o,22,null,elemento('Eléctrico'),{tipo:'Eléctrico'})}
   }
   // Avanza tiempo real. Todo, también la cámara lenta, va a pasos iguales: da lo mismo a 30 que a 144 cuadros por segundo
   b.avanza=dt=>{

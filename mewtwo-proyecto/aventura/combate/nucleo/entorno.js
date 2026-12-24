@@ -76,10 +76,13 @@
    const d=DATOS.objetos[tipo],o={id:'o'+ ++num,tipo,...d,r:d.radio*k,alto:d.alto*k,masa:d.masa*k**3,vida:d.vida*k**2,max:d.vida*k**2,k,p:V.de(x,sitio.altura(x,z),z),v:V.de(),gira:azar()*6.28,fuego:0,t:0,vuela:false,...extra};objetos.push(o);avisos.di('objeto',{objeto:o});return o
   }
   const quita=o=>{const i=objetos.indexOf(o);if(i>=0)objetos.splice(i,1);o.fuera=true};
-  function daña(o,fuerza,dir,e){
-   if(o.fuera)return false;if(e?.calor>.5&&o.arde){o.fuego=lim(o.fuego+fuerza*.05)}if(e?.agua>.5)o.fuego=Math.max(0,o.fuego-fuerza*.1);
-   o.vida-=fuerza*(e?.etereo>.5?.4:1);if(o.empuja&&dir){o.v.x+=dir.x*fuerza*9/o.masa;o.v.z+=dir.z*fuerza*9/o.masa}
-   if(o.vida>0){avisos.di('objetoToca',{objeto:o,fuerza});return false}
+  // Lo que le hace un golpe depende de qué está hecho: por debajo de su dureza, nada. parte: en un chorro, lo que toca en este instante
+  function daña(o,fuerza,dir,e,{tipo=null,parte=1}={}){
+   const M=DATOS.materiales[o.material]||DATOS.materiales.roca,fz=fuerza*(M.tipos[tipo]??1)*(o.vida<o.max*.5?M.fragil:1);
+   if(o.fuera)return false;if(e?.calor>.5&&o.arde){o.fuego=lim(o.fuego+fuerza*parte*.05)}if(e?.agua>.5)o.fuego=Math.max(0,o.fuego-fuerza*parte*.1);
+   if(o.empuja&&dir){o.v.x+=dir.x*fz*parte*9/o.masa;o.v.z+=dir.z*fz*parte*9/o.masa}
+   if(fz<M.dureza){avisos.di('objetoToca',{objeto:o,fuerza:0,rebota:true,continuo:parte<1});return false}o.vida-=fz*parte;o.recibido=(o.recibido||0)+fz*parte;
+   if(o.vida>0){avisos.di('objetoToca',{objeto:o,fuerza:fz,continuo:parte<1});return false}
    rompe(o,dir);return true
   }
   function rompe(o,dir){

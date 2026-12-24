@@ -1,0 +1,55 @@
+{
+ "nota": "Estadísticas: fórmulas oficiales (nucleo/estadisticas.js) y cómo se convierten en sensaciones de juego. Nada de aquí depende de una especie: lo de cada una está en especies.json. «derivados»: cada atributo de combate sale de unas pocas estadísticas elevadas a un exponente; 0 = no influye, 1 = en proporción. Se comparan con «referencia»: una criatura corriente del mismo nivel; los «absoluto», con la del nivel más alto de la pelea.",
+ "claves": {
+  "ps":  {"nombre": "PS", "largo": "Puntos de salud", "dice": "Cuánto castigo aguanta antes de caer."},
+  "atq": {"nombre": "Ataque", "largo": "Ataque", "dice": "Lo duro que pega con el cuerpo: empuja, rompe guardias y rocas."},
+  "def": {"nombre": "Defensa", "largo": "Defensa", "dice": "Cuánto le hacen los golpes y lo que cuesta sacarlo de su sitio."},
+  "ate": {"nombre": "At. Esp.", "largo": "Ataque Especial", "dice": "La intensidad de su energía: gana choques de ataques y atraviesa barreras."},
+  "dfe": {"nombre": "Def. Esp.", "largo": "Defensa Especial", "dice": "Cuánto le hace la energía y lo que tarda en quemarse, helarse o confundirse."},
+  "vel": {"nombre": "Velocidad", "largo": "Velocidad", "dice": "Arranca, gira, ataca y se recoloca antes. No es lo mismo que correr más."}
+ },
+ "limites": {"nivel": [1, 100], "iv": 31, "ev": 252, "evTotal": 510, "etapa": 6},
+ "porDefecto": {"nivel": 50, "iv": 20, "ev": 0, "naturaleza": "seria"},
+ "referencia": {"base": 75, "iv": 20, "ev": 0},
+ "naturalezas": {
+  "fuerte": {"nombre": "Fuerte"}, "huraña": {"nombre": "Huraña", "sube": "atq", "baja": "def"}, "audaz": {"nombre": "Audaz", "sube": "atq", "baja": "vel"}, "firme": {"nombre": "Firme", "sube": "atq", "baja": "ate"}, "picara": {"nombre": "Pícara", "sube": "atq", "baja": "dfe"},
+  "osada": {"nombre": "Osada", "sube": "def", "baja": "atq"}, "docil": {"nombre": "Dócil"}, "placida": {"nombre": "Plácida", "sube": "def", "baja": "vel"}, "agitada": {"nombre": "Agitada", "sube": "def", "baja": "ate"}, "floja": {"nombre": "Floja", "sube": "def", "baja": "dfe"},
+  "miedosa": {"nombre": "Miedosa", "sube": "vel", "baja": "atq"}, "activa": {"nombre": "Activa", "sube": "vel", "baja": "def"}, "seria": {"nombre": "Seria"}, "alegre": {"nombre": "Alegre", "sube": "vel", "baja": "ate"}, "ingenua": {"nombre": "Ingenua", "sube": "vel", "baja": "dfe"},
+  "modesta": {"nombre": "Modesta", "sube": "ate", "baja": "atq"}, "afable": {"nombre": "Afable", "sube": "ate", "baja": "def"}, "mansa": {"nombre": "Mansa", "sube": "ate", "baja": "vel"}, "timida": {"nombre": "Tímida"}, "alocada": {"nombre": "Alocada", "sube": "ate", "baja": "dfe"},
+  "serena": {"nombre": "Serena", "sube": "dfe", "baja": "atq"}, "amable": {"nombre": "Amable", "sube": "dfe", "baja": "def"}, "grosera": {"nombre": "Grosera", "sube": "dfe", "baja": "vel"}, "cauta": {"nombre": "Cauta", "sube": "dfe", "baja": "ate"}, "rara": {"nombre": "Rara"}
+ },
+ "etapas": {
+  "nota": "Lo que cambia un modificador temporal, de −6 a +6. Las oficiales de cada estadística; precisión y evasión llevan su propia tabla. «dura»: segundos que tarda en irse un escalón (aquí no hay turnos ni relevos).",
+  "normal": [0.25, 0.286, 0.333, 0.4, 0.5, 0.667, 1, 1.5, 2, 2.5, 3, 3.5, 4],
+  "precision": [0.333, 0.375, 0.429, 0.5, 0.6, 0.75, 1, 1.333, 1.667, 2, 2.333, 2.667, 3],
+  "dura": 14
+ },
+ "critico": {"nota": "Probabilidad por escalón. En tiempo real los escalones se ganan peleando bien: por la espalda +1, tras una esquiva o una guardia perfecta +2.", "tabla": [0.0417, 0.125, 0.5, 1], "multiplica": 1.5, "espalda": 1, "ventaja": 2},
+ "experiencia": {"nota": "La fórmula oficial (desde la quinta generación). empieza: nivel del protagonista al empezar una partida. historia: las peleas de la historia son pocas y largas, así que cada una da más. pierde: parte que se gana al perder. practica: puntos de esfuerzo que da, además, lo que más se ha hecho en la pelea. ejercicio: segundos de correr o nadar por cada punto de esfuerzo, y el tope que se saca así.", "empieza": 5, "historia": 2.5, "pierde": 0.35, "practica": 12, "ejercicio": {"correr": {"da": "vel", "cada": 45}, "nadar": {"da": "ps", "cada": 35}, "tope": 60}},
+ "categorias": {
+  "nota": "Cómo se considera a cada criatura. No cambia ninguna estadística: la usan los efectos (presencia), la IA y la documentación. «presencia»: cuánto reacciona lo de alrededor cuando aparece o prepara algo grande.",
+  "comun": {"nombre": "Común", "presencia": 0}, "desarrollo": {"nombre": "En desarrollo", "presencia": 0}, "evolucionado": {"nombre": "Evolucionado", "presencia": 0.1}, "especializado": {"nombre": "Especializado", "presencia": 0.15}, "excepcional": {"nombre": "Excepcional", "presencia": 0.3},
+  "pseudolegendario": {"nombre": "Pseudolegendario", "presencia": 0.4}, "legendario": {"nombre": "Legendario", "presencia": 0.8}, "singular": {"nombre": "Singular", "presencia": 0.7}, "primordial": {"nombre": "Primordial", "presencia": 0.9}, "creador": {"nombre": "Cósmico o creador", "presencia": 1}
+ },
+ "derivados": {
+  "fuerza":       {"nombre": "Fuerza", "grupo": "fisico", "absoluto": true, "atq": 0.8, "min": 0.2, "max": 3.2, "dice": "Choques, roturas y empujones con el cuerpo"},
+  "emision":      {"nombre": "Potencia de emisión", "grupo": "energia", "absoluto": true, "ate": 0.8, "min": 0.2, "max": 3.2, "dice": "Choques de energía, barreras y roturas a distancia"},
+  "contencion":   {"nombre": "Barreras", "grupo": "energia", "absoluto": true, "dfe": 0.5, "ate": 0.25, "min": 0.25, "max": 3, "dice": "Lo que aguantan sus escudos"},
+  "solidez":      {"nombre": "Resistencia al empuje", "grupo": "fisico", "absoluto": true, "def": 0.5, "min": 0.3, "max": 2.6, "dice": "Con su peso, lo que cuesta moverlo o cortarle un ataque"},
+  "equilibrio":   {"nombre": "Equilibrio", "grupo": "fisico", "def": 0.35, "masa": 0.1, "min": 0.4, "max": 2.6, "dice": "Lo que aguanta en pie antes de tambalearse"},
+  "energia":      {"nombre": "Energía máxima", "grupo": "energia", "ate": 0.25, "nivel": 1, "min": 0.5, "max": 2.5, "dice": "Cuánta energía guarda"},
+  "regenera":     {"nombre": "Recuperación de energía", "grupo": "energia", "dfe": 0.25, "min": 0.6, "max": 2, "dice": "Lo deprisa que vuelve"},
+  "eficiencia":   {"nombre": "Eficiencia", "grupo": "energia", "ate": 0.15, "dfe": 0.1, "min": 0.7, "max": 2, "dice": "Cuánto le cuesta cada ataque"},
+  "sostiene":     {"nombre": "Sostener emisiones", "grupo": "energia", "ate": 0.3, "dfe": 0.3, "min": 0.6, "max": 2, "dice": "Chorros largos y luchas de rayos"},
+  "temple":       {"nombre": "Resistencia a sobrecargas", "grupo": "energia", "dfe": 0.5, "min": 0.5, "max": 2.2, "dice": "Lo que tarda la energía ajena en quemarlo, helarlo o confundirlo"},
+  "aguante":      {"nombre": "Aguante", "grupo": "combate", "ps": 0.25, "def": 0.1, "nivel": 1, "min": 0.6, "max": 1.9, "dice": "Correr, esquivar y cubrirse"},
+  "resuello":     {"nombre": "Recuperación de aguante", "grupo": "combate", "ps": 0.15, "vel": 0.1, "min": 0.7, "max": 1.5, "dice": "Lo pronto que recupera el aliento"},
+  "agilidad":     {"nombre": "Agilidad", "grupo": "fisico", "vel": 0.35, "nivel": 0.4, "min": 0.6, "max": 1.6, "dice": "Arrancar, frenar y girar"},
+  "marcha":       {"nombre": "Marcha", "grupo": "fisico", "vel": 0.07, "min": 0.85, "max": 1.15, "dice": "Lo poco que la Velocidad cambia el paso: lo demás es su cuerpo"},
+  "ejecucion":    {"nombre": "Ejecución", "grupo": "combate", "vel": 0.2, "nivel": 0.4, "min": 0.75, "max": 1.3, "dice": "Lo que tarda en armar un ataque y en recogerse"},
+  "ritmo":        {"nombre": "Ritmo entre ataques", "grupo": "combate", "vel": 0.3, "nivel": 0.4, "min": 0.6, "max": 1.5, "dice": "Esperas entre un ataque y el siguiente"},
+  "evasion":      {"nombre": "Evasión", "grupo": "combate", "vel": 0.16, "min": 0.75, "max": 1.3, "dice": "Lo largo y lo barato que es esquivar"},
+  "reaccion":     {"nombre": "Reacción", "grupo": "combate", "vel": 0.25, "min": 0.7, "max": 1.4, "dice": "Lo pronto que responde (la IA)"}
+ },
+ "madura": {"nota": "Lo que el nivel añade por sí solo a los atributos marcados con «nivel», además de lo que ya crecen las seis estadísticas: a nivel 1, 50 y 100.", "uno": 0.82, "cien": 1.18}
+}

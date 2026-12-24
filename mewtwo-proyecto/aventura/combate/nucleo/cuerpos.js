@@ -6,16 +6,17 @@
  const PASEA={proyectil:.72,golpe:.55,flujo:.42,agarre:.55,barrera:.5,ilusion:1};
  const ordenNueva=()=>({mx:0,mz:0,corre:false,sube:false,baja:false,guardia:false,manten:false,respira:false,forzar:false,salta:false,esquiva:false,cancela:false,concentra:false,mov:null,hacia:null,apunta:null,objetivo:null});
  // especie: id de datos/especies.json; ficha: la de datos/pokemon (medidas, velocidad, salto, peso)
- function creaLuchador(especie,ficha,{id,equipo=0,p,cara=0,control=null,movimientos,ajustes={},...x}={}){
-  const e={...DATOS.especies[especie],...ajustes},A=DATOS.anatomias[e.anatomia],cap=ficha.capacidades||{},R=REGLAS.recursos,c=ficha.cuerpo;
-  const l={id,especie,equipo,control,nombre:x.nombre||ficha.nombre,ficha,perfil:e,anatomia:A,tipos:e.tipos,alto:c.alto,radio:c.radio,pecho:c.pecho||c.alto*.6,masa:cap.masa||40,
+ // individuo: {nivel, iv, ev, naturaleza, habilidad} de este ejemplar; forma: otra forma de su especie
+ function creaLuchador(especie,ficha,{id,equipo=0,p,cara=0,control=null,movimientos,ajustes={},individuo,forma,...x}={}){
+  const S=COMBATE.stats,e=S.forma({...DATOS.especies[especie],...ajustes},forma),yo=S.individuo(e,individuo),stats=S.calcula(e.base,yo),A=DATOS.anatomias[e.anatomia],cap=ficha.capacidades||{},R=REGLAS.recursos,c=ficha.cuerpo;
+  const l={id,especie,equipo,control,nombre:x.nombre||ficha.nombre,ficha,perfil:e,anatomia:A,tipos:e.tipos,alto:c.alto,radio:c.radio,pecho:c.pecho||c.alto*.6,masa:e.fisico?.masa||cap.masa||40,individuo:yo,nivel:yo.nivel,stats,habilidad:yo.habilidad,etapas:{},tEtapas:{},efectivas:stats,at:null,
    velocidad:ficha.velocidad*1.12,salto:(cap.salto||5)*1.12,vuela:!!A.vuela,flota:A.vuela&&cap.levita?cap.flota??.34:0,nada:cap.velocidadNado||0,
    movs:(movimientos||e.movimientos).slice(0,4),personalidad:e.personalidad,
    p:V.copia(p),v:V.de(),cara,giro:0,mira:null,orden:ordenNueva(),cola:null,pose:'pie',tPose:0,suelo:true,aire:0,tAire:0,brinco:false,saltos:0,volando:false,
-   max:{vida:e.vida,energia:R.energia.max,aguante:R.aguante.max,concentracion:R.concentracion.max,estabilidad:R.estabilidad.max*(e.estabilidad||1)},
+   max:{vida:stats.ps,energia:R.energia.max,aguante:R.aguante.max,concentracion:R.concentracion.max,estabilidad:R.estabilidad.max},
    accion:null,recargas:{},esquiva:null,esquivas:0,tEsquiva:9,guardia:null,estados:{},llenan:{},resisten:{},
    sinAguante:0,agotado:false,sinGolpe:9,temple:0,ventaja:0,contra:0,congela:0,seguidos:0,tSeguido:0,desgaste:0,combo:0,tCombo:9,respirando:0,cansado:0,ultimo:null,inmortal:false,ko:false,campo:null,danioHecho:0};
-  l.p.y+=l.flota;l.rec={vida:l.max.vida,energia:l.max.energia,aguante:l.max.aguante,concentracion:R.concentracion.inicio,estabilidad:l.max.estabilidad};return l
+  S.recalcula(null,l);l.p.y+=l.flota;l.rec={vida:l.max.vida,energia:l.max.energia,aguante:l.max.aguante,concentracion:R.concentracion.inicio,estabilidad:l.max.estabilidad};return l
  }
  // Cajas donde se le puede dar: cápsulas según su anatomía y su postura
  function cajas(l){
@@ -31,11 +32,11 @@
  const cansancio=l=>lim(.75*lim(1-l.rec.aguante/45)+.25*lim(1-l.rec.energia/22)+(l.agotado?.3:0));
  function recursos(b,l,dt){
   const R=REGLAS.recursos,co=l.rec.vida<l.max.vida*REGLAS.coraje.vida,quieto=Math.hypot(l.v.x,l.v.z)<.4&&!l.accion,r=l.rec,resp=l.respirando;
-  r.energia=Math.min(l.max.energia,r.energia+dt*(R.energia.sube*(quieto?R.energia.quieto:1)*(l.accion?.4:1)*(co?REGLAS.coraje.energia:1)+resp*R.energia.respira));
-  if((l.sinAguante-=dt)<=0)r.aguante=Math.min(l.max.aguante,r.aguante+dt*(R.aguante.sube*(l.guardia?.35:1)*(l.estados.veneno?.activa?DATOS.estados.veneno.aguanteSube:1)+resp*R.aguante.respira));
+  r.energia=Math.min(l.max.energia,r.energia+dt*l.at.regenera*(R.energia.sube*(quieto?R.energia.quieto:1)*(l.accion?.4:1)*(co?REGLAS.coraje.energia:1)+resp*R.energia.respira*COMBATE.habilidades.respira(b,l)));
+  if((l.sinAguante-=dt)<=0)r.aguante=Math.min(l.max.aguante,r.aguante+dt*l.at.resuello*(R.aguante.sube*(l.guardia?.35:1)*(l.estados.veneno?.activa?DATOS.estados.veneno.aguanteSube:1)+resp*R.aguante.respira));
   if(l.agotado&&r.aguante>R.aguante.agotado)l.agotado=false;
   if(!(b.concentrado&&b.concentrado===l))r.concentracion=Math.min(l.max.concentracion,r.concentracion+dt*R.concentracion.sube*(resp?2:1));
-  if((l.sinGolpe+=dt)>R.estabilidad.espera)r.estabilidad=Math.min(l.max.estabilidad,r.estabilidad+dt*R.estabilidad.sube*(co?REGLAS.coraje.estabilidad:1)*(1-REGLAS.cansancio.estabilidad*l.cansado));
+  if((l.sinGolpe+=dt)>R.estabilidad.espera)r.estabilidad=Math.min(l.max.estabilidad,r.estabilidad+dt*R.estabilidad.sube*l.at.equilibrio*(co?REGLAS.coraje.estabilidad:1)*(1-REGLAS.cansancio.estabilidad*l.cansado));
   l.cansado=mez(l.cansado,cansancio(l),1-Math.exp(-dt*2.5));for(const k in l.recargas)l.recargas[k]=Math.max(0,l.recargas[k]-dt);
   for(const k of ['temple','ventaja','contra','corte'])l[k]=Math.max(0,(l[k]||0)-dt);
   if((l.tSeguido-=dt)<=0)l.seguidos=0;l.desgaste=Math.max(0,l.desgaste-dt*.22);l.tCombo+=dt;if((l.tEsquiva+=dt)>1.5)l.esquivas=0
@@ -53,11 +54,11 @@
   const respira=libre&&o.respira&&l.suelo&&!a&&!l.guardia&&!l.esquiva;l.respirando=mez(l.respirando,respira?1:0,1-Math.exp(-dt*(respira?4:12)));if(l.respirando<.02)l.respirando=0;
   const freno=respira?0:a?Math.min(1,(a.mov.pasea??PASEA[a.mov.forma]??.15)*(l.suelo?1:1.45)*(A.pesado?.75:1)):1;if(!libre||l.esquiva)mx=mz=0;
   const corre=libre&&o.corre&&m>.3&&!a&&!l.guardia&&!l.agotado&&l.rec.aguante>1;l.corre=corre;if(corre)cansa(l,dt*R.recursos.aguante.correr);
-  const v=l.velocidad*rapidez(b,l)*freno*(corre?A.correr:1),tx=mx*v,tz=mz*v,agarra=l.suelo?E.agarre(l.p.x,l.p.z):1;
+  const v=l.velocidad*l.at.marcha*rapidez(b,l)*freno*(corre?A.correr:1),tx=mx*v,tz=mz*v,agarra=l.suelo?E.agarre(l.p.x,l.p.z):1;
   // ---- hacia los lados: acelera y frena con peso; en el aire apenas se corrige ----
   if(l.pose==='volando'){}
   else if(l.avanza||l.acerca){}   // un golpe o una embestida lo lleva: ver movimientos.js
-  else{const quiere=Math.hypot(tx,tz)>.05,k=1-Math.exp(-dt*(!l.suelo&&!l.volando?A.aire:quiere?A.acelera:A.frena)*agarra*(l.pose==='pie'?1:.45));l.v.x+=(tx-l.v.x)*k;l.v.z+=(tz-l.v.z)*k}
+  else{const quiere=Math.hypot(tx,tz)>.05,k=1-Math.exp(-dt*(!l.suelo&&!l.volando?A.aire:quiere?A.acelera:A.frena)*l.at.agilidad*agarra*(l.pose==='pie'?1:.45));l.v.x+=(tx-l.v.x)*k;l.v.z+=(tz-l.v.z)*k}
   if(!l.avanza&&!l.esquiva){l.p.x+=l.v.x*dt;l.p.z+=l.v.z*dt}
   // ---- esquiva: un desplazamiento real que arranca fuerte y se apaga ----
   if(l.esquiva){
@@ -84,7 +85,7 @@ l.p.y+=l.v.y*dt-g*dt*dt/2;l.v.y-=g*dt;if(pica)l.v.y=Math.min(l.v.y,-pica);l.aire
     const h1=E.suelo(l.p.x,l.p.z,l.p.y-l.flota+.35),d=Math.hypot(l.p.x-antes.x,l.p.z-antes.z),sube=h1-(l.p.y-l.flota);if(sube>d*1.15+.02&&sube>.05){l.p.x=antes.x;l.p.z=antes.z;l.v.x*=.2;l.v.z*=.2}
    }
    for(const c of E.contactos(V.de(l.p.x,l.p.y-l.flota+.02,l.p.z),l.radio*.85,l.alto)){
-    const van=-(l.v.x*c.nx+l.v.z*c.nz);l.p.x+=c.nx*c.mete;l.p.z+=c.nz*c.mete;if(c.objeto?.empuja&&van>1){c.objeto.v.x-=c.nx*van*Math.min(1,l.masa/c.objeto.masa)*.7;c.objeto.v.z-=c.nz*van*Math.min(1,l.masa/c.objeto.masa)*.7}
+    const van=-(l.v.x*c.nx+l.v.z*c.nz);if(c.objeto&&l.pose==='pie'&&van>.02&&b.arrolla(l,c.objeto,Math.max(van,Math.hypot(tx,tz))))continue;l.p.x+=c.nx*c.mete;l.p.z+=c.nz*c.mete;if(c.objeto?.empuja&&van>1){c.objeto.v.x-=c.nx*van*Math.min(1,l.masa/c.objeto.masa)*.7;c.objeto.v.z-=c.nz*van*Math.min(1,l.masa/c.objeto.masa)*.7}
     if(van>0){l.v.x+=c.nx*van;l.v.z+=c.nz*van;if(l.pose==='volando'&&van>3)b.contraPared(l,van,c)}
    }
    const dx=l.p.x-E.centro.x,dz=l.p.z-E.centro.z,d=Math.hypot(dx,dz);if(d>E.radio){l.p.x=E.centro.x+dx/d*E.radio;l.p.z=E.centro.z+dz/d*E.radio;const s=(l.v.x*dx+l.v.z*dz)/d;if(s>0){l.v.x-=dx/d*s;l.v.z-=dz/d*s}}
@@ -96,7 +97,7 @@ l.p.y+=l.v.y*dt-g*dt*dt/2;l.v.y-=g*dt;if(pica)l.v.y=Math.min(l.v.y,-pica);l.aire
   // ---- hacia dónde mira ----
   const blanco=a||l.guardia||respira?o.apunta:null;let quiere=l.cara;
   if(a&&a.fijo!=null)quiere=a.fijo;else if(blanco&&(!a||a.sigueApunta))quiere=Math.atan2(blanco.x-l.p.x,blanco.z-l.p.z);else if(!a&&Math.hypot(mx,mz)>.1)quiere=(!corre&&o.apunta&&l.mira==='fija')?Math.atan2(o.apunta.x-l.p.x,o.apunta.z-l.p.z):Math.atan2(mx,mz);else if(!a&&o.apunta&&libre)quiere=Math.atan2(o.apunta.x-l.p.x,o.apunta.z-l.p.z);
-  if(libre||a){const falta=ang(quiere,l.cara),vivo=a&&a.fase<2?A.pesado?1.8:2.6:a?1.25:1,max=A.gira*vivo*dt,g=lim(falta*Math.min(1,dt*A.gira*1.6*Math.max(1,vivo*.8)),-max,max);l.giro=g/dt;l.cara=ang(l.cara+g,0)}else l.giro=0
+  if(libre||a){const falta=ang(quiere,l.cara),vivo=a&&a.fase<2?A.pesado?1.8:2.6:a?1.25:1,max=A.gira*l.at.agilidad*vivo*dt,g=lim(falta*Math.min(1,dt*A.gira*1.6*Math.max(1,vivo*.8)),-max,max);l.giro=g/dt;l.cara=ang(l.cara+g,0)}else l.giro=0
  }
  // Dos cuerpos no caben en el mismo sitio: se apartan según su peso
  function separa(b,dt){

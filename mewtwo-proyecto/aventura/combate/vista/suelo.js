@@ -58,6 +58,7 @@ void main(){vec2 p=w.xz,u=(p-centro)/${LADO}.+.5;if(u.x<.01||u.y<.01||u.x>.99||u
    if(o.tipo==='tronco')pon(palo,x,y+o.alto*.48,z,o.r*3.1,o.alto,o.alto,o.gira,rx);
    else if(o.tipo==='arbusto')pon(mata,x,y-.04,z,o.r*1.2,o.alto*1.12,o.r*1.2,o.gira,.05*Math.sin(h*2+x));
    else if(o.tipo==='losa')pon(roca,x,y+o.alto*(.42*sale-.5*(1-sale)),z,o.r*1.02,o.alto*.62,o.r*.66,o.gira);
+   else if(o.tipo==='monolito'){const q=1-o.vida/o.max,c=Math.cos(o.gira),n=Math.sin(o.gira);pon(roca,x,y+o.alto*.3,z,o.r*1.02,o.alto*.44,o.r*.94,o.gira);pon(roca,x+c*o.r*.12,y+o.alto*.62,z+n*o.r*.12,o.r*.8,o.alto*.42,o.r*.72,o.gira+1.1,.05+.1*q,.06);pon(roca,x-c*o.r*.6,y+o.alto*.2,z-n*o.r*.6,o.r*.55,o.alto*.27,o.r*.5,o.gira+2.3,.1)}
    else pon(roca,x,y+o.alto*.42,z,o.r*1.06,o.alto*.6,o.r*1.02,o.gira,rx);
    if(o.lleva&&Math.random()<dt*26)EFECTOS.echa('Psíquico',V.de(x+az()*o.r,y+o.alto*Math.random(),z+az()*o.r),V.de(0,1,0),.5,.35,o.r*.5);
    if(o.fuego>.05)llamas(x,y+o.alto*.45,z,o.r*.9,o.fuego,o.gira*7)
