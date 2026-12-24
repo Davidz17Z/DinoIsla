@@ -10,7 +10,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 - **Personajes dirigidos** (`gente.js`): `v.mando(v,dt)` los lleva desde una escena o una pelea, `gente.guia` los mueve a un sitio (andando o volando), `v.enEscena` los deja ver
   en el cine y `v.forzado` los hace salir aunque el guion diga que no. Reciben ya golpes, saltos y altura.
 - **Subtítulos en el cine**: `cine.di(quien,texto)` dentro de un plano.
-- **Volar sin levitar**: una ficha con `vuela:true, levita:false` despega con E, sube con Espacio, baja con Q y se posa. Los pequeños vuelan más bajo y miran adelante en las
+- **Volar sin levitar**: una ficha con `vuela:true, levita:false` despega manteniendo Espacio (o con dos toques), sube con Espacio, baja con Q y se posa. Los pequeños vuelan más bajo y miran adelante en las
   cuestas. Los del guion que vuelan y tienen `pasea` van a veces por el aire.
 - **`huesos.js`**: `modelo.suave` redondea la malla al cargar, `_SOMBRA` lleva la sombra propia de cada vértice, `modelo.luz` da borde de cielo y brillo suave, y `modelo.caras`
   cambia los dibujos de ojos y boca (`K.cara`).
