@@ -38,11 +38,11 @@ const duelo=(()=>{
   g.setAttribute('position',new T.BufferAttribute(pos3,3));g.setAttribute('color',new T.BufferAttribute(tono,3));g.setIndex(i);const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false}));m.frustumCulled=false;m.visible=false;scene.add(m);
   return {pon(p){const u=P[0];if(u&&u.p.distanceTo(p)>1.4)P.length=0;P.unshift({p:p.clone(),t:dura});if(P.length>N)P.length=N},
    mueve(dt){for(const q of P)q.t-=dt;while(P.length&&P.at(-1).t<=0)P.pop();m.visible=P.length>1;if(!m.visible)return;
-    for(let k=0;k<N;k++){const n=Math.min(k,P.length-1),q=P[n],s=P[Math.min(n+1,P.length-1)],e=P[Math.max(0,n-1)],u=clamp(q.t/dura);a.copy(e.p).sub(s.p);b.copy(cam.position).sub(q.p);a.cross(b).normalize().multiplyScalar(ancho*u*.5);
-     for(const [o,z] of [[0,1],[3,-1]]){const j=k*6+o;pos3[j]=q.p.x+a.x*z;pos3[j+1]=q.p.y+a.y*z;pos3[j+2]=q.p.z+a.z*z;const l=u*u*.62;tono[j]=c.r*l;tono[j+1]=c.g*l;tono[j+2]=c.b*l}}
+    for(let k=0;k<N;k++){const n=Math.min(k,P.length-1),q=P[n],s=P[Math.min(n+1,P.length-1)],e=P[Math.max(0,n-1)],u=clamp(q.t/dura);a.copy(e.p).sub(s.p);b.copy(cam.position).sub(q.p);a.cross(b).normalize().multiplyScalar(ancho*u*.5*smooth((n+.4)/4));
+     for(const [o,z] of [[0,1],[3,-1]]){const j=k*6+o;pos3[j]=q.p.x+a.x*z;pos3[j+1]=q.p.y+a.y*z;pos3[j+2]=q.p.z+a.z*z;const l=u*u*.5*smooth((n+.2)/3);tono[j]=c.r*l;tono[j+1]=c.g*l;tono[j+2]=c.b*l}}
     g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true}}
  }
- const estelaR=creaEstela(0xffdca4,.23),estelaA=creaEstela(0xfff0cf,.16,.2),estelaJ=creaEstela(0x9fc0ff,.34,.2);
+ const estelaR=creaEstela(0xffdca4,.23),estelaA=creaEstela(0xfff0cf,.16,.2),estelaJ=creaEstela(0x7fa4f0,.2,.2);
  const metal=(p,k=1)=>{play('golpeS',.5*k,1.65,p);tone(1750,1320,.2,.07*k,'triangle');tone(2630,2300,.13,.035*k,'sine')};
  const seco=(p,k=1)=>{play('golpeS',.55+.2*k,1.02-.2*k,p);tone(105,42,.13+.08*k,.14+.09*k,'sine')};
  function pega(p,u,k,col=0xfff3d0){B.set(u.x,.25,u.z);burst(p,col,Math.round(8+9*k),.5+.35*k,B);flare(p,0xfff6dc,.38+.36*k,.17);if(k>.5)ring(p,B,col,.3+.3*k,.2,.7)}
