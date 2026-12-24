@@ -34,7 +34,7 @@ const luz=(()=>{
   const f=C.lights_fragment_begin,g=f.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );
   #ifdef USE_FOG
   #ifdef HORNO
-  directLight.color*=vAire.y*mix(1.,luzHorno.x,smoothstep(${LEJOS},length(vFogVista)));
+  directLight.color*=vAire.y*mix(smoothstep(.0,.12,luzHorno.x),luzHorno.x,smoothstep(${LEJOS},length(vFogVista)));   // cero solo en la cueva: ahí no entra el sol
   #else
   directLight.color*=vAire.y*mix(1.,smoothstep(.18,.8,vAire.x),smoothstep(${LEJOS},length(vFogVista)));
   #endif

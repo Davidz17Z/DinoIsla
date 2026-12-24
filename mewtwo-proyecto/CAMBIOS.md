@@ -11,6 +11,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
   sigue donde acaban las sombras dibujadas. Los personajes se oscurecen y se aclaran al pasar por ellas.
 - **Ultra** aprovecha los equipos buenos: árboles completos y hierba hasta más lejos (62 y 30 m; antes 44 y 23), y sombras dibujadas en 28 m con un mapa de 6144.
 - Todas las calidades de PC tienen ahora los árboles en el mismo sitio (`MAPA.semilla`).
+- El sol ya no se cuela por el techo de la cueva.
 - Al cambiar de mapa, el elegido va también en `history.state`: una vez, en una máquina muy cargada, la página recargó con el mapa anterior.
 
 ## 2026-12-24 · Claude · Calidad «baja» de verdad ligera, y hojas más baratas en todas
