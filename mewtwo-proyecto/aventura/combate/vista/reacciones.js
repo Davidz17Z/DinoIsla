@@ -37,7 +37,7 @@ const REACCIONES=(()=>{
   forcejeoFin({f,p}){S.toca('explosion',p||f.p,1,.85);C.sacude(.5);C.golpea(1)},
   barreraToca({ataque:o,p,fuerza}){const c=act(o.de)?.centro()||o.p,d=V.norm(V.resta(p,c));o.toque={...d,t:0};S.toca('guardia',p,.6,1.3);suelta('anillo',p,.25,'#9fdcff','#ffffff',{vida:.25,crece:2.4,plano:d});if(fuerza>8)C.sacude(.15)},
   barreraRota({l}){const a=act(l);S.toca('rota',a.centro(),1,1.2);for(let i=0;i<14;i++)suelta('cristal',V.suma(a.centro(),V.de(az()*2,az()*2,az()*2),.9),.12,'#9fdcff','#ffffff',{v:V.de(az()*7,az()*5+1,az()*7),cae:8,vida:.7,gira:az()*14,suma:.4})},
-  ilusiones({l}){const a=act(l);S.toca('mente',a.centro(),.6,1.4);a.lanzaCopias(5,'#dfe8ff',.3);for(const s of PELEA.b.ilusiones)if(s.de===l)suelta('humo',V.de(s.p.x,s.p.y+l.alto*.4,s.p.z),l.alto*.4,0xe8edff,0xffffff,{vida:.4,crece:1.8,alfa:.45,suma:.2})},
+  ilusiones({l}){const a=act(l);S.toca('mente',a.centro(),.6,1.4);for(let i=0;i<7;i++)suelta('humo',V.suma(a.centro(),V.de(az()*2,az(),az()*2),l.alto*.4),l.alto*.4,0xe8edff,0xffffff,{v:V.de(az()*4,az()+.3,az()*4),vida:.45,crece:1.9,alfa:.55,suma:.2});suelta('anillo',a.centro(),l.alto*.6,'#dfe8ff','#ffffff',{vida:.4,crece:5,alfa:.6,plano:ARRIBA})},
   ilusionFin({s}){const p=V.de(s.p.x,s.p.y+s.de.alto*.45,s.p.z);S.toca('esquiva',p,.4,1.3);for(let i=0;i<4;i++)suelta('humo',p,s.de.alto*.3,0xe8edff,0xffffff,{v:V.de(az()*2,az()+.4,az()*2),vida:.45,crece:1.9,alfa:.5,suma:.2})},
   levantaObjeto({objeto:o}){S.toca('mente',o.p,.7,.8);polvo(o.p,.8)},
   objetoToca({objeto:o}){o.toca=.22;S.toca('roca',o.p,.4,1.4)},
@@ -49,7 +49,9 @@ const REACCIONES=(()=>{
   cae({l,v}){const a=act(l);if(!a)return;a.E.cayo=v;if(v>2.4){a.E.aplasta=clamp(v*.018,.03,.17);S.toca('suelo',pie(l),clamp(v*.05,.12,.8)*clamp(l.masa/45,.35,1.6),l.anatomia.pesado?.65:1);polvo(pie(l),clamp(v/7,.4,1.8)*clamp(l.masa/45,.5,1.6));if(l.pose==='volando'||l.anatomia.pesado)C.sacude(.2)}},
   rueda({l}){S.toca('aire',act(l).centro(),.5);act(l).lanzaCopias(2,'#bfe0ff',.2)},
   recuperaAire({l}){S.toca('aireGrande',act(l).centro(),.5);act(l).lanzaCopias(2,'#bfe0ff',.2)},
-  salta({l}){const a=act(l);a.E.aplasta=-.1;S.toca('aire',pie(l),.3,.8);if(!l.flota)polvo(pie(l),.6,4);voz(l,'hm',.4,.3)},
+  salta({l,otro}){const a=act(l);a.E.aplasta=otro?-.06:-.13;a.E.ater=0;S.toca('aire',pie(l),otro?.5:.3,otro?1.25:.8);
+   if(otro){const v=Math.hypot(l.v.x,l.v.z),m=v>.6;if(!CALMA)a.E.volt={t:0,x:m?l.v.x/v:Math.sin(l.cara),z:m?l.v.z/v:Math.cos(l.cara)};suelta('anillo',pie(l),l.radio*.9,'#dfe8ff','#ffffff',{vida:.26,crece:2.6,alfa:.6,plano:ARRIBA});voz(l,'ha',.5,.6)}
+   else{if(!l.flota)polvo(pie(l),.7,5);voz(l,'hm',.4,.3)}},
   estado({l,id,datos}){const p=act(l).centro(),t={quemadura:'Fuego',paralisis:'Eléctrico',congelacion:'Hielo',veneno:'Veneno',confusion:'Psíquico',sueño:'Psíquico'}[id]||'Normal';echa(t,p,ARRIBA,3,1.6,.3);S.elemento(t,p,.8)},
   estadoTiron({l}){const p=act(l).centro();echa('Eléctrico',p,ARRIBA,2,1.1,.3);S.toca('rayo',p,.6,1.2);act(l).E.tocado=1},
   estadoFin({l,id}){if(id==='congelacion'){const p=act(l).centro();S.toca('hielo',p,.8);echa('Hielo',p,ARRIBA,5,2.2,.35)}},

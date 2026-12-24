@@ -13,7 +13,7 @@
    if(l.ko)continue;const a=l.accion,de={de:l,pose:l.pose,suelo:l.suelo,guardia:!!l.guardia,esquiva:!!l.esquiva,respira:l.respirando>.4,cansado:l.cansado,vida:l.rec.vida/l.max.vida,cara:l.cara,
     accion:a?{id:a.id,mov:a.mov,tipo:a.tipo,fase:a.fase,t:a.t,dura:a.dura,carga:a.carga}:null};
    f.cuerpos.push({...de,marca:l.marca,p:centro(l),pies:l.p.y,v:V.copia(l.v)});
-   for(const s of b.ilusiones)if(s.de===l)f.cuerpos.push({...de,marca:s.id,cara:s.cara,p:V.de(s.p.x,s.p.y+l.pecho,s.p.z),pies:s.p.y,v:V.copia(l.v)})
+   for(const s of b.ilusiones)if(s.de===l)f.cuerpos.push({...de,marca:s.id,cara:s.cara,p:V.de(s.p.x,s.p.y+l.pecho,s.p.z),pies:s.p.y,v:V.copia(s.v)})
   }
   b.historia.push(f);if(b.historia.length>40)b.historia.shift()
  };
@@ -35,8 +35,8 @@
    for(const [de,cs] of grupos){
     let c=cs[0];
     if(cs.length>1){   // Doble Equipo: no sabe cuál es. Se fija en de cuál salen los ataques y, a veces, nota que una imagen tiembla
-     const marcas=cs.map(x=>x.marca);if((M.tCreo-=PASO*CADA)<=0||!marcas.includes(M.creo)){M.tCreo=.9+az()*.9;M.creo=marcas[Math.floor(az()*marcas.length)];if(az()<N.lee*.22)M.creo=de.marca}
-     for(const o of b.ataques)if(o.de===de&&o.salida&&o.t>N.reaccion&&o.t<N.reaccion+.1&&az()<N.lee){const q=cs.reduce((m,x)=>V.dist(x.p,o.salida)<V.dist(m.p,o.salida)?x:m,cs[0]);M.creo=q.marca;M.tCreo=1.6}
+     const marcas=cs.map(x=>x.marca);if((M.tCreo-=PASO*CADA)<=0||!marcas.includes(M.creo)){M.tCreo=1.8+az()*1.6;M.creo=marcas[Math.floor(az()*marcas.length)];if(az()<N.lee*.12)M.creo=de.marca}
+     for(const o of b.ataques)if(o.de===de&&o.salida&&o.t>N.reaccion&&!M.vistos.has('s'+o.id)){M.vistos.set('s'+o.id,true);if(az()>N.lee*.45)continue;const q=cs.reduce((m,x)=>V.dist(x.p,o.salida)<V.dist(m.p,o.salida)?x:m,cs[0]);M.creo=q.marca;M.tCreo=1.6}
      c=cs.find(x=>x.marca===M.creo)||cs[0]
     }
     const d=V.dist(c.p,yo),ve=E.ve(yo,c.p),q=-d*.12-c.vida*1.2+(M.rival?.de===de?1.1:0)+(ve>.3?1:0)+(P.aliados>1&&c.accion&&b.luchadores.some(x=>x!==l&&x.equipo===l.equipo&&!x.ko&&V.dist(centro(x),c.p)<4)?P.aliados:0);
@@ -156,7 +156,11 @@
   function actua(o){
    const r=M.rival,p=M.plan,a=l.accion;if(!p)return;const hacia=V.norm(V.de(r.p.x-l.p.x,0,r.p.z-l.p.z)),lado=V.de(hacia.z*M.giro,0,-hacia.x*M.giro);let q=null,corre=false;
    switch(p.que){
-    case 'cuerpo':if(!a||b.enlaza(l)){if(r.d>alcanceCuerpo+.25){q=hacia;corre=r.d>3.2}if(r.d<alcanceCuerpo+(MOVS[b.resuelve(l,p.mov)]?.avance||.6)*.9&&Math.abs(ang(Math.atan2(hacia.x,hacia.z),l.cara))<.9){o.mov=p.mov;p.hecho=true;M.usado={id:b.resuelve(l,p.mov),t:b.t};M.tPlan=.05;p.hasta=b.t+.1}else if(r.d<alcanceCuerpo+1)q=hacia}break;
+    case 'cuerpo':if(!a||b.enlaza(l)){
+     // a veces entra saltando y pega desde arriba
+     if(p.brinca===undefined)p.brinca=l.suelo&&!A.pesado&&!l.vuela&&r.suelo&&az()<(.08+.2*N.trucos)*P.riesgo;if(p.brinca&&l.suelo&&r.d>1.9&&r.d<4.4&&l.rec.aguante>30){p.brinca=false;p.salto=true;o.salta=true;p.hasta=b.t+1.1;o.mx=hacia.x;o.mz=hacia.z;return}
+     if(p.salto&&!l.suelo){o.mx=hacia.x;o.mz=hacia.z;if(l.aire>.2&&r.d<alcanceCuerpo+1.6){o.mov=az()<.4?'fuerte':'ligero';M.usado={id:b.resuelve(l,o.mov),t:b.t};p.hasta=b.t+.1;M.tPlan=.05}return}
+if(r.d>alcanceCuerpo+.25){q=hacia;corre=r.d>3.2}if(r.d<alcanceCuerpo+(MOVS[b.resuelve(l,p.mov)]?.avance||.6)*.9&&Math.abs(ang(Math.atan2(hacia.x,hacia.z),l.cara))<.9){o.mov=p.mov;p.hecho=true;M.usado={id:b.resuelve(l,p.mov),t:b.t};M.tPlan=.05;p.hasta=b.t+.1}else if(r.d<alcanceCuerpo+1)q=hacia}break;
     case 'ataque':case 'choque':if(!p.lanzado){o.mov=p.mov;p.lanzado=true;p.hasta=b.t+(MOVS[p.mov].maximo||1)+1.4;M.usado={id:p.mov,t:b.t}}
      if(a){const m=a.mov;if(p.finta&&b.t>p.finta){o.cancela=true;M.plan=null;return}if(m.carga)o.manten=a.carga<(p.carga||0)&&r.d>2.4;else if(m.forma==='flujo'){const c=a.chorro,bien=c?.lucha||b.t-M.toco<.55||a.t<.7;o.manten=bien&&l.rec.energia>12&&r.d>1.2}if(m.forma==='proyectil'&&r.d>3)q=lado}else if(b.t-M.usado?.t>.4)M.plan=null;break;
     case 'acerca':q=V.norm(V.suma(hacia,lado,.45));corre=r.d>4;break;
@@ -186,6 +190,8 @@
    // Lucha de rayos: aprieta a ratos y sabe soltarse
    const f=a?.chorro?.lucha;if(f){const yo=f.x.de===l?0:1,s=yo?1-f.s:f.s,mal=(yo?-1:1)*f.ventaja;o.manten=true;const e=f.esfuerzo[yo];if(M.aprieta?e>.85:e<.35)M.aprieta=!M.aprieta;o.forzar=M.aprieta&&l.rec.energia>14;if(s<.3&&mal<.02||l.rec.energia<8||f.esfuerzo[1-yo]>1.3&&az()<.04){if(az()<N.lee*.12){const q=lateral(hacia2(r));o.mx=q.x;o.mz=q.z;o.manten=false;o.esquiva=true;apunta('deja el choque de rayos',s)}}return}
    reflejo();if(M.respuesta&&cumple(o))return;
+   // Rodeado de copias, o tras dar a una que era humo: se queda un momento buscando cuál es
+   if(b.t<(M.duda||0)&&!a){const S=b.ilusiones.filter(s=>s.de===r.de),s=S[Math.floor(b.t*3.2)%(S.length||1)];if(s)o.apunta=V.de(s.p.x,s.p.y+s.pecho,s.p.z);return}
    if(l.seguidos>1&&l.sinGolpe<.15&&!a&&l.pose!=='volando'&&M.vioSeguido!==l.seguidos){M.vioSeguido=l.seguidos;if(az()<N.defiende*P.defiende*.55&&l.rec.aguante>18){M.plan={que:'guardia',hasta:b.t+.55};M.tPlan=.4;apunta('se cubre del encadenado',l.seguidos)}}
    if(E.peligro(l.p.x,l.p.z)&&l.suelo&&!l.flota&&!a){const q=rumbo(V.norm(V.de(l.p.x-r.p.x,0,l.p.z-r.p.z)));o.mx=q.x;o.mz=q.z;o.corre=true;return}
    // Encadena mientras acierte
@@ -196,7 +202,8 @@
    if(M.plan&&b.t>M.plan.hasta&&!a)M.plan=null;actua(o)
   }
   const hacia2=r=>V.norm(V.de(l.p.x-r.p.x,0,l.p.z-r.p.z));
-  b.avisos.oye('impacto',e=>{if(e.de===l)M.toco=b.t});b.avisos.oye('fin',e=>{if(e.l===l&&N.pausa)M.descansa=b.t+N.pausa*(.7+.6*az())});b.avisos.oye('cargado',e=>{if(e.l===l&&M.plan)M.plan.carga=0});
+  b.avisos.oye('impacto',e=>{if(e.de===l)M.toco=b.t;if(e.l===l&&e.de&&b.ilusiones.some(s=>s.de===e.de)&&az()<N.lee*.4){M.creo=e.de.marca;M.tCreo=.8}});
+  b.avisos.oye('ilusiones',e=>{if(e.l.equipo===l.equipo)return;M.plan=M.respuesta=null;M.creo=null;M.duda=b.t+.95-.4*N.lee;apunta('no sabe cuál es',1)});b.avisos.oye('ilusionFin',e=>{if(e.por!==l)return;M.creo=null;M.plan=null;M.duda=b.t+.75-.4*N.lee;M.engaños=(M.engaños||0)+1;apunta('era una copia',1)});b.avisos.oye('fin',e=>{if(e.l===l&&N.pausa)M.descansa=b.t+N.pausa*(.7+.6*az())});b.avisos.oye('cargado',e=>{if(e.l===l&&M.plan)M.plan.carga=0});
   return Object.assign(M,{pasa})
  }
 })();

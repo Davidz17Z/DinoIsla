@@ -33,6 +33,8 @@ const MANDOS_PELEA=(()=>{
   }
   const L=V.dist(r.o,V.de(yo.p.x,yo.p.y+yo.pecho,yo.p.z));return V.suma(r.o,r.d,L+14)
  }
+ // El rival se ha llenado de copias: la mira se va a cualquiera, para no decir cuál es la buena
+ function despista(){const q=candidatos();if(q.length>1){elegido=q[Math.floor(Math.random()*q.length)].id;tFijo=.8}}
  // Cada cuadro
  function lee(dt){
   const l=PELEA.yo;if(!l||l.control!=='jugador')return;const o=l.orden,k=c=>T.has(c)?1:0;
@@ -51,5 +53,5 @@ const MANDOS_PELEA=(()=>{
   o.apunta=apunta(dt);if(a&&!tm)ultimo=a.mov.id===l.movs[ultimo]?ultimo:-1
  }
  const otra=mundo.tecla;mundo.tecla=e=>tecla(e)||!!otra?.(e);mundo.boton=boton;
- return {lee,pulsa,suelta,cubrirse,dedo(q,si){if(si){dedo.add(q);if(q==='guardia')cubrirse(true);else if(q!=='respira')pulsa(q)}else{dedo.delete(q);if(q==='guardia')cubre=false}},get sigue(){return sigue},set sigue(v){sigue=v},MOV}
+ return {lee,pulsa,suelta,despista,cubrirse,dedo(q,si){if(si){dedo.add(q);if(q==='guardia')cubrirse(true);else if(q!=='respira')pulsa(q)}else{dedo.delete(q);if(q==='guardia')cubre=false}},get sigue(){return sigue},set sigue(v){sigue=v},MOV}
 })();

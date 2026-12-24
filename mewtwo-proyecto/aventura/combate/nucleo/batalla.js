@@ -9,8 +9,8 @@
   b.entorno=COMBATE.creaEntorno(sitio,{centro:c,radio,clima,azar,avisos});
   Object.assign(b,{
    potenciaClima:t=>b.entorno.clima.ataques?.[t]||1,
-   // El rival más cercano dentro de «dist» y de «giro» radianes a cada lado de donde mira
-   cercano(l,dist,giro=3.2){let m=null,n=dist;for(const v of b.luchadores){if(v.ko||v.equipo===l.equipo)continue;const d=V.plano(l.p,v.p)-v.radio-l.radio;if(d<n&&Math.abs(ang(Math.atan2(v.p.x-l.p.x,v.p.z-l.p.z),l.cara))<giro+(d<.3?.6:0)){n=d;m=v}}return m},
+   // El rival más cercano, de verdad o una copia, dentro de «dist» y de «giro» radianes a cada lado de donde mira
+   cercano(l,dist,giro=3.2){let m=null,n=dist;for(const v of b.ilusiones.length?[...b.luchadores,...b.ilusiones]:b.luchadores){if(v.ko||v.equipo===l.equipo)continue;const d=V.plano(l.p,v.p)-v.radio-l.radio;if(d<n&&Math.abs(ang(Math.atan2(v.p.x-l.p.x,v.p.z-l.p.z),l.cara))<giro+(d<.3?.6:0)){n=d;m=v}}return m},
    // A quién sigue algo que vuela solo: al que tenga más de frente, sea de verdad o una imagen
    blanco(l,p,dir,abre){let m=null,n=Math.cos(abre);const mira=q=>{const d=V.punto(V.norm(V.resta(q,p)),dir);if(d>n){n=d;m=q}};for(const v of b.luchadores)if(!v.ko&&v.equipo!==l.equipo)mira(centro(v));for(const s of b.ilusiones)if(s.de.equipo!==l.equipo)mira(V.de(s.p.x,s.p.y+s.de.pecho,s.p.z));return m},
    perfecta(l,de){const q=l.esquiva;if(q)q.perfecta=true;else if(l.ventaja>.2)return;l.ventaja=REGLAS.esquiva.ventaja;l.rec.concentracion=Math.min(l.max.concentracion,l.rec.concentracion+REGLAS.recursos.concentracion.perfecta);l.rec.aguante=Math.min(l.max.aguante,l.rec.aguante+REGLAS.recursos.aguante.esquiva*.6);avisos.di('esquivaPerfecta',{l,de})},
@@ -27,6 +27,7 @@
   for(const o of objetos)b.entorno.pon(o.tipo,o.x,o.z,o.k||1,o.extra);
   for(const l of b.luchadores)if(l.pendiente)l.mente=COMBATE.creaMente(b,l,l.pendiente);
   avisos.oye('ilusiones',({l})=>{l.marca=b.nuevoId()});
+  avisos.oye('impacto',({l,h,clase})=>{if(b.ilusiones.length&&(clase>=2&&!h.continuo||l.ko))for(const s of [...b.ilusiones])if(s.de===l)b.borraIlusion(s,null)});
   // Lo que hace el suelo a quien lo pisa: quema, da corriente o resbala
   function pisa(l,dt){
    const E=b.entorno,q=E.mira(l.p.x,l.p.z);if(!q||l.ko)return;const alto=l.p.y-l.flota-E.suelo(l.p.x,l.p.z);

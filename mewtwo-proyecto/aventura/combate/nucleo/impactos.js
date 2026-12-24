@@ -59,6 +59,7 @@
    b.avisos.di('cae',{l,v:cae});
    if(l.pose==='volando'){if(l.tecnica>b.t&&!l.agotado){cansa(l,12);l.temple=1.2;pose(l,'pie');l.seguidos=0;b.avisos.di('rueda',{l});return}const h=Math.hypot(l.v.x,l.v.z);l.v.x*=.55;l.v.z*=.55;if(cae>5.5&&!l.boto){l.boto=true;l.v.y=cae*.28;l.suelo=false;return}l.boto=false;pose(l,'suelo',Q.suelo+Math.min(.2,h*.02))}
    else if(l.ko){l.v.x*=.4;l.v.z*=.4}
+   else if(l.accion?.fase===3&&l.accion.mov.salto)l.accion.t=Math.max(l.accion.t,l.accion.dura*.7)   // caer de pie acorta la recuperación
   }
   // Las posturas pasan solas de una a otra
   function pasaPose(l,dt){

@@ -28,5 +28,6 @@
  "forcejeo": {"frontal": 0.55, "empuje": 2.4, "roce": 1.25, "forzar": 1.7, "gastoForzar": 8, "aguanteForzar": 11, "tension": 0.16, "maximo": 7, "explosion": 15, "angulo": 0.5},
  "congela": {"leve": 0.03, "media": 0.06, "fuerte": 0.1},
  "tiempo": {"concentrado": 0.22, "entra": 0.12},
+ "aire": {"cuelga": 0.75},
  "arena": {"radio": 17, "separacion": 7}
 }

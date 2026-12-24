@@ -12,7 +12,7 @@
    const m=a.mov,q=l.orden.apunta,f=adelante(l);let d=q?V.norm(V.resta(q,de)):f;if(V.punto(V.norm(V.de(d.x,0,d.z)),f)<.3)d=V.norm(V.de(f.x,d.y*.5,f.z));   // nunca sale hacia la espalda
    const yerra=(1-(m.precision??.99))*.9+(l.estados.confusion?.activa?DATOS.estados.confusion.punteria:0)+.03*l.cansado+extra;if(yerra>0)d=V.norm(V.suma(d,V.de(b.azar.campana(),b.azar.campana()*.6,b.azar.campana()),yerra));return d
   }
-  const poder=(l,a)=>a.mov.potencia*(1+(a.mov.cargaPotencia||0)*a.carga);
+  const poder=(l,a)=>a.mov.potencia*(1+(a.mov.cargaPotencia||0)*a.carga)*(a.desdeAire?1.15:1);
 
   // ---- al empezar a ejecutar ----
   function lanza(l,a){
@@ -116,8 +116,9 @@
   function gastaBarrera(o,n,p,quien){o.fuerza-=n;b.avisos.di('barreraToca',{ataque:o,p,fuerza:n});if(o.fuerza<=0){quita(o,'rota');o.de.rec.estabilidad-=26;o.de.desgaste+=.4;b.avisos.di('barreraRota',{l:o.de,de:quien});if(o.de.accion?.mov===o.mov)b.corta(o.de);b.pose(o.de,'tocado',.45)}}
   function mueveProyectil(o,dt){
    const m=o.mov;o.t+=dt;o.antes=V.copia(o.p);
-   if(m.vuelve&&!o.regresa&&o.t>o.vida*.45){o.regresa=true;o.dados.clear();o.cambio=b.t}
-   if(o.regresa){const c=centro(o.de);o.v=V.esc(V.hacia(V.norm(o.v),V.norm(V.resta(c,o.p)),dt*9),m.velocidad);if(V.dist(c,o.p)<.6)return quita(o,'vuelve')}
+   if(m.vuelve&&!o.regresa&&(o.t>o.vida*.45||o.dio&&o.t>o.dio+.13)){o.regresa=true;o.dados.clear();o.cambio=b.t}
+   if(o.regresa){   // a la vuelta pasa otra vez por el rival si le queda de camino
+    const c=centro(o.de),q=b.luchadores.find(x=>!x.ko&&x.equipo!==o.equipo&&!o.dados.has(x.id)&&V.punto(V.norm(V.resta(centro(x),o.de.p)),V.norm(V.resta(o.p,o.de.p)))>.8&&V.dist(centro(x),o.de.p)<V.dist(o.p,o.de.p)+.4);o.v=V.esc(V.hacia(V.norm(o.v),V.norm(V.resta(q?centro(q):c,o.p)),dt*(q?16:9)),m.velocidad);if(V.dist(c,o.p)<.6)return quita(o,'vuelve')}
    else if(o.guia&&o.t>.08){const v=b.blanco(o.de,o.p,V.norm(o.v),1.2);if(v)o.v=V.esc(V.hacia(V.norm(o.v),V.norm(V.resta(v,o.p)),o.guia*dt),V.largo(o.v))}
    const g=o.cae??m.gravedad??0;if(g)o.v.y-=g*dt;const w=E.clima.viento;if(w&&!o.regresa){const k=w*.55/(1+o.masa*2.5)*dt;o.v.x+=Math.sin(E.vientoDir)*k;o.v.z+=Math.cos(E.vientoDir)*k}
    for(const c of A)if(c.forma==='campo'){const q=V.resta(c.p,o.p),d=V.largo(q);if(d<c.r*1.25&&d>.05){const k=(c.equipo===o.equipo?.3:1)*c.mov.tira*(1-d/(c.r*1.25)*.6)*dt/(1+o.masa*.35);const u=V.largo(o.v);o.v=V.suma(o.v,V.esc(q,1/d),k);if(o.masa<1)o.v=V.esc(V.norm(o.v),mez(V.largo(o.v),u,.8));if(k>.05)o.cambio=b.t}}
@@ -126,7 +127,7 @@
    // gente e ilusiones
    for(const v of b.luchadores){
     if(v.ko||v.equipo===o.equipo||o.dados.has(v.id))continue;let q=null;for(const c of cajas(v)){const s=m.ras?{d:Math.hypot(...['x','z'].map(k=>o.p[k]-c.a[k])),q:c.a,p:o.p}:segmentos(o.antes,o.p,c.a,c.b);if(m.ras&&v.p.y>o.p.y+m.alto)continue;if(s.d<o.r+c.r&&(!q||s.d-c.r<q.d))q={d:s.d-c.r,parte:c.parte,p:s.p}}
-    if(!q){roce(o,v);continue}o.dados.add(v.id);v.ultimoDe=o.de;
+    if(!q){roce(o,v);continue}o.dados.add(v.id);o.dio=o.t;v.ultimoDe=o.de;
     const h=b.hiere(v,{de:o.de,mov:m,tipo:o.tipo,potencia:o.fuerza*(o.trozo?.8:1),fisico:m.fisico,dir:V.norm(V.de(o.v.x,0,o.v.z)),punto:q.p,parte:q.parte,empuje:m.empuje,elevacion:o.trozo?0:m.elevacion,rompe:(m.rompe||0)*o.fuerza/m.potencia,interrumpe:o.trozo?1:m.interrumpe,estado:m.estado});
     if(h?.guardia==='perfecta'&&!m.atraviesa){o.de=v;o.equipo=v.equipo;o.dados.clear();o.regresa=false;const r=b.cercano(v,24,1.2);o.v=V.esc(r?V.norm(V.resta(centro(r),o.p)):V.norm(V.esc(o.v,-1)),V.largo(o.v)*1.05);o.vida=o.t+1.6;o.cambio=b.t;b.avisos.di('desvio',{ataque:o,por:v,perfecta:true});return}
     if(!m.atraviesa&&!o.regresa&&!m.vuelve){E.toca(o.e,o.p,o.fuerza*.5,.5,o.de);return quita(o,'impacto')}
@@ -200,26 +201,41 @@
 
   // ---- psíquico: coge lo que haya y lo lanza ----
   function buscaObjeto(l,m){let mejor=null,n=1e9;for(const o of E.objetos){if(o.vuela||o.masa>m.masaMax||o.lleva)continue;const d=V.plano(o.p,l.p);if(d<m.alcance&&d+o.masa*.01<n){n=d+o.masa*.01;mejor=o}}return mejor}
+  // El ataque del rival que ahora mismo puede coger al vuelo
+  const coge=(l,a,dist)=>A.filter(o=>o.forma==='proyectil'&&!o.fin&&o.equipo!==l.equipo&&V.dist(o.p,l.p)<dist).map(o=>({o,s:choque({fuerza:poder(l,a)*2.4,fuerza0:poder(l,a),masa:.1,v:V.esc(V.norm(V.resta(o.p,l.p)),10),e:elemento(a.tipo),dura:1},cuerpoDe(o))})).filter(q=>q.s.b.desvia)[0];
   function agarra(l,a){
-   const m=a.mov;
-   const x=A.filter(o=>o.forma==='proyectil'&&!o.fin&&o.equipo!==l.equipo&&V.dist(o.p,l.p)<5).map(o=>({o,s:choque({fuerza:poder(l,a)*1.2,fuerza0:poder(l,a),masa:.1,v:V.esc(V.norm(V.resta(o.p,l.p)),10),e:elemento(a.tipo),dura:1},cuerpoDe(o))})).filter(q=>q.s.b.desvia)[0];
-   if(x){x.o.fuerza=Math.max(x.o.fuerza,x.o.fuerza0*.8);const s=x.s;s.b.capturado=true;s.b.muere=s.b.rompe=false;resuelve(x.o,{...s.b,fuerza:x.o.fuerza},s,adelante(l),l);return}
+   const m=a.mov,x=coge(l,a,6);
+   if(x){if(a.objeto){a.objeto.lleva=null;a.objeto=null}x.o.fuerza=Math.max(x.o.fuerza,x.o.fuerza0*.8);const s=x.s;s.b.capturado=true;s.b.muere=s.b.rompe=false;resuelve(x.o,{...s.b,fuerza:x.o.fuerza},s,adelante(l),l);return}
    const u=a.objeto&&!a.objeto.fuera?a.objeto:null;
    if(u){u.lleva=null;const q=l.orden.apunta||V.suma(l.p,adelante(l),6),d=V.norm(V.resta(q,V.de(u.p.x,u.p.y+u.alto/2,u.p.z))),w=m.velocidad*Math.min(1.15,1.2-u.masa/400);u.vuela=true;const pot=poder(l,a)*(.65+Math.min(.7,u.masa/130));
     const o=nuevo('proyectil',l,{...a,vivo:null,mov:{...m,gravedad:3,atraviesa:false}},{p:V.de(u.p.x,u.p.y+u.alto/2,u.p.z),antes:V.copia(u.p),v:V.esc(d,w),r:u.r*.85,fuerza:pot,fuerza0:pot,masa:u.masa*.2,vida:2.4,guia:0,nace:b.t,cambio:-9,objeto:u,e:{...elemento(u.arde?'Planta':'Roca')},giro:1});o.v.y+=1.2;return}
    const de=boca(l),d=rumbo(l,a,de),pot=poder(l,a)*.62;nuevo('proyectil',l,{...a,vivo:null},{p:de,antes:V.copia(de),v:V.esc(d,m.velocidad*1.1),r:.36,fuerza:pot,fuerza0:pot,masa:.02,vida:.7,guia:0,nace:b.t,cambio:-9,mental:true})
   }
   // Mientras prepara, el objeto elegido sube y se queda a su lado
-  function levanta(l,a,dt){if(!a.objeto){a.objeto=buscaObjeto(l,a.mov);if(!a.objeto){a.objeto=null;a.nada=true;return}a.objeto.lleva=l;b.avisos.di('levantaObjeto',{l,objeto:a.objeto})}const o=a.objeto;if(o.fuera)return;const f=adelante(l),q=V.de(mez(o.p.x,l.p.x+f.x*1.3,.03),E.sitio.altura(o.p.x,o.p.z)+1.5,mez(o.p.z,l.p.z+f.z*1.3,.03));o.v.x=o.v.z=o.v.y=0;o.p.x=q.x;o.p.z=q.z;o.p.y=mez(o.p.y,q.y,1-Math.exp(-dt*5));o.gira+=dt*2}
+  function levanta(l,a,dt){if(coge(l,a,3.6)){a.t=a.dura;return}if(!a.objeto){a.objeto=buscaObjeto(l,a.mov);if(!a.objeto){a.objeto=null;a.nada=true;return}a.objeto.lleva=l;b.avisos.di('levantaObjeto',{l,objeto:a.objeto})}const o=a.objeto;if(o.fuera)return;const f=adelante(l),q=V.de(mez(o.p.x,l.p.x+f.x*1.3,.03),E.sitio.altura(o.p.x,o.p.z)+1.5,mez(o.p.z,l.p.z+f.z*1.3,.03));o.v.x=o.v.z=o.v.y=0;o.p.x=q.x;o.p.z=q.z;o.p.y=mez(o.p.y,q.y,1-Math.exp(-dt*5));o.gira+=dt*2}
 
   // ---- Doble Equipo ----
-  function dobla(l,a){for(const s of b.ilusiones)if(s.de===l)b.borraIlusion(s,null);const m=a.mov,n=m.cantidad,g0=b.azar()*6.283,yo=Math.floor(b.azar()*(n+1));for(let i=0,k=0;i<=n;i++){if(i===yo)continue;const g=g0+i/(n+1)*6.283,s={id:b.nuevoId(),de:l,p:V.copia(l.p),cara:l.cara,g:g-g0-yo/(n+1)*6.283,off:V.de(Math.sin(g)*2.3,0,Math.cos(g)*2.3),t:0,vida:m.vida*(.85+.3*b.azar()),k:k++};b.ilusiones.push(s)}
-   // el de verdad también cambia de sitio: si no, bastaría con mirar el centro
-   const g=g0+yo/(n+1)*6.283,q=V.de(l.p.x+Math.sin(g)*1.7,l.p.y,l.p.z+Math.cos(g)*1.7);if(!E.contactos(V.de(q.x,q.y+.05,q.z),l.radio,l.alto).length&&Math.abs(E.suelo(q.x,q.z,q.y+.6)-(q.y-l.flota))<.7){l.p.x=q.x;l.p.z=q.z}b.avisos.di('ilusiones',{l})}
+  // Las copias rodean al rival, todas a la misma distancia y mirándolo igual: lo que haga el de verdad lo hacen todas, cada una desde su lado.
+  // Son señuelos completos: quien ataca se tira a por la que tenga delante. Dar a una la deshace; un buen golpe al de verdad las deshace todas
+  const TAU=6.2832,girado=(x,z,g)=>{const c=Math.cos(g),n=Math.sin(g);return [x*c+z*n,z*c-x*n]};
+  const piso=(l,x,z,y)=>{const h=E.suelo(x,z,y+.6),w=l.vuela||l.nada?E.sitio.agua(x,z):-1e9;return Math.max(h,w-(l.vuela?0:l.alto*.55))};
+  function dobla(l,a){
+   for(const s of [...b.ilusiones])if(s.de===l)b.borraIlusion(s,null);const m=a.mov,n=m.cantidad+1,v=b.cercano(l,40,3.2),c=v?V.copia(v.p):V.suma(l.p,adelante(l),2.6);let mio=0;
+   const hueco=[...Array(n)].map((_,i)=>i*TAU/n+(i?(b.azar()-.5)*.25:0));
+   // la máquina, además, cambia de sitio: si no, bastaría con no perder de vista al primero. El jugador se queda donde está, para no perderse él
+   if(l.control!=='jugador'){const k=Math.floor(b.azar()*n),f=Math.min(1,4.3/(Math.hypot(l.p.x-c.x,l.p.z-c.z)||1)),[x,z]=girado((l.p.x-c.x)*f,(l.p.z-c.z)*f,hueco[k]),q=V.de(c.x+x,l.p.y,c.z+z);if(k&&Math.hypot(q.x-E.centro.x,q.z-E.centro.z)<E.radio-.6&&!E.contactos(V.de(q.x,q.y+.05,q.z),l.radio,l.alto).length&&Math.abs(piso(l,q.x,q.z,q.y)-piso(l,l.p.x,l.p.z,l.p.y))<.7){mio=k;l.p.y+=piso(l,q.x,q.z,q.y)-piso(l,l.p.x,l.p.z,l.p.y);l.p.x=q.x;l.p.z=q.z;V.pon(l.antes,l.p);l.cara=l.caraAntes=ang(l.cara+hueco[k],0)}}
+   for(let i=0;i<n;i++)if(i!==mio)b.ilusiones.push({id:b.nuevoId(),de:l,equipo:l.equipo,radio:l.radio,alto:l.alto,pecho:l.pecho,ko:false,c:V.copia(c),de2:v,p:V.copia(l.p),v:V.de(),cara:l.cara,g:ang(hueco[i],hueco[mio]),k:.9+.2*b.azar(),t:0,vida:m.vida*(.9+.2*b.azar())});
+   b.avisos.di('ilusiones',{l})
+  }
   function mueveIlusiones(dt){
-   for(const s of [...b.ilusiones]){const l=s.de;s.t+=dt;if(s.t>s.vida||l.ko){b.borraIlusion(s,null);continue}
-    const c=Math.cos(s.g),n=Math.sin(s.g),u=1-Math.exp(-s.t*7),vx=l.v.x*c+l.v.z*n,vz=l.v.z*c-l.v.x*n;s.base??=V.copia(l.p);s.base.x+=vx*dt;s.base.z+=vz*dt;s.antes=V.copia(s.p);s.p.x=s.base.x+s.off.x*u;s.p.z=s.base.z+s.off.z*u;for(const k of E.contactos(V.de(s.p.x,s.p.y+.05,s.p.z),l.radio,l.alto)){s.p.x+=k.nx*k.mete;s.p.z+=k.nz*k.mete}s.p.y=E.suelo(s.p.x,s.p.z,s.p.y+.6)+(l.p.y-E.suelo(l.p.x,l.p.z,l.p.y+.2));
-    const o=l.orden.apunta;s.cara=o&&(l.accion||l.guardia||Math.hypot(l.v.x,l.v.z)<.5)?Math.atan2(o.x-s.p.x,o.z-s.p.z):l.cara+s.g}
+   for(const s of [...b.ilusiones]){
+    const l=s.de,v=s.de2;s.t+=dt;if(s.t>s.vida||l.ko){b.borraIlusion(s,null);continue}
+    // el centro del corro va detrás del rival, y solo deprisa si el de verdad se mueve: así ninguna copia patina
+    if(v&&!v.ko){const q=V.resta(v.p,s.c),d=Math.hypot(q.x,q.z),w=Math.min(d,(.35+Math.hypot(l.v.x,l.v.z)*.8)*dt);if(d>.01){s.c.x+=q.x/d*w;s.c.z+=q.z/d*w}}
+    const u=1-Math.pow(1-Math.min(1,.18+s.t/.55),2.4),x=l.p.x-s.c.x,z=l.p.z-s.c.z,R=Math.hypot(x,z)||.01,min=l.radio+(v?.radio||.3)+.5,r=mez(R,lim(R,Math.min(R+.4,min),4.3)*s.k,u)/R,[a,c]=girado(x*r,z*r,s.g*u);s.antes=V.copia(s.p);s.p.x=s.c.x+a;s.p.z=s.c.z+c;
+    {const dx=s.p.x-E.centro.x,dz=s.p.z-E.centro.z,d=Math.hypot(dx,dz);if(d>E.radio){s.p.x=E.centro.x+dx/d*E.radio;s.p.z=E.centro.z+dz/d*E.radio}}for(const k of E.contactos(V.de(s.p.x,s.p.y+.05,s.p.z),l.radio,l.alto)){s.p.x+=k.nx*k.mete;s.p.z+=k.nz*k.mete}
+    s.p.y=piso(l,s.p.x,s.p.z,s.p.y)+Math.max(0,l.p.y-piso(l,l.p.x,l.p.z,l.p.y));s.v=V.esc(V.resta(s.p,s.antes),1/dt);s.cara=Math.atan2(s.c.x-s.p.x,s.c.z-s.p.z)+ang(l.cara,Math.atan2(-x,-z))
+   }
   }
 
   // ---- lucha entre dos chorros: se pelean por el punto donde chocan ----
@@ -249,6 +265,6 @@
    for(const l of b.luchadores){const a=l.accion;if(a?.mov.forma==='agarre'&&a.fase===1&&!a.nada)levanta(l,a,dt)}
    cruces();luchas(dt);mueveIlusiones(dt);for(let i=A.length-1;i>=0;i--)if(A[i].fin)A.splice(i,1)
   }
-  Object.assign(b,{lanza,sigue,avanzaAtaques,explota,boca,buscaObjeto,quitaAtaque:quita,borraIlusion(s,por){if(s.fin)return;s.fin=true;b.ilusiones.splice(b.ilusiones.indexOf(s),1);b.avisos.di('ilusionFin',{s,por})}})
+  Object.assign(b,{lanza,sigue,avanzaAtaques,explota,boca,buscaObjeto,quitaAtaque:quita,borraIlusion(s,por){if(s.fin)return;s.fin=s.ko=true;b.ilusiones.splice(b.ilusiones.indexOf(s),1);b.avisos.di('ilusionFin',{s,por})}})
  }
 })();

@@ -1,24 +1,24 @@
 // Hacer un movimiento (AbilitySystem, AbilityExecutor): costes, las fases anticipa → prepara → ejecuta → recupera, cargas, fintas y enlaces.
 // Lo que sale de cada uno (golpe, chorro, onda…) está en ataques.js; los números, en datos/movimientos.json.
 (()=>{
- const {DATOS,REGLAS,V,cansa,puede,adelante}=COMBATE,MOVS=DATOS.movimientos;for(const id in MOVS)MOVS[id].id=id;
+ const {DATOS,REGLAS,V,cansa,puede,adelante,lim,mez}=COMBATE,MOVS=DATOS.movimientos;for(const id in MOVS)MOVS[id].id=id;
  const FASES=['anticipa','prepara','ejecuta','recupera'];
  COMBATE.movimientos=b=>{
   const tipoDe=(l,m)=>m.tipo==='propio'?l.perfil.golpe:m.tipo,coste=m=>m.coste||{};
   // ¿Puede? Devuelve '' si sí, o por qué no: lo usan la interfaz y la IA
   function falta(l,id){const m=MOVS[id];if(!m)return 'no existe';if(l.recargas[id]>0)return 'recarga';const c=coste(m);if(l.sinCoste)return '';if((c.energia||0)>l.rec.energia)return 'energía';if((c.concentracion||0)>l.rec.concentracion)return 'concentración';if((c.aguante||m.aguante||0)>0&&l.rec.aguante<=1)return 'aguante';return ''}
+  const cae=m=>m.forma==='onda'||m.forma==='muro';   // lo que sale del suelo: en el aire, baja de golpe y sale al caer
   const enlaza=l=>{const a=l.accion;return !a||a.fase===3&&a.t>=a.dura*(a.mov.libre??.6)};
   function empieza(l,id){
    const m=MOVS[id];if(!puede(l)||!enlaza(l)||falta(l,id)||l.esquiva&&l.esquiva.t<.2)return false;
-   if(!l.suelo&&!l.volando&&['onda','muro'].includes(m.forma))return false;
    const c=coste(m);if(!l.sinCoste){l.rec.energia-=c.energia||0;l.rec.concentracion-=c.concentracion||0;if(c.aguante||m.aguante)cansa(l,c.aguante||m.aguante)}
-   if(l.accion)termina(l,false);l.guardia=null;l.esquiva=null;l.volando=l.volando&&m.forma!=='onda';
+   if(l.accion)termina(l,false);l.guardia=null;l.esquiva=null;l.volando=l.volando&&!cae(m)&&!m.pica;
    const a=l.accion={mov:m,tipo:tipoDe(l,m),fase:-1,t:0,total:0,dura:0,carga:0,sigueApunta:true,fijo:null,vivo:[],dados:new Set(),id:b.nuevoId(),alarga:1};
    // la máquina avisa: el primer golpe de cada tanda se ve venir el tiempo justo para contestar (más cuanto más fácil)
    if(l.mente){const N=l.mente.N,T=m.tiempos[0]+m.tiempos[1];a.alarga=Math.max(N.avisa||1,m.forma!=='barrera'&&!l.combo?(N.minimo||0)/T:0)}
   l.ultimo={id,t:b.t};
    // golpear de cerca: mientras arma el golpe se acerca solo al que tiene delante, salvo que se esté pidiendo ir hacia otro lado
-   if(m.forma==='golpe'&&(l.suelo||l.volando)){const v=b.cercano(l,m.avance+m.alcance+1.7,1.9),o=l.orden;if(v){const x=v.p.x-l.p.x,z=v.p.z-l.p.z;if((o.mx*x+o.mz*z)/(Math.hypot(x,z)||1)>-.35)a.presa=v}}
+   if(m.forma==='golpe'){const v=b.cercano(l,m.avance+m.alcance+1.7,1.9),o=l.orden;if(v){const x=v.p.x-l.p.x,z=v.p.z-l.p.z;if((o.mx*x+o.mz*z)/(Math.hypot(x,z)||1)>-.35)a.presa=v}}
    b.avisos.di('movimiento',{l,mov:m,accion:a});fase(l,a,0);return true
   }
   const frena=l=>1+REGLAS.cansancio.recupera*l.cansado;
@@ -32,14 +32,18 @@
   function finta(l){const a=l.accion;if(!a||a.fase>1||a.fase===1&&!a.mov.carga)return false;if(a.fase===1)l.recargas[a.mov.id]=Math.max(l.recargas[a.mov.id]||0,(a.mov.recarga||0)*.4);const c=coste(a.mov);l.rec.energia=Math.min(l.max.energia,l.rec.energia+(c.energia||0)*(a.fase===0?.8:.4));b.corta(l,'finta');return true}
   function pasaAccion(l,dt){
    const a=l.accion;if(!a)return;if(a.parado>0){a.parado-=dt;return}const m=a.mov,o=l.orden;a.t+=dt;a.total+=dt;l.acerca=false;
-   if(a.presa&&a.fase<2&&!a.presa.ko){const v=a.presa,x=v.p.x-l.p.x,z=v.p.z-l.p.z,d=Math.hypot(x,z)||1,falta=d-(l.radio+v.radio)-m.avance*.7-m.alcance*.35*Math.min(1,l.alto);if(falta>0){const queda=Math.max(.03,(m.tiempos[0]+m.tiempos[1])*a.alarga-a.total),s=Math.min(falta/queda,l.anatomia.pesado?3.4:7.5);l.v.x+=(x/d*s-l.v.x)*Math.min(1,dt*22);l.v.z+=(z/d*s-l.v.z)*Math.min(1,dt*22);l.acerca=true}}
+   if(a.presa&&a.fase<2&&!a.presa.ko){const v=a.presa,x=v.p.x-l.p.x,z=v.p.z-l.p.z,d=Math.hypot(x,z)||1,falta=d-(l.radio+v.radio)-m.avance*.7-m.alcance*.35*Math.min(1,l.alto);if(falta>0){const queda=Math.max(.03,(m.tiempos[0]+m.tiempos[1])*a.alarga-a.total),s=Math.min(falta/queda,l.anatomia.pesado?3.4:l.suelo?7.5:9);l.v.x+=(x/d*s-l.v.x)*Math.min(1,dt*22);l.v.z+=(z/d*s-l.v.z)*Math.min(1,dt*22);l.acerca=true}
+    // saltando, también se pone a su altura
+    if(!l.suelo&&!l.volando&&!m.pica&&d<4.5){const queda=Math.max(.06,(m.tiempos[0]+m.tiempos[1])*a.alarga+m.tiempos[2]*.5-a.total),y=lim((v.p.y+v.alto*.55-l.p.y-l.alto*.5)/queda,-7,4.2);l.v.y+=(y-l.v.y)*Math.min(1,dt*13)}}
    if(a.fase===1&&m.carga&&o.manten&&a.carga<1&&a.t>=a.dura){a.carga=Math.min(1,a.carga+dt/m.carga);l.rec.energia=Math.max(0,l.rec.energia-(l.sinCoste?0:dt*7));if(l.rec.energia>0){if(a.carga>=1)b.avisos.di('cargado',{l,mov:m,accion:a});return}}
    if(a.fase===2){b.sigue(l,a,dt);if(l.accion!==a)return;if(a.sostiene){if(a.t<a.dura)return;a.sostiene=false}}
-   if(a.t>=a.dura){if(a.fase<3)fase(l,a,a.fase+1);else{termina(l)}}
+   if(a.fase===1&&a.t>=a.dura&&cae(m)&&!l.suelo&&a.total<3){l.volando=false;l.pica=13;a.desdeAire=true;return}
+   if(a.t>=a.dura){if(a.desdeAire)l.pica=0;if(a.fase<3)fase(l,a,a.fase+1);else{termina(l)}}
   }
   // El golpe ligero encadena solo si se sigue pulsando a tiempo; en el aire es otro
-  function ligero(l){const g=l.perfil;if(!l.suelo&&!l.volando)return g.aereo;if(l.volando&&l.p.y-b.entorno.suelo(l.p.x,l.p.z)>l.alto*.8)return g.aereo;return g.ligero[l.tCombo<.55?l.combo:0]||g.ligero[0]}
-  function resuelve(l,q){if(q==='ligero')return ligero(l);if(q==='fuerte')return !l.suelo&&!l.volando?l.perfil.aereo:l.perfil.fuerte;return q}
+  const alto=l=>!l.suelo&&(!l.volando||l.p.y-b.entorno.suelo(l.p.x,l.p.z)>l.alto*.8);
+  function ligero(l){const g=l.perfil;if(alto(l)){const q=l.anatomia.golpesAire;return q[l.tCombo<.55?l.combo:0]||q[0]}return g.ligero[l.tCombo<.55?l.combo:0]||g.ligero[0]}
+  function resuelve(l,q){if(q==='ligero')return ligero(l);if(q==='fuerte')return alto(l)?l.perfil.aereo:l.perfil.fuerte;return q}
   // Lee la orden de este paso. Lo que se pulsa un poco antes de tiempo se guarda un instante
   function obedece(l,dt){
    const o=l.orden,R=REGLAS;if(l.ko){o.mov=null;o.esquiva=o.salta=false;return}
@@ -60,8 +64,12 @@
    const largo=l.anatomia.esquiva*(1-R.seguidas*Math.min(3,l.esquivas))*(1-.2*l.cansado)*(l.suelo?1:.8)*(b.entorno.agarre(l.p.x,l.p.z)*.35+.65);cansa(l,REGLAS.recursos.aguante.esquiva*(1+.2*l.esquivas));l.esquivas++;l.guardia=null;l.esquiva={t:0,x,z,largo,perfecta:false,desde:V.copia(l.p)};if(!l.suelo&&l.v.y<0)l.v.y*=.3;b.avisos.di('esquiva',{l,x,z});return true
   }
   function salta(l){
-   if(!puede(l)||l.esquiva||!l.suelo&&l.saltos>=l.anatomia.saltos)return false;const a=l.accion;if(a){if(a.fase>=1&&!(a.fase===3&&(enlaza(l)||a.mov.rango==='leve')))return false;b.corta(l,'salto')}
-   cansa(l,REGLAS.recursos.aguante.salto);l.guardia=null;l.v.y=l.salto*(1-.12*l.cansado)*(l.campo?1.15:1);l.suelo=false;l.saltos++;l.aire=0;b.avisos.di('salta',{l});return true
+   if(!puede(l)||l.esquiva||!l.suelo&&l.saltos>=l.anatomia.saltos)return false;const a=l.accion,o=l.orden;
+   // saltar no corta lo que se está preparando ni lo que se está lanzando: se sigue haciendo en el aire
+   const sigue=a&&a.mov.forma!=='barrera'&&(a.fase<2||a.fase===2&&(a.mov.forma==='proyectil'||a.mov.forma==='flujo'&&!a.chorro?.lucha));if(a&&!sigue){if(!(a.fase===3&&(enlaza(l)||a.mov.rango==='leve')))return false;b.corta(l,'salto')}
+   // el segundo salto, además, cambia de dirección
+   const otro=!l.suelo,m=Math.hypot(o.mx,o.mz);if(otro&&m>.2){const v=l.velocidad*.9;l.v.x=mez(l.v.x,o.mx/m*v,.75);l.v.z=mez(l.v.z,o.mz/m*v,.75)}
+   cansa(l,REGLAS.recursos.aguante.salto);l.guardia=null;l.v.y=l.salto*(1-.12*l.cansado)*(l.campo?1.15:1)*(otro?.92:1);l.suelo=false;l.brinco=true;l.saltos=otro?Math.max(2,l.saltos+1):1;l.aire=0;l.tAire=Math.min(l.tAire,.25);b.avisos.di('salta',{l,otro});return true
   }
   Object.assign(b,{empieza,termina,finta,pasaAccion,obedece,falta,enlaza,tipoDe,resuelve})
  }

@@ -31,6 +31,8 @@ retraso (`reaccion` en `ia.json`) y se equivoca según su nivel.
 
 - **Un movimiento**: una ficha en `movimientos.json` con su `forma` (`golpe, carga, proyectil, flujo, onda, barrera, ilusion, agarre, campo, muro`) y sus cuatro `tiempos` (anticipa, prepara, ejecuta, recupera).
   `dibujo` elige un aspecto propio; sin él se usa el del tipo.
+- **Golpes en el aire**: `golpesAire` en `anatomias.json` dice cuáles usa cada cuerpo; el movimiento lleva `salto: true`. Lo que va por el suelo (`onda`, `muro`), lanzado en el aire, baja en picado y sale al caer.
+- **Copias** (`ilusion`): el núcleo las mueve (`mueveIlusiones` en `nucleo/ataques.js`); llevan equipo, tamaño y vida para que la mira y la IA las tomen por el de verdad.
 - **Una especie** que ya tenga su ficha en `datos/pokemon/`: una entrada en `especies.json`. Las privadas van en `privado/combate/especies.json`.
 - **Un lugar**: una línea en `escenarios.json`.
 

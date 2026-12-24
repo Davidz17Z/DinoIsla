@@ -2,13 +2,13 @@
 // Hay tres capas: la animación de su especie (la misma que en el resto del juego), el cuerpo entero (salir despedido, dar vueltas, quedar tumbado,
 // inclinarse al esquivar) y una capa por huesos que se suma encima: por dónde ha entrado el golpe, la guardia, la mirada y el cansancio.
 const ACTORES=(()=>{
- const V=COMBATE.V,{creaEstela,suelta,echa,CALMA}=EFECTOS,vecinos=new T.Group();vecinos.matrixWorldAutoUpdate=false;
+ const V=COMBATE.V,{creaEstela,suelta,echa,CALMA}=EFECTOS,vecinos=new T.Group();vecinos.updateMatrixWorld=()=>{};   // su sitio se pone a mano (ver «copias»): si el motor lo recalculara, irían todas al centro del mapa
  const RANURA={jab:0,cross:0,upper:0,kick:1,tail:2,orb:3,ray:4,wave:5,dash:-1},HIT={jab:.412,cross:.429,upper:.455,kick:.495,tail:.566,orb:.547,ray:.319,wave:.469,dash:.19};
  const sinPelea={hitSphere:()=>false,damage:()=>false,ray:()=>1e9,beamTick(){},ringHit:()=>false,target:()=>null};
  // Cómo llama cada esqueleto a las partes que mueve la capa de encima. Si a una especie le falta una, esa parte no se mueve y ya está
  const PARTES={torso:/^(Torso|Columna|Spine1?|Pecho|Cuerpo)$/i,pecho:/^(Pecho|Spine2|Torso)$/i,cabeza:/^(Cabeza|Head)$/i,brazoI:/^(BrazoI|Brazo_I|Hombro_I|LArm)$/,brazoD:/^(BrazoD|Brazo_D|Hombro_D|RArm)$/,anteI:/^(AnteI|CodoI|Codo_I|LForeArm|AntebrazoI)$/,anteD:/^(AnteD|CodoD|Codo_D|RForeArm|AntebrazoD)$/,
   manoI:/^(ManoI|Mano_I|MunecaI|LHand)$/,manoD:/^(ManoD|Mano_D|MunecaD|RHand)$/,musloI:/^(MusloI|Muslo_I|Cadera_I|PiernaI|LThigh)$/,musloD:/^(MusloD|Muslo_D|Cadera_D|PiernaD|RThigh)$/,pantI:/^(PantI|Rodilla_I|RodillaI|LLeg)$/,pantD:/^(PantD|Rodilla_D|RodillaD|RLeg)$/,pieI:/^(PieI|Pie_I|LFoot)$/,pieD:/^(PieD|Pie_D|RFoot)$/,cola:/^(Cola|Tail1)$/},
-  AIRE={t:[.1,0,0],D:[[.7,-.1,.35],[.3,.35,.85]],I:[[.7,-.1,.35],[.3,.35,.85]]},APARTA={t:[.28,0,0],c:[-.15,0,0],p:.8,D:[[.4,-.55,.6],[-.35,.35,.8]],I:[[.4,-.55,.6],[-.35,.35,.8]]};
+  APARTA={t:[.28,0,0],c:[-.15,0,0],p:.8,D:[[.4,-.55,.6],[-.35,.35,.8]],I:[[.4,-.55,.6],[-.35,.35,.8]]};
  const suave=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),onda=u=>u*u*(3-2*u),ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
  const Q=new T.Quaternion(),Q2=new T.Quaternion(),Q3=new T.Quaternion(),EJE=vec(),C=vec(),A=vec(),M=new T.Matrix4(),M2=new T.Matrix4(),W=vec(),UNO=vec(1,1,1),W2=vec(),QUIETO=new T.Quaternion();
 
@@ -50,7 +50,7 @@ const ACTORES=(()=>{
     if(po&&!po.base){E.accion={i:-1,btn:-1,id:'',p:0,hit:.5,c:0,dur:1,age:0,propio:false};E.parte=null;E.suya=true;return}
     E.suya=false;E.accion={i,btn:i,id,p:0,hit:HIT[id],c:0,dur:a.mov.tiempos.reduce((s,t)=>s+t,0),age:0,propio:false};E.parte=null;x.attack(id,E.accion,(t,q,p=1)=>{if(Math.random()<p*.7)x.playVoice(t,q)})
    }
-   const e=E.accion;if(!e)return;if(E.suya){e.c=a.carga||0;e.p=.5;return}const h=e.hit,m=a.mov,T0=m.tiempos[0],T1=m.tiempos[1],u=clamp(a.t/Math.max(.01,a.dura));if(E.fase!==a.fase){E.fase=a.fase;E.p0=e.p}e.age+=dt;e.c=a.carga||0;
+   const e=E.accion;if(!e)return;if(E.suya){e.c=a.carga||0;e.p=.5;if(a.mov.salto)pega(a);return}const h=e.hit,m=a.mov,T0=m.tiempos[0],T1=m.tiempos[1],u=clamp(a.t/Math.max(.01,a.dura));if(E.fase!==a.fase){E.fase=a.fase;E.p0=e.p}e.age+=dt;e.c=a.carga||0;
    const orbe=e.id==='orb',antes=orbe?.262:e.id==='ray'?h*.9:e.id==='dash'?.1:h*.84;
    if(a.fase<2){const g=a.fase?(T0+T1*u)/(T0+T1):T0*u/(T0+T1);e.p=Math.max(E.p0*(1-g),antes*(orbe||e.id==='ray'?onda(g):Math.pow(g,.8)))}
    else if(a.fase===2){
@@ -62,21 +62,30 @@ const ACTORES=(()=>{
    }else e.p=lerp(E.p0,1,Math.pow(u,.9));
    e.p=clamp(e.p,0,1);
    // el puño o el pie que está más cerca de donde pega el golpe: de ahí salen la estela y el destello
-   if(a.fase===2&&m.forma==='golpe'&&a.punta){let d=1e9;for(const n of ['manoD','manoI','pieD','pieI'])if(puntos?.[n]){const q=V.dist(punto(n),a.punta);if(q<d){d=q;E.parte=n}}}
+   pega(a)
   }
+  const pega=a=>{if(a.fase===2&&a.mov.forma==='golpe'&&a.punta){let d=1e9;for(const n of ['manoD','manoI','pieD','pieI'])if(puntos?.[n]){const q=V.dist(punto(n),a.punta);if(q<d){d=q;E.parte=n}}}};
 
   // ---- la postura propia de cada movimiento (poses.js): se elige aquí y la llevan los muelles ----
   function posa(dt){
    const a=l.accion,b=PELEA.b;let q=null,f=1,w=9,z=.95;E.vuelo=E.gira2=0;
+   // el salto: despega, sube, se queda arriba, baja y cae. Se elige por cómo va de rápido hacia arriba, así vale para saltos cortos, largos y caídas
+   const aire=l.pose==='pie'&&!l.ko&&!l.suelo&&!l.volando&&l.aire>.015,S=POSES.SALTO[l.perfil.anatomia]||POSES.SALTO.bipedo;let salto=null;
+   if(aire){const sn=Math.sin(P.cara),cs=Math.cos(P.cara),vf=l.v.x*sn+l.v.z*cs,vs=l.v.x*cs-l.v.z*sn,k=l.v.y/l.salto,o={t:l.aire,k};salto={...(E.volt?S.giro:l.aire<.1&&k>.5?S.despega:k>.34?S.sube:k>-.3?S.cima:S.baja)(o)};
+    const g=salto.g||[0,0,0];salto.g=[g[0]+clamp(vf*.05,-.26,.3),g[1],g[2]-clamp(vs*.055,-.3,.3)];E.alto=Math.max(E.alto||0,P.y)}
+   if(E.ater>0)E.ater-=dt;
    if(a){
     const po=mia(a.mov.id),T=a.mov.tiempos,T01=T[0]+T[1];
     if(po){const o={u:a.fase<2?clamp(a.total/T01/a.alarga):clamp(a.t/Math.max(.01,a.dura)),t:a.t,carga:a.carga||0},v=x=>typeof x==='function'?x(o):x;
      if(a.fase<2){q=v(po.pre);w=clamp(5.2/T01/a.alarga,9,30);z=.9}else if(a.fase===2){q=v(po.da);w=a.mov.forma==='golpe'?46:36;z=.6}else if(a.t<a.dura*.45){q=v(po.fin||po.da);w=15;z=.8}else w=8;
+     // en el aire las piernas siguen saltando, si el ataque no las usa
+     if(aire&&salto&&a.mov.anim!=='kick'&&!po.vuelta){q=q?{...q}:{};if(!q.N&&!q.M){q.N=salto.N;q.M=salto.M}}
      if((po.vuelta||po.giro)&&a.fase>=1&&a.fase<3&&!CALMA){const g=onda(clamp((a.fase===1?a.t:T[1]+a.t)/(T[1]+Math.min(T[2],.24))));if(po.vuelta)E.vuelo=TAU*g;else E.gira2=TAU*g}
     }
    }else if(b.fase==='fin'&&!l.ko&&b.ganador===l.equipo){const p=POSES.de('gana',l.especie).pre({t:b.t-b.tFin});q=p;w=11}
    else if(l.pose!=='pie'||l.ko)w=16;
-   else if(l.esquiva){q=APARTA;w=26}else if(!l.suelo&&!l.flota&&l.aire>.08&&l.anatomia!==COMBATE.DATOS.anatomias.ave){q=AIRE;w=12;f=.8}
+   else if(l.esquiva){q=APARTA;w=26}else if(salto){q=salto;w=E.volt?24:l.aire<.1?26:13;z=.82}
+   else if(E.ater>0){q=S.cae({t:E.ater});f=E.aterK;w=E.ater>.12?30:13;z=.8}
    else if(!l.guardia&&!l.respirando){q=POSES.ESPERA[l.perfil.anatomia]?.(c.tiempo)||null;f=(1-.92*clamp(c.rapidez/1.1))*(1-.55*clamp(l.cansado*1.3))}
    poseV.avanza(q,f,w,z,dt)
   }
@@ -91,11 +100,12 @@ const ACTORES=(()=>{
    }else if(p==='suelo'||p==='ko'){if(E.pose==='pie'||E.pose==='tocado'||E.pose==='roto'){E.ex=g?g.z:Math.cos(l.cara+PI);E.ez=g?-g.x:-Math.sin(l.cara+PI)}
     const v=Math.max(0,Math.round((E.ang-PI/2)/TAU)),m=PI/2+v*TAU;E.ang=suave(E.ang,m,p==='ko'?5.5:15,dt)}
    else if(E.ang){const v=Math.round(E.ang/TAU)*TAU;E.ang=suave(E.ang,E.ang>PI?v:0,p==='levanta'?7.5:12,dt);if(Math.abs(E.ang-v)<.02)E.ang=0}
-   E.pose=p;
+   E.pose=p;if(E.volt&&((E.volt.t+=dt*(l.accion?2:1))>.46||p!=='pie'||l.suelo))E.volt=null;
    // al esquivar se echa hacia ese lado; al correr y frenar, el peso va detrás
    const q=l.esquiva,k=q?Math.sin(PI*clamp(q.t/.42))*.5:0;E.lx=suave(E.lx,q?q.x*k:0,18,dt);E.lz=suave(E.lz,q?q.z*k:0,18,dt);
    inclina.position.set(0,0,0);inclina.quaternion.identity();
    const h=l.alto*.46;
+   if(E.volt){Q.setFromAxisAngle(EJE.set(E.volt.z,0,-E.volt.x),TAU*onda(clamp(E.volt.t/.46)));C.set(0,l.alto*.5,0);A.copy(C).applyQuaternion(Q);inclina.position.add(C).sub(A);inclina.quaternion.copy(Q)}
    if(E.ang){Q.setFromAxisAngle(EJE.set(E.ex,0,E.ez).normalize(),E.ang);C.set(0,h,0);A.copy(C).applyQuaternion(Q);inclina.position.add(C).sub(A);inclina.quaternion.copy(Q);if(p!=='volando'||l.p.y-suelo()<h)inclina.position.y-=(h-l.radio*.62)*Math.abs(Math.sin(E.ang))*(p==='volando'?clamp(1-(l.p.y-suelo())/h):1)}
    const li=Math.hypot(E.lx,E.lz);if(li>.005){Q.setFromAxisAngle(EJE.set(E.lz/li,0,-E.lx/li),li*.95);inclina.quaternion.premultiply(Q);if(q&&l.suelo&&!l.flota)inclina.position.y+=.13*l.alto*Math.sin(PI*clamp(q.t/.42))*(q.t>.05?1:0)}
    const a=l.accion;if(a?.mov.vueltas&&a.fase>=1&&a.fase<3)E.giraY+=dt*(a.fase===2?24:9);else if(E.giraY){E.giraY%=TAU;E.giraY=suave(E.giraY,E.giraY>PI?TAU:0,14,dt);if(E.giraY<.03||E.giraY>TAU-.03)E.giraY=0}
@@ -155,7 +165,7 @@ const ACTORES=(()=>{
    c.tiempo+=d;c.pos.set(0,E.flota+(l.flota&&pie?.03*Math.sin(c.tiempo*1.3):0),0);c.vel.set(l.v.x,l.v.y,l.v.z);if(!pie)c.vel.set(0,l.v.y,0);c.cara=P.cara;c.adelante.set(Math.sin(P.cara),0,Math.cos(P.cara));c.giro=pie?l.giro:0;c.viraje=suave(c.viraje,clamp(c.giro*.112,-1,1),9,d);
    const ve=pie&&!l.esquiva?rv:0;c.rapidez=suave(c.rapidez,ve,18,d);c.correr=suave(c.correr,clamp(ve/ficha.velocidad,0,1.2)*(l.avanza?.25:1),12,d);c.enSuelo=l.flota?false:!aire;
    c.vuelo=l.flota?suave(c.vuelo,1,6,d):suave(c.vuelo,l.volando?1:aire&&pie?clamp((l.p.y-suelo())*2.8):0,12,d);
-   c.impactoAterrizaje=0;if(E.cayo){c.impactoAterrizaje=E.cayo;E.cae=clamp(E.cayo/6,.35,1);E.cayo=0}E.cae=Math.max(0,E.cae-d*4.2);c.aterrizaje=.8*E.cae;c.velocidadVertical=pie?l.v.y:0;
+   c.impactoAterrizaje=0;if(E.cayo){c.impactoAterrizaje=E.cayo;if(E.cayo>1.8&&pie){E.ater=.16+.02*Math.min(9,E.cayo);E.aterK=clamp(E.cayo/6.5,.35,1)}E.cae=clamp(E.cayo/6,.35,1);E.cayo=0}E.cae=Math.max(0,E.cae-d*4.2);c.aterrizaje=.8*E.cae;c.velocidadVertical=pie?l.v.y:0;
    c.prepara=suave(c.prepara,l.pose==='levanta'?.8:0,10,d);
    const cad=x.cadence?x.cadence(c.rapidez,c.giro):6;c.cadencia=cad;if(!aire||l.flota)c.fasePaso+=d*cad;
    const ob=l.orden.apunta,ac=l.accion;let inc=0,bajo=0;c.objetivo=null;if(ac&&ob){const dy=ob.y-(P.y+l.pecho),dp=Math.max(.3,Math.hypot(ob.x-P.x,ob.z-P.z));inc=clamp(Math.atan2(dy,dp),-.9,.9);if(ac.mov.forma==='golpe'&&dp<4){bajo=clamp((l.alto*.55-(ob.y-P.y))/(l.alto*.35));c.objetivo=W.set(ob.x-sitio.position.x,ob.y-sitio.position.y,ob.z-sitio.position.z)}}
@@ -175,25 +185,33 @@ const ACTORES=(()=>{
 
   // ---- copias: las ilusiones de Doble Equipo (iguales al original) y las sombras que deja una carrera ----
   // Comparten esqueleto con el cuerpo de verdad: no cuestan animación, solo dibujo
+  // Para las copias, la misma malla con menos triángulos: junta los vértices que caen en la misma casilla y no cruza costuras de la textura
+  function ligera(g){
+   if(g.userData.ligera)return g.userData.ligera;const p=g.attributes.position,u=g.attributes.uv,h=g.attributes.skinIndex,ix=g.index,a=g.attributes.normal,m=new Map(),r=new Uint32Array(p.count),out=[];g.boundingBox||g.computeBoundingBox();const s=g.boundingBox.getSize(vec()),k=(mobile?46:64)/Math.max(s.x,s.y,s.z);
+   for(let i=0;i<p.count;i++){const c=[p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k,u?u.getX(i)*40:0,u?u.getY(i)*40:0,a?a.getX(i)*1.4:0,a?a.getY(i)*1.4:0,a?a.getZ(i)*1.4:0].map(Math.round).join()+','+(h?h.getX(i):0);if(!m.has(c))m.set(c,i);r[i]=m.get(c)}
+   for(let i=0;i<ix.count;i+=3){const x=r[ix.getX(i)],y=r[ix.getX(i+1)],z=r[ix.getX(i+2)];if(x!==y&&y!==z&&x!==z)out.push(x,y,z)}
+   if(out.length>ix.count*.8||g.groups.length>1)return g.userData.ligera=g;const n=new T.BufferGeometry();for(const q in g.attributes)n.setAttribute(q,g.attributes[q]);n.morphAttributes=g.morphAttributes;n.morphTargetsRelative=g.morphTargetsRelative;n.setIndex(out);n.boundingBox=g.boundingBox;n.boundingSphere=g.boundingSphere;return g.userData.ligera=n
+  }
   function copia(material){
-   const g=[];for(const o of mallas){const m=o.isSkinnedMesh?new T.SkinnedMesh(o.geometry,material||o.material):new T.Mesh(o.geometry,material||o.material);if(o.isSkinnedMesh){m.bind(o.skeleton,o.bindMatrix);m.bindMode='detached'}m.morphTargetInfluences=o.morphTargetInfluences;m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false;m.frustumCulled=false;m.visible=false;m.userData.de=o;m.userData.luzActor=1;vecinos.add(m);g.push(m)}return g
+   const g=[];for(const o of mallas){const ge=ligera(o.geometry),m=o.isSkinnedMesh?new T.SkinnedMesh(ge,material||o.material):new T.Mesh(ge,material||o.material);if(o.isSkinnedMesh){m.bind(o.skeleton,o.bindMatrix);m.bindMode='detached'}m.morphTargetInfluences=o.morphTargetInfluences;m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false;m.frustumCulled=false;m.visible=false;m.userData.de=o;m.userData.luzActor=1;vecinos.add(m);g.push(m)}return g
   }
   function pon(g,p,cara){
    const b=bosque.base;M.compose(A.set(p.x,p.y-b,p.z),Q.setFromAxisAngle(UP,cara-P.cara),UNO);M.multiply(M2.makeTranslation(-P.x,-(P.y-b),-P.z));
    for(const m of g){const o=m.userData.de;m.visible=o.visible;m.matrixWorld.multiplyMatrices(M,o.matrixWorld);if(m.isSkinnedMesh)m.bindMatrixInverse.copy(o.matrixWorld).invert()}
   }
-  const ilus=[],rastro=[];
+  // La sombra de cada copia: sin ella se notaría cuál es la de verdad
+  const ilus=[],rastro=[],manchas=[],mancha=i=>manchas[i]??=(()=>{const m=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:gfx.shadows?.3:.42,map:glowTex,depthWrite:false}));m.rotation.x=-PI/2;m.scale.setScalar(l.radio*2.3);bosque.grupo.add(m);return m})();
   function lanzaCopias(n=3,col=0x9fb4ff,dura=.24){if(CALMA)return;E.rastro={n:mobile?Math.min(2,n):n,t:0,col,dura}}
   function copias(dt){
    const b=PELEA.b,suyas=b.ilusiones.filter(i=>i.de===l);while(ilus.length<suyas.length)ilus.push(copia());
-   ilus.forEach((g,i)=>{const s=suyas[i];if(s)pon(g,s.antes?{x:lerp(s.antes.x,s.p.x,b.alfa),y:lerp(s.antes.y,s.p.y,b.alfa),z:lerp(s.antes.z,s.p.z,b.alfa)}:s.p,s.cara);else for(const m of g)m.visible=false});
+   ilus.forEach((g,i)=>{const s=suyas[i],so=mancha(i);so.visible=!!s;if(s){const h=b.entorno.suelo(s.p.x,s.p.z,s.p.y+.4);so.position.set(s.p.x,h+.04,s.p.z)}if(s)pon(g,s.antes?{x:lerp(s.antes.x,s.p.x,b.alfa),y:lerp(s.antes.y,s.p.y,b.alfa),z:lerp(s.antes.z,s.p.z,b.alfa)}:s.p,s.cara);else for(const m of g)m.visible=false});
    const r=E.rastro;if(r&&r.n>0&&(r.t-=dt)<=0){r.t=.045;r.n--;let q=rastro.find(q=>q.t<=0);if(!q&&rastro.length<3){const m=new T.MeshBasicMaterial({color:0xffffff,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false});rastro.push(q={m,g:copia(m),t:0})}if(q){q.t=q.dura=r.dura;q.p=V.de(P.x,P.y,P.z);q.cara=P.cara;q.m.color.set(r.col)}}
    for(const q of rastro){if(q.t<=0)continue;q.t-=dt;if(q.t<=0){for(const m of q.g)m.visible=false;continue}pon(q.g,q.p,q.cara);q.m.opacity=.38*q.t/q.dura}
   }
-  function limpia(){for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)m.visible=false;for(const r of rastro)r.t=0;for(const e of estela)e.limpia()}
-  function quita(){for(let i=0;i<guardados.length;i+=2)guardados[i].quaternion.copy(guardados[i+1]);guardados.length=0;limpia();for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)vecinos.remove(m);for(const r of rastro)r.m.dispose();ilus.length=rastro.length=0;sitio.removeFromParent();sombra?.removeFromParent();x.stopEffects?.();x.reset?.();sitio.visible=false}
+  function limpia(){for(const m of manchas)m.visible=false;for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)m.visible=false;for(const r of rastro)r.t=0;for(const e of estela)e.limpia()}
+  function quita(){for(let i=0;i<guardados.length;i+=2)guardados[i].quaternion.copy(guardados[i+1]);guardados.length=0;limpia();for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)vecinos.remove(m);for(const m of manchas)m.removeFromParent();manchas.length=0;for(const r of rastro)r.m.dispose();ilus.length=rastro.length=0;sitio.removeFromParent();sombra?.removeFromParent();x.stopEffects?.();x.reset?.();sitio.visible=false}
   // Vuelve a empezar con el mismo cuerpo
-  yo.nuevo=n=>{yo.l=l=n;limpia();poseV.cero();Object.assign(E,{flota:l.flota,ang:0,meta:0,vuelta:0,lx:0,lz:0,aplasta:0,cae:0,cayo:0,guardia:0,fase:-1,accion:null,de:null,parte:null,giraY:0,tocado:0,roto:0,pose:'pie',rastro:null});c.accion=null;sitio.visible=true;bosque.grupo.add(sitio);if(sombra)bosque.grupo.add(sombra)};
+  yo.nuevo=n=>{yo.l=l=n;limpia();poseV.cero();Object.assign(E,{flota:l.flota,ang:0,meta:0,vuelta:0,lx:0,lz:0,aplasta:0,cae:0,cayo:0,guardia:0,fase:-1,accion:null,de:null,parte:null,giraY:0,tocado:0,roto:0,pose:'pie',rastro:null,volt:null,ater:0});c.accion=null;sitio.visible=true;bosque.grupo.add(sitio);if(sombra)bosque.grupo.add(sombra)};
   return yo
  }
  return {crea,HIT}

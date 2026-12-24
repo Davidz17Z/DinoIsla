@@ -3,7 +3,7 @@
 (()=>{
  const {DATOS,REGLAS,V,lim,mez,ang}=COMBATE,G=14.8,BAJA=1.3;
  // Cuánto se puede andar mientras se hace cada clase de ataque
- const PASEA={proyectil:.55,golpe:.5,flujo:.28,agarre:.45,barrera:.5,ilusion:.8};
+ const PASEA={proyectil:.72,golpe:.55,flujo:.42,agarre:.55,barrera:.5,ilusion:1};
  const ordenNueva=()=>({mx:0,mz:0,corre:false,sube:false,baja:false,guardia:false,manten:false,respira:false,forzar:false,salta:false,esquiva:false,cancela:false,concentra:false,mov:null,apunta:null,objetivo:null});
  // especie: id de datos/especies.json; ficha: la de datos/pokemon (medidas, velocidad, salto, peso)
  function creaLuchador(especie,ficha,{id,equipo=0,p,cara=0,control=null,movimientos,ajustes={},...x}={}){
@@ -11,7 +11,7 @@
   const l={id,especie,equipo,control,nombre:x.nombre||ficha.nombre,ficha,perfil:e,anatomia:A,tipos:e.tipos,alto:c.alto,radio:c.radio,pecho:c.pecho||c.alto*.6,masa:cap.masa||40,
    velocidad:ficha.velocidad*1.12,salto:(cap.salto||5)*1.12,vuela:!!A.vuela,flota:A.vuela&&cap.levita?cap.flota??.34:0,nada:cap.velocidadNado||0,
    movs:(movimientos||e.movimientos).slice(0,4),personalidad:e.personalidad,
-   p:V.copia(p),v:V.de(),cara,giro:0,mira:null,orden:ordenNueva(),cola:null,pose:'pie',tPose:0,suelo:true,aire:0,saltos:0,volando:false,
+   p:V.copia(p),v:V.de(),cara,giro:0,mira:null,orden:ordenNueva(),cola:null,pose:'pie',tPose:0,suelo:true,aire:0,tAire:0,brinco:false,saltos:0,volando:false,
    max:{vida:e.vida,energia:R.energia.max,aguante:R.aguante.max,concentracion:R.concentracion.max,estabilidad:R.estabilidad.max*(e.estabilidad||1)},
    accion:null,recargas:{},esquiva:null,esquivas:0,tEsquiva:9,guardia:null,estados:{},llenan:{},resisten:{},
    sinAguante:0,agotado:false,sinGolpe:9,temple:0,ventaja:0,contra:0,congela:0,seguidos:0,tSeguido:0,desgaste:0,combo:0,tCombo:9,respirando:0,cansado:0,ultimo:null,inmortal:false,ko:false,campo:null,danioHecho:0};
@@ -51,7 +51,7 @@
   let mx=o.mx,mz=o.mz;const m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m}
   if(l.estados.confusion?.activa&&m>.05){const g=DATOS.estados.confusion.desvio*Math.sin(b.t*1.7+l.p.x),c=Math.cos(g),s=Math.sin(g);[mx,mz]=[mx*c+mz*s,mz*c-mx*s]}
   const respira=libre&&o.respira&&l.suelo&&!a&&!l.guardia&&!l.esquiva;l.respirando=mez(l.respirando,respira?1:0,1-Math.exp(-dt*(respira?4:12)));if(l.respirando<.02)l.respirando=0;
-  const freno=respira?0:a?a.mov.pasea??PASEA[a.mov.forma]??.15:1;if(!libre||l.esquiva)mx=mz=0;
+  const freno=respira?0:a?Math.min(1,(a.mov.pasea??PASEA[a.mov.forma]??.15)*(l.suelo?1:1.45)*(A.pesado?.75:1)):1;if(!libre||l.esquiva)mx=mz=0;
   const corre=libre&&o.corre&&m>.3&&!a&&!l.guardia&&!l.agotado&&l.rec.aguante>1;l.corre=corre;if(corre)cansa(l,dt*R.recursos.aguante.correr);
   const v=l.velocidad*rapidez(b,l)*freno*(corre?A.correr:1),tx=mx*v,tz=mz*v,agarra=l.suelo?E.agarre(l.p.x,l.p.z):1;
   // ---- hacia los lados: acelera y frena con peso; en el aire apenas se corrige ----
@@ -73,7 +73,10 @@
   if(l.volando){
    const techo=h+A.techo-l.flota,meta=o.sube?techo:Math.min(techo,Math.max(l.metaY??l.p.y,h+.9));if(o.sube)l.metaY=Math.min(techo,l.p.y+.25);cansa(l,dt*R.recursos.aguante.volar);l.v.y+=((meta-l.p.y)*26-l.v.y*8.5)*dt;l.v.y=lim(l.v.y,-7,4.6);l.p.y+=l.v.y*dt;l.suelo=false;l.aire+=dt
   }else if(!l.suelo||l.v.y>0){
-   l.metaY=undefined;const pica=l.pica||0,g=G*peso*(l.v.y<0?BAJA:o.baja?1.6:1);l.p.y+=l.v.y*dt-g*dt*dt/2;l.v.y-=g*dt;if(pica)l.v.y=Math.min(l.v.y,-pica);l.aire+=dt
+   // un toque corto es un saltito y mantener, el salto entero. Atacar en el aire lo deja un momento colgado: da tiempo a apuntar
+   if(l.v.y<1.5||l.pose!=='pie')l.brinco=false;const corto=l.brinco&&l.control==='jugador'&&!o.sube,cuelga=a&&!l.pica&&a.fase<3&&l.pose==='pie'&&l.v.y<1.6&&l.tAire<R.aire.cuelga;
+   l.metaY=undefined;const pica=l.pica||0,g=G*peso*(cuelga?.28:l.v.y<0?BAJA:o.baja||corto?1.9:1);if(cuelga){l.tAire+=dt;if(l.v.y<-1.1)l.v.y+=(-1.1-l.v.y)*Math.min(1,dt*13)}
+l.p.y+=l.v.y*dt-g*dt*dt/2;l.v.y-=g*dt;if(pica)l.v.y=Math.min(l.v.y,-pica);l.aire+=dt
   }
   // ---- escenario ----
   if(l.p.x!==antes.x||l.p.z!==antes.z){
@@ -88,7 +91,7 @@
    E.sitio.limite?.(l.p,l.v)
   }
   h=piso();
-  if(l.p.y<=h){const cae=-l.v.y;l.p.y=h;if(!l.suelo||l.v.y<0){l.v.y=0;if(!l.suelo){l.suelo=true;l.saltos=0;l.aire=0;l.volando=false;b.toca(l,cae)}}}
+  if(l.p.y<=h){const cae=-l.v.y;l.p.y=h;if(!l.suelo||l.v.y<0){l.v.y=0;if(!l.suelo){l.suelo=true;l.saltos=0;l.aire=l.tAire=0;l.brinco=false;l.volando=false;b.toca(l,cae)}}}
   else if(l.suelo){if(l.p.y-h<Math.max(.06,Math.hypot(l.v.x,l.v.z)*dt*1.3+.02)&&l.v.y<=0)l.p.y=h;else{l.suelo=false;l.aire=0}}
   // ---- hacia dónde mira ----
   const blanco=a||l.guardia||respira?o.apunta:null;let quiere=l.cara;

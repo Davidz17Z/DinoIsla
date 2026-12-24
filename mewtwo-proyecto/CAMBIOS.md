@@ -2,6 +2,19 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Combate: atacar saltando, saltos nuevos, copias de verdad y botones más claros
+
+- **Saltos**: despegue, subida, punto alto, caída y aterrizaje, distintos según el cuerpo (`POSES.SALTO` en `vista/poses.js`). Toque corto, saltito; mantener, salto entero; segundo salto con voltereta.
+- **Atacar en el aire**: valen todos los ataques. Los golpes tienen versión aérea (`golpesAire` en `datos/anatomias.json`), se flota un poco mientras se pega (`aire.cuelga` en `datos/reglas.json`) y los
+  que van por el suelo bajan en picado y estallan al caer. Saltar ya no corta un ataque a distancia que se está armando.
+- **Doble Equipo**: seis copias rodean al rival, se mueven y atacan a la vez que el de verdad y tienen sombra. La IA se fija en una cualquiera y duda; si las usa el rival, la mira no dice cuál es la buena.
+  Antes las copias existían pero se dibujaban todas en el centro del mapa. Las estelas de velocidad tenían el mismo fallo. En pantalla llevan menos triángulos (`ligera` en `vista/actores.js`).
+- **Ataques que no hacían lo que decían**: Onda Certera ahora persigue, Rapidez y Burbuja aciertan con casi todo, Huesomerang pega también a la vuelta y Psíquico devuelve lo que viene. Hay una prueba por
+  movimiento en `herramientas/probar-combate.mjs`.
+- **Control**: al armar un golpe se puede seguir andando; círculo de carga sobre el rival.
+- **Botones del móvil**: abajo, redondos, lo de siempre (Golpear, Bloquear, Saltar, Esquivar); encima, alargados y con su color, los cuatro ataques, con los segundos que faltan o lo que falta. Se ilumina el
+  que toca pulsar cuando el rival ataca.
+
 ## 2026-12-24 · Claude · Combate: una animación por ataque, más control y pantalla más limpia
 
 - **`vista/poses.js`** (nueva): cada movimiento tiene su preparación, su golpe y su salida, dichos en direcciones del cuerpo (valen para cualquier esqueleto) y movidos con muelles. También las guardias de
