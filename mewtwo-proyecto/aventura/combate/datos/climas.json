@@ -1,0 +1,12 @@
+{
+ "nota": "ataques: cuánto cambia la potencia de cada tipo · moja/seca: lo que hace al suelo por segundo · vista: metros a los que se ve bien (0, sin límite) · viento: m/s que empujan a lo ligero · gravedad: multiplica la caída · rayos: segundos entre rayos del cielo, que se avisan en el suelo.",
+ "despejado": {"nombre": "Despejado"},
+ "lluvia": {"nombre": "Lluvia", "ataques": {"Agua": 1.15, "Fuego": 0.82}, "moja": 0.06, "apaga": 0.5},
+ "tormenta": {"nombre": "Tormenta eléctrica", "ataques": {"Agua": 1.1, "Fuego": 0.85, "Eléctrico": 1.12}, "moja": 0.07, "apaga": 0.6, "rayos": 7, "viento": 1.2, "vista": 26},
+ "nieve": {"nombre": "Ventisca", "ataques": {"Hielo": 1.15, "Fuego": 0.92}, "hiela": 0.03, "viento": 2.4, "vista": 15},
+ "niebla": {"nombre": "Niebla", "ataques": {"Eléctrico": 0.92}, "vista": 9},
+ "sol": {"nombre": "Sol intenso", "ataques": {"Fuego": 1.15, "Agua": 0.85, "Planta": 1.1}, "seca": 0.12, "prende": 1.6},
+ "arena": {"nombre": "Tormenta de arena", "ataques": {"Roca": 1.12, "Tierra": 1.08}, "seca": 0.05, "viento": 2.8, "vista": 12},
+ "viento": {"nombre": "Viento fuerte", "ataques": {"Volador": 1.15}, "viento": 4.2},
+ "astral": {"nombre": "Eclipse astral", "ataques": {"Astral": 1.12, "Psíquico": 1.06}, "gravedad": 0.62}
+}

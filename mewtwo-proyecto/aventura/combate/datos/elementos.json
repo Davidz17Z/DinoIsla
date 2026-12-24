@@ -1,0 +1,22 @@
+{
+ "nota": "Qué es cada tipo por dentro. Los choques entre ataques salen de estas propiedades (nucleo/choques.js), no de una lista de casos. calor: −1 helado, 1 ardiente · agua: cuánta lleva · electrico · solido: materia que pesa · etereo: apenas toca lo material · viento · mente: puede dominar objetos · gravedad: dobla trayectorias · inestable: revienta al chocar · arde: es combustible · masa: por punto de potencia (kg).",
+ "Normal":    {"color": "#ffe2a0", "claro": "#fffbe8", "inestable": 0.6, "masa": 0.05, "estilo": "luz"},
+ "Fuego":     {"color": "#ff6a19", "claro": "#ffe08a", "calor": 1, "inestable": 0.5, "masa": 0.02, "estilo": "fuego"},
+ "Agua":      {"color": "#3f9dff", "claro": "#dff4ff", "agua": 1, "solido": 0.35, "calor": -0.1, "masa": 0.5, "estilo": "agua"},
+ "Planta":    {"color": "#6fd04a", "claro": "#eaffc4", "arde": 1, "solido": 0.3, "masa": 0.12, "estilo": "hoja"},
+ "Eléctrico": {"color": "#ffd93a", "claro": "#fffde0", "electrico": 1, "calor": 0.25, "inestable": 0.7, "masa": 0.005, "estilo": "rayo"},
+ "Hielo":     {"color": "#8fe4ff", "claro": "#f4fdff", "calor": -1, "agua": 0.35, "solido": 0.45, "masa": 0.3, "estilo": "hielo"},
+ "Lucha":     {"color": "#ffa63a", "claro": "#fff0c8", "inestable": 0.55, "masa": 0.08, "estilo": "luz"},
+ "Veneno":    {"color": "#b45cff", "claro": "#f0d0ff", "agua": 0.5, "solido": 0.25, "masa": 0.35, "estilo": "agua"},
+ "Tierra":    {"color": "#c99a5b", "claro": "#ffe6b8", "solido": 1, "masa": 1.4, "estilo": "tierra"},
+ "Volador":   {"color": "#cfe6ee", "claro": "#ffffff", "viento": 1, "masa": 0.06, "estilo": "viento"},
+ "Psíquico":  {"color": "#ff7fd0", "claro": "#ffe8fa", "mente": 1, "etereo": 0.3, "inestable": 0.3, "masa": 0.01, "estilo": "mente"},
+ "Bicho":     {"color": "#a9c63a", "claro": "#f2ffc0", "solido": 0.3, "arde": 0.5, "masa": 0.1, "estilo": "hoja"},
+ "Roca":      {"color": "#a89272", "claro": "#efe2c8", "solido": 1, "masa": 1.7, "estilo": "tierra"},
+ "Fantasma":  {"color": "#8a4dff", "claro": "#e6c8ff", "etereo": 0.75, "inestable": 0.55, "masa": 0.01, "estilo": "sombra"},
+ "Dragón":    {"color": "#6a5cff", "claro": "#dcd8ff", "calor": 0.35, "inestable": 0.6, "masa": 0.06, "estilo": "luz"},
+ "Siniestro": {"color": "#5a4a78", "claro": "#c8b8e8", "etereo": 0.45, "inestable": 0.4, "masa": 0.02, "estilo": "sombra"},
+ "Acero":     {"color": "#b8c4d4", "claro": "#ffffff", "solido": 1, "masa": 2, "estilo": "tierra"},
+ "Hada":      {"color": "#ff9ade", "claro": "#fff0fa", "inestable": 0.45, "etereo": 0.15, "masa": 0.02, "estilo": "luz"},
+ "Astral":    {"color": "#5f7dff", "claro": "#ffe9a8", "gravedad": 1, "etereo": 0.2, "inestable": 0.5, "masa": 0.02, "estilo": "astral"}
+}

@@ -1,0 +1,21 @@
+{
+ "nota": "La dificultad cambia sobre todo lo bien que piensa: reaccion (s que tarda en ver algo), yerro (m de error al situar al rival), azar (cuánto se equivoca al elegir), mira (error al apuntar, rad), piensa (s entre decisiones), lee (cuánto reconoce lo que el rival prepara), memoria (cuánto aprende durante la pelea), trucos (fintas, cobertura, trampas). «daño» y «vida» casi no cambian.",
+ "niveles": {
+  "novato":  {"nombre": "Novato", "reaccion": 0.5, "yerro": 0.55, "azar": 0.42, "mira": 0.1, "piensa": 0.5, "lee": 0.3, "memoria": 0.2, "trucos": 0.05, "defiende": 0.35, "daño": 0.82, "vida": 0.9},
+  "normal":  {"nombre": "Normal", "reaccion": 0.34, "yerro": 0.3, "azar": 0.24, "mira": 0.055, "piensa": 0.34, "lee": 0.6, "memoria": 0.5, "trucos": 0.25, "defiende": 0.6, "daño": 0.92, "vida": 1},
+  "experto": {"nombre": "Experto", "reaccion": 0.24, "yerro": 0.16, "azar": 0.13, "mira": 0.03, "piensa": 0.24, "lee": 0.82, "memoria": 0.8, "trucos": 0.55, "defiende": 0.8, "daño": 1, "vida": 1},
+  "maestro": {"nombre": "Maestro", "reaccion": 0.18, "yerro": 0.08, "azar": 0.07, "mira": 0.018, "piensa": 0.18, "lee": 0.94, "memoria": 1, "trucos": 0.85, "defiende": 0.92, "daño": 1, "vida": 1}
+ },
+ "personalidades": {
+  "agresivo":    {"ataca": 1.35, "presiona": 1.5, "distancia": 0.6, "defiende": 0.8, "estudia": 0.4, "riesgo": 1.4, "finta": 0.7, "entorno": 0.8, "respira": 0.7},
+  "prudente":    {"ataca": 0.85, "presiona": 0.7, "distancia": 1.4, "defiende": 1.3, "estudia": 1.2, "riesgo": 0.6, "finta": 0.8, "entorno": 1.2, "respira": 1.3},
+  "impulsivo":   {"ataca": 1.3, "presiona": 1.2, "distancia": 0.8, "defiende": 0.7, "estudia": 0.2, "riesgo": 1.7, "finta": 0.4, "entorno": 0.7, "respira": 0.6, "azar": 1.5},
+  "disciplinado":{"ataca": 1.05, "presiona": 1.05, "distancia": 1, "defiende": 1.2, "estudia": 1, "riesgo": 0.9, "finta": 1, "entorno": 1, "respira": 1.1, "azar": 0.7},
+  "territorial": {"ataca": 1.15, "presiona": 1.2, "distancia": 0.8, "defiende": 1, "estudia": 0.7, "riesgo": 1.1, "finta": 0.8, "entorno": 1.3, "respira": 1, "centro": 1.6},
+  "protector":   {"ataca": 0.95, "presiona": 0.9, "distancia": 1, "defiende": 1.35, "estudia": 1, "riesgo": 0.8, "finta": 0.6, "entorno": 1.1, "respira": 1, "aliados": 2.2},
+  "orgulloso":   {"ataca": 1.2, "presiona": 1.1, "distancia": 0.9, "defiende": 0.85, "estudia": 0.8, "riesgo": 1.35, "finta": 1.1, "entorno": 0.7, "respira": 0.7, "potentes": 1.4},
+  "calculador":  {"ataca": 0.95, "presiona": 0.85, "distancia": 1.25, "defiende": 1.15, "estudia": 1.7, "riesgo": 0.75, "finta": 1.5, "entorno": 1.5, "respira": 1.1, "azar": 0.6},
+  "temeroso":    {"ataca": 0.75, "presiona": 0.5, "distancia": 1.7, "defiende": 1.4, "estudia": 0.9, "riesgo": 0.4, "finta": 0.4, "entorno": 1.3, "respira": 1.2},
+  "experimentado":{"ataca": 1.1, "presiona": 1.05, "distancia": 1.05, "defiende": 1.25, "estudia": 1.2, "riesgo": 1, "finta": 1.4, "entorno": 1.4, "respira": 1.1, "azar": 0.5}
+ }
+}
