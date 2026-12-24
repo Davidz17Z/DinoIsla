@@ -7,7 +7,7 @@
  #cine .tapa{inset:0;will-change:opacity}#cineNegro{background:#000}#cineBlanco{background:#f4f8ff}
  #cine .parpado{left:-30%;right:-30%;height:75%;background:#050304;will-change:transform;box-shadow:0 0 6vh 5vh #050304}
  #cine .p1{bottom:100%;border-radius:0 0 50% 50%/0 0 34% 34%}#cine .p2{top:100%;border-radius:50% 50% 0 0/26% 26% 0 0}
- #cineSalta{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));height:auto;min-height:44px;padding:6px 8px;border:0;background:none;color:var(--crema);font:400 21px/1 var(--titulo);text-shadow:var(--sombra);pointer-events:auto;opacity:.72;touch-action:manipulation}#cineSalta[hidden]{display:none}
+ #cineSalta{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));height:auto;min-height:44px;padding:6px 8px;border:0;background:none;color:var(--crema);font:400 21px/1 var(--titulo);text-shadow:var(--sombra);pointer-events:auto;opacity:.72;touch-action:manipulation}:is(#cineSalta[hidden],body:has(#overlay:not([hidden])) #cineSalta){display:none}
  #cineSalta:is(:hover,:focus-visible){background:none;opacity:1;color:var(--oro)}#cineSalta kbd{margin-right:9px;color:var(--oro);background:none;padding:0;min-width:0;font:inherit}
  #cineDice{position:absolute;left:50%;bottom:calc(11% + 2.4vh);transform:translateX(-50%);width:min(900px,86%);margin:0;text-align:center;color:var(--crema);font:500 clamp(20px,4vh,31px)/1.25 var(--texto);text-shadow:0 0 2px #0c1738,0 2px 14px #0c1738,0 0 34px #0c1738cc;text-wrap:balance}#cineDice.ya{animation:diceC .3s}@keyframes diceC{from{opacity:0}}
  #cineDice b{display:block;margin:0 0 2px;color:var(--oro);font:400 .84em/1.2 var(--titulo)}#cineDice[hidden]{display:none}

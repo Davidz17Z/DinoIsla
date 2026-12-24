@@ -433,7 +433,7 @@ async function probar(parte) {
   comprueba(Object.values(paginas).flat().every(Boolean), 'las páginas del menú: ' + JSON.stringify(paginas));
   comprueba(await p.evaluate(async () => {
     const t = code => document.body.dispatchEvent(new KeyboardEvent('keydown', {code, bubbles: true, cancelable: true})), un = () => new Promise(r => setTimeout(r, 30)), b = () => document.activeElement.textContent, r = [];
-    t('Escape'); await un(); r.push(document.getElementById('heading').textContent === 'PAUSA' && paused, b() === 'Ajustes'); t('ArrowDown'); t('ArrowDown'); r.push(b() !== 'Ajustes'); t('Escape'); await un(); r.push(!paused); return r.every(Boolean);
+    t('Escape'); await un(); r.push(document.getElementById('heading').textContent === 'PAUSA' && paused, b() === 'Créditos'); t('ArrowDown'); t('ArrowDown'); r.push(b() !== 'Créditos'); t('Escape'); await un(); r.push(!paused); return r.every(Boolean);
   }), 'el menú se mueve con las flechas y Esc vuelve atrás');
   // Sonidos y animaciones de los menús: cada cosa suena una vez y al cerrar no queda nada encima del juego
   const suena = await p.evaluate(async () => {
