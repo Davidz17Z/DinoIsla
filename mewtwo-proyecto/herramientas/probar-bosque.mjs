@@ -418,6 +418,7 @@ async function probar(parte) {
   }
   comprueba(rotos.every(r => r[1]), 'la partida no se pierde aunque el navegador falle al darla: ' + JSON.stringify(rotos));
   // Las páginas del menú: cada una abre, cabe en la pantalla, nada tapa sus botones y no asoma nada de lo de jugar
+  await p.waitForFunction(() => !document.getElementById('carga'), null, {polling: 100, timeout: 30000});   // tras recargar, la portada tarda en irse en una máquina lenta
   const paginas = {};
   for (const [pagina, como] of [['Pausa', 'PAUSA'], ['Personaje', 'PERSONAJE'], ['Controles', 'CONTROLES'], ['Ajustes', 'GRÁFICOS'], ['Créditos', 'CRÉDITOS']]) {
     paginas[pagina] = await p.evaluate(async ([pagina, como]) => {
