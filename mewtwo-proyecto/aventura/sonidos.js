@@ -6,7 +6,7 @@ const SONIDOS=(()=>{
  function abre(){
   if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return true}
   try{ac=new AudioContext()}catch{return false}
-  sale=ac.createGain();sale.gain.value=.85;sale.connect(ac.destination);
+  sale=ac.createGain();sale.gain.value=.85*GUI.cfg.vol;sale.connect(ac.destination);
   // Un eco corto y suave les da aire
   const eco=ac.createDelay(.5),vuelve=ac.createGain(),moja=ac.createGain(),filtro=ac.createBiquadFilter();eco.delayTime.value=.115;vuelve.gain.value=.34;moja.gain.value=.26;filtro.type='lowpass';filtro.frequency.value=2600;
   sale.connect(eco);eco.connect(filtro);filtro.connect(vuelve);vuelve.connect(eco);filtro.connect(moja);moja.connect(ac.destination);
@@ -32,12 +32,20 @@ const SONIDOS=(()=>{
   guarda:()=>[4,6,8].forEach((n,i)=>nota(NOTAS[n],.032,.5,i*.055,.1)),
   cerca:()=>nota(NOTAS[4],.045,.35,0,.1),                                       // hay alguien con quien hablar
   empieza:()=>{aire(240,2400,.15,.55);[0,3,5,7].forEach((n,i)=>nota(NOTAS[n],.09,1.3-i*.1,i*.085,.16))},
+  categoria:()=>{nota(NOTAS[2],.06,.24,0,.1);nota(NOTAS[4],.05,.3,.04,.1)},           // cambiar de capítulo
+  confirma:()=>{nota(NOTAS[0],.09,.5,0,.12);nota(NOTAS[3],.08,.7,.05,.12);nota(NOTAS[5],.05,.9,.1,.1)},
+  descubre:()=>{aire(500,2600,.06,.9);[0,2,4,7].forEach((n,i)=>nota(NOTAS[n]/2,.075,1.6,.12*i,.14));nota(NOTAS[7],.03,2,.5,.08)},   // un lugar nuevo
+  recibe:()=>{nota(NOTAS[5],.06,.7,0,.1);nota(NOTAS[7],.05,.9,.09,.1)},                    // una nota nueva en el diario o la Pokédex
+  completa:()=>{[0,3,5,8].forEach((n,i)=>nota(NOTAS[n],.07,1.2,i*.075,.14));aire(300,1800,.05,.7)},
+  aviso:()=>{nota(NOTAS[3]/2,.09,.25,0,.05);nota(NOTAS[3]/2,.09,.4,.14,.05)},
+  poder:()=>{aire(700,3000,.05,.2);nota(NOTAS[4],.05,.35,.02,.2)},                          // abrir los poderes
   habla:f=>nota(f,.032,.07,0,.05)                                               // letras de un diálogo
  };
  function toca(que,dato){
-  if(muted||document.hidden||!HACE[que])return;const t=performance.now();if(t-(ultimo[que]??-1e9)<(que==='habla'?42:30))return;ultimo[que]=t;if(abre())HACE[que](dato)
+  if(muted||!GUI.cfg.vol||document.hidden||!HACE[que])return;const t=performance.now();if(t-(ultimo[que]??-1e9)<(que==='habla'?42:30))return;ultimo[que]=t;if(abre())HACE[que](dato)
  }
  // Cada uno habla con su tono: sale de su nombre, así que siempre es el mismo
  const voz=n=>{let h=7;for(const c of n||'')h=(h*31+c.charCodeAt(0))%997;return 190+h%14*22};
+ GUI.alCambiar(k=>{if(k==='vol'&&sale)sale.gain.value=.85*GUI.cfg.vol});
  return {toca,voz}
 })();

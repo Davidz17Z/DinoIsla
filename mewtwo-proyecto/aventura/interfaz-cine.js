@@ -9,12 +9,12 @@
  #cine .p1{bottom:100%;border-radius:0 0 50% 50%/0 0 34% 34%}#cine .p2{top:100%;border-radius:50% 50% 0 0/26% 26% 0 0}
  #cineSalta{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));height:auto;min-height:44px;padding:6px 8px;border:0;background:none;color:var(--crema);font:400 21px/1 var(--titulo);text-shadow:var(--sombra);pointer-events:auto;opacity:.72;touch-action:manipulation}:is(#cineSalta[hidden],body:has(#overlay:not([hidden])) #cineSalta){display:none}
  #cineSalta:is(:hover,:focus-visible){background:none;opacity:1;color:var(--oro)}#cineSalta kbd{margin-right:9px;color:var(--oro);background:none;padding:0;min-width:0;font:inherit}
- #cineDice{position:absolute;left:50%;bottom:calc(11% + 2.4vh);transform:translateX(-50%);width:min(900px,86%);margin:0;text-align:center;color:var(--crema);font:500 clamp(20px,4vh,31px)/1.25 var(--texto);text-shadow:0 0 2px #0c1738,0 2px 14px #0c1738,0 0 34px #0c1738cc;text-wrap:balance}#cineDice.ya{animation:diceC .3s}@keyframes diceC{from{opacity:0}}
+ #cineDice{position:absolute;left:50%;bottom:calc(11% + 2.4vh);transform:translateX(-50%);width:min(900px,86%);margin:0;text-align:center;color:var(--crema);font:500 calc(clamp(20px,4vh,31px)*var(--k))/1.25 var(--relato);text-shadow:0 0 2px #0b1226,0 2px 14px #0b1226,0 0 34px #0b1226cc;text-wrap:balance}#cineDice.ya{animation:diceC .3s}@keyframes diceC{from{opacity:0}}
  #cineDice b{display:block;margin:0 0 2px;color:var(--oro);font:400 .84em/1.2 var(--titulo)}#cineDice[hidden]{display:none}
  @media(orientation:portrait){#cineDice{bottom:calc(17% + 2vh)}#cine .banda{height:17%}}
  </style>`);
  const caja=document.createElement('div');caja.id='cine';caja.hidden=true;
- caja.innerHTML='<i class="parpado p1"></i><i class="parpado p2"></i><i class="tapa" id="cineBlanco"></i><i class="tapa" id="cineNegro"></i><i class="banda b1"></i><i class="banda b2"></i><p id="cineDice" aria-live="polite" hidden></p><button id="cineSalta" type="button">'+(mobile?'':'<kbd>E</kbd>')+'Saltar</button>';
+ caja.innerHTML='<i class="parpado p1"></i><i class="parpado p2"></i><i class="tapa" id="cineBlanco"></i><i class="tapa" id="cineNegro"></i><i class="banda b1"></i><i class="banda b2"></i><p id="cineDice" aria-live="polite" hidden></p><button id="cineSalta" type="button">'+(mobile?'':'<kbd>E</kbd>')+'Saltar'+TRAZO.icono('correr')+'</button>';
  $('stage').insertBefore(caja,$('overlay'));
  const [p1,p2,blanco,negro,b1,b2]=caja.querySelectorAll('i'),antes={};
  $('cineSalta').onclick=()=>{unlock();cine.salta()};

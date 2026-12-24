@@ -4,19 +4,19 @@
  const chip=document.querySelector('.id'),info=document.createElement('div');info.className='micro';info.id='lugares';chip.querySelector('h1').after(info);
  mundo.alDescubrir=(n,total)=>{info.textContent='LUGARES '+n+' / '+total};mundo.alDescubrir(bosque.vistos.size,bosque.total);
  // Un lugar nuevo: su nombre en grande, sobre la imagen
- $('hud').insertAdjacentHTML('beforeend','<div id="lugar" role="status" hidden><strong></strong><div class="raya"><i></i>'+ESTILO.estrella()+'<i></i></div><small></small></div>');
+ $('hud').insertAdjacentHTML('beforeend','<div id="lugar" role="status" hidden>'+HUD.cielo+'<strong></strong><small></small></div>');
  const lugar=$('lugar');lugar.onanimationend=e=>{if(e.target===lugar)lugar.hidden=true};
- mundo.alLlegar=(nombre,nuevo)=>{if(document.body.classList.contains('en-menu'))return;if(!nuevo){say(nombre,1.6);return}cartel(nombre,bosque.vistos.size+' de '+bosque.total+' lugares')};
+ mundo.alLlegar=(nombre,nuevo)=>{if(document.body.classList.contains('en-menu'))return;if(!nuevo){say(nombre,1.6);return}cartel(nombre,bosque.vistos.size+' de '+bosque.total+' lugares');SONIDOS.toca('descubre')};
  const cartel=(grande,debajo)=>{lugar.querySelector('strong').textContent=grande;lugar.querySelector('small').textContent=debajo;lugar.hidden=true;void lugar.offsetWidth;lugar.hidden=false};
  mundo.alNombrar=n=>cartel(n,'Así te llaman');   // al terminar la conversación en la que le ponen nombre
  function textos(f){
   const lev=f.capacidades.levita||f.capacidades.vuela,saludo=actorJugador().saludo;
   const N=ENTRADAS.nombre,filas=ENTRADAS.aparato==='mando'?[['Palanca izq.','Moverse'],['Palanca der.','Girar la cámara'],[N('salta'),lev?'Saltar. Mantener, subir volando':'Saltar. Mantener, saltar más'],[N('esquiva'),'Impulso'],[N('corre'),'Correr'],...(lev?[[N('baja'),'Bajar volando']]:[]),[N('habla'),'Hablar o mirar'],[N('centra'),'Cámara a la espalda'],[N('pausa'),'Menú']]:mobile?[['Palanca','Un poco, caminar; hasta el borde, trotar; más allá, correr.'],['Cámara','Arrastra para girar y pellizca para acercar.'],['Saltar',lev?'Mantén para subir volando. Deslízalo hacia abajo para bajar. Dos toques: flotar o dejarse caer.':'Mantén para saltar más alto.'],['Impulso','En la dirección en la que vas.'],...(lev?[]:[[saludo?.nombre||'Saludo','Aparece cuando te quedas quieto.']]),['Hablar','Acércate a alguien o a algo y toca el botón que aparece.']]
-   :[['WASD','Moverse'],['Ratón','Girar la cámara'],[N('salta'),lev?'Saltar. Mantén para subir volando':'Saltar. Mantén para saltar más'],[N('esquiva'),'Mantenida, correr; un toque, impulso'],...(lev?[[N('baja'),'Bajar volando'],['Espacio ×2','Flotar o dejarse caer']]:[['F',saludo?.nombre||'Saludar']]),[N('habla'),'Hablar o mirar (cerca de alguien)'],['Rueda','Acercar o alejar'],[N('centra'),'Cámara a la espalda'],...(prota.prueba?[['B','Cambiar de personaje']]:[]),['G','Ajustes'],['P','Mostrar u ocultar los FPS'],['M','Sonido'],['Esc','Menú']];
+   :[['WASD','Moverse'],['Ratón','Girar la cámara'],[N('salta'),lev?'Saltar. Mantén para subir volando':'Saltar. Mantén para saltar más'],[N('esquiva'),'Mantenida, correr; un toque, impulso'],...(lev?[[N('baja'),'Bajar volando'],['Espacio ×2','Flotar o dejarse caer']]:[['F',saludo?.nombre||'Saludar']]),[N('habla'),'Hablar o mirar (cerca de alguien)'],['Rueda','Acercar o alejar'],[N('centra'),'Cámara a la espalda'],...(prota.prueba?[['B','Cambiar de personaje']]:[]),['G','Ajustes'],['P','Mostrar u ocultar los FPS'],['M','Sonido'],['Tab','Mapa'],['Esc','Menú']];
   mundo.mandos?.(filas);
-  if(!mobile)$('hint').innerHTML='<b>WASD</b> Mover<span></span><b>Mayús</b> Correr<span></span><b>Espacio</b> '+(lev?'Volar':'Saltar')+'<span></span><b>Esc</b> Menú'
+  if(!mobile)$('hint').innerHTML='<kbd>WASD</kbd> Mover<span></span><kbd>'+N('esquiva')+'</kbd> Correr<span></span><kbd>'+N('salta')+'</kbd> '+(lev?'Volar':'Saltar')+'<span></span><kbd>Tab</kbd> Mapa<span></span><kbd>Esc</kbd> Menú';else if($('rapido'))HUD.viste()
  }
- mundo.alCambiar=textos;textos(fichaJugador());ENTRADAS.alCambiar(q=>{if((q==='aparato'||q==='teclas'||q==='todo')&&!PELEA.activa)textos(fichaJugador())});
+ mundo.alCambiar=f=>{textos(f);HUD.viste()};textos(fichaJugador());ENTRADAS.alCambiar(q=>{if((q==='aparato'||q==='teclas'||q==='todo')&&!PELEA.activa)textos(fichaJugador())});
  // Contador de FPS: cuadros dibujados en el último medio segundo y, en pequeño, el peor momento (para ver los tirones)
  {
   const GUARDA='aventura-ver-fps',caja=document.createElement('div'),peor=document.createElement('small'),num=document.createTextNode('– FPS');caja.id='fps';caja.append(num,peor);$('hud').append(caja);
@@ -44,9 +44,9 @@
  }
  if(!mobile)return;
  // Botones del móvil: salto grande y, alrededor, rápido, impulso y saludo o levitar
- $('levitate').insertAdjacentHTML('beforebegin','<button id="rapido" class="minor" aria-label="Rápido"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg><span>Rápido</span></button>');
+ $('levitate').insertAdjacentHTML('beforebegin','<button id="rapido" class="minor" aria-label="Rápido"></button>');
  $('jump').classList.add('grande');
- $('levitate').insertAdjacentHTML('beforebegin','<button id="bajar" class="minor" aria-label="Bajar" hidden><svg viewBox="0 0 24 24"><path d="M12 4v15M5 12l7 7 7-7"/></svg><span>Bajar</span></button>');
+ $('levitate').insertAdjacentHTML('beforebegin','<button id="bajar" class="minor" aria-label="Bajar" hidden></button>');
  const bajar=$('bajar');bajar.onpointerdown=e=>{e.preventDefault();bajar.setPointerCapture(e.pointerId);bosque.baja(true)};bajar.onpointerup=bajar.onpointercancel=bajar.onlostpointercapture=()=>bosque.baja(false);
  setInterval(()=>{const c=fichaJugador().capacidades,ver=(c.levita||c.vuela)&&(levitate||pos.y>(c.levita?2:.6));if(bajar.hidden===ver){bajar.hidden=!ver;if(!ver)bosque.baja(false)}},200);
  const rapido=$('rapido');rapido.onpointerdown=e=>{e.preventDefault();if(paused)return;unlock();keys.ShiftLeft=!keys.ShiftLeft;rapido.classList.toggle('on',keys.ShiftLeft)};
@@ -60,6 +60,7 @@
   let quieto=0;setInterval(()=>{quieto=stick.x||stick.z||pos.y>floorY()+.05?0:quieto+1;const p=pocos();document.body.classList.toggle('pocos',p);$('levitate').classList.toggle('aparte',p&&(sube()||quieto<6))},200)
  }
  document.head.insertAdjacentHTML('beforeend','<style>#levitate{transition:opacity .25s}.touch.pocos #pad #levitate.aparte{opacity:0;pointer-events:none;animation:none}.touch.pocos #pad :is(#rapido,#bajar){display:none!important}</style>');
+ HUD.viste();
  function coloca(){
   if(ENTRADAS.cfg.modo==='pocos'){if(innerWidth<50)return;TACTIL.ponEn($('jump'),'ligero');TACTIL.ponEn($('evade'),'guardia');TACTIL.ponEn($('levitate'),'poder');TACTIL.ponEn($('rapido'),'salta');return}
   const W=innerWidth,A=innerHeight;if(W<50||A<50)return;

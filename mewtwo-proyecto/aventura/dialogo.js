@@ -1,7 +1,7 @@
 // Hablar con personajes y mirar objetos: a quién se puede, qué línea toca, qué se contesta y desde dónde lo ve la cámara.
 // Lo que se dice sale del guion (guion.txt); la caja de texto está en interfaz-dialogo.js.
 const dialogo=(()=>{
- const LETRAS=46,lugar=vec(),mira=vec(),cerquita=vec(),alSuelo=(x,z)=>Math.max(terreno.altura(x,z),terreno.nivel(x,z))-bosque.base;
+ const lugar=vec(),mira=vec(),cerquita=vec(),alSuelo=(x,z)=>Math.max(terreno.altura(x,z),terreno.nivel(x,z))-bosque.base;
  let comoSeLlamaba='',con=null,ve=null,cerca=null,escena=null,i=0,linea=null,letras=0,avance=0,pausa=0,opciones=null,elegida=0,listo=0,descanso=0,mezcla=0,lado=1,haciaQuien=.5,primer=0,varios=false,hueco=.68;
  const SIN='???';   // quien aún no tiene nombre
  // «{prota}» en una frase: su nombre o, si no tiene, nada (y sin dejar comas sueltas)
@@ -19,6 +19,7 @@ const dialogo=(()=>{
    if(p.t==='opciones'){opciones=p.lista.filter(o=>cumple(o.si)).map(o=>({texto:texto(o.texto),a:o.a}));elegida=0;listo=.22;return opciones.length?undefined:cierra(true)}
    if(p.t==='recuerda')partida.anota(p.clave,p.valor);
    else if(p.t==='olvida')partida.anota(p.clave,undefined);
+   else if(p.t==='meta')SABER.meta(p.texto);
    else if(p.t==='suma')partida.anota(p.clave,(Number(partida.recuerda(p.clave))||0)+p.valor);
    else if(p.t==='gesto'||p.t==='cara'){const o=gente.busca(p.quien)?.actor;if(p.t==='gesto')o?.gesto?.(p.cual);else if(o)o.cara=p.cual||null}
    else if(p.t==='ir'&&cumple(p.si)&&!va(p.a))return
@@ -64,7 +65,7 @@ const dialogo=(()=>{
   let habla=false;
   if(linea&&letras<linea.texto.length){
    habla=true;pausa-=dt;
-   if(pausa<=0)for(avance+=dt*LETRAS;avance>=1&&pausa<=0&&letras<linea.texto.length;avance--){   // respira en los puntos y las comas
+   if(pausa<=0)for(avance+=dt*GUI.cfg.texto;avance>=1&&pausa<=0&&letras<linea.texto.length;avance--){   // respira en los puntos y las comas
     const c=linea.texto[letras++];if(linea.texto[letras]===' ')pausa=/[.!?…]/.test(c)?.2:/[,;:]/.test(c)?.07:0
    }
   }else if(!opciones&&GUION.escenas[escena].pasos[i]?.t==='opciones')sigue();   // las respuestas salen solas al acabar la frase

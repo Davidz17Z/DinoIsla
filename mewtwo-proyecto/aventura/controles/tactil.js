@@ -26,14 +26,14 @@ const TACTIL=(()=>{
  const api={SITIOS,NOMBRE,u,lado,otro,sitio,pon,ponEn,margen,boton,dedos,suelta(){},coloca(){},edita(){}};
  if(!mobile)return api;
  document.head.insertAdjacentHTML('beforeend',`<style>
- #stick{opacity:var(--alfa,1);transition:opacity .2s}#pad,#peleaPad{opacity:var(--alfa,1)}#stick.flota{opacity:calc(var(--alfa,1)*.5)}#stick.toca{opacity:var(--alfa,1);transition:none}#stick.corre{filter:drop-shadow(0 0 7px var(--oro))}#stick.corre #nub{background:var(--oro)!important}
+ #stick{opacity:var(--alfa,1);transition:opacity .2s}#pad,#peleaPad{opacity:var(--alfa,1)}#stick.flota{opacity:calc(var(--alfa,1)*.5)}#stick.toca{opacity:var(--alfa,1);transition:none}
  .zurdo.touch #stick{left:auto;right:var(--left)}.zurdo #peleaPad{right:auto;left:env(safe-area-inset-left)}.con-mando :is(#stick,#peleaPad,#pad),.con-teclas :is(#stick,#peleaPad,#pad){opacity:0}
  :is(#peleaPad,#pad) button:after{content:'';position:absolute;inset:calc(-7px*var(--toque,1));border-radius:inherit}
- #colocaBotones{position:fixed;inset:0;z-index:85;background:#0c1738f0;color:var(--crema);font:500 17px/1.2 var(--texto);touch-action:none;user-select:none;-webkit-user-select:none}#colocaBotones[hidden]{display:none}
- #colocaBotones.rejilla:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#f6efdc24 0 1px,transparent 1px var(--g)),repeating-linear-gradient(#f6efdc24 0 1px,transparent 1px var(--g))}
- #colocaBotones .pieza{position:absolute;display:grid;place-items:center;border-radius:999px;background:#1c2f6ee0;box-shadow:inset 0 0 0 2px var(--crema);font:700 15px/1 var(--texto);touch-action:none;cursor:grab;opacity:max(.35,var(--alfa,1))}#colocaBotones .pieza.ya{box-shadow:inset 0 0 0 4px var(--oro)}#colocaBotones .pieza.choca{background:#8c2f2fe0}
+ #colocaBotones{position:fixed;inset:0;z-index:85;background:#0b1226f0;color:var(--crema);font:500 17px/1.2 var(--texto);touch-action:none;user-select:none;-webkit-user-select:none}#colocaBotones[hidden]{display:none}
+ #colocaBotones.rejilla:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#efe5cc24 0 1px,transparent 1px var(--g)),repeating-linear-gradient(#efe5cc24 0 1px,transparent 1px var(--g))}
+ #colocaBotones .pieza{position:absolute;display:grid;place-items:center;border-radius:999px;background:#1c2950e0;box-shadow:inset 0 0 0 2px #efe5cc80;font:700 15px/1 var(--texto);touch-action:none;cursor:grab;opacity:max(.35,var(--alfa,1))}#colocaBotones .pieza.ya{box-shadow:inset 0 0 0 4px var(--oro)}#colocaBotones .pieza.choca{background:#8c2f2fe0}
  #colocaBarra{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;width:min(560px,66vw)}
- #colocaBarra :is(button,select){width:auto;height:44px;min-width:44px;padding:0 15px;border:0;border-radius:4px;background:#2747a0;color:var(--crema);font:700 16px/1 var(--texto)}#colocaBarra .si{background:var(--crema);color:var(--noche)}#colocaBarra .on{background:var(--oro);color:var(--noche)}#colocaBarra p{flex:1 0 100%;margin:2px 0 0;text-align:center;font-size:16px}
+ #colocaBarra :is(button,select){width:auto;height:44px;min-width:44px;padding:0 26px 0 20px;border:0;border-radius:0;background:var(--hoja-azul);color:var(--crema);font:700 16px/1 var(--texto)}#colocaBarra .si{background:var(--gota-crema);color:var(--noche)}#colocaBarra .on{background:var(--hoja-oro);color:var(--noche)}#colocaBarra p{flex:1 0 100%;margin:2px 0 0;text-align:center;font-size:16px}
  </style>`);
  // ---- la palanca ----
  const pad=$('stick'),nub=$('nub');let id=null,ox=0,oy=0,rad=1,t0=0,lejos=0;

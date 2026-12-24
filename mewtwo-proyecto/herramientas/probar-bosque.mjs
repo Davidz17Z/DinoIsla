@@ -194,7 +194,7 @@ async function probar(parte) {
   // La historia y el modo prueba: sin él solo está el protagonista, sin nombre; el guion se lo pone; con él salen todos
   const historia = async () => {
     const r = await p.evaluate(async () => {
-      const un = () => new Promise(r => setTimeout(r, 40)), botones = () => [...document.querySelectorAll('#menuLista button')].map(b => b.textContent), menu = async () => { togglePause(true); await un(); const b = botones(), pie = document.getElementById('menuPie').textContent; togglePause(false); return {personaje: b.includes('Personaje'), pie}; };
+      const un = () => new Promise(r => setTimeout(r, 40)), botones = () => [...document.querySelectorAll('#menuLista button')].map(b => b.textContent), menu = async () => { togglePause(true); await un(); const b = botones(), pie = document.getElementById('menuPie').textContent; MENU.ir('PERSONAJE'); await un(); const cambia = document.querySelectorAll('#pgPersonaje .flecha').length === 2; togglePause(false); await un(); return {personaje: b.includes('Personaje'), cambia, pie}; };
       const sale = () => gente.lista.filter(v => v.d.id.startsWith('prueba-') && v.esta).length; pos.set(0, floorY(), 0); __step(30);
       const solo = {...await menu(), gente: sale(), nombre: prota.nombre}; document.querySelector('.id').click(); __step(2); solo.quien = idJugador();
       const g = leeGuion('ESCENA a\n[nombre Lumo]\nPROTA: Hola, {prota}.\n[sin nombre]\nPROTA: Hola, {prota}. {prota}, ven.', []), dice = []; GUION.escenas['prueba-nombre'] = g.escenas.a; prota.ponPrueba(true); __step(60);
@@ -203,9 +203,9 @@ async function probar(parte) {
       const quita = {}; eligePersonaje('gardevoir', null); prota.ponPrueba(false); quita.quien = idJugador(); quita.carga = partida.revisa({juego: 'aventura', version: 1, personaje: 'gardevoir'}).personaje; quita.conPrueba = partida.revisa({juego: 'aventura', version: 1, personaje: 'gardevoir', prueba: true}).personaje; prota.ponPrueba(true); __step(60);
       return {solo, dice, con, quita, errores: g.errores};
     });
-    comprueba(!r.solo.personaje && !r.solo.gente && r.solo.quien === 'astreo' && r.solo.nombre === '' && !/Astreo/.test(r.solo.pie) && r.con.personaje && r.con.gente > 1 && /^Lumo, /.test(r.con.pie) && r.con.guarda === true && r.quita.quien === 'astreo' && r.quita.carga === 'astreo' && r.quita.conPrueba === 'gardevoir', 'el modo prueba enseña a todos, y sin él solo está el protagonista: ' + JSON.stringify(r));
+    comprueba(r.solo.personaje && !r.solo.cambia && !r.solo.gente && r.solo.quien === 'astreo' && r.solo.nombre === '' && !/Astreo/.test(r.solo.pie) && r.con.personaje && r.con.cambia && r.con.gente > 1 && /^Lumo, /.test(r.con.pie) && r.con.guarda === true && r.quita.quien === 'astreo' && r.quita.carga === 'astreo' && r.quita.conPrueba === 'gardevoir', 'el modo prueba enseña a todos, y sin él solo está el protagonista: ' + JSON.stringify(r));
     comprueba(!r.errores.length && r.dice[0] === 'Lumo: Hola, Lumo.' && r.dice[1] === '???: Hola. Ven.', 'el guion le pone y le quita el nombre: ' + JSON.stringify(r.dice)); await p.evaluate(() => prota.bautiza('Astreo'));
-    await p.evaluate(() => { togglePause(true); [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === 'Ajustes').click(); }); await p.waitForTimeout(450); await p.evaluate(() => document.getElementById('verNombre').scrollIntoView({block: 'center'})); await p.waitForTimeout(100); await foto('modo-prueba');
+    await p.evaluate(() => { togglePause(true); [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === 'Ajustes').click(); }); await p.waitForTimeout(450); await p.evaluate(() => { MENU.capitulo('Pruebas'); document.getElementById('verNombre').scrollIntoView({block: 'center'}); }); await p.waitForTimeout(100); await foto('modo-prueba');
     comprueba(await p.evaluate(() => { const a = document.getElementById('verPrueba'), b = document.getElementById('verNombre'), ve = e => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }, r = [ve(a), ve(b), a.value === '1', b.value === 'Astreo']; a.value = '0'; a.onchange({target: a}); r.push(!prota.prueba, !b.checkVisibility()); a.value = '1'; a.onchange({target: a}); r.push(prota.prueba, b.checkVisibility()); togglePause(false); return r.every(Boolean); }), 'el modo prueba se enciende y se apaga en Ajustes');
   };
   if (tramo(2)) {
@@ -420,18 +420,18 @@ async function probar(parte) {
   // Las páginas del menú: cada una abre, cabe en la pantalla, nada tapa sus botones y no asoma nada de lo de jugar
   await p.waitForFunction(() => !document.getElementById('carga'), null, {polling: 100, timeout: 30000});   // tras recargar, la portada tarda en irse en una máquina lenta
   const paginas = {};
-  for (const [pagina, como] of [['Pausa', 'PAUSA'], ['Personaje', 'PERSONAJE'], ['Controles', 'CONTROLES'], ['Ajustes', 'GRÁFICOS'], ['Créditos', 'CRÉDITOS']]) {
+  for (const [pagina, como] of [['Pausa', 'PAUSA'], ['Personaje', 'PERSONAJE'], ['Pokédex', 'POKÉDEX'], ['Mapa', 'MAPA'], ['Diario', 'DIARIO'], ['Controles', 'CONTROLES'], ['Ajustes', 'GRÁFICOS'], ['Créditos', 'CRÉDITOS']]) {
     paginas[pagina] = await p.evaluate(async ([pagina, como]) => {
       const pinta = () => new Promise(r => setTimeout(r, 30)); togglePause(false); await pinta(); togglePause(true); await pinta(); if (como !== 'PAUSA') [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === pagina).click();
       // el menú entra con una animación: en una máquina lenta puede no haber avanzado todavía aunque hayan pasado los 450 ms
       const entra = () => document.getAnimations().some(a => a.playState !== 'finished' && a.effect?.getComputedTiming().iterations !== Infinity && document.getElementById('menu').contains(a.effect?.target)); await new Promise(r => setTimeout(r, 450)); for (const fin = Date.now() + 15000; entra() && Date.now() < fin;) await pinta();
       return new Promise(ya => setTimeout(() => {
-        const cabe = e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1; }, libre = b => { const r = b.getBoundingClientRect(); return cabe(b) && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; };
-        const botones = [...document.querySelectorAll('#menu button')].filter(b => b.checkVisibility() && !b.closest('#gfxBox,#mandosBox'))   /* listas largas: se ven bajando */;
-        ya([document.getElementById('menuTitulo').textContent === pagina, document.getElementById('heading').textContent === como, botones.length > 0 && botones.every(libre), getComputedStyle(document.getElementById('hud')).visibility === 'hidden', document.getElementById('gfxBox').checkVisibility() === (como === 'GRÁFICOS')]);
+        const cabe = e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1; }, libre = b => { const r = b.getBoundingClientRect(); return cabe(b) && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); };
+        const botones = [...document.querySelectorAll('#menu button')].filter(b => b.checkVisibility() && !b.closest('#gfxBox,#mandosBox,.hoja .lista,.hoja .sitios'))   /* listas largas: se ven bajando */;
+        ya([document.getElementById('menuTitulo').textContent === (pagina === 'Mapa' ? MAPA.nombre : pagina), document.getElementById('heading').textContent === como, botones.length > 0 && botones.every(libre), getComputedStyle(document.getElementById('hud')).visibility === 'hidden', document.getElementById('gfxBox').checkVisibility() === (como === 'GRÁFICOS')]);
       }, 30));
     }, [pagina, como]);
-    await foto('menu-' + pagina.toLowerCase());
+    await foto('menu-' + pagina.toLowerCase().normalize('NFD').replace(/\W/g, ''));
   }
   comprueba(Object.values(paginas).flat().every(Boolean), 'las páginas del menú: ' + JSON.stringify(paginas));
   comprueba(await p.evaluate(async () => {
