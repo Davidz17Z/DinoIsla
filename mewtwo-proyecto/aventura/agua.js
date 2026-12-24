@@ -129,16 +129,16 @@ const agua=(()=>{
    }`});
 // calidad baja y todas las del móvil (ahí el agua entera costaba la mitad de la imagen): la misma agua con un tercio de lecturas. El reflejo de la orilla se mira en un solo punto
  function tintaLigera(cerca){const k=U.caidas.value.length;return new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
-  vertexShader:`varying vec3 w;varying vec2 q;varying float niv,nie;uniform float base,bruma;uniform sampler2D olas;uniform vec4 rect;
-   void main(){vec4 m=modelMatrix*vec4(position,1.);q=m.xz;niv=m.y+base;${cerca?'m.y+=texture2D(olas,(q-rect.xy)*rect.w).r;':''}w=m.xyz;float d=length(w-cameraPosition)*bruma;nie=1.-exp(-d*d);gl_Position=projectionMatrix*viewMatrix*m;}`,
-  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv,nie;uniform vec3 sol,horizonte,cenit,niebla;${k?`uniform vec4 caidas[${k}];`:''}uniform float hora,viva;uniform sampler2D alturas,detalle,olas,copas;uniform vec4 rect;
+  vertexShader:`varying vec3 w;varying vec2 q;varying float niv;uniform float base;uniform sampler2D olas;uniform vec4 rect;
+   void main(){vec4 m=modelMatrix*vec4(position,1.);q=m.xz;niv=m.y+base;${cerca?'m.y+=texture2D(olas,(q-rect.xy)*rect.w).r;':''}w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}`,
+  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv;uniform vec3 sol,horizonte,cenit,niebla;${k?`uniform vec4 caidas[${k}];`:''}uniform float hora,viva,bruma;uniform sampler2D alturas,detalle,olas,copas;uniform vec4 rect;
    void main(){
     vec2 u=(q-rect.xy)*rect.w;${cerca?'':'if(viva>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)discard;'}
     const float A=${(N/(N+1)).toFixed(6)},B=${(.5/(N+1)).toFixed(6)};vec2 fondo=texture2D(alturas,(q/${LADO.toFixed(1)}+.5)*A+B).rg;float hondo=niv-fondo.r;if(abs(fondo.g-niv)>.6||hondo<-.04)discard;
     vec2 cuesta=vec2(0.);float blanca=0.;
     ${cerca?`{const float e=${(1/n).toFixed(6)};vec2 c=texture2D(olas,u).rg;cuesta=vec2(texture2D(olas,u+vec2(e,0.)).r-c.r,texture2D(olas,u+vec2(0.,e)).r-c.r)*${(1/D).toFixed(4)};hondo+=c.r;blanca=c.g;}`:''}
     vec4 t1=texture2D(detalle,q*.11+vec2(hora*.005,-hora*.025)),t2=texture2D(detalle,q*.37+vec2(-hora*.02,-hora*.045));
-    vec3 v=normalize(cameraPosition-w),n=normalize(vec3((t1.ra-.5)*.22+(t2.ar-.5)*.13-cuesta*1.7,1.).xzy),r=reflect(-v,n);
+    vec3 v=cameraPosition-w;float nie=1.-exp(-dot(v,v)*bruma*bruma);v=normalize(v);vec3 n=normalize(vec3((t1.ra-.5)*.22+(t2.ar-.5)*.13-cuesta*1.7,1.).xzy),r=reflect(-v,n);
     float fr=1.-max(dot(v,vec3(n.x*.5,n.y,n.z*.5)),0.),fres=.07+.93*fr*fr*fr;
     vec3 al=vec3(texture2D(copas,(q+r.xz*3.)/${LADO.toFixed(1)}+.5).r,texture2D(copas,(q+r.xz*9.)/${LADO.toFixed(1)}+.5).r,texture2D(copas,(q+r.xz*22.)/${LADO.toFixed(1)}+.5).r)*40.-niv-max(r.y,.02)*vec3(3.,9.,22.);float tapa=smoothstep(${LIGERO?'-.6,2.2':'-2.5,5.5'},max(al.x,max(al.y,al.z)));
     vec3 reflejo=mix(mix(horizonte*vec3(.72,.88,.95),cenit,sqrt(clamp(r.y,0.,1.))),vec3(.03,.085,.045)*(.7+.6*t2.r),tapa*.85);

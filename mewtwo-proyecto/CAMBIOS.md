@@ -7,6 +7,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 Diagnóstico de un Mali-G57 a 2392×1080 en Ultra: 14 FPS. El 23 iba a 55 en el mismo teléfono; desde entonces la imagen y el procesador costaban casi el doble. Todo esto es solo del móvil, salvo lo que se dice:
 
 - **Agua**: costaba la mitad de la imagen (hasta 50 lecturas por punto para el reflejo de la orilla). El móvil usa siempre `tintaLigera`, con los colores de las demás calidades.
+  Su niebla se calcula en cada punto: en el mapa de prueba, donde el agua es una sola malla grande, salía un cuadrado de otro color alrededor de quien la movía (en «Baja», también en PC, desde la v38).
 - **Sombras**: las de las plantas ya vienen calculadas en el suelo (`horno.js`), así que no se vuelven a dibujar; se dibujan las de los personajes, y su borde se suaviza con 4 lecturas en vez de 16.
 - **Suelo** en 25 trozos en vez de 100 (en PC, igual que antes). Filtrado de sus texturas, `ANISO`, a 2 como mucho.
 - **Mallas de copias vacías** (también en PC): ya no se preparan en cada cuadro.
