@@ -1,0 +1,15 @@
+<script>
+// Abre los dibujos (con la pantalla de carga ya puesta y moviéndose) y después pone en marcha el juego, módulo tras módulo.
+(async()=>{
+ const listas=window.IMAGENES_AVENTURA={},respira=()=>new Promise(f=>setTimeout(f,0));
+ await Promise.all([...document.querySelectorAll('script[data-imagen]')].map(async s=>{
+  try{
+   const i=new Image();i.src='data:image/webp;base64,'+s.textContent;await i.decode();
+   const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);listas[s.dataset.imagen]=x.getImageData(0,0,c.width,c.height);c.width=c.height=0
+  }catch(e){console.warn('No se abre el dibujo '+s.dataset.imagen,e)}
+  s.remove()
+ }));
+ for(const s of document.querySelectorAll('script[data-juego]')){await respira();const n=document.createElement('script');n.textContent=s.textContent;s.remove();document.body.append(n);n.remove()}
+ window.juegoPuesto=true
+})();
+</script>

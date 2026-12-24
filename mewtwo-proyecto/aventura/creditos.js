@@ -1,0 +1,9 @@
+// Los créditos que se ven en Pausa → Créditos. Las licencias de algunos archivos obligan a enseñarlos: no los quites. El detalle está en
+// aventura/recursos/CREDITOS.md. Una ficha con «credito» (el autor de su modelo) se añade sola.
+const CREDITOS=[
+ ['Sonidos del bosque','Viento, hojas, agua, pasos y un pájaro: del juego 0 A.D., de Wildfire Games (www.wildfiregames.com), cortados y mezclados para esta aventura. Licencia Creative Commons Reconocimiento-CompartirIgual 3.0: creativecommons.org/licenses/by-sa/3.0'],
+ ['Música','Compuesta para este juego. Suena con los instrumentos de MuseScore General, de S. Christian Collins, a partir de FluidR3, de Frank Wen (licencia MIT).'],
+ ['Letras','Marcellus, de Astigmatic, y Alegreya Sans, de Juan Pablo del Peral (Huerta Tipográfica). Licencia SIL Open Font 1.1.'],
+ ['Gráficos en 3D','three.js, de sus autores (licencia MIT). Suelo, hojas y corteza, hechos con Blender para este juego.'],
+ ...(l=>l.length?[['Modelos',l.join(' ')]]:[])(Object.values(DATOS.pokemon).map(f=>f.credito).filter(Boolean))
+];

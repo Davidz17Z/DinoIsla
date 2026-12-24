@@ -197,7 +197,7 @@ const duelo=(()=>{
   if(!D.furia&&D.vida<D.max*.5){D.acto=levanta(true);return}D.acto=levanta(false)
  }
  function* levanta(furia){const v=D.v;D.fase='atras';voz('ha',.35);salta(2.7,D.vx*.2,D.vz*.2);const a=D.ang;let s=0;while(v.salta){s+=yield;D.ang=lerp(a,-TAU,smooth(clamp(s/.38)))}D.ang=0;tierra(v.x,v.z,.45);if(furia)D.acto=enfada();else contesta()}
- function* acaba(){const v=D.v,a=D.ang;D.fase='vencido';if(v.actor.animo)Object.assign(v.actor.animo,{alerta:0,miedo:1});yield* espera(.7,u=>{D.ang=lerp(a,0,smooth(u));v.aturdido=1-u});yield* espera(.9,(u,dt)=>encara(dt,3));const f=D.alGanar;corta();f?.()}
+ function* acaba(){const v=D.v,a=D.ang;musica.victoria();D.fase='vencido';if(v.actor.animo)Object.assign(v.actor.animo,{alerta:0,miedo:1});yield* espera(.7,u=>{D.ang=lerp(a,0,smooth(u));v.aturdido=1-u});yield* espera(.9,(u,dt)=>encara(dt,3));const f=D.alGanar;corta();f?.()}
  function* gana(){const v=D.v;D.fase='fin';v.accion=null;yield* espera(2.4,(u,dt)=>encara(dt,4));const f=D.alPerder;corta();f?.()}
 
  function lleva(v,dt){

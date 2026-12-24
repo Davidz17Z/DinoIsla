@@ -2,6 +2,19 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Texturas nuevas del bosque, sonidos grabados, música propia y carga por etiquetas
+
+- **`aventura/recursos/`** (nueva): dibujos (`*-pc.webp` y `*-movil.webp`), sonidos y música (`*.mp3`). `compilar.mjs` los mete en los HTML de la aventura, cada uno en su etiqueta, y el juego va en
+  `<script type="text/plain" data-juego>`: `aventura/arranque.html` abre las imágenes y después lo pone en marcha (`window.juegoPuesto` al acabar). Se usan con `pixelesDe('suelo-color')` y
+  `sonidoDe('viento')` (`aventura/recursos.js`). Si uno falta, cada módulo usa lo que ya sabía hacer solo.
+- **Suelo** (`terreno.js`): seis capas con relieve (hierba, hojarasca, tierra, roca, arena, musgo) en dos `DataArrayTexture`. El color de cada sitio lo sigue poniendo el mapa; la capa pone el dibujo. Se
+  funden por la altura del dibujo y solo se leen las dos que más pesan. `mapaMezcla.a` es ahora la hojarasca. Las rocas usan las mismas capas por tres lados. `terreno.capas` y `terreno.CAPAS`.
+- **Plantas** (`vegetacion.js`): hojas, ramas de abeto y helechos nuevos, al doble de tamaño (atlas de 2048 en PC y 1024 en el móvil), y corteza nueva. Los árboles no cambian de sitio.
+- **Sonidos** (`espacio.js`): viento, hojas, arroyo, orilla, cascada, pasos y un pájaro son grabaciones (`GRABADO`); lo demás se sigue sintetizando en `HACE`.
+- **Música** (`musica.js`): siete piezas propias. Portada, una por cada altura del mapa con silencios en medio, pelea (en bucle, entra y sale sola), victoria y una frase al descubrir un lugar. En las escenas
+  de cine y en la cueva calla. `musica.volumen` en Ajustes.
+- **Créditos** en el menú de pausa (`creditos.js`): la licencia de las grabaciones obliga a enseñarlos. Una ficha con `credito` se añade sola. Cómo se hizo todo: `modelado/bosque/`.
+
 ## 2026-12-24 · Claude · Peleas más claras, cámara de pelea fija en el jugador y personajes nadadores
 
 - **Cámara de pelea** (`duelo.js`): fuera los planos cortos y el encuadre al punto medio. El foco es siempre el jugador, corrido un poco hacia el rival con un tope según la pantalla, y solo gira sola,

@@ -170,7 +170,7 @@ const bosque=(()=>{
  // parpadea (se nota mucho a 90 o 120 Hz). Si el equipo no llega, dan sombra menos plantas (vegetacion.js)
  function actualiza(dt){
   renderer.shadowMap.needsUpdate=true;
-  luz.actualiza(dt,base);vegetacion.actualiza();paisaje.actualiza(dt,base);scene.fog.density=ambiente.DENSIDAD*paisaje.densidad*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base);vida.actualiza(dt,base);sueltos.actualiza(dt,base);espacio.actualiza(dt,base);musica.actualiza(dt)
+  luz.actualiza(dt,base);vegetacion.actualiza();paisaje.actualiza(dt,base);scene.fog.density=ambiente.DENSIDAD*paisaje.densidad*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base);vida.actualiza(dt,base);sueltos.actualiza(dt,base);espacio.actualiza(dt,base)
  }
  look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
  return {grupo,actualiza,limita,vistos,recuerda,baja,TECHO,get base(){return base},total:LUGARES.length}

@@ -1,35 +1,60 @@
-// Música de la aventura: muy poca y muy suave. Unas notas sueltas y un acorde de fondo cada mucho rato, con silencio en medio, para que se oiga el
-// bosque. Cada altura del mapa tiene sus acordes. No hay archivos: se compone sola y nunca sale igual. Se quita en Ajustes → Música.
+// Música de la aventura: piezas propias, hechas para el juego, que comparten un mismo tema (la-re-mi-fa#). Cada una vive en aventura/recursos/
+// (musica-*.mp3): portada, bosque, niebla, altura, pelea, victoria y lugar (al descubrir un sitio). Entre pieza y pieza hay un buen rato de silencio,
+// para que se oiga el bosque. En las escenas y dentro de la cueva se calla. Se quita, o se cambia su volumen, en Ajustes.
 const musica=(()=>{
- let si=(()=>{try{return localStorage.getItem('aventura-musica')!=='0'}catch{return true}})(),sale=null,falta=16,frases=0;
- const f=n=>440*2**((n-69)/12);
- // acordes (graves) y las notas que se pueden tocar encima
- const LUGAR={baja:{acordes:[[50,57,64,66],[55,62,66,69],[47,54,62,66]],notas:[62,64,66,69,71,74,76,78]},media:{acordes:[[50,57,60,65],[46,53,62,65],[48,55,62,67]],notas:[62,65,67,69,72,74,77]},alta:{acordes:[[43,50,59,66],[50,57,64,69],[52,59,66,71]],notas:[66,67,71,74,76,78,81,83]}};
+ const lee=(k,d)=>{try{return localStorage.getItem('aventura-'+k)??d}catch{return d}},guarda=(k,v)=>{try{localStorage.setItem('aventura-'+k,v)}catch{}};
+ const VOL={portada:.5,bosque:.38,niebla:.46,altura:.36,pelea:.46,victoria:.5,lugar:.42},BUCLE={pelea:[10/3,170/3]},CORTAS=new Set(['victoria','lugar']);   // BUCLE: segundos en que empieza y acaba la vuelta
+ let si=lee('musica','1')!=='0',fuerte=clamp(+lee('musica-volumen','1')||1,.3,1.8),sale=null,entra=null,baja=null,ahora=null,viene='',vez=0,silencio=5,distinta=0,ultima='',aparta=0,frases=0;
+ const abiertas=new Map(),falta=new Set();
  function abre(){
-  if(sale)return true;if(!audio||!master||!mezcla)return false;sale=audio.createGain();sale.gain.value=si?1:0;sale.connect(mezcla.limitador);
-  // aire: dos retardos cruzados que se van apagando
+  if(sale)return true;if(!audio||!master||!mezcla)return false;sale=audio.createGain();sale.gain.value=0;sale.connect(mezcla.limitador);baja=audio.createGain();baja.connect(sale);
+  // aire para las notas de los hongos: dos retardos cruzados que se van apagando
   const a=audio.createDelay(1),b=audio.createDelay(1),r=audio.createGain(),l=audio.createBiquadFilter(),m=audio.createGain(),pa=audio.createStereoPanner?.()||audio.createGain(),pb=audio.createStereoPanner?.()||audio.createGain();a.delayTime.value=.43;b.delayTime.value=.61;r.gain.value=.42;m.gain.value=.4;l.type='lowpass';l.frequency.value=2100;if(pa.pan){pa.pan.value=-.6;pb.pan.value=.6}
   entra=audio.createGain();entra.connect(sale);entra.connect(a);a.connect(pa);a.connect(b);b.connect(pb);b.connect(l);l.connect(r);r.connect(a);pa.connect(m);pb.connect(m);m.connect(sale);return true
  }
- let entra=null;
  // una nota de cuerda golpeada con fieltro: los armónicos altos se apagan antes
  function toca(hz,v=.06,dura=3.5,lado=0,cuando=0){
   if(muted||!abre())return;const t=audio.currentTime+.01+cuando,g=audio.createGain(),p=audio.createStereoPanner?.()||audio.createGain();if(p.pan)p.pan.value=lado;g.connect(p);p.connect(entra);
   for(const [m,a,d] of [[1,1,1],[2.002,.34,.55],[3.006,.13,.3],[4.02,.05,.18]]){const o=audio.createOscillator(),e=audio.createGain();o.frequency.value=hz*m;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v*a,t+.012);e.gain.exponentialRampToValueAtTime(1e-4,t+dura*d);o.connect(e);e.connect(g);o.start(t);o.stop(t+dura*d+.05);if(m===1)o.onended=()=>setTimeout(()=>p.disconnect(),100)}
  }
- function acorde(notas,v,dura){
-  const t=audio.currentTime+.02,l=audio.createBiquadFilter(),g=audio.createGain();l.type='lowpass';l.frequency.setValueAtTime(240,t);l.frequency.linearRampToValueAtTime(900,t+dura*.45);l.frequency.linearRampToValueAtTime(260,t+dura);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+dura*.4);g.gain.linearRampToValueAtTime(0,t+dura);l.connect(g);g.connect(entra);
-  for(const n of notas)for(const d of [-4,5]){const o=audio.createOscillator();o.type='triangle';o.frequency.value=f(n);o.detune.value=d;o.connect(l);o.start(t);o.stop(t+dura+.05);if(d>0&&n===notas[0])o.onended=()=>g.disconnect()}
+ // Abiertas ocupan mucha memoria: solo se guardan las últimas (y las cortas)
+ function busca(n){
+  const p=abiertas.get(n)||sonidoDe('musica-'+n,{hz:mobile?24000:44100}).catch(e=>{console.warn('No se abre la música '+n,e);return null});abiertas.delete(n);abiertas.set(n,p);
+  for(const k of [...abiertas.keys()].filter(k=>!CORTAS.has(k)).slice(0,mobile?-2:-3))abiertas.delete(k);return p
  }
- function frase(corta){
-  if(!si||muted||!abre()||audio.state!=='running')return false;const {media,alta}=paisaje.peso,L=LUGAR[media>.5?'media':alta>.5?'alta':'baja'];let i=Math.random()*L.notas.length|0,t=corta?.1:2+Math.random()*1.5;
-  if(!corta)acorde(L.acordes[frases%L.acordes.length],.028,12+Math.random()*4);frases++;
-  for(let k=0,n=corta?3:3+Math.random()*4|0;k<n;k++){toca(f(L.notas[i]),(corta?.045:.05)*(.75+.4*Math.random()),4.5,(Math.random()-.5)*.7,t);if(Math.random()<.22)toca(f(L.notas[i]-12),.03,5,0,t+.02);i=clamp(i+[-2,-1,1,1,2,3][Math.random()*6|0],0,L.notas.length-1);t+=corta?.34:[.7,.7,1.05,1.4,2.1][Math.random()*5|0]}
-  return true
+ function corta(seg=2){vez++;viene='';if(!ahora)return;const {s,g}=ahora,t=audio.currentTime;ahora=null;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,seg/3);try{s.stop(t+seg*1.6)}catch{}}
+ function suelta(b,n,sube,donde){
+  const s=audio.createBufferSource(),g=audio.createGain(),t=audio.currentTime;s.buffer=b;if(BUCLE[n]){s.loop=true;[s.loopStart,s.loopEnd]=BUCLE[n]}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(VOL[n],t+sube);s.connect(g);g.connect(donde);s.start();s.onended=()=>{g.disconnect();if(ahora?.s===s){ahora=null;silencio=n==='portada'?14:35+Math.random()*45}};return {n,s,g}
  }
- function actualiza(dt){
-  if(!si||dt>=1||mundo.cine||espacio.cueva>.5)return;falta-=dt;if(falta<=0)falta=frase()?38+Math.random()*52:4
+ async function pone(n,sube=2.5){
+  if(falta.has(n))return;corta(sube<1?.5:2.5);const yo=++vez;viene=n;const b=await busca(n);if(yo!==vez)return;viene='';if(!b){falta.add(n);return}
+  ultima=n;distinta=0;frases++;ahora=suelta(b,n,sube,baja)
  }
- return {actualiza,toca,frase,get frases(){return frases},get si(){return si},set si(v){si=v;try{localStorage.setItem('aventura-musica',v?'1':'0')}catch{}if(sale)sale.gain.setTargetAtTime(v?1:0,audio.currentTime,.3);if(v)falta=Math.min(falta,2)}}
+ // Una frase corta por encima de lo que suene, que mientras tanto se aparta
+ async function remate(n){const b=await busca(n);if(!b)return;aparta=n==='lugar'?6:9;suelta(b,n,.02,sale)}
+ const puede=()=>si&&!muted&&!!audio&&audio.state==='running'&&abre(),zona=()=>{const {media,alta}=paisaje.peso;return media>.5?'niebla':alta>.5?'altura':'bosque'};
+ const enPortada=()=>{const e=document.getElementById('partida');return !!e&&!e.hidden&&e.classList.contains('portada')};
+ const P=.25;
+ function tic(){
+  if(!audio||audio.state!=='running'||document.hidden||!abre())return;const t=audio.currentTime;aparta=Math.max(0,aparta-P);
+  sale.gain.setTargetAtTime(si&&!muted?fuerte:0,t,.3);baja.gain.setTargetAtTime((dialogo.con?.5:1)*(aparta?.15:1),t,aparta?.12:.8);if(!si||muted)return;
+  const n=ahora?.n;
+  if(mundo.pelea){if(n!=='pelea'&&viene!=='pelea')pone('pelea',.15);return}
+  if(n==='pelea'||viene==='pelea'){corta(1.4);silencio=14;return}
+  if(enPortada()){if(!n&&!viene&&(silencio-=P)<=4.5)pone('portada',1);return}
+  if(mundo.cine){if(n||viene)corta(2.5);silencio=4;return}
+  if(espacio.cueva>.5){if(n||viene)corta(4);silencio=Math.max(silencio,6);return}
+  const z=zona();
+  if(n){if(n!=='portada'&&n!==z){if((distinta+=P)>5){corta(5);silencio=3}}else distinta=0;return}
+  if(!viene&&(silencio-=P)<=0)pone(z===ultima&&z==='bosque'?'portada':z)
+ }
+ setInterval(tic,P*1000);
+ // En la portada, el primer toque o tecla ya despierta el sonido
+ for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{if(enPortada())unlock()},{capture:true,once:true});
+ // frase(true): al descubrir un lugar. frase(): que empiece ya la pieza de este sitio
+ function frase(corta){if(!puede()||mundo.pelea)return false;if(corta){if(!hayArchivo('musica-lugar'))return false;remate('lugar')}else pone(zona());return true}
+ return {toca,frase,victoria(){if(puede())remate('victoria')},get suena(){return ahora?.n||''},get frases(){return frases},
+  get si(){return si},set si(v){si=v;guarda('musica',v?'1':'0');if(v)silencio=Math.min(silencio,2);else if(ahora)corta(.8)},
+  get volumen(){return fuerte},set volumen(v){fuerte=clamp(+v||1,.3,1.8);guarda('musica-volumen',fuerte)}}
 })();

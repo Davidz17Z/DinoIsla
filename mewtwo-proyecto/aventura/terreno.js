@@ -83,6 +83,18 @@ const terreno=(()=>{
  // R, altura del suelo; G, nivel del agua
  const alturas=(()=>{const d=new Uint16Array(V*V*2);for(let i=0;i<H.length;i++){d[i*2]=T.DataUtils.toHalfFloat(H[i]);d[i*2+1]=T.DataUtils.toHalfFloat(W[i])}
   const t=new T.DataTexture(d,V,V,T.RGFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})();
+ // ---- las capas del suelo (aventura/recursos/): hierba, hojarasca, tierra, roca, arena y musgo, dibujadas con su relieve. Todas tienen la misma
+ // claridad media (.28): el color de cada sitio lo pone el mapa y la capa pone encima el dibujo. Sin esos archivos se usa «detalle», como antes ----
+ const capas=(()=>{
+  const a=pixelesDe('suelo-color'),b=pixelesDe('suelo-forma');if(!a||!b)return null;const n=a.width,k=a.height/n,q=a.data,f=b.data;
+  for(let i=0;i<q.length;i+=4)q[i+3]=f[i+2];   // la altura, con el color
+  const hace=(d,srgb)=>{const t=new T.DataArrayTexture(d,n,n,k);if(srgb)t.colorSpace=T.SRGBColorSpace;t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,mobile?2:8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return {value:t}};
+  return {color:hace(q,true),forma:hace(f)}
+ })();
+ // capaC: color (rgb, 1 = la media) y altura (a); capaN: hacia dónde mira, en los ejes de la textura (x a la derecha, y hacia abajo)
+ const CAPAS=`precision highp sampler2DArray;uniform sampler2DArray capasColor,capasForma;
+  vec4 capaC(float l,vec2 p,vec2 dx,vec2 dy){vec4 c=textureGrad(capasColor,vec3(p,l),dx,dy);return vec4(c.rgb*3.571,c.a);}
+  vec2 capaN(float l,vec2 p,vec2 dx,vec2 dy){vec2 n=textureGrad(capasForma,vec3(p,l),dx,dy).rg*2.-1.;return vec2(n.x,-n.y);}\n`;
  const M=MAPA.M||512,color=new Uint8Array(M*M*4),mezcla=new Uint8Array(M*M*4);
  const hex=h=>[h>>16&255,h>>8&255,h&255],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
  const C={hierba:hex(0x6a9440),clara:hex(0x9cb04f),musgo:hex(0x47743d),hojarasca:hex(0x786a3c),tierra:hex(0xa98359),arena:hex(0xb9a679),roca:hex(0x8d8c80),fondo:hex(0x5b6a50),quemado:hex(0x3b3029)};
@@ -108,7 +120,7 @@ const terreno=(()=>{
    c=mix3(c,C.fondo,ramp(-h,0,.7));const luz=o*(.9+.2*n2)*(h<.1?.82:1),q3=forma.tinte?.(x,z);
    for(let q=0;q<3;q++)color[k+q]=clamp(c[q]*luz*(q3?q3[q]:1),0,255);
    color[k+3]=255*clamp((1-quema*1.5)*(1-tierra*1.25)*(1-roca*1.3)*(1-orilla*1.5)*(.35+.65*ramp(n2,.2,.5))*(.45+.55*o));   // densidad de hierba
-   mezcla[k]=255*Math.max(tierra,quema,orilla*.8);mezcla[k+1]=255*roca;mezcla[k+2]=255*orilla;mezcla[k+3]=255
+   mezcla[k]=255*Math.max(tierra,quema,orilla*.8);mezcla[k+1]=255*roca;mezcla[k+2]=255*orilla;mezcla[k+3]=255*clamp((1-o)*2.3)*ramp(n2,.22,.55)*(1-ramp(m,.6,.9))
   }
   mapaColor.needsUpdate=mapaMezcla.needsUpdate=true
  }
@@ -124,19 +136,33 @@ const terreno=(()=>{
  function construye(grupo){
   const mat=new T.MeshLambertMaterial();
   mat.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},detalle:{value:detalle},cesped,haciaSol:vegetacionSol});
+   Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},detalle:{value:detalle},cesped,haciaSol:vegetacionSol,...capas&&{capasColor:capas.color,capasForma:capas.forma}});
    s.vertexShader='varying vec3 vP;varying vec3 vN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vN=normal;');
-   s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle,cesped;uniform vec3 haciaSol;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle,cesped;uniform vec3 haciaSol;vec3 nSuelo;\n'+(capas?CAPAS:'')+s.fragmentShader.replace('#include <map_fragment>',`
     vec2 uvm=vP.xz/${LADO.toFixed(1)}+.5;vec4 m=texture2D(mapaMezcla,uvm);
-    vec4 d1=texture2D(detalle,vP.xz*.27),d2=texture2D(detalle,vP.xz*.061+.37);
+    vec4 d2=texture2D(detalle,vP.xz*.061+.37);
     vec3 lados=abs(vN);lados/=lados.x+lados.z+.001;
-    // roca: grano y capas horizontales; musgo donde hay repisas
+    ${capas?`float emp=smoothstep(.86,.62,normalize(vN).y),vd=length(vViewPosition),tie=m.r;vec3 dib=vec3(1.);nSuelo=normalize(vN);
+    // Los sitios se funden por la altura del dibujo: la hierba asoma entre las hojas y las piedras salen de la tierra. Se leen solo las dos capas que más pesan
+    {vec3 aN=nSuelo;bool deLado=emp>.5||m.g>.5&&aN.y<.8;vec2 p=deLado?(lados.x>.5?vec2(vP.z,-vP.y):vec2(vP.x,-vP.y)):vP.xz;vec2 gx=dFdx(vP.xz),gy=dFdy(vP.xz);
+     if(deLado){gx=lados.x>.5?vec2(dFdx(vP.z),-dFdx(vP.y)):vec2(dFdx(vP.x),-dFdx(vP.y));gy=lados.x>.5?vec2(dFdy(vP.z),-dFdy(vP.y)):vec2(dFdy(vP.x),-dFdy(vP.y));}
+     float w[5];w[3]=m.g;w[4]=m.b*(1.-m.g);w[2]=max(0.,m.r-m.b*.8)*(1.-m.g);w[1]=m.a*max(0.,1.-m.r-m.g);w[0]=max(0.,1.-w[1]-w[2]-w[3]-w[4]);
+     int a=0,b=1;if(w[1]>w[0]){a=1;b=0;}for(int i=2;i<5;i++){if(w[i]>w[a]){b=a;a=i;}else if(w[i]>w[b])b=i;}
+     float ea=a==0?1.45:a==1?1.9:a==2?2.3:a==3?3.4:2.1,eb=b==0?1.45:b==1?1.9:b==2?2.3:b==3?3.4:2.1,wa=w[a],wb=w[b];
+     vec4 ca=capaC(float(a),p/ea,gx/ea,gy/ea);vec2 na=vec2(0.);float cerN=smoothstep(24.,7.,vd);if(cerN>0.)na=capaN(float(a),p/ea,gx/ea,gy/ea);
+     if(wb>.04){vec4 cb=capaC(float(b),p/eb,gx/eb,gy/eb);float ha=wa+.55*ca.a,hb=wb+.55*cb.a,t=clamp((hb-ha)/.22+.5,0.,1.)*smoothstep(.04,.2,wb);if(cerN>0.)na=mix(na,capaN(float(b),p/eb,gx/eb,gy/eb),t);ca=mix(ca,cb,t);tie=mix(a==2||a==4?1.:0.,b==2||b==4?1.:0.,t);}else tie=a==2||a==4?1.:0.;
+     // la misma capa, más grande y girada: rompe la repetición
+     vec2 pg=mat2(.8,.6,-.6,.8)*p/(ea*4.3)+.31;float gr=capaC(float(a),pg,mat2(.8,.6,-.6,.8)*gx/(ea*4.3),mat2(.8,.6,-.6,.8)*gy/(ea*4.3)).g;
+     dib=mix(vec3(dot(ca.rgb,vec3(.3,.5,.2))),ca.rgb,.8)*mix(1.,gr,.45);
+     na*=cerN*(a==3?1.:a==2?.55:.85);nSuelo=normalize(deLado?(lados.x>.5?aN+vec3(0.,-na.y,na.x):aN+vec3(na.x,-na.y,0.)):aN+vec3(na.x,0.,na.y));}
+    float k=.5;vec4 d1=texture2D(detalle,vP.xz*.27);float capas=.5;if(m.g>.02)capas=mix(texture2D(detalle,vec2(vP.x*.045,vP.y*.3)).b,texture2D(detalle,vec2(vP.z*.045,vP.y*.3)).b,lados.x);
+    if(emp>.03){d2=mix(d2,mix(texture2D(detalle,vP.xy*.061+.37),texture2D(detalle,vP.zy*.061+.37),lados.x),emp);}`:`    // roca: grano y capas horizontales; musgo donde hay repisas
     float r=.5,capas=.5;if(m.g>.02){r=mix(texture2D(detalle,vP.xy*.19).b,texture2D(detalle,vP.zy*.19).b,lados.x);
     capas=mix(texture2D(detalle,vec2(vP.x*.045,vP.y*.3)).b,texture2D(detalle,vec2(vP.z*.045,vP.y*.3)).b,lados.x);
     r=clamp((mix(r,capas,.55)-.5)*1.7+.52,0.,1.);}
     // En las cuestas, la hierba y la tierra se miran de lado: así no salen estiradas
     float emp=smoothstep(.86,.62,normalize(vN).y);
-    if(emp>.03){d1=mix(d1,mix(texture2D(detalle,vP.xy*.27),texture2D(detalle,vP.zy*.27),lados.x),emp);d2=mix(d2,mix(texture2D(detalle,vP.xy*.061+.37),texture2D(detalle,vP.zy*.061+.37),lados.x),emp);}
+    vec4 d1=texture2D(detalle,vP.xz*.27);if(emp>.03){d1=mix(d1,mix(texture2D(detalle,vP.xy*.27),texture2D(detalle,vP.zy*.27),lados.x),emp);d2=mix(d2,mix(texture2D(detalle,vP.xy*.061+.37),texture2D(detalle,vP.zy*.061+.37),lados.x),emp);}
     float tie=smoothstep(.25,.75,m.r+(d1.g-.5)*.5);
     // hierba: briznas vistas desde arriba, a dos tamaños para que no se note que se repiten; se van apagando con la distancia
     vec2 pc=mix(vP.xz,mix(vP.xy,vP.zy,step(.5,lados.x)),step(.5,emp));float vd=length(vViewPosition),ce=.5,ce2=.5;if(vd<30.&&tie<.98&&m.g<.98){ce=texture2D(cesped,pc*.62).r;ce2=texture2D(cesped,mat2(.8,.6,-.6,.8)*pc*.235).r;}
@@ -147,7 +173,7 @@ const terreno=(()=>{
      vec2 u3=vP.xz*1.3+.13;vec4 a3=texture2D(detalle,u3),b3=texture2D(detalle,u3+haciaSol.xz*.02),c3=texture2D(detalle,vP.xz*3.7);
      float h3=mix(a3.r,a3.g,tie),s3=mix(b3.r,b3.g,tie);
      k+=cer*((h3-.5)*.42+(mix(c3.r,c3.g,tie)-.5)*.2+(h3-s3)*1.2)*(1.-.7*m.g)*mix(.22,1.,tie);
-    }
+    }`}
     // De lejos: manchas de matorral y claros, donde ya no se dibujan ni la hierba ni las plantas pequeñas
     float lej=smoothstep(12.,34.,length(vViewPosition));vec3 sue=texture2D(mapaColor,uvm).rgb;
     if(lej>.01){
@@ -157,7 +183,9 @@ const terreno=(()=>{
      sue=mix(sue,sue*vec3(.5,.66,.42)+vec3(.0,.012,.0),mata*lej*.75);sue=mix(sue,sue*vec3(1.12,1.1,.8),(1.-mata)*lej*(1.-tie)*(1.-m.g)*.6);
     }
     diffuseColor.rgb=sue*(.5+1.*max(k,0.))*mix(.8+.4*d2.a,1.,m.g*.8);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.86,1.,.9),vec3(1.1,1.02,.86),d2.r),(1.-tie)*(1.-m.g));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.05)*(.6+.8*d1.r),m.g*smoothstep(.5,.72,d1.a*.45+capas*.35+vN.y*.35)*.75);`)
+    ${capas?`diffuseColor.rgb*=dib;{float mu=m.g*smoothstep(.5,.72,d1.a*.45+capas*.35+vN.y*.35);if(mu>.02){vec2 p=vP.xz,x=dFdx(p),y=dFdy(p);vec4 c=capaC(5.,p*.8,x*.8,y*.8);float t=smoothstep(.25,.6,mu+.5*(c.a-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.165,.045)*c.rgb,t*.9);vec2 n=capaN(5.,p*.8,x*.8,y*.8);nSuelo=normalize(mix(nSuelo,normalize(vN)+vec3(n.x,0.,n.y),t));}}`
+     :'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.05)*(.6+.8*d1.r),m.g*smoothstep(.5,.72,d1.a*.45+capas*.35+vN.y*.35)*.75);'}`)
+    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+(capas?'normal=normalize((viewMatrix*vec4(nSuelo,0.)).xyz);':''))
   };
   const tr=20;
   for(let cj=0;cj<N;cj+=tr)for(let ci=0;ci<N;ci+=tr){
@@ -173,5 +201,5 @@ const terreno=(()=>{
    trozos.push({malla:o,x:(ci+tr/2)*PASO-LADO/2,z:(cj+tr/2)*PASO-LADO/2,r:tr*PASO*.708,tope})
   }
  }
- return {...forma,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,piso,pinta,construye,CRATER,abreCrater,trozos,cesped,copas,detalle,alturas,mapaColor}
+ return {...forma,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,piso,pinta,construye,CRATER,abreCrater,trozos,cesped,copas,detalle,alturas,mapaColor,capas,CAPAS}
 })();

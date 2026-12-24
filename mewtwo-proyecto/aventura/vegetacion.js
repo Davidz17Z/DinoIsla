@@ -61,7 +61,13 @@ const vegetacion=(()=>{
   // Los píxeles transparentes toman un gris medio: así el borde de las hojas no se ve negro de lejos
   const d=c.getImageData(0,0,n,n).data,px=new Uint8Array(d.length);
   for(let i=0;i<d.length;i+=4){const v=d[i+3]<12?178:d[i];px[i]=px[i+1]=px[i+2]=v;px[i+3]=d[i+3]}
-  const t=new T.DataTexture(px,n,n);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;
+  // Con el dibujo grande (aventura/recursos/plantas): hojas, abeto y helecho en gris, y debajo sus siluetas. La corteza de lejos se queda la de aquí
+  const g=pixelesDe('plantas');let N2=n,todo=px;
+  if(g){
+   const l=g.width;N2=l*2;todo=new Uint8Array(N2*N2*4);[[0,0],[l,0],[0,l]].forEach(([x0,y0],i)=>{for(let y=0;y<l;y++)for(let x=0;x<l;x++){const a=((y+i*l)*l+x)*4,b=((y+(i+3)*l)*l+x)*4,k=((y0+y)*N2+x0+x)*4;todo[k]=g.data[a];todo[k+1]=g.data[a+1];todo[k+2]=g.data[a+2];todo[k+3]=g.data[b]}});
+   for(let y=0;y<l;y++)for(let x=0;x<l;x++){const a=((q+(y*q/l|0))*n+q+(x*q/l|0))*4,k=((l+y)*N2+l+x)*4;todo[k]=px[a];todo[k+1]=px[a+1];todo[k+2]=px[a+2];todo[k+3]=255}
+  }
+  const t=new T.DataTexture(todo,N2,N2);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;
   t.anisotropy=Math.min(gfx.aniso,4);t.needsUpdate=true;return t
  })();
 
@@ -69,9 +75,12 @@ const vegetacion=(()=>{
  // B, altura (1 placa, 0 fondo de la grieta); A, manchas suaves (para el musgo). Se repite sin costuras ----
  const RELIEVE=preset!=='baja';
  const cortezaTex=(()=>{
+  const pone=(px,n)=>{const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,mobile?2:8);t.needsUpdate=true;return t},g=pixelesDe('corteza');
   const n=mobile?256:512,al=new Float32Array(n*n),man=new Float32Array(n*n),px=new Uint8Array(n*n*4);
   const h=(i,j,k)=>{let t=Math.imul(i*374761393+j*668265263+k*974634533^0x5bf03635,1274126177);t^=t>>>15;t=Math.imul(t,2246822519);return ((t^t>>>13)>>>0)/4294967296};
   const mod=(a,b)=>(a%b+b)%b,val=(x,y,px,py,k)=>{const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j),i0=mod(i,px),i1=mod(i+1,px),j0=mod(j,py),j1=mod(j+1,py);return lerp(lerp(h(i0,j0,k),h(i1,j0,k),u),lerp(h(i0,j1,k),h(i1,j1,k),u),v)};
+  // la del archivo, con las manchas del musgo hechas aquí
+  if(g){const n=g.width,d=new Uint8Array(g.data.buffer);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n,v=y/n;d[(y*n+x)*4+3]=255*(val(u*4,v*4,4,4,10)*.55+val(u*11,v*11,11,11,11)*.3+val(u*37,v*37,37,37,12)*.15)}return pone(d,n)}
   const CX=11,CY=4;
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
    const u=x/n,v=y/n,X=u*CX+(val(u*6,v*5,6,5,1)-.5)*.6+(val(u*31,v*23,31,23,2)-.5)*.42,Y=v*CY+(val(u*13,v*5,13,5,3)-.5)*.6,i=Math.floor(X),j=Math.floor(Y);
@@ -82,7 +91,7 @@ const vegetacion=(()=>{
   const F=n/512*5.2;for(let y=0;y<n;y++)for(let x=0;x<n;x++){
    const k=y*n+x,dx=(al[y*n+(x+1)%n]-al[y*n+(x+n-1)%n])*F,dy=(al[(y+1)%n*n+x]-al[(y+n-1)%n*n+x])*F,l=1/Math.hypot(dx,dy,1);px[k*4]=127.5-127*dx*l;px[k*4+1]=127.5-127*dy*l;px[k*4+2]=255*al[k];px[k*4+3]=255*man[k]
   }
-  const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,mobile?2:8);t.needsUpdate=true;return t
+  return pone(px,n)
  })();
  U.corteza={value:cortezaTex};
 
@@ -102,7 +111,7 @@ const vegetacion=(()=>{
      kor=textureGrad(corteza,vMapUv,gU,gV);
      if(blanca>.5){   // abedul: lisa y blanca, con rayas oscuras de lado y parches negros
       vec4 r2=textureGrad(corteza,vMapUv.yx*vec2(.8,.45),gU.yx*vec2(.8,.45),gV.yx*vec2(.8,.45));float raya=smoothstep(.34,.12,r2.b)*smoothstep(.42,.6,r2.a+.12),parche=smoothstep(.68,.76,kor.a);
-      diffuseColor.rgb*=mix(1.02,.17,max(raya*.85,parche*.8))*(.86+.24*kor.b);kor.rg=mix(vec2(.5),kor.rg,.3);
+      diffuseColor.rgb*=mix(1.02,.17,max(raya*.85,parche*.8))*(.94+.12*kor.b);kor.rg=mix(vec2(.5),kor.rg,.16);
      }else diffuseColor.rgb*=mix(vec3(.3,.26,.23),vec3(1.36,1.31,1.24),kor.b*kor.b*.5+kor.b*.5)*(.66+.68*kor.a);
      // musgo: abajo, en lo que mira hacia arriba y a manchas; llena antes las placas que las grietas
      vec3 nM=normalize((vec4(vNormal,0.)*viewMatrix).xyz);
@@ -110,7 +119,7 @@ const vegetacion=(()=>{
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.215,.05)*(.6+.95*kor.b),mus*.85);
      diffuseColor.rgb*=mix(.55,1.,smoothstep(-.05,.55,vAlto+vPlano));
     }
-   }else{vec4 hj=textureGrad(map,vMapUv,gU,gV);diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*1048576.))*.3;}`;
+   }else{vec4 hj=textureGrad(map,vMapUv,gU,gV);diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*${(atlas.image.width**2).toFixed(1)}))*.3;}`;
  const RUGOSA=RELIEVE?`
    {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition);if(madera&&vMapUv.y<150.){vec3 qa=cross(pY,normal),qb=cross(normal,pX),tg=qa*gU.x+qb*gV.x,bt=qa*gU.y+qb*gV.y;float de=max(dot(tg,tg),dot(bt,bt));
     vec2 nk=(kor.rg*2.-1.)*smoothstep(26.,8.,length(vViewPosition));if(de>0.)normal=normalize((tg*nk.x+bt*nk.y)*inversesqrt(de)+normal*max(.35,sqrt(max(0.,1.-dot(nk,nk)))));}}`:'';
@@ -146,22 +155,28 @@ const vegetacion=(()=>{
  };return follaje};
  const follaje=hazFollaje(0);follaje.versiones=[hazFollaje(1),hazFollaje(2)];
  const sombraHojas=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:atlas,alphaTest:.5,side:T.DoubleSide});
- const hazRoca=paso=>{
+ const L=terreno.capas,hazRoca=paso=>{
  const roca=new T.MeshLambertMaterial({vertexColors:true});roca.customProgramCacheKey=()=>'roca'+paso;
  roca.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,U);
+  Object.assign(s.uniforms,U,L&&{capasColor:L.color,capasForma:L.forma});
   s.vertexShader='varying vec3 vMundo;varying vec3 vPd;varying vec3 vNd;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    vMundo=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vPd=(instanceMatrix*vec4(transformed,1.)).xyz;vNd=normalize(mat3(instanceMatrix)*objectNormal);`);
-  s.fragmentShader='varying vec3 vPd;varying vec3 vNd;uniform sampler2D detalle;float bulto=.5;\n'+CABEZA+s.fragmentShader.replace('#include <map_fragment>',DESPEJA+`
+  s.fragmentShader='varying vec3 vPd;varying vec3 vNd;uniform sampler2D detalle;float bulto=.5;vec3 nRoca;\n'+(L?terreno.CAPAS:'')+CABEZA+s.fragmentShader.replace('#include <map_fragment>',DESPEJA+`
    vec3 w3=pow(abs(vNd),vec3(3.));w3/=w3.x+w3.y+w3.z;
    float pr=texture2D(detalle,vPd.zy*.37).b*w3.x+texture2D(detalle,vPd.xz*.37).b*w3.y+texture2D(detalle,vPd.xy*.37).b*w3.z;
    pr=pr*.62+.38*(texture2D(detalle,vPd.zy*1.7).g*w3.x+texture2D(detalle,vPd.xz*1.7).g*w3.y+texture2D(detalle,vPd.xy*1.7).g*w3.z);
    // grano fino, grietas y manchas de liquen
    vec2 uf=w3.y>.5?vPd.xz:w3.x>.5?vPd.zy:vPd.xy;float fi=.5,lq=.5;if(length(vViewPosition)<20.){fi=texture2D(detalle,uf*4.3).g;lq=texture2D(detalle,uf*.83+.41).a;}
    pr=clamp(pr*.8+.2*fi+.02,0.,1.);bulto=pr;
+   ${L?`vec3 dib=vec3(0.);nRoca=vNd;vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42,qx=dFdx(q),qy=dFdy(q),s=sign(vNd);float ce=smoothstep(20.,6.,length(vViewPosition)),pe=0.;vec3 nn=vec3(0.);
+     // tres lados, y solo se leen los que cuentan
+     if(w3.x>.12){dib+=capaC(3.,vec2(q.z,-q.y),vec2(qx.z,-qx.y),vec2(qy.z,-qy.y)).rgb*w3.x;pe+=w3.x;if(ce>0.){vec2 n=capaN(3.,vec2(q.z,-q.y),vec2(qx.z,-qx.y),vec2(qy.z,-qy.y));nn+=vec3(0.,-n.y,n.x)*w3.x;}}
+     if(w3.y>.12){dib+=capaC(3.,q.xz,qx.xz,qy.xz).rgb*w3.y;pe+=w3.y;if(ce>0.){vec2 n=capaN(3.,q.xz,qx.xz,qy.xz);nn+=vec3(n.x,0.,n.y)*w3.y;}}
+     if(w3.z>.12){dib+=capaC(3.,vec2(q.x,-q.y),vec2(qx.x,-qx.y),vec2(qy.x,-qy.y)).rgb*w3.z;pe+=w3.z;if(ce>0.){vec2 n=capaN(3.,vec2(q.x,-q.y),vec2(qx.x,-qx.y),vec2(qy.x,-qy.y));nn+=vec3(n.x,-n.y,0.)*w3.z;}}
+     dib/=pe;pr=mix(.52,pr,.55);if(vNd.y>.05){mus=capaC(5.,vPd.xz*.8,dFdx(vPd.xz)*.8,dFdy(vPd.xz)*.8);if(ce>0.){vec2 n=capaN(5.,vPd.xz*.8,dFdx(vPd.xz)*.8,dFdy(vPd.xz)*.8);nn=mix(nn/pe,vec3(n.x,0.,n.y),smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9));}}nRoca=normalize(vNd+nn*ce*1.1);}`:''}
    float mu=smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9);
-   diffuseColor.rgb*=.42+1.1*pr;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.2,.86)+.02,smoothstep(.62,.7,lq)*.75);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*(.6+.9*texture2D(detalle,vPd.xz*.6).r),mu*.88);`).replace('#include <normal_fragment_begin>',RELIEVE?`#include <normal_fragment_begin>
+   ${L?'mu=smoothstep(.3,.62,mu+(mus.a-.5)*.45);':''}diffuseColor.rgb*=.42+1.1*pr;${L?'diffuseColor.rgb*=mix(vec3(1.),dib,.95);':''}diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.2,.86)+.02,smoothstep(.62,.7,lq)*.75);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*${L?'mus.rgb*(.8+.4*texture2D(detalle,vPd.xz*.6).r)':'(.6+.9*texture2D(detalle,vPd.xz*.6).r)'},mu*.88);`).replace('#include <normal_fragment_begin>',L?'#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(nRoca,0.)).xyz);':RELIEVE?`#include <normal_fragment_begin>
    {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition),r1=cross(pY,normal),r2=cross(normal,pX);float dt=dot(pX,r1)*faceDirection,al=.055*smoothstep(22.,5.,length(vViewPosition));vec3 gr=sign(dt)*(dFdx(bulto)*r1+dFdy(bulto)*r2)*al;normal=normalize(abs(dt)*normal-gr);}`:'#include <normal_fragment_begin>');
   conFundido(s,paso,'vFunde=vec2(1.-smoothstep(corteRoca*.82,corteRoca,length((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz-jugador.xz)),1.);')
  };return roca};

@@ -30,7 +30,7 @@ async function probar(parte) {
   });
   const t0 = Date.now();
   await p.goto('file://' + path.join(raiz, 'dist', movil ? 'Aventura-Movil.html' : 'Aventura-PC.html'));
-  await p.waitForFunction(() => typeof bosque !== 'undefined' || document.readyState === 'complete');
+  await p.waitForFunction(() => window.juegoPuesto);
   console.log(`${cual} · carga en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   if (!await p.evaluate(() => typeof bosque !== 'undefined')) { comprueba(false, 'el juego arranca: ' + errores.join(' | ')); await navegador.close(); return; }
   await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene && !e.visto && (e.visto = 1)) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; });

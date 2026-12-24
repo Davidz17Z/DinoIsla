@@ -84,7 +84,19 @@ for (const s of SALIDAS) {
     try { new vm.Script(c, {filename: `${s.archivo}:${n}`}); }
     catch (e) { console.error(`Error de sintaxis en ${s.archivo} (${n}): ${e.message}`); process.exit(1); }
   }
-  let html = pon(plantilla, '{{estilos}}', lee('src/ui/estilos.css'));
+  // Aventura: dibujos, sonidos y música en etiquetas aparte, y el juego espera a que los dibujos estén abiertos (aventura/arranque.html)
+  let base = plantilla;
+  if (s.aventura) {
+    const dir = path.join(raiz, 'aventura/recursos'), otra = s.movil ? '-pc.webp' : '-movil.webp';
+    const etiquetas = fs.readdirSync(dir).filter(f => /\.(webp|mp3)$/.test(f) && !f.endsWith(otra)).sort().map(f => {
+      const n = f.replace(/(-pc|-movil)?\.\w+$/, ''), t = fs.readFileSync(path.join(dir, f)).toString('base64');
+      return f.endsWith('.webp') ? `<script type="text/plain" data-imagen="${n}">${t}</script>` : `<script type="text/plain" id="archivo-${n}">${t}</script>`;
+    }).join('\n');
+    base = pon(base, '</main><script>', '</main>' + etiquetas + '<script>');
+    base = pon(pon(base, '<script>\n{{juego}}', '<script type="text/plain" data-juego>\n{{juego}}'), '<script>\n{{selector}}', '<script type="text/plain" data-juego>\n{{selector}}');
+    base = pon(base, '</body>', lee('aventura/arranque.html') + '</body>');
+  }
+  let html = pon(base, '{{estilos}}', lee('src/ui/estilos.css'));
   html = pon(html, '{{licencia-three}}', lee('vendor/three/LICENSE'));
   html = pon(html, '{{three}}', lee('vendor/three/three.min.js'));
   html = pon(html, '{{juego}}', juego);
