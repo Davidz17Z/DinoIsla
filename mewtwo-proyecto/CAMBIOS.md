@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Peleas con saltos y golpes de anime, conversaciones entre varios y bajar con dos toques
+
+- **`duelo.js` rehecho.** El rival encadena golpes, salta encima, barre el suelo, embiste (y se atonta si choca con una roca) y, si su modelo trae `arma`, la lanza y vuelve. Cada ataque es una función
+  generadora en `ACTOS`: suelta un cuadro cada vez. El jugador lo levanta por los aires si lo pilla cansado y le sigue saltando, devuelve el arma de un golpe, choca golpe con golpe (a la segunda,
+  forcejeo) y tiene esquiva perfecta. En guardia el rival casi no nota los golpes: aporrear el botón pierde. A media vida se enfurece. Voltereta y caída giran el cuerpo dentro del personaje, sin tocar su sitio.
+- **Cámara y pantalla de pelea**: encuadra a los dos, planos cortos en los momentos fuertes, contador de golpes, avisos, rayas de impacto (como mucho tres por segundo) y estelas (`creaEstela`).
+- **La mira** vuelve en las peleas y se enciende con el rival a tiro. Fuera de ellas, para puzles: `mundo.mirilla(true)` y `mundo.mirilla(false)`.
+- **Dos toques de Espacio** (o el botón de levitar) mientras se vuela bajan hasta el suelo. Antes, en PC, el segundo toque volvía a subir.
+- **Guion**: `[suma nota n]`, `[si nota >= n -> x]`, `[si nota < n -> x]`, `[gesto Fulano cual]`, `[cara Fulano cual]`. Si habla otro que está cerca, la cámara cambia a él y se acerca si es pequeño.
+- `gente.salta(v,x,z,segundos,alCaer)`: un salto de verdad para las escenas. `actor.habla:true`: usa su voz al empezar cada frase.
+- El destello de la esquiva va ahora con el tamaño del personaje en la aventura. La arena no cambia.
+
 ## 2026-12-23 · Claude · Peleas en el mundo, volar con alas y más calidad en los personajes con huesos
 
 - **`aventura/duelo.js`** y **`interfaz-duelo.js`** (nuevos): pelea contra un personaje del guion sin salir del mapa. `duelo.empieza(gente.busca('Fulano'),{vida,daño,x,z,radio,

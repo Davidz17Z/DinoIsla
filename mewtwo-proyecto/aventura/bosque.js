@@ -66,18 +66,20 @@ const bosque=(()=>{
   base+=d;grupo.position.y=-base;look.y-=d;camAntes.y-=d;for(const q of fx)q.o.position.y-=d;for(const q of embers)q.pos.y-=d;
   if(conJugador)pos.y-=d
  }
- // ---- volar: mantener Espacio sube, Q (o su botón) baja; por encima de 2,6 m se queda flotando al soltar ----
+ // ---- volar: mantener Espacio sube, Q (o su botón) baja, y dos toques de Espacio (o el botón de levitar) bajan hasta el suelo; por encima de 2,6 m se queda flotando al soltar ----
  const TECHO=MAPA.techo||38;   // metros sobre el agua
- let meta=null,sube=0,bajando=false,ritmo=1.35;
+ let meta=null,sube=0,bajando=false,posando=false,ritmo=1.35;
+ mundo.posa=()=>meta!==null&&(posando=true);
  const minimo=()=>clamp(fichaJugador().altura*3.5,.7,2.05);   // a qué altura se queda al empezar a volar: un pájaro pequeño, más bajo
  function vuelo(dt,volando){
-  const m=minimo();if(!volando){meta=null;sube=0;return m}
+  const m=minimo();if(!volando){meta=null;sube=0;posando=false;return m}
+  if(keys.Space)posando=false;const abajo=bajando||posando;
   const fl=floorY();if(meta===null)meta=base+Math.max(m,pos.y);
   if(keys.Space&&pos.y>m+.55&&!levitate){levitate=true;$('levitate')?.classList.add('on')}
-  sube=lerp(sube,(keys.Space&&pos.y>(m<2?.12:m*.83)?m<2?5:7.5:0)-(bajando?m<2?5:8:0),1-Math.exp(-dt*(pos.y<m+.55?5:2.8)));   // sube y baja con impulso: no arranca ni para en seco
+  sube=lerp(sube,(keys.Space&&pos.y>(m<2?.12:m*.83)?m<2?5:7.5:0)-(abajo?m<2?5:8:0),1-Math.exp(-dt*(pos.y<m+.55?5:2.8)));   // sube y baja con impulso: no arranca ni para en seco
   meta=Math.min(TECHO,meta+sube*dt);
-  if(!bajando)meta=Math.max(meta,(m<2?Math.max(base,altura(pos.x+vel.x*.36,pos.z+vel.z*.36)):base)+m*.63);   // el que vuela bajo mira adelante para no rozar las cuestas
-  else if(pos.y<fl+Math.min(.45,m*.35)){levitate=false;$('levitate')?.classList.remove('on')}   // llegó al suelo
+  if(!abajo)meta=Math.max(meta,(m<2?Math.max(base,altura(pos.x+vel.x*.36,pos.z+vel.z*.36)):base)+m*.63);   // el que vuela bajo mira adelante para no rozar las cuestas
+  else if(pos.y<fl+Math.min(.45,m*.35)){levitate=posando=false;$('levitate')?.classList.remove('on')}   // llegó al suelo
   meta=Math.max(meta,base+fl);return meta-base+.13*Math.sin(simTime*1.15)*clamp((pos.y-2.2)/3)   // flotando arriba, el aire lo mece
  }
  const baja=v=>{bajando=v&&!paused};

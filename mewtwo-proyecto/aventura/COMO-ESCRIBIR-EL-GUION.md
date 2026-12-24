@@ -46,6 +46,28 @@ Lo que se recuerda se guarda con la partida. También sirve para respuestas que 
 
 Si hace falta algo más que sí o no: `[recuerda camino = norte]` y después `[si camino = norte -> escena]`.
 
+También se puede contar. Va bien para llevar la confianza de alguien según lo que se le contesta:
+
+```
+[suma confianza]
+[suma confianza 2]
+[suma confianza -1]
+[si confianza >= 3 -> se-fia]
+[si confianza < 2 -> no-se-fia]
+```
+
+## Conversaciones entre varios
+
+Si en una escena habla otro personaje que está cerca (con el mismo nombre que en su ficha), la cámara cambia a él. Para que se muevan mientras hablan:
+
+```
+[gesto Fulano mano]
+[cara Fulano enfado]
+[cara Fulano]
+```
+
+Los gestos y las caras dependen de cada modelo; si no tiene ese, no pasa nada. `[cara Fulano]` a solas le devuelve la suya.
+
 ## El nombre del protagonista
 
 ```

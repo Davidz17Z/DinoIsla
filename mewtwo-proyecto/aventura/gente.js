@@ -1,7 +1,7 @@
 // Quién vive en el mundo: los personajes y objetos del guion (guion.txt). Aquí se colocan, se mueven y chocan; lo que dicen está en dialogo.js.
 const GUION=leeGuion(/*GUION*/__GUION__/*FIN-GUION*/,Object.keys(DATOS.pokemon));
-// ¿Se cumple «si nota», «si no nota» o «si nota = valor»? Las notas se guardan con la partida.
-const cumple=si=>{if(!si)return true;const v=partida.recuerda(si.clave);return (si.valor===null?!!v:String(v)===si.valor)!==si.no};
+// ¿Se cumple «si nota», «si no nota», «si nota = valor», «si nota >= 2» o «si nota < 2»? Las notas se guardan con la partida.
+const cumple=si=>{if(!si)return true;const v=partida.recuerda(si.clave);if(si.al)return si.al==='<'?(Number(v)||0)<si.valor:(Number(v)||0)>=si.valor;return (si.valor===null?!!v:String(v)===si.valor)!==si.no};
 const sale=d=>cumple(d.aparece)&&(prota.prueba||!d.id.startsWith('prueba-'));   // lo de prueba solo sale en el modo prueba
 // Versiones ligeras de una malla: junta los vértices que caen en la misma celda. Usan los mismos vértices; solo cambia qué triángulos se dibujan.
 // Los colores y las dos caras de una tela no se mezclan. Los ojos y la boca son piezas pequeñas, una encima de otra y a milímetros:
@@ -124,11 +124,16 @@ const gente=(()=>{
  const vuelaA=(v,alto,dt)=>{const quiere=clamp((alto-v.alza)*5,-2.6,2.6);v.vy=lerp(v.vy,quiere,1-Math.exp(-dt*9));v.alza=Math.max(0,v.alza+v.vy*dt);if(alto<=0&&v.alza<.02)v.alza=v.vy=0};
  // Para escenas y peleas. meta: {x,z} a dónde va, a «vel» m/s; mira:{x,z} hacia dónde mira; alza: a qué altura vuela. Devuelve cuánto le falta
  function guia(v,{x=v.x,z=v.z,vel=v.ficha.velocidad*.5,mira=null,alza=0,gira=7,frena=.35},dt){
+  if(v.brinca){   // en el aire: sigue su salto y al caer dobla las piernas
+   v.vy-=13*dt;v.alza+=v.vy*dt;v.x+=v.brinca.vx*dt;v.z+=v.brinca.vz*dt;x=v.x;z=v.z;v.salta=true;if(v.alza<=0&&v.vy<0){v.alza=v.vy=0;v.salta=false;v.cae=1;const f=v.brinca.cae;v.brinca=null;f?.()}
+  }
   const dx=x-v.x,dz=z-v.z,d=Math.hypot(dx,dz),va=d>.03?vel*clamp(d/frena,.15,1):0;v.va+=clamp(va-v.va,-9*dt,7*dt);if(v.va<.01)v.va=0;
   if(d>1e-3){const p=Math.min(d,v.va*dt);v.x+=dx/d*p;v.z+=dz/d*p}
   const cara=mira?Math.atan2(mira.x-v.x,mira.z-v.z):d>.06?Math.atan2(dx,dz):v.cara,falta=anguloDe(cara,v.cara);v.giro=clamp(falta*gira,-6,6);v.cara+=Math.abs(v.giro*dt)>Math.abs(falta)?falta:v.giro*dt;v.casa=v.cara;
   if(alza>0||v.alza>0&&!v.salta)vuelaA(v,alza,dt);return d
  }
+ // Salta hasta un punto en t segundos. Lo mueve guia
+ const salta=(v,x,z,t,cae=null)=>{v.vy=13*t/2;v.alza=Math.max(v.alza,.01);v.brinca={vx:(x-v.x)/t,vz:(z-v.z)/t,cae}};
  // Devuelve hacia dónde quiere mirar
  function pasea(v,dt,parado){
   let quiere=0;
@@ -179,5 +184,5 @@ const gente=(()=>{
   }
  }
  for(const v of lista){v.lejos=Math.hypot(pos.x-v.x,pos.z-v.z);if(sale(v.d)){v.talla=1;if(v.ficha&&v.lejos<CREA)crea(v)}}   // los de cerca, durante la carga
- return {lista,actualiza,guia,crea:v=>{if(!v.actor)crea(v)},coloca,busca:nombre=>lista.find(v=>v.nombre===nombre)}
+ return {lista,actualiza,guia,salta,crea:v=>{if(!v.actor)crea(v)},coloca,busca:nombre=>lista.find(v=>v.nombre===nombre)}
 })();

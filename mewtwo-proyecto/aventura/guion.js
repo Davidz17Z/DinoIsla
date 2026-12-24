@@ -2,14 +2,16 @@
 // Lo usan el juego y el compilador, que no compila si el guion tiene errores. No depende de nada más.
 // Devuelve {gente:[…], escenas:{id:{pasos:[…]}}, errores:['línea 12: …']}. Pasos de una escena:
 //  {t:'dice',quien,texto} · {t:'narra',texto} · {t:'opciones',lista:[{texto,a,si}]} · {t:'ir',a,si} · {t:'recuerda',clave,valor} · {t:'olvida',clave}
-//  «si» es null o {clave,no,valor}; «a» es una escena, o 'fin'.
+//  {t:'suma',clave,valor} · {t:'gesto',quien,cual} · {t:'cara',quien,cual}
+//  «si» es null o {clave,no,valor} o {clave,al,valor} (al: '>=' o '<', valor: un número); «a» es una escena, o 'fin'.
 function leeGuion(texto,pokemon=[]){
  const gente=[],escenas=Object.create(null),errores=[],destinos=[],ids=new Set();
  const plano=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC'),esId=s=>/^[a-z0-9][a-z0-9_-]{0,39}$/.test(s);
  let n=0,ficha=null,escena=null,cerrada=false;
  const mal=(t,linea=n)=>{errores.push('línea '+linea+': '+t);return null};
  const id=(s,que)=>{const i=plano(s).replace(/\s+/g,'-');return esId(i)?i:mal(que+' «'+s.trim()+'» solo puede llevar letras, números y guiones')};
- function condicion(s){   // «clave», «no clave» o «clave = valor»
+ function condicion(s){   // «clave», «no clave», «clave = valor», «clave >= 2» o «clave < 2»
+  const c=/^\s*([^=<>]+?)\s*(>=|<)\s*(-?\d+)\s*$/.exec(s);if(c){const clave=id(c[1],'la nota');return clave&&{clave,al:c[2],valor:Number(c[3])}}
   const m=/^\s*(no\s+)?([^=]+?)\s*(?:=\s*(.+?)\s*)?$/i.exec(s);if(!m)return mal('no entiendo la condición «'+s+'»');
   const clave=id(m[2],'la nota');return clave&&{clave,no:!!m[1],valor:m[3]??null}
  }
@@ -32,6 +34,8 @@ function leeGuion(texto,pokemon=[]){
   else if(m=/^ir\s+a\s+(.+)$/i.exec(s)){const a=destino(m[1]);if(a){paso({t:'ir',a,si:null});cerrada=true}}
   else if(m=/^si\s+(.+?)\s*(?:->|→)\s*(.+)$/i.exec(s)){const si=condicion(m[1]),a=destino(m[2]);if(si&&a)paso({t:'ir',a,si})}
   else if(m=/^recuerda\s+([^=]+?)\s*(?:=\s*(.+))?$/i.exec(s)){const clave=id(m[1],'la nota');if(clave)paso({t:'recuerda',clave,valor:m[2]??true})}
+  else if(m=/^suma\s+(\S+)(?:\s+(-?\d+))?$/i.exec(s)){const clave=id(m[1],'la nota');if(clave)paso({t:'suma',clave,valor:Number(m[2]??1)})}
+  else if(m=/^(gesto|cara)\s+(\S+)(?:\s+(\S+))?$/i.exec(s))paso({t:m[1].toLowerCase(),quien:m[2],cual:m[3]||''});
   else if(m=/^nombre\s+(.{1,24})$/i.exec(s))paso({t:'recuerda',clave:'nombre-prota',valor:m[1].trim()});
   else if(/^sin\s+nombre$/i.test(s))paso({t:'olvida',clave:'nombre-prota'});
   else if(m=/^olvida\s+(.+)$/i.exec(s)){const clave=id(m[1],'la nota');if(clave)paso({t:'olvida',clave})}

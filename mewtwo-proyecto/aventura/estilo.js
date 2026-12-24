@@ -20,7 +20,7 @@ const ESTILO=(()=>{
  .aventura kbd{min-width:1.7em;height:1.7em;padding:0 .45em;border:0;border-radius:99px;background:var(--hondo);color:var(--crema);font:700 .86em/1 var(--texto)}
 
  /* ---- al explorar: casi nada ---- */
- .aventura :is(#reticle,#rivalBtn,#rivalHud,#guardState,#meter,#hpBox,#bar,#arenaMap,#guardHelp,#rutaBox,#rivalBox,#ataquesAbrir,#charge,#guardBtn,#speedFx,#help,#sound,#gfxOpen),.aventura #pad .slot,.aventura.pc nav{display:none!important}
+ .aventura:not(.mira,.duelo) #reticle,.aventura:is(.cine,.hablando) #reticle,.aventura :is(#rivalBtn,#rivalHud,#guardState,#meter,#hpBox,#bar,#arenaMap,#guardHelp,#rutaBox,#rivalBox,#ataquesAbrir,#charge,#guardBtn,#speedFx,#help,#sound,#gfxOpen),.aventura #pad .slot,.aventura.pc nav{display:none!important}
  .aventura .id{position:absolute;opacity:0;pointer-events:none;visibility:hidden}
  .aventura.en-menu #hud{visibility:hidden}.aventura.en-menu #hint,.touch.aventura #hint{display:none}
  .aventura #hud:before{background:linear-gradient(#0c173826,transparent 18%)}

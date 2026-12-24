@@ -112,7 +112,7 @@ function advance(dt){
   }
   if(!sismo&&i===5&&p<hit){flash.position.copy(center).addScaledVector(fwd,.62);flash.intensity=p*6;drawIn(center,1.24-.65*p,efecto.onda.impacto);flare(center,efecto.onda.impacto,p*2.2,.106)}
   if(contacto)kinetic(a,at,dt);
-  if(efecto.estelaEsquiva!==undefined&&i<0&&p<.84){if(a.prev)trail(a.prev,center,efecto.estelaEsquiva,.29);flare(center,efecto.estelaEsquiva,1.32,.143)}
+  if(efecto.estelaEsquiva!==undefined&&i<0&&p<.84){if(a.prev)trail(a.prev,center,efecto.estelaEsquiva,.29);flare(center,efecto.estelaEsquiva,mundo.abierto?fichaJugador().altura*.55:1.32,.143)}
   a.prev=(i<0?center:at).clone();
   if(!a.fired&&p>=hit){
    a.fired=true;

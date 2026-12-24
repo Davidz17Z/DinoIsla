@@ -296,6 +296,11 @@ async function probar(parte) {
   const tri = await p.evaluate(() => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return renderer.info.render.triangles; });
   const baja = await p.evaluate(() => { const a = bosque.base + pos.y; bosque.baja(true); __step(500); bosque.baja(false); __step(60); return [a, pos.y - floorY(), levitate]; });
   comprueba(baja[0] > 8 && baja[1] < .1 && !baja[2], `baja volando desde ${baja[0].toFixed(1)} m y se posa (${baja[1].toFixed(2)}); desde el aire, ${tri} triángulos`);
+  const doble = await p.evaluate(() => {   // dos toques de Espacio levantan el vuelo, y otros dos bajan hasta el suelo
+    const e = t => dispatchEvent(new KeyboardEvent(t, {code: 'Space', bubbles: true})), dos = () => { e('keydown'); __step(4); e('keyup'); __step(5); e('keydown'); __step(8); e('keyup'); }, alto = () => +(pos.y - floorY()).toFixed(2);
+    dos(); __step(90); const a = alto(); dos(); __step(240); return [a, alto(), levitate];
+  });
+  comprueba(doble[0] > .6 && doble[1] < .05 && !doble[2], 'dos toques de Espacio vuelan y otros dos bajan al suelo: ' + JSON.stringify(doble));
   await p.evaluate(() => togglePause(true)); await foto('pausa'); await p.evaluate(() => togglePause(false));
   // Hablar: con las teclas en PC y tocando la pantalla en el móvil
   const tecla = c => p.evaluate(c => { for (const t of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, {code: c, bubbles: true, cancelable: true})); __step(2); }, c);
@@ -305,6 +310,11 @@ async function probar(parte) {
   const pasa = async () => { await avanza(3); await (movil ? toca('#dialogoTexto') : tecla('KeyE')); };
   const hasta = async (cond, n = 24) => { let c = await charla(); while (n-- && !cond(c) && c.con) { await pasa(); await avanza(4); c = await charla(); } return c; };
   const responde = async k => { await avanza(20); await (movil ? toca('#dialogoOpciones button', k) : tecla('Digit' + (k + 1))); await avanza(2); };
+  const cuenta = await p.evaluate(() => {
+    const g = leeGuion('ESCENA a\n[olvida puntos]\n[suma puntos 2]\n[suma puntos]\n[si puntos >= 3 -> b]\nX: mal\nESCENA b\n[si puntos < 3 -> a]\nX: bien'), v = gente.lista.find(v => v.d.id === 'prueba-cartel'); Object.assign(GUION.escenas, {'prueba-suma': g.escenas.a, b: g.escenas.b});
+    dialogo.abre(v, 'prueba-suma'); const r = [g.errores.length, dialogo.linea?.texto, partida.recuerda('puntos')]; dialogo.cierra(); partida.anota('puntos', undefined); delete GUION.escenas['prueba-suma']; delete GUION.escenas.b; __step(60); return r;
+  });
+  comprueba(!cuenta[0] && cuenta[1] === 'bien' && cuenta[2] === 3, 'el guion suma y compara: ' + JSON.stringify(cuenta));
   const viejo = await p.evaluate(() => {   // un objeto invisible en el árbol viejo se alcanza desde fuera del tronco
     const g = leeGuion('OBJETO x\nsitio: -36, 38\nhabla: y\nESCENA y\n(a)'); const s = terreno.cerca(-36, 38).find(s => s.r > 1.5); return [g.errores.length, s.r, terreno.contacto(s, -36, 38).d];
   });
@@ -375,11 +385,11 @@ async function probar(parte) {
   await junto('prueba-charmander', 1.4); await p.evaluate(() => { window.__fin = ''; duelo.empieza(gente.lista.find(v => v.d.id === 'prueba-charmander'), {vida: 12, alGanar: () => __fin = 'gana', alPerder: () => __fin = 'pierde'}); });
   await avanza(60); await foto('duelo');
   const pelea = await p.evaluate(() => {
-    const barras = ['vidaRival', 'vidaMia'].every(q => !document.getElementById(q).hidden), v = gente.lista.find(v => v.d.id === 'prueba-charmander'); __step(720); const herido = duelo.jugador.vida;
+    const barras = ['vidaRival', 'vidaMia'].every(q => !document.getElementById(q).hidden), v = gente.lista.find(v => v.d.id === 'prueba-charmander'); for (let i = 0; i < 200 && duelo.jugador.vida === 100; i++) __step(6); const herido = duelo.jugador.vida, mira = getComputedStyle(document.getElementById('reticle')).display !== 'none';
     for (let i = 0; i < 400 && !__fin; i++) { if (duelo.activo) { const a = v.cara; pos.x = v.x + Math.sin(a) * .8; pos.z = v.z + Math.cos(a) * .8; if (!action) attack(0); } __step(6); }
-    __step(20); return {barras, herido, fin: __fin, libre: !mundo.pelea && !v.mando && !document.body.classList.contains('duelo') && document.getElementById('vidaRival').hidden};
+    __step(20); return {barras, herido, mira, fin: __fin, sinMira: getComputedStyle(document.getElementById('reticle')).display === 'none', libre: !mundo.pelea && !v.mando && !document.body.classList.contains('duelo') && document.getElementById('vidaRival').hidden};
   });
-  comprueba(pelea.barras && pelea.herido < 100 && pelea.fin === 'gana' && pelea.libre, 'se pelea en el bosque y al ganar todo vuelve a su sitio: ' + JSON.stringify(pelea));
+  comprueba(pelea.barras && pelea.mira && pelea.sinMira && pelea.herido < 100 && pelea.fin === 'gana' && pelea.libre, 'se pelea en el bosque y al ganar todo vuelve a su sitio: ' + JSON.stringify(pelea));
   await p.evaluate(() => gente.lista.forEach(v => { v.x = v.x0; v.z = v.z0; v.destino = null; v.quieto = 99; }));   // cada uno en su sitio: paseando pueden estar más cerca o más lejos
   await ve(0, 0, 2.9);   // mirando hacia ellos desde el centro del claro
   const gasto = await p.evaluate(() => { const mide = () => { __dibuja = true; renderer.info.reset(); __step(1); __dibuja = false; return [renderer.info.render.triangles, renderer.info.render.calls]; }, con = mide(); const t = gente.lista.map(v => v.sitio.parent); gente.lista.forEach(v => v.sitio.removeFromParent()); const sin = mide(); gente.lista.forEach((v, i) => t[i].add(v.sitio)); return {con, sin}; });
