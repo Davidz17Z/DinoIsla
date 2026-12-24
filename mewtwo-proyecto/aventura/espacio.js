@@ -71,17 +71,17 @@ const espacio=(()=>{
  const VARIAS={hierba:4,hojarasca:4,tierra:4,roca:4,pajaro:3,barro:3,gota:4,rana:3,mirlo:3,petirrojo:3,carbonero:2,mosquitero:2,cruje:2,brinco:2,plop:2},hechos=new Map();
  // Grabaciones. Con segundos, un bucle (lleva un poco de sí mismo antes y después, para que no se note la vuelta); con casillas, varias tomas sueltas en
  // un mismo archivo: cada una empieza justo donde empieza a sonar
- const GRABADO={viento:{s:26},hojas:{s:24},arroyo:{s:22},orilla:{s:21},salto:{s:25.486},hierba:{f:'paso-hierba',casilla:.6,n:8,dura:.5},tierra:{f:'paso-tierra',casilla:.6,n:8,dura:.5},roca:{f:'paso-roca',casilla:.6,n:8,dura:.5},hojarasca:{f:'paso-hojarasca',casilla:.6,n:8,dura:.5},pajaro:{casilla:2.6,n:8,dura:1}};
+ const GRABADO={'aves-bosque':{s:88,hz:32000},'aves-altura':{s:60,hz:32000},vendaval:{s:48,hz:24000},lluvia:{s:40,hz:32000},ventisca:{s:44,hz:24000},viento:{s:26},hojas:{s:24},arroyo:{s:22},orilla:{s:21},salto:{s:25.486},hierba:{f:'paso-hierba',casilla:.6,n:8,dura:.5},tierra:{f:'paso-tierra',casilla:.6,n:8,dura:.5},roca:{f:'paso-roca',casilla:.6,n:8,dura:.5},hojarasca:{f:'paso-hojarasca',casilla:.6,n:8,dura:.5},pajaro:{casilla:2.6,n:8,dura:1}};
  let abriendo=0;
  function graba(q){
   const o=GRABADO[q];if(!o||o.mal||!hayArchivo(o.f||q))return false;if(o.va)return true;o.va=true;abriendo++;
-  sonidoDe(o.f||q,{hz:mobile?32000:0}).then(b=>{
+  sonidoDe(o.f||q,{hz:mobile?Math.min(o.hz||32000,24000+8000*!o.hz):o.hz||0}).then(b=>{
    if(o.s){b.vuelta=[.1,.1+Math.min(o.s,b.duration-.15)];hechos.set(q,[b]);return}
    const R=b.sampleRate,d=b.getChannelData(0),l=[];for(let i=0;i<o.n;i++){
     const a=i*o.casilla*R|0,z=Math.min(d.length,a+o.casilla*R|0);let m=0,k=a;for(let j=a;j<z;j++)m=Math.max(m,Math.abs(d[j]));if(m<.01)continue;while(Math.abs(d[k])<m*.05)k++;k=Math.max(a,k-R*.002|0);
     const c=audio.createBuffer(1,Math.min(z-k,o.dura*R|0),R);c.getChannelData(0).set(d.subarray(k,k+c.length));l.push(c)}
    if(!l.length)throw Error('vacío');l.fijo=true;hechos.set(q,l)
-  }).catch(e=>{console.warn('No se abre el sonido '+q,e);o.mal=true;cola.push(q)}).finally(()=>abriendo--);return true
+  }).catch(e=>{console.warn('No se abre el sonido '+q,e);o.mal=true;if(HACE[q])cola.push(q)}).finally(()=>abriendo--);return true
  }
  function hecho(q){let b=hechos.get(q);if(!b){const d=HACE[q]();b=audio.createBuffer(1,d.length,HZ);b.getChannelData(0).set(d);hechos.set(q,[b]);b=hechos.get(q)}else if(!b.fijo&&b.length<(VARIAS[q]||1)&&random()<.4){const d=HACE[q](),n=audio.createBuffer(1,d.length,HZ);n.getChannelData(0).set(d);b.push(n)}return uno(b)}
 
@@ -155,6 +155,7 @@ const espacio=(()=>{
  function orillaCerca(d){   // hacia dónde queda el agua más próxima
   const e=.6,gx=dAgua(aqui.x+e,aqui.z)-dAgua(aqui.x-e,aqui.z),gz=dAgua(aqui.x,aqui.z+e)-dAgua(aqui.x,aqui.z-e),l=Math.hypot(gx,gz)||1,q=Math.max(0,d);rx=aqui.x-gx/l*q;rz=aqui.z-gz/l*q
  }
+ const TIEMPO={lluvia:{lluvia:.55},tormenta:{lluvia:.8,vendaval:.4},nieve:{ventisca:.7},arena:{vendaval:.6},viento:{vendaval:.8}};
  function lugar(dt){
   const {media,alta}=paisaje.peso,r=luz.racha,dentro=cueva,fuera=1-.86*dentro,bosqueCerca=1-luz.cielo(aqui.x,aqui.z,aqui.y),v=vel.length(),aire=Math.max(0,pos.y-1.5);
   calma=Math.max(0,calma-dt);
@@ -163,6 +164,11 @@ const espacio=(()=>{
   fondo('hojas',(.012+.17*r**1.6)*lerp(.45,1.15,clamp(bosqueCerca*1.4))*clamp(1-aire/16)*(1-dentro),3200+7000*r,.82+.3*r);
   fondo('vuelo',(fichaJugador().capacidades.levita||fichaJugador().capacidades.vuela&&aire>.4)&&v>2?ramp(v,2,13)*.3*clamp(aire/3):ramp(-vy,8,20)*.26,320+45*Math.min(v+Math.max(0,-vy),14),.85+.02*Math.min(v,14));
   fondo('cueva',.34*dentro);
+  // el bosque de verdad, a lo lejos: pájaros que cantan a la vez por todas partes. Se callan con los de cerca; en la niebla, casi nada
+  {const c=(calma?.25:1)*(1-dentro)*clamp(1-aire/30);fondo('aves-bosque',.5*Math.max(0,1-.9*media-alta)*c,1200+9000*clamp(1.2-.5*r));fondo('aves-altura',.42*alta*c,9000)}
+  // arriba, en lo abierto, el viento es otra cosa. Y en las peleas, el tiempo que hace
+  const E=mundo.simula&&typeof PELEA!=='undefined'&&PELEA.b?.entorno.climaId,W=TIEMPO[E]||{};
+  fondo('vendaval',Math.max(alta*ramp(r,.3,.95)*.5*(1-bosqueCerca*.6)*(1-dentro),W.vendaval||0),500+2600*Math.max(r,W.vendaval||0),.85+.25*r);fondo('lluvia',W.lluvia||0,9000+7000*luz.cielo(aqui.x,aqui.z,aqui.y));fondo('ventisca',W.ventisca||0,7000);
   // agua
   cascadas.forEach((s,i)=>{fuente('salto'+i,'salto',s.x,s.a+1,s.z+2,.8,58)});
   const d=dAgua(aqui.x,aqui.z);if(d<26){orillaCerca(d);const rio=terreno.dRio?1-ramp(terreno.dRio(rx,rz)-(terreno.dRio.punto??2.3),.6,4):1,y=terreno.nivel(rx,rz);fuente('arroyo','arroyo',rx,y,rz,.95,24,rio);fuente('orilla','orilla',rx,y,rz,.75,14,1-rio)}else{fuente('arroyo','arroyo',0,1e4,0,.42,24);fuente('orilla','orilla',0,1e4,0,.2,14)}
@@ -208,7 +214,7 @@ const espacio=(()=>{
  function sigue(dt,base){
   if(!prepara())return;
   lento+=dt;if(dt>=1||audio.state!=='running')return;
-  if(cola.length&&lento>.07){const q=cola.shift();if(!hechos.has(q)&&!graba(q))hecho(q);lento=0;return}   // uno por turno
+  if(cola.length&&lento>.07){const q=cola.shift();if(!hechos.has(q)&&!graba(q)&&HACE[q])hecho(q);lento=0;return}   // uno por turno
   aqui.set(pos.x,base+pos.y+fichaJugador().altura*.8,pos.z);giro.copy(cam.quaternion).invert();
   turno+=dt;if(turno<.085)return;const t=turno;turno=0;
   const c=terreno.enCueva&&aqui.y<12&&!mundo.cine?1-ramp(terreno.enCueva(aqui.x,aqui.z),.55,1.3):0;cueva=lerp(cueva,c,1-exp(-t*5));

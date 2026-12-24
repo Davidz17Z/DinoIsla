@@ -14,7 +14,7 @@ const bosque=(()=>{
  keyLight.color.set(0xffe6c2);keyLight.intensity=4.3;
  const SOL=ambiente.SOL,LEJOS=45;
  if(gfx.shadows>0){
-  const s=keyLight.shadow,r=vegetacion.LADO_SOMBRA;s.mapSize.setScalar(mobile?1024:gfx.shadows>2?4096:2048);
+  const s=keyLight.shadow,r=vegetacion.LADO_SOMBRA;s.mapSize.setScalar(mobile?1024:gfx.shadows>2?gfx.preset==='ultra'&&renderer.capabilities.maxTextureSize>=8192?6144:4096:2048);
   Object.assign(s.camera,{left:-r,right:r,top:r,bottom:-r,near:4,far:95});s.camera.updateProjectionMatrix();s.bias=-.0006;s.normalBias=.035;
   renderer.shadowMap.autoUpdate=false   // las pide «actualiza»
  }

@@ -26,7 +26,7 @@
  const SURCO=quebradas([[P(-60,905),P(120,955),P(300,1022)]]);   // por donde llegó arrastrando
  const X=97,Z0=-76,Z1=74;
  MAPAS['bosque-inicial']={
-  id:'bosque-inicial',nombre:'Bosque inicial',LADO:230,N:200,M:mobile?512:640,CAMINOS,CRATER,centro:'El cráter',vuelve:'Volver al cráter',inicio:[CRATER.x,CRATER.z],mitad:[0,0],paredes:true,AGUA,HONGOS,CUEVA,RUINAS,
+  id:'bosque-inicial',nombre:'Bosque inicial',LADO:230,N:200,M:mobile?512:640,semilla:mobile?-1470109392:1903293422,CAMINOS,CRATER,centro:'El cráter',vuelve:'Volver al cráter',inicio:[CRATER.x,CRATER.z],mitad:[0,0],paredes:true,AGUA,HONGOS,CUEVA,RUINAS,
   LUGARES:[
    {id:'crater',nombre:'El cráter',x:CRATER.x,z:CRATER.z,r:9},
    {id:'laguna',nombre:'La laguna',x:LAGUNA.x,z:LAGUNA.z+4,r:14},

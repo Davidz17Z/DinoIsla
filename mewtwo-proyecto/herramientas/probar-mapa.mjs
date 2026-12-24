@@ -98,6 +98,14 @@ async function probar(cual) {
     r.ajustes = ['verMusica', 'verCascos'].every(i => document.getElementById(i)); espacio.cascos = true; r.auriculares = va(24, -16).includes('salto0'); espacio.cascos = false; return r;
   });
   comprueba(sonido.listo && sonido.cascada && sonido.laguna && sonido.fuera < .1 && sonido.cueva > .9 && sonido.suelo.cueva === 'roca' && sonido.suelo.camino === 'tierra' && ['hierba', 'hojarasca'].includes(sonido.suelo.claro) && sonido.pasos > 3 && sonido.musica && sonido.ajustes && sonido.auriculares, 'el sonido de cada sitio: ' + JSON.stringify(sonido));
+  // La luz calculada vale para este mapa (si falla: han cambiado las plantas o el terreno y hay que recalcularla, ver modelado/bosque/LEEME.md)
+  const cocida = await p.evaluate(() => ({vale: horno.listo, cuenta: horno.cuenta(vegetacion.capas), claro: horno.listo && +horno.sol(-3, 55).toFixed(2), cueva: horno.listo && +horno.sol(MAPA.CUEVA.x, MAPA.CUEVA.z).toFixed(2)}));
+  comprueba(cocida.vale && cocida.cueva < .1, 'la luz calculada del bosque: ' + JSON.stringify(cocida));
+  // La música empieza de verdad y los golpes grabados se abren
+  await p.evaluate(() => { SONIDO_PELEA.prepara(); musica.frase(); });
+  await p.waitForFunction(() => { __step(6); return musica.suena && SONIDO_PELEA.tomas.size > 2; }, null, {polling: 60, timeout: 40000}).catch(() => {});
+  const grabado = await p.evaluate(() => ({pieza: musica.suena, golpes: [...SONIDO_PELEA.tomas].map(([k, l]) => k + ' ' + l.length)}));
+  comprueba(grabado.pieza && grabado.golpes.length > 2, 'música y golpes grabados: ' + JSON.stringify(grabado));
   // El agua de cada altura es la suya, y el que no levita no entra donde cubre
   const agua = await p.evaluate(() => MAPA.AGUA.map((nv, i) => { const [x, z] = [[-3, 40], [26, -20]][i] || [0, 0]; return i > 1 ? 'x' : +(terreno.nivel(x, z) - nv).toFixed(2); }).filter(q => q !== 'x'));
   comprueba(agua.every(d => d === 0), 'el agua está a su altura: ' + agua);

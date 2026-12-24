@@ -19,6 +19,7 @@ const luz=(()=>{
    vec3 u=c*(q/p),v=mix(c,.55+(c-.55)/(1.+(c-.55)*.85),step(.55,c));      // por brillo (guarda el tono) y por canal (aclara lo muy brillante)
    return clamp(mix(u,v,.45),0.,1.);
   }`;
+ const ULTRA=!mobile&&gfx.preset==='ultra',LEJOS=mobile?'8.,15.':ULTRA?'20.,32.':'14.,24.';   // dónde acaban las sombras dibujadas
  const antes=C.tonemapping_pars_fragment;C.tonemapping_pars_fragment=antes.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{\s*return color;\s*\}/,CURVA);
  if(C.tonemapping_pars_fragment===antes)console.error('luz.js: no encuentra dónde poner el ajuste de color');
  const CON_LUZ='#if defined(LAMBERT)||defined(STANDARD)||defined(PHONG)||defined(TOON)\n';
@@ -32,11 +33,20 @@ const luz=(()=>{
  {
   const f=C.lights_fragment_begin,g=f.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );
   #ifdef USE_FOG
-  directLight.color*=vAire.y*mix(1.,smoothstep(.18,.8,vAire.x),smoothstep(${mobile?'8.,15.':'14.,24.'},length(vFogVista)));
+  #ifdef HORNO
+  directLight.color*=vAire.y*mix(1.,luzHorno.x,smoothstep(${LEJOS},length(vFogVista)));
+  #else
+  directLight.color*=vAire.y*mix(1.,smoothstep(.18,.8,vAire.x),smoothstep(${LEJOS},length(vFogVista)));
+  #endif
   #endif`);if(g===f)console.error('luz.js: no encuentra la luz del sol');
   C.lights_fragment_begin=g+`
   #if defined(USE_FOG)&&defined(RE_IndirectDiffuse)
-  irradiance*=mix(vec3(.20,.27,.26),vec3(1.12,1.13,1.17),vAire.x*(1.6-.6*vAire.x))*(.84+.16*vAire.y);
+  #ifdef HORNO
+  float cieloAqui=luzHorno.y;   // solo el suelo y la hierba (horno.js)
+  #else
+  float cieloAqui=vAire.x;
+  #endif
+  irradiance*=mix(vec3(.20,.27,.26),vec3(1.12,1.13,1.17),cieloAqui*(1.6-.6*cieloAqui))*(.84+.16*vAire.y);
   irradiance+=vec3(.10,.95,1.25)*vAire.z*(1.35-.35*geometryNormal.y);
   #endif`
  }
@@ -136,7 +146,7 @@ ${['opaque_fragment','tonemapping_fragment','colorspace_fragment'].map(k=>'#incl
   const suaviza=a=>{const b=new Float32Array(a.length);for(const [p,o] of [[1,Q],[Q,1]]){for(let j=0;j<Q;j++)for(let i=0;i<Q;i++){const k=j*o+i*p;let s=0;for(let d=-2;d<=2;d++)s+=a[j*o+clamp(i+d,0,Q-1)*p]*[.12,.24,.28,.24,.12][d+2];b[k]=s}a.set(b)}};
   suaviza(cielo);suaviza(tope);
   const px=new Uint8Array(Q*Q*4),m=y=>255*clamp((y+8)/48);for(let k=0;k<Q*Q;k++){px[k*4]=255*clamp(cielo[k]);px[k*4+1]=m(tope[k]);px[k*4+2]=255*brillo[k];px[k*4+3]=m(suelo[k])}
-  const t=new T.DataTexture(px,Q,Q);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;L.luzCarta.value=t;carta=px
+  const t=new T.DataTexture(px,Q,Q);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;L.luzCarta.value=t;carta=px;return px
  }
  // ---- lo mismo, para preguntarlo desde el juego ----
  const lee=(x,z)=>(clamp(Math.floor((z+terreno.LADO/2)*E),0,Q-1)*Q+clamp(Math.floor((x+terreno.LADO/2)*E),0,Q-1))*4;
@@ -190,7 +200,7 @@ vec3 pintaActor(vec3 c){
  const tono=vec();
  function alumbra(raiz,x,y,z,dt){
   const nuevo=!vestidos.has(raiz),u=vestidos.get(raiz)||viste(raiz);if(mundo.cine){u.value.copy(BLANCO);return}
-  const c=cielo(x,z,y+.6),d=ramp(c,.35,.85)*ramp(sol(x,z,y),.38,1),b=brillo(x,z)*Math.exp(-Math.max(0,y-altura(x,z))*.42);
+  const c=cielo(x,z,y+.6),d=(horno.listo?lerp(horno.sol(x,z),ramp(c,.35,.85),ramp(y-altura(x,z),1,4)):ramp(c,.35,.85))*ramp(sol(x,z,y),.38,1),b=brillo(x,z)*Math.exp(-Math.max(0,y-altura(x,z))*.42);
   tono.set(lerp(.15,.5,c)+.5*d+.05*b,lerp(.2,.56,c)+.44*d+.3*b,lerp(.23,.62,c)+.37*d+.4*b);u.value.lerp(tono,nuevo||snapCamera?1:1-Math.exp(-dt*5))
  }
 

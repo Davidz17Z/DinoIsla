@@ -9,7 +9,7 @@ const vegetacion=(()=>{
  // ---- calidad: c = hasta dónde llega la malla completa, m = la sencilla; h = matas de hierba por m²; r = radio de la hierba ----
  const preset=gfx.presets[gfx.preset]?gfx.preset:gfx.shadows?gfx.base:'baja';
  const CAL=(mobile?{baja:{c:9,m:17,h:2.5,r:9},media:{c:12,m:24,h:4.5,r:11},alta:{c:16,m:31,h:6.5,r:13},ultra:{c:20,m:38,h:8,r:14}}
-  :{baja:{c:13,m:25,h:4,r:14},media:{c:22,m:40,h:9,r:18},alta:{c:34,m:56,h:13,r:21},ultra:{c:44,m:74,h:15,r:23}})[preset];
+  :{baja:{c:13,m:25,h:4,r:14},media:{c:22,m:40,h:9,r:18},alta:{c:34,m:56,h:13,r:21},ultra:{c:62,m:104,h:18,r:30}})[preset];
  const NIVELES=[[1,1],[.78,.65],[.6,.4],[.42,.2]],GUARDA='aventura-detalle';   // [distancias, hierba]
  let nivel=0;try{const g=JSON.parse(localStorage.getItem(GUARDA));if(g?.preset===gfx.preset)nivel=clamp(g.nivel|0,0,3)}catch{}
 
@@ -350,6 +350,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
 
  // ---- siembra ----
  const sombras=[],hue=(a,b)=>new T.Color().setRGB(entre(a,b),entre(.86,1.08),entre(.75,1.05));
+ if(MAPA.semilla)terreno.semilla=MAPA.semilla;   // el mismo bosque en todas las calidades, aunque los modelos sean más finos
  MAPA.siembra({capa,taller,tono,mezclaC,entre,hue,piedra,follaje,roca,U,CAL,robles,pinos,abedules,viejo,arbustos,helechos,troncos,puente,rocas,menhires,sombras,capas});
 
  // ---- árboles lejanos: cada tipo se retrata desde cuatro lados (del revés, valen para los otros cuatro) y de lejos se dibuja como una sola
@@ -400,7 +401,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  })();
 
  // ---- mallas repetidas ----
- const conSombra=gfx.shadows>0,sombraFina=!mobile&&(preset==='alta'||preset==='ultra'),LADO_SOMBRA=mobile?13:21,SOMBRA_FINA=preset==='ultra'?14:9;
+ const conSombra=gfx.shadows>0,sombraFina=!mobile&&(preset==='alta'||preset==='ultra'),LADO_SOMBRA=mobile?13:preset==='ultra'?28:21,SOMBRA_FINA=preset==='ultra'?19:9;
  for(const k of capas){
   k.n=k.items.length;k.mat4=new Float32Array(k.n*16);k.col=new Float32Array(k.n*3);k.items.forEach((q,i)=>{k.mat4.set(q.m.elements,i*16);q.c.toArray(k.col,i*3)});
   const hace=(g,mat,orden)=>{const o=new T.InstancedMesh(g,mat,Math.max(1,k.n));o.frustumCulled=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.receiveShadow=mat!==tarjetas;o.renderOrder=orden;grupo.add(o);return o};
@@ -426,7 +427,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
    for(let j=Math.max(0,Math.floor(cz-R));j<=Math.min(Q-1,cz+R);j++)for(let i=Math.max(0,Math.floor(cx-R));i<=Math.min(Q-1,cx+R);i++){const d=Math.hypot(i+.5-cx,j+.5-cz)/R;if(d<1){const y=(M[13]+h*(1-.62*d*d))/40*255;if(y>px[j*Q+i])px[j*Q+i]=Math.min(255,y)}}
   }
   const t=new T.DataTexture(px,Q,Q,T.RedFormat);t.unpackAlignment=1;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;terreno.copas.value=t
-  luz.traza(deLuz)
+  horno.aplica(capas,luz.traza(deLuz))
  }
 
  // ---- qué se ve ----
@@ -542,8 +543,8 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   }
   const m=new T.MeshLambertMaterial({side:T.DoubleSide});
   m.onBeforeCompile=q=>{
-   Object.assign(q.uniforms,U,{centro,alto,alturas:{value:terreno.alturas},mapaColor:{value:terreno.mapaColor}});
-   q.vertexShader=`attribute vec2 dato,casilla;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla,alto,soplo,racha;uniform vec3 haciaSol;varying vec3 vCol;\n`+q.vertexShader
+   Object.assign(q.uniforms,U,{centro,alto,alturas:{value:terreno.alturas},mapaColor:{value:terreno.mapaColor},mapaHorno:{value:horno.suelo}});
+   const HO=horno.suelo?'#define HORNO\nvarying vec2 luzHorno;\n':'';q.vertexShader=HO+(HO&&'uniform sampler2D mapaHorno;\n')+`attribute vec2 dato,casilla;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla,alto,soplo,racha;uniform vec3 haciaSol;varying vec3 vCol;\n`+q.vertexShader
     .replace('#include <beginnormal_vertex>',`
      const float R=${R.toFixed(2)};float az=fract(sin(dot(casilla,vec2(12.9898,78.233)))*43758.5453),gz=floor(az*4.)*1.570796,sw=fract(semilla.w+az*7.);
      vec2 w=(casilla+.5+mat2(cos(gz),sin(gz),-sin(gz),cos(gz))*(semilla.xy-.5))*${C.toFixed(1)},rel=w-centro,g=clamp((w/${LADO.toFixed(1)}+.5)*${N.toFixed(1)},0.,${(N-.01).toFixed(2)}),fr=fract(g);
@@ -560,13 +561,14 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
      // aire de quien pasa volando bajo: círculos que se abren
      q.xz+=normalize(rel+.0001)*soplo*exp(-dl*dl*.3)*(1.-smoothstep(.8,4.,alto))*(.13+.05*sin(hora*11.-dl*5.))*t;
      vec3 objectNormal=normalize(vec3(a-b,${PASO.toFixed(3)},a-c)+vec3(q.x,0.,q.z)*.9);
+     ${horno.suelo?`luzHorno=textureLod(mapaHorno,w/${LADO.toFixed(1)}+.5,1.).rg;`:''}
      vCol=suelo.rgb*mix(.5,1.62,t)*(.86+.3*fract(sw*13.7));
      if(dato.y>.5&&dato.y<1.5){float f=fract(sw*91.);vCol=mix(vec3(1.,.78,.2),f<.4?vec3(.95,.93,.88):f<.7?vec3(.98,.83,.25):vec3(.6,.46,.92),smoothstep(.5,.9,t));}
      vec3 lugar=vec3(w.x,h-.01,w.y)+q;
      // a contraluz las puntas dejan pasar el sol, y las rachas de viento se ven correr por el prado
      vCol*=1.+t*(.17*ola-.05+.8*pow(max(0.,dot(normalize(lugar+modelMatrix[3].xyz-cameraPosition),haciaSol)),4.));`)
     .replace('#include <begin_vertex>','vec3 transformed=lugar;');
-   q.fragmentShader='varying vec3 vCol;\n'+q.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=vCol;').replace('#include <normal_fragment_begin>',NORMAL)
+   q.fragmentShader=HO+'varying vec3 vCol;\n'+q.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=vCol;').replace('#include <normal_fragment_begin>',NORMAL)
   };
   const mallas=[malla(false),malla(true)];
   function reparte(){

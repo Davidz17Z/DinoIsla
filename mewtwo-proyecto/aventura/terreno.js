@@ -107,9 +107,10 @@ const terreno=(()=>{
  const M=MAPA.M||512,color=new Uint8Array(M*M*4),mezcla=new Uint8Array(M*M*4);
  const hex=h=>[h>>16&255,h>>8&255,h&255],mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
  const C={hierba:hex(0x6a9440),clara:hex(0x9cb04f),musgo:hex(0x47743d),hojarasca:hex(0x786a3c),tierra:hex(0xa98359),arena:hex(0xb9a679),roca:hex(0x8d8c80),fondo:hex(0x5b6a50),quemado:hex(0x3b3029)};
+ let oscuro=null;
  // sombras: [{x,z,r,f}] manchas oscuras al pie de los árboles
  function pinta(sombras){
-  const oscuro=new Float32Array(M*M).fill(1),e=M/LADO;
+  const e=M/LADO;oscuro=new Float32Array(M*M).fill(1);
   for(const s of sombras){
    const cx=(s.x+LADO/2)*e,cz=(s.z+LADO/2)*e,r=s.r*e;
    for(let j=Math.max(0,Math.floor(cz-r));j<=Math.min(M-1,cz+r);j++)for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(M-1,cx+r);i++){
@@ -133,6 +134,8 @@ const terreno=(()=>{
   }
   mapaColor.needsUpdate=mapaMezcla.needsUpdate=true
  }
+ // Quita casi todo lo que oscurecen esas manchas: la luz calculada (horno.js) ya trae las sombras de verdad
+ function aclara(){for(let k=0;k<M*M;k++){const o=oscuro[k];if(o<1){const f=Math.pow(o,-.8);for(let q=0;q<3;q++)color[k*4+q]=Math.min(255,color[k*4+q]*f)}}mapaColor.needsUpdate=true}
  // qué hay en el suelo: [tierra, roca, orilla], de 0 a 1 (para los pasos)
  const piso=(x,z)=>{const k=(clamp(Math.floor((z/LADO+.5)*M),0,M-1)*M+clamp(Math.floor((x/LADO+.5)*M),0,M-1))*4;return [mezcla[k]/255,mezcla[k+1]/255,mezcla[k+2]/255]};
  const mapa=(d,srgb)=>{const t=new T.DataTexture(d,M,M);if(srgb)t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,8);return t};
@@ -145,7 +148,7 @@ const terreno=(()=>{
  function construye(grupo){
   const mat=new T.MeshLambertMaterial();
   mat.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},detalle:{value:detalle},cesped,lejania,haciaSol:vegetacionSol,...capas&&{capasColor:capas.color,capasForma:capas.forma}});
+   Object.assign(s.uniforms,{mapaColor:{value:mapaColor},mapaMezcla:{value:mapaMezcla},mapaHorno:{value:horno.suelo},detalle:{value:detalle},cesped,lejania,haciaSol:vegetacionSol,...capas&&{capasColor:capas.color,capasForma:capas.forma}});
    s.vertexShader='varying vec3 vP;varying vec3 vN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vN=normal;');
    // calidad baja: cuatro lecturas y nada más (color del sitio, qué hay, el dibujo de la capa que manda y manchas grandes)
    if(LIGERO&&capas){s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle;\n'+CAPAS+s.fragmentShader.replace('#include <map_fragment>',`
@@ -153,8 +156,8 @@ const terreno=(()=>{
     vec4 mm=m;m.rga+=(d3.b-.5)*.6;float ca=m.g>.45?3.:m.b>.5?4.:m.r-m.b*.8>.45?2.:m.a>.5?1.:0.,suave=(1.-mm.r)*(1.-mm.g);vec4 c=capaC(ca,p*.5);
     diffuseColor.rgb=texture2D(mapaColor,uvm).rgb*c.rgb*(.82+.36*d2.a)*mix(vec3(1.),mix(vec3(.86,1.,.9),vec3(1.1,1.02,.86),d2.r),suave);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.165,.045)*c.rgb,mm.g*smoothstep(.5,.72,d2.a*.55+c.a*.3+vN.y*.3)*.8);`);return}
-   s.fragmentShader='varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle,cesped;uniform vec3 haciaSol;uniform float lejania;vec3 nSuelo;\n'+(capas?CAPAS:'')+s.fragmentShader.replace('#include <map_fragment>',`
-    vec2 uvm=vP.xz/${LADO.toFixed(1)}+.5;vec4 m=texture2D(mapaMezcla,uvm);
+   s.fragmentShader=(horno.suelo?'#define HORNO\nuniform sampler2D mapaHorno;vec2 luzHorno;\n':'')+'varying vec3 vP;varying vec3 vN;uniform sampler2D mapaColor,mapaMezcla,detalle,cesped;uniform vec3 haciaSol;uniform float lejania;vec3 nSuelo;\n'+(capas?CAPAS:'')+s.fragmentShader.replace('#include <map_fragment>',`
+    vec2 uvm=vP.xz/${LADO.toFixed(1)}+.5;vec4 m=texture2D(mapaMezcla,uvm);${horno.suelo?'luzHorno=texture2D(mapaHorno,uvm).rg;':''}
     vec4 d2=texture2D(detalle,vP.xz*.061+.37);
     vec3 lados=abs(vN);lados/=lados.x+lados.z+.001;
     ${capas?`float emp=smoothstep(.86,.62,normalize(vN).y),vd=length(vViewPosition)*lejania,tie=m.r;vec3 dib=vec3(1.);nSuelo=normalize(vN);bool pared=false,deX=false;vec2 mp;
@@ -222,5 +225,5 @@ const terreno=(()=>{
   }
  }
  const lejania={value:1};   // con menos calidad, el detalle fino se deja de leer antes (vegetacion.js)
- return {...forma,lejania,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,piso,pinta,construye,CRATER,abreCrater,trozos,cesped,copas,detalle,alturas,mapaColor,capas,CAPAS,viste}
+ return {...forma,lejania,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,piso,pinta,aclara,construye,CRATER,abreCrater,trozos,cesped,copas,get semilla(){return sem},set semilla(v){sem=v|0},detalle,alturas,mapaColor,capas,CAPAS,viste}
 })();

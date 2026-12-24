@@ -50,6 +50,9 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
     `vAire`; desde el juego se pregunta con `luz.cielo(x, z, y)`, `luz.sol(x, z, y)` y `luz.racha` (el viento, de 0 a 1: úsalo para todo lo que mueva el aire).
   - **El sonido del lugar** es `espacio.js`: `espacio.suena('cruje', {x, y, z, vol})` (y: altura del mapa) para algo suelto; para algo fijo, `fuente(...)` dentro de `lugar`.
     Los sonidos nuevos se escriben en `HACE`, o en `GRABADO` si son un archivo. `ambiente.volumen` lo baja en las escenas. `musica.js` lleva la música y `vida.js` hojas, luciérnagas y pájaros.
+  - **Luz calculada** (`horno.js`): sombras de hojas y claridad del cielo en el suelo, hechas antes con `herramientas/hornea-luz.mjs`. **Si cambias los árboles, rocas o terreno de `mapas/inicial.js`, deja de valer**: el juego lo
+    nota (`horno.listo` es falso y la luz se hace como antes) y hay que recalcularla; pasos en `modelado/bosque/LEEME.md`. `MAPA.semilla` hace que todas las calidades tengan los mismos árboles.
+  - **Música**: `SITIOS` en `musica.js` dice qué piezas suenan en cada zona; se leen a la vez que suenan (`flujoDe`). Los golpes grabados están en la tabla `GRABA` de `combate/vista/sonido.js`.
   - **Archivos de la aventura** (`aventura/recursos/`): texturas, sonidos y música. Cómo entran y cómo se leen: `recursos.js` y `arranque.html`. Apunta el origen y la licencia de lo nuevo en
     `recursos/CREDITOS.md` y en `creditos.js`. Una textura del suelo nueva debe tener la misma claridad media que las demás (ver `modelado/bosque/junta.py`).
   - El terreno del bosque de prueba no debe cambiar: `probar-bosque.mjs` prueba en él todo lo de la aventura, y `probar-mapa.mjs` prueba el bosque inicial.

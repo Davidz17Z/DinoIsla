@@ -90,7 +90,10 @@ for (const s of SALIDAS) {
   let base = plantilla;
   if (s.aventura) {
     const dir = path.join(raiz, 'aventura/recursos'), otra = s.movil ? '-pc.webp' : '-movil.webp';
-    const etiquetas = fs.readdirSync(dir).filter(f => /\.(webp|mp3)$/.test(f) && !f.endsWith(otra)).sort().map(f => {
+    const hay = fs.readdirSync(dir);
+    // «-movil.mp3»: la misma pieza con menos peso, para el móvil
+    const vale = f => f.endsWith('.webp') ? !f.endsWith(otra) : s.movil ? f.endsWith('-movil.mp3') || !hay.includes(f.replace('.mp3', '-movil.mp3')) : !f.endsWith('-movil.mp3');
+    const etiquetas = hay.filter(f => /\.(webp|mp3)$/.test(f) && vale(f)).sort().map(f => {
       const n = f.replace(/(-pc|-movil)?\.\w+$/, ''), t = fs.readFileSync(path.join(dir, f)).toString('base64');
       return f.endsWith('.webp') ? `<script type="text/plain" data-imagen="${n}">${t}</script>` : `<script type="text/plain" id="archivo-${n}">${t}</script>`;
     }).join('\n');

@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · A 60 MB: música, grabaciones de pelea y luz del bosque calculada
+
+- **Nueve piezas de música nuevas** (dieciséis en total): varias por zona sin repetir la última, la cueva y el agua tienen la suya, dos para pelear, otra contra rivales mucho más fuertes y una de calma al terminar. Se leen mientras
+  suenan (`flujoDe`), así que casi no ocupan memoria. El móvil lleva versiones más ligeras (`-movil.mp3`).
+- **Los golpes son grabaciones**: 22 familias con varias tomas cada una (nunca la misma dos veces seguidas) y seis chorros. Lluvia, ventisca y vendaval suenan en las peleas con ese tiempo; el bosque y la altura tienen sus pájaros.
+- **Luz calculada** (`horno.js`, `herramientas/hornea-luz.mjs`): las sombras de las hojas de cada árbol sobre el suelo, en todas las calidades. En baja, que no tenía sombras, va dentro del color del suelo y no cuesta nada; en las demás
+  sigue donde acaban las sombras dibujadas. Los personajes se oscurecen y se aclaran al pasar por ellas.
+- **Ultra** aprovecha los equipos buenos: árboles completos y hierba hasta más lejos (62 y 30 m; antes 44 y 23), y sombras dibujadas en 28 m con un mapa de 6144.
+- Todas las calidades de PC tienen ahora los árboles en el mismo sitio (`MAPA.semilla`).
+
 ## 2026-12-24 · Claude · Calidad «baja» de verdad ligera, y hojas más baratas en todas
 
 - Un PC con Intel HD Graphics de 2012 iba a 44 FPS en el último escalón: lo frena el sombreado de cada punto. La calidad baja (`LIGERO`, en `recursos.js`) tiene ahora uno propio: luz y niebla por vértice (`luz.js` cambia

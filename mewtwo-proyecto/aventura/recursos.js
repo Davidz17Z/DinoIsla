@@ -4,6 +4,15 @@
 const LIGERO=!gfx.shadows&&!gfx.floor;   // calidad «baja»: sombreado propio para gráficas muy flojas (luz.js, terreno.js, agua.js)
 const pixelesDe=n=>window.IMAGENES_AVENTURA?.[n]||null;   // {width,height,data}, de arriba abajo
 const hayArchivo=n=>!!document.getElementById('archivo-'+n);
+// Una pieza larga que se va leyendo mientras suena, sin abrirla entera: ocupa en la memoria veinte veces menos. null: aquí no se puede
+async function flujoDe(n){
+ const e=document.getElementById('archivo-'+n);if(!e||!audio?.createMediaElementSource)return null;let u='';
+ try{
+  u=URL.createObjectURL(await (await fetch('data:audio/mpeg;base64,'+e.textContent)).blob());const a=new Audio();a.preload='auto';
+  await new Promise((si,no)=>{a.oncanplay=si;a.onerror=()=>no(Error('no se abre'));setTimeout(()=>no(Error('tarda')),6000);a.src=u});
+  a.oncanplay=a.onerror=null;return {a,nodo:audio.createMediaElementSource(a),cierra(){a.pause();a.removeAttribute('src');a.load();URL.revokeObjectURL(u)}}
+ }catch(x){if(u)URL.revokeObjectURL(u);return null}
+}
 // Un sonido, ya abierto. «hz»: a cuántas muestras por segundo se guarda en la memoria (la música, a menos en el móvil). «suelta»: ya no hará falta otra vez
 async function sonidoDe(n,{hz=0,suelta=false}={}){
  const e=document.getElementById('archivo-'+n);if(!e||!audio)return null;const texto=e.textContent;let bytes;
