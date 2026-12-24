@@ -7,6 +7,7 @@ const BOTONES=(()=>{
  :is(.bt,.sello) .b{fill:var(--noche);fill-opacity:.74;transition:fill .1s}:is(.bt,.sello) .f{stroke:var(--c);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:var(--fd,.3 .055 .52 .125)}.sello .f{stroke-dasharray:none}:is(.bt,.sello) .k{stroke:var(--c);stroke-width:5;stroke-linecap:round;opacity:0;stroke-dasharray:calc(1 - var(--r,0)) 1}
  :is(.bt,.sello) .onda{fill:none;stroke:var(--oro);stroke-width:5;opacity:0;transform-origin:50% 50%}
  .touch.aventura #pad .bt .cuerpo,.touch.aventura nav .bt .cuerpo{position:absolute;inset:0;width:100%;height:100%;margin:0;fill:none;stroke:none;filter:none}.touch.aventura #pad .bt .ico,.aventura .bt .ico{width:42%;height:auto;aspect-ratio:1;margin:0;fill:currentColor;stroke:none;filter:none}.aventura .bt .rotulo{max-width:92%;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+ .touch.aventura .bt[data-forma=escudo]:not(.primero) .ico{width:35%;margin-top:-9%}.touch.aventura .bt[data-forma=escudo]:not(.primero) .rotulo{font-size:calc(13px*var(--u,1))}
  .touch.aventura #pad .bt .rotulo{display:block;font:700 calc(14px*var(--u,1))/1 var(--texto);color:inherit;text-shadow:none}
  .bt.primero{--ct:var(--noche)}.bt.primero .b{fill:var(--crema);fill-opacity:.94}.bt.primero .f{stroke:var(--noche);stroke-width:2;transform:scale(.88);transform-origin:50% 50%}
  .bt:is(.pressed,.ya,.on){--ct:var(--noche)}.bt:is(.pressed,.ya,.on) .b{fill:var(--oro);fill-opacity:1}.bt.pressed{transform:scale(.92)}.bt.pressed .onda{animation:ondaB .4s}@keyframes ondaB{from{opacity:.9}to{opacity:0;transform:scale(1.42)}}
@@ -19,7 +20,7 @@ const BOTONES=(()=>{
  .cuerno :is(.lleva,.pierde){stroke-width:40;stroke-dasharray:1 1;stroke-dashoffset:calc(1.001 - var(--v,1));transition:stroke-dashoffset .16s linear}.cuerno .lleva{stroke:var(--tono)}.cuerno .pierde{stroke:var(--resto,var(--crema));transition:stroke-dashoffset .55s .32s cubic-bezier(.3,0,.2,1)}.cuerno.crece .pierde{transition:none}.cuerno.crece .lleva{stroke:var(--sube,#cfe8b2)}
  </style>`);
  const cuerpo=(d,vb='0 0 100 100',libre=false)=>`<svg class="cuerpo" viewBox="${vb}"${libre?' preserveAspectRatio="none"':''} aria-hidden="true"><path class="b" d="${d}"/><path class="f" pathLength="1" d="${d}"/><path class="k" pathLength="1" d="${d}"/><path class="onda" d="${d}"/></svg>`;
- function viste(o,{forma='huella',icono,texto='',primero=false}){o.classList.add('bt');o.classList.toggle('primero',primero);o.innerHTML=cuerpo(TRAZO.silueta[forma])+TRAZO.icono(icono)+(texto?'<span class="rotulo">'+texto+'</span>':'');return o}
+ function viste(o,{forma='huella',icono,texto='',primero=false}){o.classList.add('bt');o.dataset.forma=forma;o.classList.toggle('primero',primero);o.innerHTML=cuerpo(TRAZO.silueta[forma])+TRAZO.icono(icono)+(texto?'<span class="rotulo">'+texto+'</span>':'');return o}
  function ataque(o,m,color){o.classList.add('bt','placaB');o.style.setProperty('--c',color);o.innerHTML=cuerpo(TRAZO.placaDe(m),'0 0 140 56',true)+TRAZO.familia(m.forma)+'<span class="rotulo"></span>';const r=o.lastChild;r.append(m.boton||m.nombre,document.createElement('em'));return o}
  // Un cuerno: de (x0,y0) a (x1,y1) con algo de curva; «punta»: 'der' o 'izq', el lado que acaba fino
  let n=0;

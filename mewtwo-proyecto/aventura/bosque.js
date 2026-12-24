@@ -163,7 +163,7 @@ const bosque=(()=>{
  Object.assign(mundo,{abierto:true,sueloEn:(x,z)=>suelo(x,z,base+.12,false)-base,polvo,limita,paso,vuelo,alivia:vegetacion.alivia,informe:()=>'bosque, detalle reducido '+vegetacion.nivel+' de 3, altura '+Math.round(base+pos.y)+' m',ritmo:1.35,encuadre,bajoCamara,fov:9,sol:[SOL.x*LEJOS,SOL.y*LEJOS,SOL.z*LEJOS],centro:MAPA.centro,inicio:MAPA.inicio,alto:()=>base});
  // Las teclas del combate no hacen nada aquí
  const SIN_USO=new Set(['KeyT','KeyI','KeyQ','KeyE','KeyR','KeyX','KeyJ','KeyK','KeyL','KeyN','KeyO']);
- addEventListener('keydown',e=>{if(mundo.tecla?.(e)){e.preventDefault();e.stopImmediatePropagation();return}if(SIN_USO.has(e.code)&&!(mundo.pelea&&e.code==='KeyJ')&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
+ addEventListener('keydown',e=>{if(mundo.tecla?.(e)){e.preventDefault();e.stopImmediatePropagation();return}if(SIN_USO.has(e.code)&&!(mundo.pelea&&e.code==='KeyJ')&&!(paused&&e.code==='KeyE'&&$('overlay').dataset.pagina==='MAPA')&&!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
  addEventListener('mousedown',e=>{if(e.target===canvas){e.preventDefault();e.stopImmediatePropagation();if(mundo.boton?.(e))return;if(mundo.pelea&&!paused&&!e.button){unlock();lockMouse();attack(0)}}},true);
 
  // Las sombras se rehacen en todos los cuadros: con la del cuadro anterior, la sombra del cuerpo sobre sí mismo queda fuera de sitio y

@@ -407,7 +407,7 @@ async function probar(parte) {
   const antes = await lee(), escrita = await p.evaluate(() => localStorage.getItem('aventura-partida')); await recarga();
   const abre = await lee(), intacta = await p.evaluate(() => { __step(700); dispatchEvent(new Event('pagehide')); return localStorage.getItem('aventura-partida'); });
   comprueba(abre.panel && intacta && JSON.parse(intacta).tiempo === JSON.parse(intacta).tiempo && Math.abs(JSON.parse(intacta).x - JSON.parse(escrita).x) < .3, 'al abrir pregunta si continuar: ' + JSON.stringify(abre)); await foto('continuar');
-  comprueba(await p.evaluate(() => [...document.querySelectorAll('#partidaBotones button')].every(b => { const r = b.getBoundingClientRect(); return [.1, .5, .9].every(k => document.elementFromPoint(r.x + r.width * k, r.y + r.height / 2) === b); })), 'nada tapa los botones de la partida');
+  comprueba(await p.evaluate(() => [...document.querySelectorAll('#partidaBotones button')].every(b => { const r = b.getBoundingClientRect(); return [.1, .5, .9].every(k => b.contains(document.elementFromPoint(r.x + r.width * k, r.y + r.height / 2))); })), 'nada tapa los botones de la partida');
   await boton('Continuar'); await avanza(20); const sigue = await lee();
   const igual = ['quien', 'lugares', 'texto', 'nota'].every(k => sigue[k] === antes[k]) && Math.hypot(sigue.x - antes.x, sigue.z - antes.z) < .4 && Math.abs(sigue.giro - antes.giro) < .1 && Math.abs(sigue.lejos - antes.lejos) < .1 && sigue.tiempo >= antes.tiempo && !sigue.panel;
   comprueba(igual, 'la partida sigue donde estaba: ' + JSON.stringify({antes, sigue}));
