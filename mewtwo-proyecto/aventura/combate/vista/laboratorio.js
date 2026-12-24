@@ -4,13 +4,12 @@ const LABORATORIO=(()=>{
  const V=COMBATE.V,H=$('hud'),D=COMBATE.DATOS;let abierto=false,reloj=0,datosOriginales=null;
  const S={cajas:false,golpes:false,rutas:false,estados:false,ia:false,daño:false,rinde:false,mandos:false,practica:'',yoInmortal:false,rivalInmortal:false,sinCoste:false,iaQuieta:false,velocidad:1,parado:false};
  document.head.insertAdjacentHTML('beforeend',`<style>
- #labo{position:absolute;left:max(14px,env(safe-area-inset-left));top:14px;bottom:14px;width:min(350px,46vw);z-index:6;display:none;flex-direction:column;background:#0b1226e0;color:var(--crema);font:500 15px/1.3 var(--texto);pointer-events:auto;text-shadow:none;box-sizing:border-box;padding:10px 12px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}.pelea.labo #labo{display:flex}.en-menu #labo{display:none!important}
+ #labo{position:absolute;left:max(14px,env(safe-area-inset-left));top:14px;bottom:14px;width:min(350px,46vw);z-index:6;display:none;flex-direction:column;background:#0b1226f0;color:var(--crema);font:500 15px/1.3 var(--texto);pointer-events:auto;text-shadow:none;box-sizing:border-box;padding:10px 12px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}.pelea.labo #labo{display:flex}.en-menu #labo{display:none!important}
  #labo h4{margin:10px 0 3px;color:var(--oro);font:400 18px/1.2 var(--titulo)}#labo h4:first-child{margin-top:0}#labo label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}#labo input[type=checkbox]{width:20px;height:20px;accent-color:var(--oro)}#labo :is(select,input[type=number]){min-height:30px;max-width:58%;background:var(--hondo);color:var(--crema);border:0;padding:0 6px;font:500 15px/1 var(--texto)}#labo input[type=number]{width:84px}
- #labo .fila{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}#labo button{min-height:34px;width:auto;height:auto;padding:0 12px;border:0;border-radius:3px;background:var(--azul);color:var(--crema);font:700 15px/1 var(--texto);cursor:pointer}#labo button:focus-visible{outline:2px solid var(--oro)}
+ #labo .fila{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}#labo button{min-height:36px;width:auto;height:auto;padding:0 24px 0 18px;border:0;border-radius:0;background:var(--hoja-azul);color:var(--crema);font:700 15px/1 var(--texto);cursor:pointer}#labo button:focus-visible{outline:2px solid var(--oro)}
  #laboTexto{position:absolute;right:14px;top:14px;max-width:min(430px,44vw);white-space:pre-wrap;font:12px/1.35 ui-monospace,Consolas,monospace;color:#e9f0ff;background:#0b1226c4;padding:8px 10px;max-height:calc(100% - 28px);overflow:hidden;box-sizing:border-box;pointer-events:none;display:none;text-shadow:none}.pelea.laboT #laboTexto{display:block}
- #laboAbre{position:absolute;left:calc(max(14px,env(safe-area-inset-left)) + 4px);top:92px;display:none;pointer-events:auto;border:0;background:var(--hoja-noche);color:var(--crema);border-radius:0;padding:0 26px 0 20px;height:40px;width:auto;font:700 14px/1 var(--texto)}.touch.pelea:not(.labo,.historia) #laboAbre{display:block}
  </style>`);
- H.insertAdjacentHTML('beforeend','<div id="labo"></div><div id="laboTexto"></div><button type="button" id="laboAbre">Laboratorio</button>');const caja=$('labo'),texto=$('laboTexto');
+ H.insertAdjacentHTML('beforeend','<div id="labo"></div><div id="laboTexto"></div>');const caja=$('labo'),texto=$('laboTexto');
  // ---- líneas: cajas, golpes y trayectorias ----
  const NL=1600,pos3=new Float32Array(NL*6),col3=new Float32Array(NL*6),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos3,3));geo.setAttribute('color',new T.BufferAttribute(col3,3));const lineas=new T.LineSegments(geo,new T.LineBasicMaterial({vertexColors:true,depthTest:false,transparent:true,fog:false,toneMapped:false}));lineas.frustumCulled=false;lineas.renderOrder=20;lineas.visible=false;EFECTOS.grupo.add(lineas);let n=0;
  const CO={cuerpo:[.3,1,.45],golpe:[1,.25,.2],vuela:[1,.75,.15],onda:[1,.5,1],barrera:[.3,.7,1],objeto:[.8,.8,.8]};
@@ -83,7 +82,7 @@ const LABORATORIO=(()=>{
  function prueba(que='quieto'){const v={yo:PELEA.o?.yo||PANTALLA_PELEA.op.yo,rival:'gardevoir'};if(!PELEA.especies().includes(v.rival))v.rival=PANTALLA_PELEA.op.rival;S.practica=que;S.mandos=true;PANTALLA_PELEA.arranca({...v,lugar:PANTALLA_PELEA.op.lugar,sinFin:true,nivel:'facil'})}
  // El ratón se suelta sin que salte la pausa
  let suelto=false;function paraRaton(){wasLocked=false;document.exitPointerLock()}
- PELEA.panel=()=>abierto;$('laboAbre').onclick=()=>abre(true);
+ PELEA.panel=()=>abierto;
  addEventListener('keydown',e=>{if(e.code!=='KeyN'||e.repeat||e.ctrlKey||e.metaKey||!PELEA.activa||paused||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;e.preventDefault();e.stopImmediatePropagation();abre()},true);
  caja.addEventListener('pointerdown',e=>e.stopPropagation());
  const antes=PELEA.alPintar;PELEA.alPintar=dt=>{antes?.(dt);const b=PELEA.b;if(!b)return;MANDOS_PELEA.medido();practica(b,dt);dibuja(b);if((reloj+=dt)>.12){reloj=0;escribe(b)}};

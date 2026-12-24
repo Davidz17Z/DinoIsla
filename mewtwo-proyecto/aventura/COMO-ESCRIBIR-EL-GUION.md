@@ -56,6 +56,15 @@ También se puede contar. Va bien para llevar la confianza de alguien según lo 
 [si confianza < 2 -> no-se-fia]
 ```
 
+## Decirle al jugador qué toca hacer
+
+```
+[meta Busca el puente roto]
+[sin meta]
+```
+
+La meta sale un momento arriba a la izquierda, y se puede volver a leer en el Diario. Es opcional. Escríbela sin contar lo que el jugador aún no sabe.
+
 ## Conversaciones entre varios
 
 Si en una escena habla otro personaje que está cerca (con el mismo nombre que en su ficha), la cámara cambia a él. Para que se muevan mientras hablan:

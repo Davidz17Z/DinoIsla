@@ -31,7 +31,7 @@ const TACTIL=(()=>{
  :is(#peleaPad,#pad) button:after{content:'';position:absolute;inset:calc(-7px*var(--toque,1));border-radius:inherit}
  #colocaBotones{position:fixed;inset:0;z-index:85;background:#0b1226f0;color:var(--crema);font:500 17px/1.2 var(--texto);touch-action:none;user-select:none;-webkit-user-select:none}#colocaBotones[hidden]{display:none}
  #colocaBotones.rejilla:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,#efe5cc24 0 1px,transparent 1px var(--g)),repeating-linear-gradient(#efe5cc24 0 1px,transparent 1px var(--g))}
- #colocaBotones .pieza{position:absolute;display:grid;place-items:center;border-radius:999px;background:#1c2950e0;box-shadow:inset 0 0 0 2px #efe5cc80;font:700 15px/1 var(--texto);touch-action:none;cursor:grab;opacity:max(.35,var(--alfa,1))}#colocaBotones .pieza.ya{box-shadow:inset 0 0 0 4px var(--oro)}#colocaBotones .pieza.choca{background:#8c2f2fe0}
+ #colocaBotones .pieza{position:absolute;display:grid;place-items:center;touch-action:none;cursor:grab;opacity:max(.35,var(--alfa,1))}#colocaBotones .pieza.ya .f{stroke:var(--oro);stroke-width:6;stroke-dasharray:none}#colocaBotones .pieza.ya{--ct:var(--oro)}#colocaBotones .pieza.ya .b{fill:#3a3322;fill-opacity:1}#colocaBotones .pieza.choca .b{fill:#8c2f2f;fill-opacity:.95}#colocaBotones .pieza.choca{--ct:var(--crema)}
  #colocaBarra{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;width:min(560px,66vw)}
  #colocaBarra :is(button,select){width:auto;height:44px;min-width:44px;padding:0 26px 0 20px;border:0;border-radius:0;background:var(--hoja-azul);color:var(--crema);font:700 16px/1 var(--texto)}#colocaBarra .si{background:var(--gota-crema);color:var(--noche)}#colocaBarra .on{background:var(--hoja-oro);color:var(--noche)}#colocaBarra p{flex:1 0 100%;margin:2px 0 0;text-align:center;font-size:16px}
  </style>`);
@@ -72,7 +72,7 @@ const TACTIL=(()=>{
  function piezas(){
   ed.querySelectorAll('.pieza').forEach(o=>o.remove());const k=u(),m=margen(),l=[];ed.style.setProperty('--g',20*k+'px');
   for(const q of [...Object.keys(SITIOS[cfg.modo]),'palanca']){
-   const o=document.createElement('div'),mio=q==='palanca';o.className='pieza'+(q===elegida?' ya':'');o.textContent=NOMBRE[q];let s=mio?null:sitio(q);
+   const o=document.createElement('div'),mio=q==='palanca';o.className='pieza'+(q===elegida?' ya':'');const F={ligero:['zarpa','golpear'],poder:['astro','poder'],guardia:['escudo','defensa'],salta:['hoja','saltar'],esquiva:['huella','esquivar'],palanca:['huella','controles']}[q];if(F)BOTONES.viste(o,{forma:F[0],icono:F[1],texto:NOMBRE[q],primero:q==='ligero'});else{o.classList.add('bt','placaB');o.innerHTML=BOTONES.cuerpo(TRAZO.placa.proyectil||TRAZO.placa.defensa,'0 0 140 56',true)+'<span class="rotulo">'+NOMBRE[q]+'</span>'}let s=mio?null:sitio(q);
    if(mio){const g=cfg.sitios[cfg.modo]?.palanca,r=pad.getBoundingClientRect(),w=r.width/k||132;s=g?{x:g.x,y:g.y,w:132*(g.k||1),h:132*(g.k||1)}:{x:w/2+18,y:w/2+18,w,h:w}}
    const L=mio?otro():lado(),situar=()=>{Object.assign(o.style,{width:s.w*k+'px',height:s.h*k+'px',bottom:m.abajo+(s.y-s.h/2)*k+'px'});o.style[L]=(L==='left'?m.izq:m.der)+(s.x-s.w/2)*k+'px'};situar();
    const guardaS=()=>{(cfg.sitios[cfg.modo]??={})[q]={...(cfg.sitios[cfg.modo]?.[q]),x:Math.round(s.x),y:Math.round(s.y)}};let dedo=null,x=0,y=0;

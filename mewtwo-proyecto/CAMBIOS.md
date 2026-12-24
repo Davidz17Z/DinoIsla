@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## 2026-12-24 · Claude · Interfaz nueva: «Tinta y órbita»
+
+- **Toda la interfaz de la aventura** rehecha con un mismo lenguaje (guía completa en `aventura/INTERFAZ.md`): portada, pausa, ajustes, controles, HUD, pelea, botones del móvil, diálogos y escenas. La Arena no cambia.
+- **Páginas nuevas**: Personaje (el Pokémon, vivo), Pokédex (desconocido, visto o registrado; buscar y filtrar), Mapa (se dibuja con el terreno y se descubre andando; señales propias) y Diario (meta, camino y
+  lo que te han dicho). `Tab` abre el mapa. Lo que se sabe va en la partida (`gui/saber.js`).
+- **Pelea**: retrato, vida, energía y aliento en cuernos; los ataques se distinguen por silueta; los legendarios se presentan con su nombre sin parar la pelea.
+- **Guion**: `[meta …]` y `[sin meta]` ponen y quitan lo que toca hacer.
+- **Ajustes → Interfaz**: letra, contraste, menos movimiento, sin destellos, cuánta información, rumbo, velocidad de los diálogos y volumen de los menús.
+- Pruebas: Personaje sale siempre (cambiar de personaje, solo en modo prueba) y se revisan también las páginas nuevas.
+
 ## 2026-12-24 · Claude · Botón «Poder» nuevo, pelear sin poderes y tutorial dentro de la pelea
 
 - **Poder** (móvil, 4 botones): ya no se empuja hacia un lado. Un toque cambia los botones por los cuatro ataques, con su nombre; se toca uno (sin soltar, se carga) y vuelven los de siempre. El mismo botón,

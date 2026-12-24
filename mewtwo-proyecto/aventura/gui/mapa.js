@@ -3,9 +3,12 @@
 (()=>{
  document.head.insertAdjacentHTML('beforeend',`<style>
  #pgMapa{background:var(--noche)}#pgMapa svg{stroke:none}#pgMapa canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#pgMapa canvas:active{cursor:grabbing}#pgMapa.senala canvas{cursor:crosshair}
- #pgMapa>.sombra{position:absolute;left:0;top:0;bottom:0;width:min(38vw,490px);pointer-events:none;overflow:visible}#pgMapa>.sombra path{fill:var(--noche)}#pgMapa>.sombra .o{fill:var(--oro)}
+ #pgMapa>.sombra{position:absolute;left:0;top:0;bottom:0;width:min(42vw,545px);pointer-events:none;overflow:visible}#pgMapa>.sombra path{fill:var(--noche)}#pgMapa>.sombra .o{fill:var(--oro)}
  #pgMapa .sitios{position:absolute;z-index:2;left:max(clamp(14px,3vw,48px),calc(env(safe-area-inset-left) + 8px));top:clamp(58px,16vh,136px);bottom:max(clamp(8px,3vh,26px),env(safe-area-inset-bottom));width:min(24vw,310px);display:flex;flex-direction:column}
  #pgMapa .cuenta{margin:0 0 4px 6px;color:var(--mineral);font:500 calc(17px*var(--k))/1.2 var(--texto)}#pgMapa .lista{--al:clamp(44px,7vh,54px);margin:0;padding-right:8px}#pgMapa .lista button{flex:none;font-size:calc(clamp(18px,3vh,24px)*var(--k));padding-right:6px}#pgMapa .lista .rot:after{right:-6px}
+ .aventura #overlay[data-pagina=MAPA] #menuVolver{padding:0 26px 0 20px;background:var(--hoja-azul)}
+ /* Con una página entera abierta, los avisos del navegador esperan: tapaban sus botones */
+ body:has(#overlay.limpia:not([hidden])) #sinGpu{display:none}
  #pgMapa .utiles{position:absolute;z-index:3;right:max(clamp(10px,2vw,28px),calc(env(safe-area-inset-right) + 6px));bottom:max(clamp(10px,3vh,26px),env(safe-area-inset-bottom));display:flex;gap:6px}#pgMapa .utiles button{width:52px;height:52px;cursor:pointer}#pgMapa .utiles .bt .ico{width:44%}#pgMapa .utiles .bt .b{fill-opacity:.94}#pgMapa .utiles button:focus-visible .f{stroke:var(--oro);stroke-width:7}
  #pgMapa .consejo{position:absolute;z-index:3;left:50%;bottom:max(clamp(14px,4vh,34px),env(safe-area-inset-bottom));transform:translateX(-30%);padding:9px 34px;background:var(--hoja-azul);font:500 calc(18px*var(--k))/1.2 var(--texto);opacity:0;transition:opacity .2s;pointer-events:none}#pgMapa.senala .consejo{opacity:1}
  @media(orientation:portrait){#pgMapa>.sombra{width:100%;height:118px;bottom:auto}#pgMapa>.sombra svg{display:none}#pgMapa>.sombra{background:linear-gradient(var(--noche) 62%,#0b122600)}#pgMapa .sitios{top:auto;left:0;right:0;width:auto;height:auto;bottom:calc(84px + env(safe-area-inset-bottom));padding:0 14px}#pgMapa .cuenta{display:none}#pgMapa .lista{flex-direction:row;overflow:auto hidden;touch-action:pan-x;background:var(--hoja-azul);padding:0 16px}#pgMapa .lista button{margin:0;padding-right:18px;white-space:nowrap}}
@@ -50,9 +53,9 @@
   q.putImageData(im,0,0);return o
  }
  // ---- lo que se ve ahora ----
- const ancho=()=>lienzo.clientWidth,alto=()=>lienzo.clientHeight,ap=()=>innerWidth>innerHeight,cx=()=>ap()?ancho()*.62:ancho()/2,cy=()=>ap()?alto()/2:alto()*.46,esc=()=>vista.k*Math.max(ancho()*.62,alto())/L*1.02;
+ const ancho=()=>lienzo.clientWidth,alto=()=>lienzo.clientHeight,ap=()=>innerWidth>innerHeight,cx=()=>ap()?ancho()*.7:ancho()/2,cy=()=>ap()?alto()/2:alto()*.46,esc=()=>vista.k*Math.max(ancho()*.62,alto())/L*1.02;
  const aX=x=>cx()+(x-vista.x)*esc(),aZ=z=>cy()+(z-vista.z)*esc(),deX=x=>(x-cx())/esc()+vista.x,deZ=y=>(y-cy())/esc()+vista.z;
- const acota=()=>{vista.k=clamp(vista.k,.8,6);const m=L/2;vista.x=clamp(vista.x,-m,m);vista.z=clamp(vista.z,-m,m)};
+ const acota=()=>{vista.k=clamp(vista.k,.55,6);const m=L/2;vista.x=clamp(vista.x,-m,m);vista.z=clamp(vista.z,-m,m)};
  const redibuja=()=>{if(!pide)pide=requestAnimationFrame(()=>{pide=0;if(!caja.hidden)pinta()})};
  function pinta(){
   const d=Math.min(devicePixelRatio||1,2),W=ancho(),A=alto();if(lienzo.width!==Math.round(W*d)||lienzo.height!==Math.round(A*d)){lienzo.width=Math.round(W*d);lienzo.height=Math.round(A*d)}g.setTransform(d,0,0,d,0,0);g.globalAlpha=1;g.fillStyle=C.noche;g.fillRect(0,0,W,A);
@@ -70,6 +73,11 @@
  const ESTRELLAS=(()=>{let a=77;const z=()=>(a=(a*16807)%2147483647)/2147483647;return Array.from({length:110},()=>[z()*1000,z()*1000,1.5+z()*z()*5])})();
  // ---- moverlo ----
  const dedos=new Map();let movido=0;
+ // Al abrir se ve todo lo que se conoce, en el hueco que deja libre la lista
+ function encuadra(){
+  const p=[{x:pos.x,z:pos.z},...terreno.LUGARES.filter(s=>bosque.vistos.has(s.id))],xs=p.map(s=>s.x),zs=p.map(s=>s.z),a=[Math.min(...xs)-13,Math.max(...xs)+13],b=[Math.min(...zs)-13,Math.max(...zs)+13];vista.k=1;
+  const u=esc();vista.k=clamp(Math.min(ancho()*(ap()?.5:.92)/((a[1]-a[0])*u),alto()*(ap()?.86:.62)/((b[1]-b[0])*u)),.6,2.2);vista.x=(a[0]+a[1])/2;vista.z=(b[0]+b[1])/2;acota()
+ }
  const va=(x,z,k=vista.k)=>{const a={...vista},t0=performance.now();if(GUI.calma){Object.assign(vista,{x,z,k});acota();redibuja();return}const paso=()=>{const t=clamp((performance.now()-t0)/260),s=1-(1-t)**3;vista.x=lerp(a.x,x,s);vista.z=lerp(a.z,z,s);vista.k=lerp(a.k,k,s);acota();pinta();if(t<1&&!caja.hidden&&!dedos.size)requestAnimationFrame(paso)};paso()};
  const acerca=(f,x=cx(),y=cy())=>{const a=deX(x),b=deZ(y);vista.k*=f;acota();vista.x+=a-deX(x);vista.z+=b-deZ(y);acota();redibuja()};
  lienzo.onpointerdown=e=>{dedos.set(e.pointerId,[e.clientX,e.clientY]);if(dedos.size===1)movido=0;try{lienzo.setPointerCapture(e.pointerId)}catch{}};
@@ -81,7 +89,7 @@
  for(const [i,t,f] of [['mas','Acercar',()=>acerca(1.35)],['menos','Alejar',()=>acerca(1/1.35)],['centro','Volver a ti',()=>va(pos.x,pos.z,Math.max(vista.k,1.900))],['poder','Poner una señal',()=>caja.classList.toggle('senala')]]){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',t);b.title=t;BOTONES.viste(b,{forma:i==='poder'?'astro':'huella',icono:i});b.onclick=f;utiles.append(b)}
  addEventListener('resize',()=>{if(!caja.hidden)redibuja()});
  MENU.pagina('MAPA',{titulo:MAPA.nombre,menu:'Mapa',icono:'mapa',caja,abre(){
-   SABER.pisa(pos.x,pos.z);base||=pergamino();velo=noche();caja.classList.remove('senala');elegido='';vista.k=1.700;vista.x=pos.x;vista.z=pos.z;acota();
+   SABER.pisa(pos.x,pos.z);base||=pergamino();velo=noche();caja.classList.remove('senala');elegido='';encuadra();
    const l=terreno.LUGARES.filter(s=>bosque.vistos.has(s.id));caja.querySelector('.cuenta').textContent=l.length?l.length+' de '+bosque.total+' lugares':'Aún no conoces ningún lugar';lista.replaceChildren(...l.map(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.nombre;b.dataset.id=s.id;ESTILO.viste(b,'marca');b.onclick=()=>elige(s.id);return b}));if(ap()&&l.length)ESTILO.orbita(lista,20);pinta()},
   tecla:e=>{if(e.code==='Tab'&&!e.shiftKey){togglePause(false);return true}const m=14/vista.k,d={ArrowLeft:[-m,0],ArrowRight:[m,0],KeyW:[0,-m],KeyS:[0,m],KeyA:[-m,0],KeyD:[m,0]}[e.code];if(d){vista.x+=d[0];vista.z+=d[1];acota();redibuja();return true}if(/^(Equal|NumpadAdd|BracketRight)$/.test(e.code)){acerca(1.25);return true}if(/^(Minus|NumpadSubtract|Slash)$/.test(e.code)){acerca(.8);return true}if(e.code==='KeyE'){senala(vista.x,vista.z);return true}return false}})
 })();
