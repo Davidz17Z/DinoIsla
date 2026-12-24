@@ -16,7 +16,7 @@ const duelo=(()=>{
  };
 
  // ---- tierra, polvo y piedrecillas ----
- const PIEDRAS=mobile?18:36,trozos=Array.from({length:PIEDRAS},()=>({p:vec(),v:vec(),g:vec(),t:0,s:0})),malla=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),new T.MeshLambertMaterial({color:0x6b5540}),PIEDRAS),pose=new T.Object3D();let turno=0;
+ const PIEDRAS=mobile?18:36,trozos=Array.from({length:PIEDRAS},()=>({p:vec(),v:vec(),g:vec(),t:0,s:0})),malla=new T.InstancedMesh(vegetacion.piedra(1,4.1,1,.8,.85),terreno.viste(new T.MeshLambertMaterial({color:0x6b5540}),2,.4),PIEDRAS),pose=new T.Object3D();let turno=0;
  malla.frustumCulled=false;malla.count=0;scene.add(malla);
  function tierra(x,z,k=1,alto=null){
   const y=(alto??terreno.altura(x,z)-bosque.base),n=Math.round((mobile?5:9)*Math.min(1.5,k+.3));

@@ -69,8 +69,8 @@ const caida=(()=>{
  // ---- en el bosque: siempre están los terrones del borde; lo demás solo durante la escena ----
  const F=new T.Group();bosque.grupo.add(F);
  {
-  const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.72+.55*terreno.ruido(x*1.9+7,z*1.9+y*2.3);p.setXYZ(i,x*k,y*k*.72,z*k*.9)}g.computeVertexNormals();
-  const n=mobile?34:60,o=new T.InstancedMesh(g,new T.MeshLambertMaterial({color:0xffffff}),n),P=new T.Object3D(),col=new T.Color();
+  const g=vegetacion.piedra(2,11.3,1,.72,.9);
+  const n=mobile?34:60,o=new T.InstancedMesh(g,terreno.viste(new T.MeshLambertMaterial({color:0xffffff}),3,.45),n),P=new T.Object3D(),col=new T.Color();
   for(let i=0;i<n;i++){const a=i*2.39996,q=((i*.618)%1),d=2.15+2.1*q*q+.3*Math.sin(i*7),e=(.035+.13*((i*.377)%1)**2.2)*(1.15-.3*q),x=C.x+Math.cos(a)*d,z=C.z+Math.sin(a)*d;P.position.set(x,terreno.altura(x,z)+e*.22,z);P.rotation.set(i,i*2.1,i*.7);P.scale.setScalar(e);P.updateMatrix();o.setMatrixAt(i,P.matrix);o.setColorAt(i,col.set(i%3?0x5a4736:0x6f6a60).multiplyScalar(.75+.5*((i*.29)%1)))}
   o.castShadow=o.receiveShadow=true;o.computeBoundingSphere();F.add(o)
  }

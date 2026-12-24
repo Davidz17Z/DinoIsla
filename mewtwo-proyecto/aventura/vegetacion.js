@@ -164,19 +164,19 @@ const vegetacion=(()=>{
   s.fragmentShader='varying vec3 vPd;varying vec3 vNd;uniform sampler2D detalle;float bulto=.5;vec3 nRoca;\n'+(L?terreno.CAPAS:'')+CABEZA+s.fragmentShader.replace('#include <map_fragment>',DESPEJA+`
    vec3 w3=pow(abs(vNd),vec3(3.));w3/=w3.x+w3.y+w3.z;
    float pr=texture2D(detalle,vPd.zy*.37).b*w3.x+texture2D(detalle,vPd.xz*.37).b*w3.y+texture2D(detalle,vPd.xy*.37).b*w3.z;
-   pr=pr*.62+.38*(texture2D(detalle,vPd.zy*1.7).g*w3.x+texture2D(detalle,vPd.xz*1.7).g*w3.y+texture2D(detalle,vPd.xy*1.7).g*w3.z);
+   ${L&&mobile?'':'pr=pr*.62+.38*(texture2D(detalle,vPd.zy*1.7).g*w3.x+texture2D(detalle,vPd.xz*1.7).g*w3.y+texture2D(detalle,vPd.xy*1.7).g*w3.z);'}
    // grano fino, grietas y manchas de liquen
    vec2 uf=w3.y>.5?vPd.xz:w3.x>.5?vPd.zy:vPd.xy;float fi=.5,lq=.5;if(length(vViewPosition)<20.){fi=texture2D(detalle,uf*4.3).g;lq=texture2D(detalle,uf*.83+.41).a;}
    pr=clamp(pr*.8+.2*fi+.02,0.,1.);bulto=pr;
-   ${L?`vec3 dib=vec3(0.);nRoca=vNd;vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42,qx=dFdx(q),qy=dFdy(q),s=sign(vNd);float ce=smoothstep(20.,6.,length(vViewPosition)),pe=0.;vec3 nn=vec3(0.);
+   ${L&&mobile?`vec3 dib=vec3(0.);vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42;dib=capaC(3.,vec2(q.z,-q.y)).rgb*w3.x+capaC(3.,q.xz).rgb*w3.y+capaC(3.,vec2(q.x,-q.y)).rgb*w3.z;bulto=dot(dib,vec3(.3));pr=mix(.52,pr,.55);}`:L?`vec3 dib=vec3(0.);nRoca=vNd;vec4 mus=vec4(1.,1.,1.,.5);{vec3 q=vPd*.42;float ce=smoothstep(20.,6.,length(vViewPosition)),pe=0.;vec3 nn=vec3(0.);
      // tres lados, y solo se leen los que cuentan
-     if(w3.x>.12){dib+=capaC(3.,vec2(q.z,-q.y),vec2(qx.z,-qx.y),vec2(qy.z,-qy.y)).rgb*w3.x;pe+=w3.x;if(ce>0.){vec2 n=capaN(3.,vec2(q.z,-q.y),vec2(qx.z,-qx.y),vec2(qy.z,-qy.y));nn+=vec3(0.,-n.y,n.x)*w3.x;}}
-     if(w3.y>.12){dib+=capaC(3.,q.xz,qx.xz,qy.xz).rgb*w3.y;pe+=w3.y;if(ce>0.){vec2 n=capaN(3.,q.xz,qx.xz,qy.xz);nn+=vec3(n.x,0.,n.y)*w3.y;}}
-     if(w3.z>.12){dib+=capaC(3.,vec2(q.x,-q.y),vec2(qx.x,-qx.y),vec2(qy.x,-qy.y)).rgb*w3.z;pe+=w3.z;if(ce>0.){vec2 n=capaN(3.,vec2(q.x,-q.y),vec2(qx.x,-qx.y),vec2(qy.x,-qy.y));nn+=vec3(n.x,-n.y,0.)*w3.z;}}
-     dib/=pe;pr=mix(.52,pr,.55);if(vNd.y>.05){mus=capaC(5.,vPd.xz*.8,dFdx(vPd.xz)*.8,dFdy(vPd.xz)*.8);if(ce>0.){vec2 n=capaN(5.,vPd.xz*.8,dFdx(vPd.xz)*.8,dFdy(vPd.xz)*.8);nn=mix(nn/pe,vec3(n.x,0.,n.y),smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9));}}nRoca=normalize(vNd+nn*ce*1.1);}`:''}
+     if(length(vViewPosition)>34.)dib=vec3(pe=1.);else{if(w3.x>.12){dib+=capaC(3.,vec2(q.z,-q.y)).rgb*w3.x;pe+=w3.x;if(ce>0.){vec2 n=capaN(3.,vec2(q.z,-q.y));nn+=vec3(0.,-n.y,n.x)*w3.x;}}
+     if(w3.y>.12){dib+=capaC(3.,q.xz).rgb*w3.y;pe+=w3.y;if(ce>0.){vec2 n=capaN(3.,q.xz);nn+=vec3(n.x,0.,n.y)*w3.y;}}
+     if(w3.z>.12){dib+=capaC(3.,vec2(q.x,-q.y)).rgb*w3.z;pe+=w3.z;if(ce>0.){vec2 n=capaN(3.,vec2(q.x,-q.y));nn+=vec3(n.x,-n.y,0.)*w3.z;}}}
+     dib/=pe;pr=mix(.52,pr,.55);if(vNd.y>.05){mus=capaC(5.,vPd.xz*.8);if(ce>0.){vec2 n=capaN(5.,vPd.xz*.8);nn=mix(nn/pe,vec3(n.x,0.,n.y),smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9));}}nRoca=normalize(vNd+nn*ce*1.1);}`:''}
    float mu=smoothstep(.42,.72,vNd.y+(texture2D(detalle,vPd.xz*.23).a-.5)*.9);
    ${L?'mu=smoothstep(.3,.62,mu+(mus.a-.5)*.45);':''}diffuseColor.rgb*=.42+1.1*pr;${L?'diffuseColor.rgb*=mix(vec3(1.),dib,.95);':''}diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.2,.86)+.02,smoothstep(.62,.7,lq)*.75);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*${L?'mus.rgb*(.8+.4*texture2D(detalle,vPd.xz*.6).r)':'(.6+.9*texture2D(detalle,vPd.xz*.6).r)'},mu*.88);`).replace('#include <normal_fragment_begin>',L?'#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(nRoca,0.)).xyz);':RELIEVE?`#include <normal_fragment_begin>
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.23,.055)*${L?'mus.rgb*(.8+.4*texture2D(detalle,vPd.xz*.6).r)':'(.6+.9*texture2D(detalle,vPd.xz*.6).r)'},mu*.88);`).replace('#include <normal_fragment_begin>',L&&!mobile?'#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(nRoca,0.)).xyz);':RELIEVE?`#include <normal_fragment_begin>
    {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition),r1=cross(pY,normal),r2=cross(normal,pX);float dt=dot(pX,r1)*faceDirection,al=.055*smoothstep(22.,5.,length(vViewPosition));vec3 gr=sign(dt)*(dFdx(bulto)*r1+dFdy(bulto)*r2)*al;normal=normalize(abs(dt)*normal-gr);}`:'#include <normal_fragment_begin>');
   conFundido(s,paso,'vFunde=vec2(1.-smoothstep(corteRoca*.82,corteRoca,length((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz-jugador.xz)),1.);')
  };return roca};
@@ -304,7 +304,7 @@ const vegetacion=(()=>{
   const t=taller(),R=vec(),A=vec(),o=vec(),nor=vec(),n=8;
   for(let i=0;i<n;i++){
    const a=i/n*TAU+entre(-.25,.25),l=entre(.62,.85),dir=vec(Math.cos(a),0,Math.sin(a)),sube=entre(.5,.75);
-   A.copy(dir).multiplyScalar(l*.5);A.y=l*.5*sube;o.copy(A);o.y+=.02;R.set(-dir.z,0,dir.x).multiplyScalar(l*.27);nor.set(dir.x*.35,.9,dir.z*.35).normalize();
+   A.copy(dir).multiplyScalar(l*.5);A.y=l*.5*sube;o.copy(A);o.y+=.02;R.set(-dir.z,0,dir.x).multiplyScalar(l*.215);nor.set(dir.x*.35,.9,dir.z*.35).normalize();
    t.carta(o,R,A,nor,'helecho',mezclaC(tono(0x3e6d2c),tono(0x93bd4d),azar()),.4)
   }
   return t.fin()
@@ -585,5 +585,5 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);
   const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;refresca(Math.abs(suave-suaveLista)>.04)
  }
- return {grupo,U,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
+ return {grupo,U,piedra,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
 })();

@@ -30,7 +30,7 @@ async function probar(parte) {
   });
   const t0 = Date.now();
   await p.goto('file://' + path.join(raiz, 'dist', movil ? 'Aventura-Movil.html' : 'Aventura-PC.html'));
-  await p.waitForFunction(() => window.juegoPuesto);
+  await p.waitForFunction(() => window.juegoPuesto, null, {polling: 50});
   console.log(`${cual} · carga en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   if (!await p.evaluate(() => typeof bosque !== 'undefined')) { comprueba(false, 'el juego arranca: ' + errores.join(' | ')); await navegador.close(); return; }
   await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene && !e.visto && (e.visto = 1)) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; });
@@ -403,7 +403,7 @@ async function probar(parte) {
   await p.evaluate(() => { togglePause(false); eligePersonaje('astraver', null); pos.set(-8, floorY(), 9); vel.set(0, 0, 0); vy = 0; __step(40); camYaw = 1.1; dist = 3.7; __step(3); partida.anota('prueba', {a: 1}); });
   const lee = () => p.evaluate(() => ({quien: idJugador(), x: +pos.x.toFixed(1), z: +pos.z.toFixed(1), giro: +camYaw.toFixed(2), lejos: +dist.toFixed(2), lugares: bosque.vistos.size, texto: document.getElementById('lugares').textContent, tiempo: Math.round(partida.tiempo), nota: partida.recuerda('prueba')?.a, panel: !document.getElementById('partida').hidden, titulo: document.getElementById('partidaTitulo').textContent}));
   const boton = t => p.evaluate(t => { const b = [...document.querySelectorAll('#partida button')].find(b => b.textContent.startsWith(t)); if (!b) return false; b.click(); return true; }, t);
-  const recarga = async () => { await p.evaluate(() => partida.copiada); await p.reload(); await p.waitForFunction(() => typeof partida !== 'undefined' && document.getElementById('partida')); await p.evaluate(() => partida.lista); await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene && !e.visto && (e.visto = 1)) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; }); await avanza(40); };
+  const recarga = async () => { await p.evaluate(() => partida.copiada); await p.reload(); await p.waitForFunction(() => typeof partida !== 'undefined' && document.getElementById('partida'), null, {polling: 50}); await p.evaluate(() => partida.lista); await p.evaluate(() => { const d = renderer.render.bind(renderer); renderer.render = (e, c) => { if (__dibuja || e !== scene && !e.visto && (e.visto = 1)) d(e, c); else { e.updateMatrixWorld(); c.updateMatrixWorld(); } }; }); await avanza(40); };
   const antes = await lee(), escrita = await p.evaluate(() => localStorage.getItem('aventura-partida')); await recarga();
   const abre = await lee(), intacta = await p.evaluate(() => { __step(700); dispatchEvent(new Event('pagehide')); return localStorage.getItem('aventura-partida'); });
   comprueba(abre.panel && intacta && JSON.parse(intacta).tiempo === JSON.parse(intacta).tiempo && Math.abs(JSON.parse(intacta).x - JSON.parse(escrita).x) < .3, 'al abrir pregunta si continuar: ' + JSON.stringify(abre)); await foto('continuar');
@@ -419,7 +419,7 @@ async function probar(parte) {
   comprueba(rotos.every(r => r[1]), 'la partida no se pierde aunque el navegador falle al darla: ' + JSON.stringify(rotos));
   // Las páginas del menú: cada una abre, cabe en la pantalla, nada tapa sus botones y no asoma nada de lo de jugar
   const paginas = {};
-  for (const [pagina, como] of [['Pausa', 'PAUSA'], ['Personaje', 'PERSONAJE'], ['Controles', 'CONTROLES'], ['Ajustes', 'GRÁFICOS']]) {
+  for (const [pagina, como] of [['Pausa', 'PAUSA'], ['Personaje', 'PERSONAJE'], ['Controles', 'CONTROLES'], ['Ajustes', 'GRÁFICOS'], ['Créditos', 'CRÉDITOS']]) {
     paginas[pagina] = await p.evaluate(async ([pagina, como]) => {
       const pinta = () => new Promise(r => setTimeout(r, 30)); togglePause(false); await pinta(); togglePause(true); await pinta(); if (como !== 'PAUSA') [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === pagina).click();
       return new Promise(ya => setTimeout(() => {
