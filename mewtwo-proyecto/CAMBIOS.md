@@ -2,6 +2,12 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Suelo nítido de cerca y movimiento más parejo (v45)
+
+- **Suelo y rocas en el móvil**: con el detalle reducido, su dibujo se apagaba a unos 5 m; ahora llega a unos 11 (`terreno.lejania`, `vegetacion.js`) y se lee un punto más fino; la segunda capa y el relieve solo se leen donde cuentan (`terreno.js`). Las hojas vuelven a su filtro de antes.
+- **Golpecitos** (`rendimiento.js`): tres o cuatro cuadros tarde por segundo casi no bajan la cuenta de FPS, pero se ven como tironcitos del cuerpo. El regulador los cuenta (`golpes`) y baja un escalón; si así no se reducen a la mitad, devuelve la calidad y espera dos minutos. Tras bajar por eso, tarda más en volver a probar el de arriba.
+- Probado y descartado: suavizar la duración de cada paso (empeora si el aviso de cuadro llega a tiempo) y dibujar un cuadro cada dos refrescos (es un tope de 60).
+
 ## Más nitidez a los mismos FPS en el móvil (v44)
 
 Medido en un teléfono de verdad (Mali-G57, «Ultra»): lo que pesa son los puntos de la pantalla que ocupan los árboles y el suelo. La hierba, las sombras, el agua, los personajes y el sonido casi no cuentan.

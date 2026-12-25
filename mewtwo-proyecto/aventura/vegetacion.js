@@ -68,7 +68,7 @@ const vegetacion=(()=>{
    for(let y=0;y<l;y++)for(let x=0;x<l;x++){const a=((q+(y*q/l|0))*n+q+(x*q/l|0))*4,k=((l+y)*N2+l+x)*4;todo[k]=px[a];todo[k+1]=px[a+1];todo[k+2]=px[a+2];todo[k+3]=255}
   }
   const t=new T.DataTexture(todo,N2,N2);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;
-  t.anisotropy=mobile?1:Math.min(gfx.aniso,4);t.needsUpdate=true;return sueltaDatos(t)
+  t.anisotropy=Math.min(gfx.aniso,mobile?2:4);t.needsUpdate=true;return sueltaDatos(t)
  })();
 
  // ---- corteza de verdad: placas alargadas con grietas hondas entre ellas, y vetas finas encima. R y G, hacia dónde mira cada punto (relieve);
@@ -593,7 +593,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   U.soplo.value=fichaJugador().capacidades.levita?.35+clamp(vel.length()/6)*.9:0;
   hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;
   const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);
-  const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;terreno.lejania.value=1+.75*suave;refresca(Math.abs(suave-suaveLista)>.04)
+  const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;terreno.lejania.value=1+(mobile?.2:.75)*suave;refresca(Math.abs(suave-suaveLista)>.04)
  }
  return {grupo,U,piedra,mata:arbustos.cerca,follaje,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
 })();

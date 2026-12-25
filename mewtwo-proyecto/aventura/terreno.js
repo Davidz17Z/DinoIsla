@@ -173,8 +173,10 @@ const terreno=(()=>{
      N=vec2(2.,w2);if(N.y>A.y){B=A;A=N;}else if(N.y>B.y)B=N;N=vec2(3.,w3);if(N.y>A.y){B=A;A=N;}else if(N.y>B.y)B=N;N=vec2(4.,w4);if(N.y>A.y){B=A;A=N;}else if(N.y>B.y)B=N;
      int a=int(A.x),b=int(B.x);float wa=A.y,wb=B.y;
      ${mobile?`// móvil: todas las capas al mismo tamaño, relieve solo de la que manda y nada más
-     vec2 q=p*.53;vec4 ca=texture(capasColor,vec3(q,float(a))),cb=texture(capasColor,vec3(q,float(b)));vec2 na=texture(capasForma,vec3(q,float(a))).rg*2.-1.;na.y=-na.y;ca.rgb*=3.571;cb.rgb*=3.571;
-     float cerN=smoothstep(14.,5.,vd),t=clamp((wb-wa+.55*(cb.a-ca.a))/.22+.5,0.,1.)*smoothstep(.04,.2,wb);ca=mix(ca,cb,t);na*=1.-t;tie=mix(a==2||a==4?1.:0.,b==2||b==4?1.:0.,t);dib=ca.rgb;`:`float ea=deLado?2.9:1.8;
+     vec2 q=p*.53,na=vec2(0.);vec4 ca=texture(capasColor,vec3(q,float(a)),-.6);ca.rgb*=3.571;tie=a==2||a==4?1.:0.;
+     float cerN=smoothstep(14.,5.,vd),t=0.;
+     if(wb>.04){vec4 cb=texture(capasColor,vec3(q,float(b)),-.6);cb.rgb*=3.571;t=clamp((wb-wa+.55*(cb.a-ca.a))/.22+.5,0.,1.)*smoothstep(.04,.2,wb);ca=mix(ca,cb,t);tie=mix(tie,b==2||b==4?1.:0.,t);}   // la segunda, solo donde pesa
+     if(cerN>0.){na=texture(capasForma,vec3(q,float(a))).rg*2.-1.;na.y=-na.y;na*=1.-t;}dib=ca.rgb;`:`float ea=deLado?2.9:1.8;
      vec4 ca=capaC(float(a),p/ea);vec2 na=vec2(0.);float cerN=smoothstep(24.,7.,vd);if(cerN>0.)na=capaN(float(a),p/ea);
      if(wb>.04){vec4 cb=capaC(float(b),p/ea);float ha=wa+.55*ca.a,hb=wb+.55*cb.a,t=clamp((hb-ha)/.22+.5,0.,1.)*smoothstep(.04,.2,wb);if(cerN>0.)na=mix(na,capaN(float(b),p/ea),t);ca=mix(ca,cb,t);tie=mix(a==2||a==4?1.:0.,b==2||b==4?1.:0.,t);}else tie=a==2||a==4?1.:0.;
      // la misma capa, más grande y girada: rompe la repetición

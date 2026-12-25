@@ -4,10 +4,10 @@
 // si va igual, lo que frena no es el dibujo (se deja la calidad y se dice). Nada es para siempre: cada cierto tiempo se vuelve a comparar, porque
 // al abrir el juego el teléfono está ocupado y entonces nada parece ayudar.
 const RENDIMIENTO=(()=>{
- const GUARDA='aventura-ritmo-7',PASOS=[[0,0],[1,0],[1,.22],[2,.4],[2,.6],[3,.8],[3,1],[3,1.4]];   // [detalle reducido, cuánto se baja la nitidez]
+ const GUARDA='aventura-ritmo-8',PASOS=[[0,0],[1,0],[1,.22],[2,.4],[2,.6],[3,.8],[3,1],[3,1.2],[3,1.4]];   // [detalle reducido, cuánto se baja la nitidez]
  const alto=(mobile?.3:.42)*1e6,ventana=900,E={paso:0,grafica:0,procesador:0,ajeno:false,cuadros:0,tirones:0,peor:0};
  const escala=p=>{if(!gfx.dyn)return 1;const lleno=canvas.width*canvas.height/renderScale**2,min=Math.min(1,Math.max(.3,Math.sqrt(alto/lleno)));return Math.pow(mobile?Math.max(.6,min):Math.min(.62,min),PASOS[p][1])};
- const FONDO=PASOS.length-1,MEDIO=2;let desde=0,l=[],bueno=0,espera=3,subio=-1e9,quieto=0,abajo=0,mejor=0,compara=null,calma=3,toca=0;
+ const FONDO=PASOS.length-1,MEDIO=2;let desde=0,l=[],bueno=0,espera=3,subio=-1e9,quieto=0,abajo=0,mejor=0,compara=null,calma=3,toca=0,golpes=0,ensayo=null,sordo=0;
  function pon(p){
   E.paso=clamp(p,0,PASOS.length-1);while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
   const e=escala(E.paso);if(Math.abs(e-renderScale)>.004){renderScale=e;resize()}
@@ -21,10 +21,17 @@ const RENDIMIENTO=(()=>{
   E.cuadros++;if(ms>50){E.tirones++;E.peor=Math.max(E.peor,ms)}
   l.push(ms);const T=now-desde;if(T<ventana||l.length<8)return;
   // dos cuadros malos sueltos (algo que se prepara la primera vez) no cuentan
-  const n=l.length,o=l.sort((a,b)=>a-b).slice(0,n-2),fps=1000*o.length/o.reduce((a,b)=>a+b,0),tarde=o.filter(x=>x>19.5).length/n,meta=Math.min(60,gfx.fps||60);
+  const flojos=l.filter(x=>x>19.5&&x<50).length,n=l.length,o=l.sort((a,b)=>a-b).slice(0,n-2),fps=1000*o.length/o.reduce((a,b)=>a+b,0),tarde=o.filter(x=>x>19.5).length/n,meta=Math.min(60,gfx.fps||60);
   diagnostico.fps=n*1000/T;diagnostico.peor=Math.min(diagnostico.peor,diagnostico.fps);desde=now;l=[];if(now<quieto)return;
+  // Tres o cuatro cuadros tarde por segundo casi no bajan la cuenta (56 de 60), pero se ven como golpecitos del cuerpo. «golpes» son los de los
+  // últimos 4 s, más o menos: si son muchos se baja un escalón, y si así no se reducen a la mitad, no es el dibujo: se devuelve y se deja un rato
+  golpes=golpes*.78+flojos;
+  if(ensayo&&++ensayo.n>=6){const e=ensayo;ensayo=null;if(golpes>e.golpes*.55&&E.paso===e.paso+1&&fps>=meta*.92){pon(e.paso);sordo=now+12e4;golpes=0;quieto=now+500;return}}
+  if(!gfx.fps&&golpes>6&&!ensayo&&now>sordo&&fps>=meta*.92&&tarde<=.12&&E.paso<FONDO&&!E.ajeno&&!compara){
+   ensayo={golpes,paso:E.paso,n:0};espera=Math.min(90,Math.max(25,now-subio<20000?espera*2:espera));bueno=0;pon(E.paso+1);quieto=now+500;return
+  }
   if(fps<meta*.92||!gfx.fps&&tarde>.12){
-   bueno=0;
+   bueno=0;ensayo=null;
    if(compara){   // un rato con la calidad devuelta («arriba») o quitada («abajo»): ¿cambia algo?
     const c=compara;compara=null;calma=Math.min(120,calma*2);toca=now+calma*1000;
     if(c.va==='arriba'){if(fps<c.fps*.9){pon(FONDO);toca=now+3e5;quieto=now+500}else E.ajeno=true}
@@ -77,5 +84,5 @@ const RENDIMIENTO=(()=>{
   return E.medida=r.join(' · ')
  }
  const informe=mundo.informe;mundo.informe=()=>informe()+' · escalón '+E.paso+' de '+(PASOS.length-1)+' · tarjeta '+(E.grafica?E.grafica.toFixed(1)+' ms':'sin medir')+', procesador '+E.procesador.toFixed(1)+' ms'+(E.ajeno?' · bajar la calidad no ayuda':'')+' · tirones de más de 50 ms: '+E.tirones+' en '+E.cuadros+' cuadros'+(E.tirones?', el peor '+Math.round(E.peor)+' ms':'')+(E.medida?'\nMedida, ms por cuadro: '+E.medida:'');
- return Object.assign(E,{pon,PASOS,mideEquipo,reinicia(){pon(0);bueno=0;espera=3;abajo=mejor=toca=0;calma=3;compara=null;E.ajeno=false}})
+ return Object.assign(E,{pon,PASOS,mideEquipo,reinicia(){pon(0);bueno=0;espera=3;golpes=0;ensayo=null;sordo=0;abajo=mejor=toca=0;calma=3;compara=null;E.ajeno=false}})
 })();
