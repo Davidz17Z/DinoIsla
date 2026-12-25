@@ -22,8 +22,10 @@ html = html.replace(/<script type="text\/plain" (data-imagen|id)="([\w-]+)">([A-
 // El código del juego
 html = html.replace(/<script type="text\/plain" data-juego>\n([\s\S]*?)<\/script>/g, (_, t) => `<script type="text/plain" data-juego data-de="${saca(`juego-${++n}.js`, t)}"></script>`);
 if (n !== 2 || sueltos < 40) { console.error(`La página no tiene la forma esperada: ${n} partes de código y ${sueltos} archivos`); process.exit(1); }
-html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><script>window.APP_AVENTURA={}</script>');
-if (!html.includes('window.APP_AVENTURA={}')) { console.error('No se encuentra dónde avisar de que es la app'); process.exit(1); }
+// Esto tiene que estar antes que el juego: la portada mira si hay botón de salir
+const presta = pc ? "{sal(){window.appFuera?.();window.chrome.webview.postMessage('sal')}}" : '{}';
+html = html.replace('<meta charset="utf-8">', () => `<meta charset="utf-8"><script>window.APP_AVENTURA=${presta}</script>`);
+if (!html.includes('window.APP_AVENTURA=' + presta)) { console.error('No se encuentra dónde avisar de que es la app'); process.exit(1); }
 fs.writeFileSync(path.join(casa, 'index.html'), html);
 console.log(`App: ${sueltos + 1} archivos, página de ${(html.length / 1048576).toFixed(2)} MB`);
 if (args.includes('--solo-archivos')) process.exit(0);

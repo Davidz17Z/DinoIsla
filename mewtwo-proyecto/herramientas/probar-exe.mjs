@@ -17,11 +17,11 @@ const pantalla = n => { const f = path.join(process.env.RUNNER_TEMP || '.', n + 
 const tecla = t => ps(`(New-Object -ComObject WScript.Shell).AppActivate('Aventura')|Out-Null;Start-Sleep -Milliseconds 300;Add-Type -AssemblyName System.Windows.Forms;[System.Windows.Forms.SendKeys]::SendWait('${t}')`);
 
 async function abre() {
-  const t = Date.now(), p = spawn(exe, [], {stdio: 'ignore', env: {...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PUERTO} --enable-unsafe-swiftshader`}});
+  const t = Date.now(), p = spawn(exe, [], {stdio: 'ignore', env: {...process.env, AVENTURA_PRUEBA: `--remote-debugging-port=${PUERTO} --enable-unsafe-swiftshader`}});
   let fin = null; p.on('exit', c => { fin = c; });
-  let b = null;
-  for (let i = 0; i < 60 && !b && fin === null; i++) { await espera(500); b = await chromium.connectOverCDP(`http://127.0.0.1:${PUERTO}`).catch(() => null); }
-  if (!b) { pantalla('no-abre'); throw Error('no se abre; salida ' + fin); }
+  let b = null, nota = '';
+  for (let i = 0; i < 60 && !b && fin === null; i++) { await espera(500); b = await chromium.connectOverCDP(`http://127.0.0.1:${PUERTO}`, {timeout: 20000}).catch(e => { nota = e.message; return null; }); }
+  if (!b) { pantalla('no-abre'); throw Error('no se abre; salida ' + fin + ' · ' + nota); }
   const g = b.contexts()[0].pages()[0], errores = [];
   g.on('pageerror', e => errores.push(e.message)); g.on('console', m => m.type() === 'error' && errores.push(m.text().slice(0, 200)));
   return {p, b, g, errores, t, get fin() { return fin; }};

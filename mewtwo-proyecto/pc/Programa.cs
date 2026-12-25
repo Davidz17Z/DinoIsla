@@ -108,8 +108,9 @@ namespace Aventura
 
         async Task Prepara()
         {
+            // AVENTURA_PRUEBA: con qué más se abre en las pruebas (herramientas/probar-exe.mjs); normalmente no existe
             // La partida se guarda en la carpeta del usuario: cambiar el .exe por otro más nuevo no la toca
-            var opciones = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required", "es");
+            var opciones = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required " + Environment.GetEnvironmentVariable("AVENTURA_PRUEBA"), "es");
             var entorno = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Programa.Carpeta, "datos"), opciones);
             await web.EnsureCoreWebView2Async(entorno);
             var c = web.CoreWebView2;
