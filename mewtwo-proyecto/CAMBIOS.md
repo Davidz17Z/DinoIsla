@@ -2,6 +2,12 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## La pantalla del teléfono ya no se queda en 60 (v52)
+
+- **Lo que pasaba**: Android mira a cuántos cuadros va lo que hay en pantalla y baja la pantalla hasta ahí. En un teléfono de 120 Hz el juego empezaba a 80 y, al rato, la pantalla bajaba a 60 y ya no volvía, tampoco en pausa. Lo que pide cada superficie cuenta según lo que ocupa, y la que pedía 120 medía 2×2 puntos.
+- **App de Android**: la petición sale ahora de una franja transparente que ocupa un cuarto de la pantalla. Un vigilante mide cada pocos segundos a cuánto deja ir el teléfono y, si baja, lo vuelve a pedir de otra manera (cinco en total). Cada cambio queda apuntado en Ajustes → Imagen.
+- **`RENDIMIENTO.despierta()`**: cuando la pantalla vuelve a su velocidad, el juego busca otra vez cuánto puede dar, sin esperar tres minutos.
+
 ## Cuatro patas cortas, bailarina y tope de cuadros a la vista (v51)
 
 - **Dos formas de cuerpo nuevas para las peleas**: `cuadrupedo-bajo` (patas cortas, cabeza baja) y `bailarina` (de puntillas, golpes de baile). `POSES` busca primero la postura propia y, si no la hay, la de cuatro patas.
