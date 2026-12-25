@@ -14,16 +14,16 @@ if(__MOVIL__){let q='';try{q=JSON.parse(localStorage.getItem('mewtwoGraficos'))?
 (async()=>{
  const listas=window.IMAGENES_AVENTURA={},respira=()=>new Promise(f=>setTimeout(f,0));
  // Los sonidos vienen escritos en letras dentro de la página: se pasan a archivos de verdad y se sueltan las letras (eran 30 MB ocupados siempre)
- const archivos=window.ARCHIVOS_AVENTURA=new Map(),sonidos=(async()=>{for(const s of document.querySelectorAll('script[id^="archivo-"]'))try{archivos.set(s.id.slice(8),await (await fetch('data:audio/mpeg;base64,'+s.textContent)).blob());s.remove()}catch{}})();
+ const archivos=window.ARCHIVOS_AVENTURA=new Map(),sonidos=(async()=>{for(const s of document.querySelectorAll('script[id^="archivo-"]'))try{archivos.set(s.id.slice(8),await (await fetch(s.dataset.de||'data:audio/mpeg;base64,'+s.textContent)).blob());s.remove()}catch{}})();
  await Promise.all([...document.querySelectorAll('script[data-imagen]')].map(async s=>{
   try{
-   const i=new Image();i.src='data:image/webp;base64,'+s.textContent;await i.decode();
+   const i=new Image();i.src=s.dataset.de||'data:image/webp;base64,'+s.textContent;await i.decode();
    const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);listas[s.dataset.imagen]=x.getImageData(0,0,c.width,c.height);c.width=c.height=0
   }catch(e){console.warn('No se abre el dibujo '+s.dataset.imagen,e)}
   s.remove()
  }));
  await sonidos;
- for(const s of document.querySelectorAll('script[data-juego]')){await respira();const n=document.createElement('script');n.textContent=s.textContent;s.remove();document.body.append(n);n.remove()}
+ for(const s of document.querySelectorAll('script[data-juego]')){await respira();const n=document.createElement('script');if(s.dataset.de){n.src=s.dataset.de;const ya=new Promise((si,no)=>{n.onload=si;n.onerror=()=>no(Error('No se abre '+n.src))});s.remove();document.body.append(n);await ya}else{n.textContent=s.textContent;s.remove();document.body.append(n)}n.remove()}   // «data-de»: en la app, lo mismo en un archivo aparte (herramientas/app.mjs)
  for(const n in listas)delete listas[n];   // ya están en la tarjeta gráfica
  window.juegoPuesto=true
 })();

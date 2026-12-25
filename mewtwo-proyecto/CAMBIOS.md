@@ -2,6 +2,12 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## La aventura, como app de Android (v46)
+
+- **`android/`**: una app aparte de DinoIsla (`com.aventura.juego`), sin permisos y sin internet. **`herramientas/app.mjs`** saca el juego de `Aventura-Movil.html` a archivos sueltos y la compila. Cómo se usa y la firma: `android/LEEME.md`.
+- **`arranque.html`**: si una etiqueta trae `data-de`, lee ese archivo en vez del texto de dentro. **`app.js`**: el botón «atrás», la pausa al salir y copiar o guardar la partida con lo que presta la app. En los HTML no hace nada.
+- Los HTML siguen igual: con ellos se prueba, y son la versión para PC.
+
 ## Suelo nítido de cerca y movimiento más parejo (v45)
 
 - **Suelo y rocas en el móvil**: con el detalle reducido, su dibujo se apagaba a unos 5 m; ahora llega a unos 11 (`terreno.lejania`, `vegetacion.js`) y se lee un punto más fino; la segunda capa y el relieve solo se leen donde cuentan (`terreno.js`). Las hojas vuelven a su filtro de antes.

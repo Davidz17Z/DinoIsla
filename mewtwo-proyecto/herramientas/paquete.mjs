@@ -10,12 +10,12 @@ import {fileURLToPath} from 'node:url';
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 execFileSync(process.execPath, [path.join(raiz, 'herramientas', 'compilar.mjs')], {stdio: 'inherit'});
 
-const INCLUYE = ['PARA-IA.md', 'Claude-para-Astra-Paso-6.md', 'Claude-para-Astra-Paso-9.md', 'PLAN-BASE-SOLIDA.md', 'INTERFAZ-PERSONAJES.md', 'CAMBIOS.md', 'LEEME.md', 'package.json', 'src', 'aventura', 'datos', 'privado', 'editor', 'herramientas', 'modelado', 'vendor', 'otros',
+const INCLUYE = ['PARA-IA.md', 'Claude-para-Astra-Paso-6.md', 'Claude-para-Astra-Paso-9.md', 'PLAN-BASE-SOLIDA.md', 'INTERFAZ-PERSONAJES.md', 'CAMBIOS.md', 'LEEME.md', 'package.json', 'src', 'aventura', 'datos', 'privado', 'editor', 'herramientas', 'android', 'modelado', 'vendor', 'otros',
   'dist/Charmander-PC.html', 'dist/Charmander-Movil.html', 'dist/Aventura-PC.html', 'dist/Aventura-Movil.html', 'dist/Editor-Datos.html'];
 const archivos = [];
 const recorre = rel => {
   const f = path.join(raiz, rel);
-  if (!fs.existsSync(f)) return;
+  if (!fs.existsSync(f) || /^privado\/firma$|^android\/(\.gradle|build|local\.properties|app\/build|app\/src\/main\/assets)$/.test(rel)) return;   // ni la firma de la app ni lo que se fabrica al compilarla
   if (fs.statSync(f).isDirectory()) for (const h of fs.readdirSync(f).sort()) recorre(rel + '/' + h);
   else archivos.push(rel);
 };

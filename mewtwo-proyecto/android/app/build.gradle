@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+// La versión la pone herramientas/app.mjs. La firma sale de privado/firma/ (no está en GitHub): sin ella, se firma como app de prueba.
+def firma = new File(rootDir, '../privado/firma/firma.properties'), datosFirma = new Properties()
+if (firma.exists()) firma.withInputStream { datosFirma.load(it) }
+
+android {
+    namespace 'com.aventura.juego'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.aventura.juego'
+        minSdk 26
+        targetSdk 34
+        versionCode((findProperty('numero') ?: '1') as int)
+        versionName((findProperty('numero') ?: '1').toString())
+    }
+    signingConfigs {
+        if (firma.exists()) aventura {
+            storeFile new File(firma.parentFile, datosFirma.archivo)
+            storePassword datosFirma.clave
+            keyAlias datosFirma.alias
+            keyPassword datosFirma.clave
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig firma.exists() ? signingConfigs.aventura : signingConfigs.debug
+        }
+    }
+    lint { checkReleaseBuilds false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

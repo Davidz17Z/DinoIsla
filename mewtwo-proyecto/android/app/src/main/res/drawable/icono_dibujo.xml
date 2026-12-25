@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dos cuernos y una estrella, con el pincel de aventura/gui/trazo.js -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="30" android:translateY="31" android:scaleX="2" android:scaleY="2">
+        <path android:fillColor="#EFE5CC" android:pathData="M10.82 19.65L10.71 20.61L9.95 21.22L8.99 21.11L8.32 20.94L7.34 20.72L6.13 20.36L4.82 19.81L3.54 18.96L2.49 17.77L1.9 16.4L1.54 15L1.34 13.53L1.31 12.04L1.48 10.57L1.87 9.12L2.62 7.76L3.66 6.49L4.85 5.35L6.02 4.35L7.05 3.55L7.8 3L7.8 3L7.42 3.86L6.76 4.98L6 6.28L5.28 7.62L4.75 8.87L4.53 9.88L4.56 10.79L4.73 11.81L5.03 12.84L5.44 13.81L5.9 14.66L6.31 15.23L6.65 15.7L7.24 16.3L8.02 17.01L8.86 17.73L9.65 18.38L10.21 18.89ZM14.05 21.22L13.29 20.61L13.18 19.65L13.79 18.89L14.35 18.38L15.14 17.73L15.98 17.01L16.76 16.3L17.35 15.7L17.69 15.23L18.1 14.66L18.56 13.81L18.97 12.84L19.27 11.81L19.44 10.79L19.47 9.88L19.25 8.87L18.72 7.62L18 6.28L17.24 4.98L16.58 3.86L16.2 3L16.2 3L16.95 3.55L17.98 4.35L19.15 5.35L20.34 6.49L21.38 7.76L22.13 9.12L22.52 10.57L22.69 12.04L22.66 13.53L22.46 15L22.1 16.4L21.51 17.77L20.46 18.96L19.18 19.81L17.87 20.36L16.66 20.72L15.68 20.94L15.01 21.11Z"/>
+        <path android:fillColor="#E3BB63" android:pathData="M12 6.9C12.76 9.45 14.05 10.74 16.6 11.5C14.05 12.26 12.76 13.55 12 16.1C11.24 13.55 9.95 12.26 7.4 11.5C9.95 10.74 11.24 9.45 12 6.9Z"/>
+    </group>
+</vector>

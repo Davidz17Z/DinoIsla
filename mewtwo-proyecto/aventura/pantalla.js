@@ -1,6 +1,7 @@
 // Pantalla completa en el móvil. El navegador solo deja entrar cuando se toca la pantalla: con «Siempre», entra con el primer toque y, si se
 // sale (al deslizar para volver o al cambiar de aplicación), entra otra vez con el siguiente. Se cambia en Ajustes.
-if(mobile)(()=>{
+if(mobile&&window.APP_AVENTURA)$('expand')?.remove();   // la app ya ocupa toda la pantalla
+else if(mobile)(()=>{
  const GUARDA='aventura-pantalla-completa',raiz=document.documentElement,entra=raiz.requestFullscreen||raiz.webkitRequestFullscreen,sale=document.exitFullscreen||document.webkitExitFullscreen,puede=!!entra&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true);
  const llena=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||matchMedia('(display-mode:fullscreen)').matches;
  document.head.insertAdjacentHTML('beforeend','<style>.siempre-llena #expand{display:none!important}</style>');   // si entra sola, el botón sobra

@@ -59,7 +59,8 @@
   pantalla('¿Cargar esta partida?',resumen(d)+'. La de ahora se aparta y podrás recuperarla.',[['Sí, cargar',()=>{partida.cambia(d);marcador();juega()},'si'],['No, volver',llevar]])
  }
  function baja(){
-  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(partida.foto(),null,1)],{type:'application/json'}));a.href=u;a.download='partida-aventura.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);aviso('Mira en tus descargas: partida-aventura.json')
+  const texto=JSON.stringify(partida.foto(),null,1);if(window.APP_AVENTURA?.guarda){window.appAvisa=aviso;window.APP_AVENTURA.guarda('partida-aventura.json',texto);return}
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([texto],{type:'application/json'}));a.href=u;a.download='partida-aventura.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);aviso('Mira en tus descargas: partida-aventura.json')
  }
  archivo.onchange=async()=>{const f=archivo.files[0];archivo.value='';if(!f)return;if(f.size>1e6){aviso('Ese archivo es demasiado grande para ser una partida.');return}carga(await f.text())};
  const marcador=()=>mundo.alDescubrir?.(bosque.vistos.size,bosque.total);
