@@ -84,7 +84,7 @@ namespace Aventura
         {
             Text = "Aventura";
             BackColor = Color.FromArgb(11, 18, 38);
-            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("icono")) Icon = new Icon(s);
             StartPosition = FormStartPosition.CenterScreen;
             MinimumSize = new Size(800, 480);
             var zona = Screen.PrimaryScreen.WorkingArea;

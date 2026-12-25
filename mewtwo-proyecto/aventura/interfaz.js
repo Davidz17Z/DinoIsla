@@ -48,7 +48,7 @@
  $('gfxOpen').addEventListener('click',()=>{$('gfxGpu').textContent='Tarjeta gráfica: '+gpu+' · '+Math.round(diagnostico.fps)+' FPS'+(RENDIMIENTO.paso?' · calidad bajada sola para ir fluido ('+RENDIMIENTO.paso+' de '+(RENDIMIENTO.PASOS.length-1)+')':'')+(RENDIMIENTO.ajeno?' · Bajar la calidad no lo acelera: lo frena otra cosa (el navegador, el ahorro de batería u otro programa).':'')+(RENDIMIENTO.paso>4&&!LIGERO?' · Prueba la calidad «Baja»: tiene un dibujo propio para gráficas flojas y puede verse más nítida.':'')+(INTEGRADA&&!mobile&&RENDIMIENTO.paso?' · Es la gráfica integrada. Si tu PC tiene otra más potente: Windows → Configuración → Pantalla → Gráficos → tu navegador → Alto rendimiento.':'')});
  if(/swiftshader|llvmpipe|basic render|software/i.test(gpu)){
   const caja=document.createElement('div'),p=document.createElement('p'),b=document.createElement('button');caja.id='sinGpu';caja.setAttribute('role','alert');
-  p.textContent='El navegador está dibujando sin la tarjeta gráfica y el juego irá lento. Activa «Usar aceleración por hardware» en los ajustes del navegador (Sistema) y reinícialo.';
+  p.textContent=window.APP_AVENTURA?'El juego se está dibujando sin la tarjeta gráfica e irá lento. Actualizar los controladores (drivers) de la tarjeta suele arreglarlo.':'El navegador está dibujando sin la tarjeta gráfica y el juego irá lento. Activa «Usar aceleración por hardware» en los ajustes del navegador (Sistema) y reinícialo.';
   b.textContent='Entendido';b.onclick=()=>caja.remove();b.className='texto';caja.append(p,b);document.body.append(caja)
  }
  if(!mobile)return;

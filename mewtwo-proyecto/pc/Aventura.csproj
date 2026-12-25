@@ -25,6 +25,7 @@
     <Reference Include="System.Drawing" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4078.44" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <EmbeddedResource Include="icono.ico" LogicalName="icono" />
     <EmbeddedResource Include="juego\**\*" LogicalName="juego/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- Las piezas de WebView2 van dentro del .exe (Programa.cs las saca) -->

@@ -28,11 +28,15 @@ async function abre() {
   if (!g) { pantalla('sin-pagina'); throw Error('no aparece la página del juego: ' + b.contexts().flatMap(c => c.pages()).map(g => g.url()).join(' ')); }
   const errores = [];
   g.on('pageerror', e => errores.push(e.message)); g.on('console', m => m.type() === 'error' && errores.push(m.text().slice(0, 200)));
+  g.on('response', r => r.status() >= 400 && errores.push(r.status() + ' ' + r.url()));
   return {p, b, g, errores, t, get fin() { return fin; }};
 }
 const portada = g => g.waitForFunction(() => { const c = document.getElementById('partida'); return window.juegoPuesto && c && !c.hidden; }, null, {timeout: 180000, polling: 300});
 const pulsa = (g, t) => g.evaluate(t => { const b = [...document.querySelectorAll('#partida button,#menu button')].find(b => b.textContent.trim() === t && b.offsetParent); b?.click(); return !!b; }, t);
 
+// El icono: el centro es la estrella dorada (si Windows no lo entiende, pone uno blanco cualquiera)
+const icono = ps(`Add-Type -AssemblyName System.Drawing;$c=[System.Drawing.Icon]::ExtractAssociatedIcon('${exe}').ToBitmap().GetPixel(16,16);"$($c.R) $($c.G) $($c.B)"`).split(' ').map(Number);
+comprueba(icono[0] > 180 && icono[2] < 150, 'el .exe lleva su icono', icono);
 let v = await abre();
 await portada(v.g);
 console.log('portada en', Date.now() - v.t, 'ms');
