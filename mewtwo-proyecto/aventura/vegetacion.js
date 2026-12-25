@@ -599,7 +599,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   U.soplo.value=fichaJugador().capacidades.levita?.35+clamp(vel.length()/6)*.9:0;
   hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;
   const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);
-  const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;terreno.lejania.value=1+(mobile?.2:.75)*suave;refresca(Math.abs(suave-suaveLista)>.04)
+  const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;terreno.lejania.value=(1+(mobile?.2:.75)*suave)*(menos<1?1.7:1);refresca(Math.abs(suave-suaveLista)>.04)
  }
  return {grupo,U,poda,piedra,mata:arbustos.cerca,follaje,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
 })();

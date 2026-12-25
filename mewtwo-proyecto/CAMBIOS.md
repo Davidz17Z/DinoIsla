@@ -22,7 +22,8 @@ Los poderes pesaban, pero no eran lo principal. Medido con la misma pelea en «B
 - **Parones al salir una estela o una copia** (`rendimiento.js`): el motor recorría los 20.000 a 50.000 puntos del cuerpo para saber si entraba en la vista. Ahora mira unos cientos.
 - **Sonidos y voces** (`combate/vista/sonido.js`): se fabrican a ratos cortos mientras se pasea, no en mitad de un golpe.
 - **Poderes y suelo** (`efectos.js`, `suelo.js`): el ruido de llamas y humos se lee de una textura pequeña (`ruidoT`) en vez de calcularse en cada punto. Una partícula pegada a la cámara ya no llena la pantalla.
-- **Cuerpos** en «Baja»: la mitad de triángulos al pelear. **Bosque** (`vegetacion.poda`): en equipos justos cede distancia mientras dura la pelea.
+- **Cuerpos** en «Baja»: la mitad de triángulos al pelear. **Bosque** (`vegetacion.poda`): en «Baja» cede distancia mientras dura la pelea (un 30 % menos de dibujo). En las demás calidades del móvil no: medido, salía más caro.
+- **Escalera del móvil** (`rendimiento.js`, `PASOS`): baja primero un poco la nitidez, que es lo que de verdad frena a un teléfono, y deja el bosque para el final.
 - **Escalón de pelea guardado** (`cambia`): la primera vez empieza dos más abajo si el equipo ya iba justo, y lo aprendido vale para la próxima vez que se abre el juego.
 
 ## Peleas más fluidas (v48)

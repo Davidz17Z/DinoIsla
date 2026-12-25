@@ -4,7 +4,9 @@
 // si va igual, lo que frena no es el dibujo (se deja la calidad y se dice). Nada es para siempre: cada cierto tiempo se vuelve a comparar, porque
 // al abrir el juego el teléfono está ocupado y entonces nada parece ayudar.
 const RENDIMIENTO=(()=>{
- const GUARDA='aventura-ritmo-8',PASOS=[[0,0],[1,0],[1,.22],[2,.4],[2,.6],[3,.8],[3,1],[3,1.2],[3,1.4]];   // [detalle reducido, cuánto se baja la nitidez]
+ const GUARDA='aventura-ritmo-9',PASOS=mobile&&!LIGERO?[[0,0],[0,.22],[0,.4],[0,.6],[0,.8],[3,.8],[3,1],[3,1.2],[3,1.4]]:[[0,0],[1,0],[1,.22],[2,.4],[2,.6],[3,.8],[3,1],[3,1.2],[3,1.4]];   // [detalle reducido, cuánto se baja la nitidez]
+ // En el móvil mandan los puntos de la pantalla: con la mitad de nitidez, un Mali-G57 tarda menos de la mitad. Y acortar un poco los árboles sale más caro (la
+ // versión sencilla tapa más, y mientras se funden se dibujan las dos): solo compensa cuando se acortan del todo
  const alto=(mobile?.3:.42)*1e6,ventana=900,E={paso:0,grafica:0,procesador:0,ajeno:false,cuadros:0,tirones:0,peor:0};
  const escala=p=>{if(!gfx.dyn)return 1;const lleno=canvas.width*canvas.height/renderScale**2,min=Math.min(1,Math.max(.3,Math.sqrt(alto/lleno)));return Math.pow(mobile?Math.max(.6,min):Math.min(.62,min),PASOS[p][1])};
  const FONDO=PASOS.length-1,MEDIO=2;let desde=0,l=[],bueno=0,espera=3,subio=-1e9,quieto=0,abajo=0,mejor=0,compara=null,calma=3,toca=0,golpes=0,ensayo=null,sordo=0;
@@ -16,7 +18,7 @@ const RENDIMIENTO=(()=>{
  // Pelear y pasear cuestan distinto: cada cosa recuerda su escalón. Así la pelea ya empieza con el que le va bien, en vez de empezar a tirones, y al acabar vuelve la calidad
  // La primera vez, un equipo que ya va justo paseando empieza la pelea dos escalones más abajo. Lo que se aprende peleando se guarda para otro día
  let paseo=0,lucha=null;try{const g=JSON.parse(localStorage.getItem(GUARDA+'-pelea'));if(g?.preset===gfx.preset)lucha=g.paso|0}catch{}
- function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=si;vegetacion.poda(si&&(mobile||LIGERO||p>3)?.72:1);if(si){paseo=p;pon(lucha===null?p+(p||LIGERO||FLOJA?2:0):Math.max(p,lucha))}else{lucha=p;pon(paseo)}l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
+ function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=si;vegetacion.poda(si&&LIGERO?.55:1);if(si){paseo=p;pon(lucha===null?p+(p||LIGERO||FLOJA?2:0):Math.max(p,lucha))}else{lucha=p;pon(paseo)}l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
  // Cada cuadro que da la pantalla: ms desde el anterior
  function regula(ms,now){
   if(E.mide){E.mide(ms);return}
