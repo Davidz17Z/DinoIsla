@@ -33,6 +33,7 @@ function patronGardevoir(modelo){
  const patron={geo,nodos:g.nodes.slice(0,g.skins[0].joints.length)};
  patronesGardevoir.set(clave,patron);return patron
 }
+const enAventura=()=>mundo.abierto;   // dentro de Gardevoir, «mundo» es otra cosa
 registraPersonaje('gardevoir',(ficha,opc={})=>{
  const rival=opc.dueño==='rival',patron=patronGardevoir(ficha.modelo),nodos=patron.nodos;
  // Holgura del canesú y pinzas de la abertura. Sólo la posición varía por personaje.
@@ -73,8 +74,11 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
  nodos.forEach((n,i)=>{for(const j of n.children||[])huesos[i].add(huesos[j])});
  // Colores de la paleta del GLB con dos bandas de luz, oclusión en pliegues y reflejo en el cabello.
  const energia={value:0};
- const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:0,side:T.DoubleSide});
- mat.onBeforeCompile=shader=>{
+ // En la aventura, la misma luz que los demás personajes: la del sitio donde está, sin tinta alrededor. En la Arena, su dibujo de siempre
+ const libre=enAventura();if(libre&&!geo.attributes.propia)geo.setAttribute('propia',patron.propia??=sombraPropia(geo,.3));
+ const mat=libre?luzPropia(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x4a0c23,emissiveIntensity:0}),ficha.modelo.luz):new T.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:0,side:T.DoubleSide});
+ if(libre)mat.color.setRGB(...(ficha.modelo.tono||[1,1,1]));
+ else mat.onBeforeCompile=shader=>{
   shader.uniforms.pulsoG=energia;
   shader.vertexShader='attribute vec3 zonaG; varying vec3 regionG; varying vec3 sitioG;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -138,7 +142,7 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
    }`
  });
  const contorno=new T.SkinnedMesh(geo,tinta);
- contorno.frustumCulled=false;contorno.renderOrder=1;
+ contorno.frustumCulled=false;contorno.renderOrder=1;contorno.visible=!libre;
  giro.add(contorno);contorno.bind(piel.skeleton,piel.bindMatrix);
 
  raiz.visible=false;(rival?scene:player).add(raiz);
@@ -628,7 +632,7 @@ registraPersonaje('gardevoir',(ficha,opc={})=>{
   giro.rotation.y=vueltaY;
   // Dos cierres breves desfasados de la respiración. En los ataques afina la mirada.
   const blink=Math.max(pulse(t%4.87,2.84,2.908,2.928,3.036),pulse(t%11.21,7.13,7.19,7.21,7.32));
-  energia.value=lerp(energia.value,Math.max(.86*canal,c.carga*.85,abre,.32*golpe,.82*dash),1-Math.exp(-dt*9));
+  energia.value=lerp(energia.value,Math.max(.86*canal,c.carga*.85,abre,.32*golpe,.82*dash),1-Math.exp(-dt*9));if(enAventura())mat.emissiveIntensity=energia.value;
   magia(t,canal,abre,dash);
   const ojos=1-.966*Math.max(blink,.998*reza,.73*fuerza,.22*canal,.16*golpe);
   for(const [s,l] of lados){

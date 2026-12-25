@@ -85,6 +85,19 @@ function luzPropia(m,{borde=.55,pulido=[.05,26]}={}){
   s.fragmentShader='varying float vPropia;uniform float bordeH;uniform vec2 pulidoH;\n'+s.fragmentShader.replace('#include <opaque_fragment>',GLSL_PROPIA)};
  m.customProgramCacheKey=()=>'huesos';return m
 }
+// Para un modelo que no la trae: cuánta luz le llega a cada vértice sin que la tape el propio cuerpo (1, toda). Se mira en una rejilla de cubos
+function sombraPropia(geo,suave=0,N=56){
+ const P=geo.attributes.position,Q=geo.attributes.normal,n=P.count,F=geo.index,b=new T.Box3().setFromBufferAttribute(P),c=b.getSize(vec()),l=Math.max(c.x,c.y,c.z)/N,G=[c.x,c.y,c.z].map(v=>Math.ceil(v/l)+1),lleno=new Uint8Array(G[0]*G[1]*G[2]);
+ const celda=(x,y,z)=>{const i=(x-b.min.x)/l|0,j=(y-b.min.y)/l|0,k=(z-b.min.z)/l|0;return x<b.min.x||y<b.min.y||z<b.min.z||i>=G[0]||j>=G[1]||k>=G[2]?-1:i+G[0]*(j+G[1]*k)};
+ for(let f=0;f<F.count;f+=3){const v=[0,1,2].map(q=>F.getX(f+q)),d=Math.max(...[0,1,2].map(q=>Math.hypot(P.getX(v[q])-P.getX(v[(q+1)%3]),P.getY(v[q])-P.getY(v[(q+1)%3]),P.getZ(v[q])-P.getZ(v[(q+1)%3])))),m=Math.min(12,Math.ceil(d/l)+1);
+  for(let i=0;i<=m;i++)for(let j=0;j<=m-i;j++){const A=i/m,B=j/m,C=1-A-B,o=celda(A*P.getX(v[0])+B*P.getX(v[1])+C*P.getX(v[2]),A*P.getY(v[0])+B*P.getY(v[1])+C*P.getY(v[2]),A*P.getZ(v[0])+B*P.getZ(v[1])+C*P.getZ(v[2]));if(o>=0)lleno[o]=1}}
+ const D=[];for(let i=0;i<40;i++){const y=1-(i+.5)/20,r=Math.sqrt(1-y*y),a=i*2.39996;D.push([Math.cos(a)*r,y,Math.sin(a)*r])}
+ const S=new Float32Array(n);
+ for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),nx=Q.getX(i),ny=Q.getY(i),nz=Q.getZ(i);let ve=0,to=0;
+  for(const [dx,dy,dz] of D){const co=dx*nx+dy*ny+dz*nz;if(co<.12)continue;const pe=co*(.75+.25*dy);to+=pe;let k=2.2;for(;k<13;k+=1.1){const o=celda(x+(nx*.9+dx*k)*l,y+(ny*.9+dy*k)*l,z+(nz*.9+dz*k)*l);if(o<0){k=13;break}if(lleno[o])break}ve+=pe*Math.min(1,Math.max(0,(k-2.2)/10.8))}
+  S[i]=to?suave+(1-suave)*ve/to:1}
+ return new T.BufferAttribute(S,1)
+}
 // Muelle: sigue a «meta» con peso; w = rapidez (rad/s), z = freno (1 = sin rebote)
 const muelleH=(s,meta,w,z,dt)=>{for(let n=Math.ceil(dt/.008),h=dt/n;n--;){s.v+=(w*w*(meta-s.x)-2*z*w*s.v)*h;s.x+=s.v*h}return s.x};
 function creaEsqueleto(ficha,opc={}){
@@ -101,7 +114,7 @@ function creaEsqueleto(ficha,opc={}){
  const inversas=patron.huesos.map(h=>new T.Matrix4().compose(h.p,h.q,vec(1,1,1)).invert()),esqueleto=new T.Skeleton(huesos,inversas),mallas={},materiales=new Map(),cambia={};
  for(const p of patron.partes){
   const k=p.mapa||p.color.join();if(!materiales.has(k)){const caras=ficha.modelo.caras?.[p.nombre];let mapa=p.mapa;
-   if(caras){mapa=p.mapa.clone();cambia[caras]=mapa;if(patron.falta.n)patron.falta.lista.push({set visible(_){mapa.version++}});else mapa.version++}   // esta pieza cambia de dibujo: ojos o boca
+   if(caras){const v=p.mapa.source.version;mapa=p.mapa.clone();p.mapa.source.version=v;cambia[caras]=mapa;if(patron.falta.n)patron.falta.lista.push({set visible(_){mapa.version++}});else mapa.version++}   // esta pieza cambia de dibujo: ojos o boca
    const m=luzPropia(new T.MeshLambertMaterial({map:mapa,side:T.DoubleSide}),ficha.modelo.luz);if(!p.mapa)m.color.setRGB(...p.color);else m.color.setScalar(ficha.modelo.brillo??1.35);if(patron.falta.n){m.visible=false;patron.falta.lista.push(m)}materiales.set(k,m)}
   const o=new T.SkinnedMesh(p.geo,materiales.get(k));o.userData.conLuz=true;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;cuerpo.add(o);o.bind(esqueleto,new T.Matrix4());mallas[p.nombre]=o
  }

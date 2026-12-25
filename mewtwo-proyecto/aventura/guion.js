@@ -2,7 +2,7 @@
 // Lo usan el juego y el compilador, que no compila si el guion tiene errores. No depende de nada más.
 // Devuelve {gente:[…], escenas:{id:{pasos:[…]}}, errores:['línea 12: …']}. Pasos de una escena:
 //  {t:'dice',quien,texto} · {t:'narra',texto} · {t:'opciones',lista:[{texto,a,si}]} · {t:'ir',a,si} · {t:'recuerda',clave,valor} · {t:'olvida',clave} · {t:'meta',texto}
-//  {t:'suma',clave,valor} · {t:'gesto',quien,cual} · {t:'cara',quien,cual}
+//  {t:'suma',clave,valor} · {t:'gesto',quien,cual} · {t:'cara',quien,cual} · {t:'evoluciona',a}
 //  «si» es null o {clave,no,valor} o {clave,al,valor} (al: '>=' o '<', valor: un número); «a» es una escena, o 'fin'.
 function leeGuion(texto,pokemon=[]){
  const gente=[],escenas=Object.create(null),errores=[],destinos=[],ids=new Set();
@@ -37,6 +37,7 @@ function leeGuion(texto,pokemon=[]){
   else if(m=/^suma\s+(\S+)(?:\s+(-?\d+))?$/i.exec(s)){const clave=id(m[1],'la nota');if(clave)paso({t:'suma',clave,valor:Number(m[2]??1)})}
   else if(m=/^(gesto|cara)\s+(\S+)(?:\s+(\S+))?$/i.exec(s))paso({t:m[1].toLowerCase(),quien:m[2],cual:m[3]||''});
   else if(m=/^nombre\s+(.{1,24})$/i.exec(s))paso({t:'recuerda',clave:'nombre-prota',valor:m[1].trim()});
+  else if(m=/^evoluciona\s+(\S+)$/i.exec(s)){const a=id(m[1],'la evolución');if(a)paso({t:'evoluciona',a})}
   else if(/^sin\s+nombre$/i.test(s))paso({t:'olvida',clave:'nombre-prota'});
   else if(m=/^meta\s+(.{1,90})$/i.exec(s))paso({t:'meta',texto:m[1].trim()});
   else if(/^sin\s+meta$/i.test(s))paso({t:'meta',texto:''});

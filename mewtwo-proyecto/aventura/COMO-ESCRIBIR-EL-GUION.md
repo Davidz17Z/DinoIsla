@@ -86,6 +86,14 @@ Los gestos y las caras dependen de cada modelo; si no tiene ese, no pasa nada. `
 
 Se lo pone el guion cuando toque, y puede cambiar las veces que haga falta. Al cerrar la conversación, el nombre nuevo sale en grande. Para que algo dependa de cómo se llama: `[si nombre-prota = Lumo -> escena]`.
 
+## Que el protagonista evolucione
+
+```
+[evoluciona astraver]
+```
+
+Empieza la escena de la evolución en el sitio donde está y, al terminar, la conversación sigue por la línea siguiente. Desde entonces la partida deja jugar con su nueva forma. En qué momento pasa lo decide la historia.
+
 ## Lo de prueba
 
 Los personajes y objetos cuyo nombre empieza por `prueba-` solo salen con el modo prueba encendido (Menú, Ajustes, Pruebas).

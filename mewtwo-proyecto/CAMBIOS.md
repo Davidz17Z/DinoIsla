@@ -2,6 +2,15 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Evolución, y Gardevoir con la misma luz que los demás (v53)
+
+- **`aventura/evolucion.js`**: la evolución es una escena de cine de 14 segundos en el sitio donde está el jugador. La luz sube por el cuerpo, la silueta se recoge en una gota, crece y toma la nueva forma, y la luz se rompe en trozos. Vale para cualquier par de especies: `EVOLUCION.empieza('id')`. Se puede saltar.
+- **Datos**: «evoluciona» en las fichas de especie (`[{a, nivel}]`). El nivel está apuntado, pero todavía no hace evolucionar solo.
+- **Menú → Personaje**: botón «Evolucionar a…», solo en modo prueba o cuando la historia ya lo haya contado. En el guion: `[evoluciona astraver]`.
+- **Gardevoir, en la aventura**: usa la luz del bosque como los demás, sin contorno de tinta, y con la sombra que se hace su propio cuerpo (`sombraPropia`, en `huesos.js`). En la Arena está igual que siempre.
+- **La vitrina de los menús** tiene siempre la misma luz: antes le llegaban las nubes y la sombra del sitio donde estuviera el jugador, y cada personaje se veía más claro o más oscuro según el momento.
+- **Arreglado**: en el móvil, crear por segunda vez un personaje con ojos dibujados daba un error de textura en la consola.
+
 ## La pantalla del teléfono ya no se queda en 60 (v52)
 
 - **Lo que pasaba**: Android mira a cuántos cuadros va lo que hay en pantalla y baja la pantalla hasta ahí. En un teléfono de 120 Hz el juego empezaba a 80 y, al rato, la pantalla bajaba a 60 y ya no volvía, tampoco en pausa. Lo que pide cada superficie cuenta según lo que ocupa, y la que pedía 120 medía 2×2 puntos.

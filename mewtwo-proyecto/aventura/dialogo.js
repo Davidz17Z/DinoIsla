@@ -20,6 +20,7 @@ const dialogo=(()=>{
    if(p.t==='recuerda')partida.anota(p.clave,p.valor);
    else if(p.t==='olvida')partida.anota(p.clave,undefined);
    else if(p.t==='meta')SABER.meta(p.texto);
+   else if(p.t==='evoluciona'){partida.anota('evolucion',true);const v=con,e=escena,n=i;cierra(true);EVOLUCION.empieza(p.a,{fin(){if(GUION.escenas[e].pasos[n]&&abre(v,e,n))return}});return}
    else if(p.t==='suma')partida.anota(p.clave,(Number(partida.recuerda(p.clave))||0)+p.valor);
    else if(p.t==='gesto'||p.t==='cara'){const o=gente.busca(p.quien)?.actor;if(p.t==='gesto')o?.gesto?.(p.cual);else if(o)o.cara=p.cual||null}
    else if(p.t==='ir'&&cumple(p.si)&&!va(p.a))return
@@ -27,9 +28,9 @@ const dialogo=(()=>{
   cierra(true)
  }
  const va=a=>{if(a==='fin'){cierra(true);return false}escena=a;i=0;varios||=new Set(GUION.escenas[a].pasos.map(p=>p.quien).filter(q=>q&&gente.busca(q))).size>1;return true};
- function abre(v,cual=v.d.habla){
+ function abre(v,cual=v.d.habla,desde=0){
   if(con||!GUION.escenas[cual])return false;
-  clearControls();comoSeLlamaba=prota.nombre;con=ve=v;cerca=null;varios=false;primer=1;linea=opciones=null;va(cual);lado=eligeLado();mundo.mira=aProta();document.body.classList.add('hablando');tone(330,440,.16,.028);sigue();return true
+  clearControls();comoSeLlamaba=prota.nombre;con=ve=v;cerca=null;varios=false;primer=1;linea=opciones=null;va(cual);i=desde;lado=eligeLado();mundo.mira=aProta();document.body.classList.add('hablando');tone(330,440,.16,.028);sigue();return true
  }
  function cierra(entera=false){
   if(!con)return;const v=con,e=escena;ve.voz=0;con=ve=linea=opciones=null;mundo.mira=null;descanso=.35;document.body.classList.remove('hablando');

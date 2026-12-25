@@ -55,7 +55,19 @@
  "modelo": {
   "formato": "glb",
   "pc": "modelos/gardevoir-pc.glb",
-  "movil": "modelos/gardevoir-movil.glb"
+  "movil": "modelos/gardevoir-movil.glb",
+  "luz": {
+   "borde": 0.5,
+   "pulido": [
+    0.08,
+    18
+   ]
+  },
+  "tono": [
+   1.1,
+   1.1,
+   1.1
+  ]
  },
  "cuerpo": {
   "radio": 0.31,

@@ -4,10 +4,12 @@
 const ESCAPARATE=(()=>{
  let E=null;const actores=new Map(),caras=new Map(),V=vec();
  const sinPelea={hitSphere:()=>false,damage:()=>false,ray:()=>1e9,beamTick(){},ringHit:()=>false,target:()=>null};
+ // Aquí siempre hay la misma luz: ni las nubes que pasan, ni los árboles, ni la cueva donde esté el jugador
+ function dibujaLimpio(s,c){const L=luz.L,a=[L.luzBase.value,L.luzNubes.value,renderer.toneMappingExposure];L.luzBase.value=200;L.luzNubes.value=0;renderer.toneMappingExposure=1;try{renderer.render(s,c)}finally{[L.luzBase.value,L.luzNubes.value,renderer.toneMappingExposure]=a}}
  function monta(){
   if(E)return E;const s=new T.Scene(),noche=new T.Color(ESTILO.C.noche);s.background=noche;s.fog=new T.FogExp2(ESTILO.C.noche,.0001);s.environment=scene.environment;
   // Las mismas clases de luz que el bosque (así no hay que preparar otra vez los materiales), con otra intención: una cálida de frente y un borde celeste
-  const luces=[];let n=0;for(const o of scene.children){if(!o.isLight||!o.visible)continue;const l=o.clone(false);if(o.isDirectionalLight){l.color.set(['#ffe9c8','#9fb8ff','#c9b3ff'][n%3]);l.intensity=[3.6,2.2,1.4][n%3];l.position.set(...[[-2.6,4.2,3.6],[3.4,2.8,-3.2],[-3.6,1.6,-2.8]][n%3]);n++;if(o.castShadow){l.castShadow=true;l.shadow.mapSize.setScalar(1024);l.shadow.bias=-.0006;l.shadow.normalBias=.03}s.add(l.target)}else if(o.isHemisphereLight){l.color.set('#cdd9f2');l.groundColor.set('#3a3a55');l.intensity=1.5}else l.intensity=0;luces.push(l);s.add(l)}
+  const luces=[];let n=0;for(const o of scene.children){if(!o.isLight||!o.visible)continue;const l=o.clone(false);if(o.isDirectionalLight){l.color.set(['#ffe9c8','#9fb8ff','#c9b3ff'][n%3]);l.intensity=[4.6,2.6,1.6][n%3];l.position.set(...[[-2.6,4.2,3.6],[3.4,2.8,-3.2],[-3.6,1.6,-2.8]][n%3]);n++;if(o.castShadow){l.castShadow=true;l.shadow.mapSize.setScalar(1024);l.shadow.bias=-.0006;l.shadow.normalBias=.03}s.add(l.target)}else if(o.isHemisphereLight){l.color.set('#cdd9f2');l.groundColor.set('#3a3a55');l.intensity=2.1}else l.intensity=0;luces.push(l);s.add(l)}
   // Fondo pintado: noche, un astro que asoma y su cielo
   const w=1024,h=640,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),gr=g.createRadialGradient(w*.62,h*.56,20,w*.62,h*.56,w*.62);gr.addColorStop(0,'#2b3a66');gr.addColorStop(.42,'#18233f');gr.addColorStop(1,ESTILO.C.noche);g.fillStyle=gr;g.fillRect(0,0,w,h);
   g.fillStyle='#efe5cc66';g.fill(new Path2D(ESTILO.cielo(120,w,h,11)));g.fillStyle='#0f1933';g.beginPath();g.arc(w*.95,h*1.18,h*.92,0,7);g.fill();g.fillStyle='#efe5cc1f';g.fill(new Path2D(TRAZO.pincel(TRAZO.arco(w*.95,h*1.18,h*.94,h*.94,176,282,16),4,'h')));
@@ -38,7 +40,7 @@ const ESCAPARATE=(()=>{
    const {s,camara,fondo,suelo,anillos}=monta(),a=actor(id,forma),ven=[...actores.values()].filter(q=>q.sitio.visible),bg=s.background;for(const q of ven)q.sitio.visible=false;a.sitio.visible=true;a.sitio.rotation.y=0;for(let i=0;i<26;i++)vive(a,1/30);   // lo que tarda en acabar el primer parpadeo
    for(const m of [fondo,suelo,...anillos])m.visible=false;s.background=new T.Color(ESTILO.C.azul);const p=cabeza(a),h=a.ficha.altura,W=canvas.width,H=canvas.height,n=Math.min(N,W,H),lejos=h*(RETRATO_LEJOS[id]||1.75),sombras=renderer.shadowMap.enabled;
    camara.clearViewOffset();camara.aspect=1;camara.fov=26;camara.updateProjectionMatrix();camara.position.set(p.x+lejos*.42,p.y+h*.1,p.z+lejos*.9);camara.lookAt(p.x,p.y+h*(RETRATO_SUBE[id]||0),p.z);
-   renderer.setScissorTest(true);renderer.setViewport(0,0,n,n);renderer.setScissor(0,0,n,n);renderer.shadowMap.needsUpdate=true;renderer.render(s,camara);o.getContext('2d').drawImage(canvas,0,H-n,n,n,0,0,N,N);
+   renderer.setScissorTest(true);renderer.setViewport(0,0,n,n);renderer.setScissor(0,0,n,n);renderer.shadowMap.needsUpdate=true;dibujaLimpio(s,camara);o.getContext('2d').drawImage(canvas,0,H-n,n,n,0,0,N,N);
    renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);a.sitio.visible=false;for(const q of ven)q.sitio.visible=true;for(const m of [fondo,suelo,...anillos])m.visible=true;s.background=bg;devuelve();caras.set(k,o)
   }catch(e){console.warn('Retrato de '+id+': '+e.message)}
   return copia(o)
@@ -56,7 +58,7 @@ const ESCAPARATE=(()=>{
   const k=2*Math.tan(14*PI/180)*60;fondo.position.set(0,y,-60+d).applyQuaternion(camara.quaternion);fondo.position.copy(camara.position).add(V.set(0,0,-60).applyQuaternion(camara.quaternion));fondo.quaternion.copy(camara.quaternion);const an=Math.max(k*W/A,k*1.6)*1.9;fondo.scale.set(an,an*.625,1);
   const R=Math.max(f.cuerpo.radio*3.4,h*.72);suelo.scale.setScalar(R*1.7);suelo.position.y=0;anillos.forEach((m,i)=>{m.scale.setScalar(R);m.rotation.z+=dt*[.1,-.07,.045][i];m.material.color.lerp(tinte,1-Math.exp(-dt*5))});
   for(const l of E.luces)if(l.castShadow){const r=R*1.3;Object.assign(l.shadow.camera,{left:-r,right:r,top:r*1.6,bottom:-r,near:.1,far:h*8+6});l.shadow.camera.updateProjectionMatrix();l.position.set(-1.4,2.4,1.9).multiplyScalar(h+.4)}
-  renderer.shadowMap.needsUpdate=true;renderer.render(s,camara)
+  renderer.shadowMap.needsUpdate=true;dibujaLimpio(s,camara)
  }
  function pon(id,forma,color=ESTILO.C.oro){monta();if(quien)quien.sitio.visible=false;quien=actor(id,forma??null);quien.sitio.visible=true;entra=GUI.calma?0:1;giro=.5;gira=0;zoom=1;tinte.set(color)}
  function abre(donde,{x=.2,y=0}={}){
@@ -67,5 +69,5 @@ const ESCAPARATE=(()=>{
  }
  const saluda=()=>{if(quien&&quien.saluda<=0){quien.saluda=2;try{quien.x.playVoice?.('saludo',.6)}catch{}}};
  function cierra(){if(!caja)return;cancelAnimationFrame(cuadro);dedos.clear();caja=null;if(quien)quien.sitio.visible=false;quien=null;E?.camara.clearViewOffset();renderer.shadowMap.needsUpdate=true;viewportDirty=true}
- return {abre,pon,cierra,saluda,retrato,encuadra(x,y){lado=x;alto=y},gira:v=>{gira=v},get activo(){return !!caja},get quien(){return quien}}
+ return {dibuja:dibujaLimpio,abre,pon,cierra,saluda,retrato,encuadra(x,y){lado=x;alto=y},gira:v=>{gira=v},get activo(){return !!caja},get quien(){return quien}}
 })();
