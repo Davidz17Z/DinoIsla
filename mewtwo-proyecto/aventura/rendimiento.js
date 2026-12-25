@@ -9,22 +9,25 @@ const RENDIMIENTO=(()=>{
  // versión sencilla tapa más, y mientras se funden se dibujan las dos): solo compensa cuando se acortan del todo
  const alto=(mobile?.3:.42)*1e6,ventana=900,E={paso:0,grafica:0,procesador:0,ajeno:false,cuadros:0,tirones:0,peor:0};
  const escala=p=>{if(!gfx.dyn)return 1;const lleno=canvas.width*canvas.height/renderScale**2,min=Math.min(1,Math.max(.3,Math.sqrt(alto/lleno)));return Math.pow(mobile?Math.max(.6,min):Math.min(.62,min),PASOS[p][1])};
- const FONDO=PASOS.length-1,MEDIO=2;let desde=0,l=[],bueno=0,espera=3,subio=-1e9,quieto=0,abajo=0,mejor=0,compara=null,calma=3,toca=0,golpes=0,ensayo=null,sordo=0;
+ const FONDO=PASOS.length-1,MEDIO=2;let desde=0,l=[],bueno=0,espera=3,subio=-1e9,quieto=0,abajo=0,mejor=0,compara=null,calma=3,toca=0,golpes=0,ensayo=null,sordo=0,busca=null,tope=0;
+ // Lo mínimo son 60. Con «Sin límite», en «Baja» y «Media» y con una pantalla más rápida, se busca lo que dé la pantalla (90, 120…): se prueba una vez con
+ // la escalera casi abajo (LIMITE: sin perder mucha nitidez); si así no sube, quien frena es el teléfono y no el dibujo: se devuelve la calidad y no se insiste
+ const LIMITE=PASOS.findIndex(p=>p[1]>=.8),RAPIDO=!gfx.fps&&(gfx.preset==='baja'||gfx.preset==='media'),TRAMOS=[10,14,19.5,28,1e9],reparto={paseo:[0,0,0,0,0],pelea:[0,0,0,0,0]};
  function pon(p){
-  E.paso=clamp(p,0,PASOS.length-1);while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
+  E.paso=clamp(p,0,PASOS.length-1);LIGERAS.justo=E.paso>=MEDIO;while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
   const e=escala(E.paso);if(Math.abs(e-renderScale)>.004){renderScale=e;resize()}
   try{localStorage.setItem(E.pelea?GUARDA+'-pelea':GUARDA,JSON.stringify({preset:gfx.preset,paso:E.paso}))}catch{}
  }
  // Pelear y pasear cuestan distinto: cada cosa recuerda su escalón. Así la pelea ya empieza con el que le va bien, en vez de empezar a tirones, y al acabar vuelve la calidad
  // La primera vez, un equipo que ya va justo paseando empieza la pelea dos escalones más abajo. Lo que se aprende peleando se guarda para otro día
  let paseo=0,lucha=null;try{const g=JSON.parse(localStorage.getItem(GUARDA+'-pelea'));if(g?.preset===gfx.preset)lucha=g.paso|0}catch{}
- function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=si;vegetacion.poda(si&&LIGERO?.55:1);if(si){paseo=p;pon(lucha===null?p+(p||LIGERO||FLOJA?2:0):Math.max(p,lucha))}else{lucha=p;pon(paseo)}l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
+ function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=LIGERAS.pelea=si;busca=null;vegetacion.poda(si&&LIGERO?.55:1);if(si){paseo=p;pon(lucha===null?p+(p||LIGERO||FLOJA?2:0):Math.max(p,lucha))}else{lucha=p;pon(paseo)}l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
  // Cada cuadro que da la pantalla: ms desde el anterior
  function regula(ms,now){
   if(E.mide){E.mide(ms);return}
   kStep=kBase;   // con límite de FPS, bucle.js puede empezar saltándose cuadros si el arranque fue lento; aquí nunca se saltan: se baja la calidad
   if(paused||now<transitionUntil||ms>1000){desde=now;l=[];return}
-  E.cuadros++;if(ms>50){E.tirones++;E.peor=Math.max(E.peor,ms)}
+  E.cuadros++;reparto[E.pelea?'pelea':'paseo'][TRAMOS.findIndex(t=>ms<=t)]++;if(ms>50){E.tirones++;E.peor=Math.max(E.peor,ms)}
   l.push(ms);const T=now-desde;if(T<ventana||l.length<8)return;
   // dos cuadros malos sueltos (algo que se prepara la primera vez) no cuentan
   const flojos=l.filter(x=>x>19.5&&x<50).length,n=l.length,o=l.sort((a,b)=>a-b).slice(0,n-2),fps=1000*o.length/o.reduce((a,b)=>a+b,0),tarde=o.filter(x=>x>19.5).length/n,meta=Math.min(60,gfx.fps||60);
@@ -37,7 +40,7 @@ const RENDIMIENTO=(()=>{
    ensayo={golpes,paso:E.paso,n:0};espera=Math.min(90,Math.max(25,now-subio<20000?espera*2:espera));bueno=0;pon(E.paso+1);quieto=now+500;return
   }
   if(fps<meta*.92||!gfx.fps&&tarde>.12){
-   bueno=0;ensayo=null;
+   bueno=0;ensayo=busca=null;
    if(compara){   // un rato con la calidad devuelta («arriba») o quitada («abajo»): ¿cambia algo?
     const c=compara;compara=null;calma=Math.min(120,calma*2);toca=now+calma*1000;
     if(c.va==='arriba'){if(fps<c.fps*.9){pon(FONDO);toca=now+3e5;quieto=now+500}else E.ajeno=true}
@@ -50,6 +53,12 @@ const RENDIMIENTO=(()=>{
    else{mejor=Math.max(mejor,fps);if(++abajo>=3&&now>toca){compara={va:'arriba',fps:mejor};abajo=mejor=0;pon(MEDIO);quieto=now+600}}
   }else{
    abajo=mejor=0;compara=null;calma=3;if(E.ajeno){E.ajeno=false;return}
+   const alta=RAPIDO?Math.min(144,1/vsync):60;
+   if(alta>75){
+    if(tope&&now>tope)tope=0;
+    if(busca&&!busca.lista){if(++busca.n<2)return;busca.lista=true;if(fps<busca.fps*1.1){tope=now+18e4;pon(busca.paso);busca=null;quieto=now+500;return}}
+    if(!tope&&fps<alta*.9){bueno=0;if(!busca&&E.paso<LIMITE){busca={paso:E.paso,fps,n:0};pon(LIMITE);quieto=now+500}if(E.paso<=LIMITE)return}
+   }
    const sobra=E.grafica&&E.grafica<7&&espera<10;   // va muy sobrado: no hace falta esperar tanto
    bueno+=T/1000;if(!E.paso||bueno<(sobra?1.5:espera))return;
    // con el tiempo de la tarjeta se sabe si cabe el siguiente; sin él, se prueba, cada vez con más calma si no cabía
@@ -64,7 +73,7 @@ const RENDIMIENTO=(()=>{
   this.boundingSphere=c.getBoundingSphere(this.boundingSphere||new T.Sphere());this.boundingSphere.radius*=1.08
  };
  // Las mallas de copias que en este momento no tienen ninguna no se preparan: antes costaban lo mismo que las llenas
- {const pinta=renderer.renderBufferDirect;renderer.renderBufferDirect=(c,f,g,m,o,q)=>{if(o.isInstancedMesh&&!o.count||g.isInstancedBufferGeometry&&!g.instanceCount)return;pinta(c,f,g,m,o,q)}}
+ {const pinta=renderer.renderBufferDirect;renderer.renderBufferDirect=(c,f,g,m,o,q)=>{if(o.isInstancedMesh&&!o.count||g.isInstancedBufferGeometry&&!g.instanceCount)return;pinta(c,f,o.isSkinnedMesh||o.userData.trozo?LIGERAS.elige(c,o,g):g,m,o,q)}}
  // Cuánto trabaja la tarjeta gráfica (si el navegador lo deja medir) y cuánto el procesador, en ms por cuadro
  const gl=renderer.getContext(),ext=mobile?null:gl.getExtension('EXT_disjoint_timer_query_webgl2');let q=null,mira=false,k=0,t0=0;
  // Los materiales se terminan de preparar en la pantalla de carga, y no la primera vez que cada uno se ve
@@ -95,6 +104,6 @@ const RENDIMIENTO=(()=>{
   finally{E.mide=null;desde=performance.now();l=[];pon(paso)}
   return E.medida=r.join(' · ')
  }
- const informe=mundo.informe;mundo.informe=()=>informe()+' · escalón '+E.paso+' de '+(PASOS.length-1)+' · tarjeta '+(E.grafica?E.grafica.toFixed(1)+' ms':'sin medir')+', procesador '+E.procesador.toFixed(1)+' ms'+(E.ajeno?' · bajar la calidad no ayuda':'')+' · tirones de más de 50 ms: '+E.tirones+' en '+E.cuadros+' cuadros'+(E.tirones?', el peor '+Math.round(E.peor)+' ms':'')+(E.medida?'\nMedida, ms por cuadro: '+E.medida:'');
- return Object.assign(E,{pon,PASOS,cambia:pelea,mideEquipo,reinicia(){pon(0);bueno=0;espera=3;golpes=0;ensayo=null;sordo=0;abajo=mejor=toca=0;calma=3;compara=null;E.ajeno=false}})
+ const informe=mundo.informe;mundo.informe=()=>informe()+' · escalón '+E.paso+' de '+(PASOS.length-1)+' · tarjeta '+(E.grafica?E.grafica.toFixed(1)+' ms':'sin medir')+', procesador '+E.procesador.toFixed(1)+' ms'+(E.ajeno?' · bajar la calidad no ayuda':'')+' · tirones de más de 50 ms: '+E.tirones+' en '+E.cuadros+' cuadros'+(E.tirones?', el peor '+Math.round(E.peor)+' ms':'')+Object.entries(reparto).map(([q,l])=>{const n=l.reduce((a,b)=>a+b,0);return n<60?'':'\nCuadros '+(q==='pelea'?'peleando':'paseando')+' ('+n+'): '+l.map((x,i)=>['8 ms','11 ms','16 ms','25 ms','más'][i]+' '+Math.round(100*x/n)+' %').join(' · ')}).join('')+(tope?'\nBajar la calidad no pasa de 60: frena el teléfono':'')+(window.AppAndroid?.pantalla?'\nPantalla: '+window.AppAndroid.pantalla():'')+(E.medida?'\nMedida, ms por cuadro: '+E.medida:'');
+ return Object.assign(E,{pon,PASOS,cambia:pelea,mideEquipo,reinicia(){pon(0);bueno=0;espera=3;golpes=0;ensayo=null;sordo=0;abajo=mejor=toca=0;calma=3;compara=busca=null;tope=0;E.ajeno=false}})
 })();

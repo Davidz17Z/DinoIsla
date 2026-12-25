@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sin permisos: el juego no usa internet ni nada del teléfono. -->
+<!-- Sin permisos: el juego no usa internet ni nada del teléfono.
+     No se declara como «juego» (appCategory): desde Android 15, y en los «modos de juego» de varias marcas, a esas apps se las deja en 60 cuadros. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
     <application android:label="@string/nombre" android:icon="@mipmap/icono" android:theme="@style/Juego"
-        android:hardwareAccelerated="true" android:appCategory="game" android:allowBackup="true">
+        android:hardwareAccelerated="true" android:allowBackup="true">
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"

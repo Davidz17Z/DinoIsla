@@ -99,7 +99,11 @@
    if(n>1&&m.abertura){const g=((i+.5)/n-.5)*m.abertura*2*(i%2?1:-1)*(m.guia?1:.6),c=Math.cos(g),s=Math.sin(g);d=V.norm(V.de(d.x*c+d.z*s,d.y+(m.guia?.12*Math.abs(g):.05*b.azar.campana()),d.z*c-d.x*s))}
    const vel=V.esc(d,v);if(m.gravedad>0)vel.y+=m.gravedad*Math.min(1.4,V.dist(de,q)/v)*.5;if(m.sube)vel.y+=m.sube*v*.3;
    if(m.ras){de.y=E.suelo(de.x,de.z)+.1;vel.y=0}
-   const k=1+.55*a.carga,o=nuevo('proyectil',l,a,{p:de,antes:V.copia(de),v:vel,r:m.radio*k*(m.ras?1:Math.min(1.15,.72+.28*l.alto)),fuerza:poder(l,a),fuerza0:poder(l,a),carga:a.carga,masa:elemento(a.tipo).masa*m.potencia+(m.fisico>.6?.6:0),vida:m.vida,guia:m.guia||0,nace:b.t,cambio:-9,salida:V.copia(de)});a.vivo.pop();
+   // «cielo»: cae desde esa altura sobre donde se apuntó (la primera, justo ahí; las demás, alrededor a «abertura» metros). «destino» es donde va a dar, para avisarlo en el suelo
+   let destino=null;if(m.cielo){
+    const f=adelante(l),z=a.sobre??=(()=>{const v=l.orden.objetivo!=null&&b.luchadores.find(x=>x.id===l.orden.objetivo&&!x.ko&&x.equipo!==l.equipo)||b.cercano(l,14,1.4),p=v?v.p:l.orden.apunta||V.suma(l.p,f,6);return V.copia(p)})(),v2=i%2?b.cercano(l,14,1.4):null,c=v2?v2.p:z,g=i*2.4+b.azar()*.8,r=i?m.abertura*Math.sqrt((i%3+.6)/3)*(v2?.55:1):0,x=c.x+Math.sin(g)*r,y=c.z+Math.cos(g)*r;
+    destino=V.de(x,E.suelo(x,y),y);V.pon(de,V.de(x-f.x*m.cielo*.3,destino.y+m.cielo,y-f.z*m.cielo*.3));V.pon(vel,V.esc(V.norm(V.resta(destino,de)),v))}
+   const k=1+.55*a.carga,o=nuevo('proyectil',l,a,{destino,p:de,antes:V.copia(de),v:vel,r:m.radio*k*(m.ras?1:Math.min(1.15,.72+.28*l.alto)),fuerza:poder(l,a),fuerza0:poder(l,a),carga:a.carga,masa:elemento(a.tipo).masa*m.potencia+(m.fisico>.6?.6:0),vida:m.vida,guia:m.guia||0,nace:b.t,cambio:-9,salida:V.copia(de)});a.vivo.pop();
    if(m.forma==='proyectil'&&elemento(a.tipo).solido>.8)o.giro=1;return o
   }
   const cuerpoDe=o=>({fuerza:o.fuerza,fuerza0:o.fuerza0,masa:o.masa??.1,v:o.v||V.esc(o.d,o.mov.velocidad),e:o.e,dura:0});

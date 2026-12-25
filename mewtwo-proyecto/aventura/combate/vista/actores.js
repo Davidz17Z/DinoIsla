@@ -9,8 +9,9 @@ const ACTORES=(()=>{
  const PARTES={torso:/^(Torso|Columna|Spine1?|Pecho|Cuerpo)$/i,pecho:/^(Pecho|Spine2|Torso)$/i,cabeza:/^(Cabeza|Head)$/i,brazoI:/^(BrazoI|Brazo_I|Hombro_I|LArm)$/,brazoD:/^(BrazoD|Brazo_D|Hombro_D|RArm)$/,anteI:/^(AnteI|CodoI|Codo_I|LForeArm|AntebrazoI)$/,anteD:/^(AnteD|CodoD|Codo_D|RForeArm|AntebrazoD)$/,
   manoI:/^(ManoI|Mano_I|MunecaI|LHand)$/,manoD:/^(ManoD|Mano_D|MunecaD|RHand)$/,musloI:/^(MusloI|Muslo_I|Cadera_I|PiernaI|LThigh)$/,musloD:/^(MusloD|Muslo_D|Cadera_D|PiernaD|RThigh)$/,pantI:/^(PantI|Rodilla_I|RodillaI|LLeg)$/,pantD:/^(PantD|Rodilla_D|RodillaD|RLeg)$/,pieI:/^(PieI|Pie_I|LFoot)$/,pieD:/^(PieD|Pie_D|RFoot)$/,cola:/^(Cola|Tail1)$/},
   APARTA={t:[.28,0,0],c:[-.15,0,0],p:.8,D:[[.4,-.55,.6],[-.35,.35,.8]],I:[[.4,-.55,.6],[-.35,.35,.8]]};
+ const APARTA4={t:[.05,0,0],k:[.25,0,0],p:1};
  const suave=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),onda=u=>u*u*(3-2*u),ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
- const Q=new T.Quaternion(),Q2=new T.Quaternion(),Q3=new T.Quaternion(),EJE=vec(),C=vec(),A=vec(),M=new T.Matrix4(),M2=new T.Matrix4(),W=vec(),UNO=vec(1,1,1),W2=vec(),QUIETO=new T.Quaternion();
+ const Q=new T.Quaternion(),Q2=new T.Quaternion(),Q3=new T.Quaternion(),EJE=vec(),C=vec(),A=vec(),M=new T.Matrix4(),M2=new T.Matrix4(),W=vec(),UNO=vec(1,1,1),W2=vec(),W3=vec(),QUIETO=new T.Quaternion();
 
  function crea(l){
   const ficha=l.ficha,id=l.especie,forma=l.forma??Object.keys(DATOS.pokemon[id].formas||{})[0]??null,sitio=new T.Group(),inclina=new T.Group(),c=cuerpoNuevo();sitio.add(inclina);
@@ -18,10 +19,12 @@ const ACTORES=(()=>{
   x.setForma(forma);inclina.add(x.raiz);x.raiz.visible=true;bosque.grupo.add(sitio);if(!vecinos.parent)scene.add(vecinos);gente.luchador(x,id,forma);
   const mallas=[],huesos={};x.raiz.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry.index?.count>150)mallas.push(o);if(o.isBone||o.isObject3D){const n=(o.name||'').replace(/_\d+$/,'');for(const p in PARTES)if(!huesos[p]&&PARTES[p].test(n))huesos[p]=o}});
   if(!huesos.brazoI){const b=n=>x.raiz.getObjectByName(n);huesos.brazoI=b('LShoulder');huesos.brazoD=b('RShoulder');huesos.anteI=huesos.manoI;huesos.anteD=huesos.manoD}   // un ave: el ala es hombro y manoif(huesos.pecho===huesos.torso)delete huesos.pecho;
+  // Un cuerpo que se anima él solo durante la pelea (los cuadrúpedos): aquí se le dice qué giros se suman y qué postura toca, y él la pone antes de apoyar las patas
+  const CAPA=x.capa||null;if(CAPA){for(const p in huesos)delete huesos[p];Object.assign(huesos,{torso:CAPA.torso,pecho:CAPA.pecho,cabeza:CAPA.cabeza})}
   const LARGO=/^astr/.test(id);   // el protagonista flexiona las piernas con los pies clavados en el suelo; los demás, con el gesto de antes de saltar
   let sombra=null;if(!gfx.shadows){sombra=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:.42,map:glowTex,depthWrite:false}));sombra.rotation.x=-PI/2;sombra.scale.setScalar(l.radio*2.3);bosque.grupo.add(sombra)}
   const E={flota:l.flota,ang:0,meta:0,ex:1,ez:0,vuelta:0,lado:0,lx:0,lz:0,aplasta:0,cae:0,guardia:0,mira:0,miraP:0,p0:0,pf:0,fase:-1,accion:null,golpe:null,parte:null,copias:[],espera:0,giraY:0,tocado:0,roto:0,fatiga:0,soplo:0,paso:0},P={x:l.p.x,y:l.p.y,z:l.p.z,cara:l.cara};
-  const estela=[creaEstela(),creaEstela()],guardados=[],poseV=creaPose(huesos,gira,apuntaA);
+  const estela=[creaEstela(),creaEstela()],guardados=[],poseV=creaPose(huesos,gira,apuntaA),deC=(m)=>POSES.de(m,l.especie,l.perfil.anatomia);
   const yo={l,x,sitio,inclina,c,E,P,mallas,huesos,muestra,punto,centro,sale,suelta:quita,lanzaCopias,limpia,get accion(){return E.accion}};
 
   // Punto del cuerpo (mano, boca, pecho…) en el mapa
@@ -29,7 +32,7 @@ const ACTORES=(()=>{
   function punto(n){const f=puntos?.[n];if(!f)return centro();const p=f();return V.de(p.x,p.y+bosque.base,p.z)}
   const deMundo=n=>{const f=puntos?.[n],p=f?f():huesos[n]?.getWorldPosition(vec());return p&&V.de(p.x,p.y+bosque.base,p.z)};
   // Su postura para este movimiento. Quien no puede escupir por la boca lanza con las manos lo que otros escupen
-  function mia(id){const q=POSES.de(id,l.especie);return q?.sale==='boca'&&!puntos?.boca&&huesos.manoD?POSES.de('pulso-astral',l.especie):q}
+  function mia(id){const q=deC(id);return q?.sale==='boca'&&!puntos?.boca&&huesos.manoD?deC('pulso-astral'):q}
   // De dónde sale a la vista este movimiento: de las manos, de la boca… (el núcleo lo lanza desde delante del pecho; el dibujo se junta con él enseguida)
   function sale(m){
    const q=mia(m.id)?.sale,f=c.adelante,al=l.alto,mas=(p,k,y=0)=>p&&V.de(p.x+f.x*k*al,p.y+y*al,p.z+f.z*k*al);if(q==='pecho')return centro();
@@ -50,7 +53,7 @@ const ACTORES=(()=>{
     if(po&&!po.base){E.accion={i:-1,btn:-1,id:'',p:0,hit:.5,c:0,dur:1,age:0,propio:false};E.parte=null;E.suya=true;return}
     E.suya=false;E.accion={i,btn:i,id,p:0,hit:HIT[id],c:0,dur:a.mov.tiempos.reduce((s,t)=>s+t,0),age:0,propio:false};E.parte=null;x.attack(id,E.accion,(t,q,p=1)=>{if(Math.random()<p*.7)x.playVoice(t,q)})
    }
-   const e=E.accion;if(!e)return;if(E.suya){e.c=a.carga||0;e.p=.5;if(a.mov.salto)pega(a);return}const h=e.hit,m=a.mov,T0=m.tiempos[0],T1=m.tiempos[1],u=clamp(a.t/Math.max(.01,a.dura));if(E.fase!==a.fase){E.fase=a.fase;E.p0=e.p}e.age+=dt;e.c=a.carga||0;
+   const e=E.accion;if(!e)return;if(E.suya){e.c=a.carga||0;e.p=.5;if(a.mov.salto||CAPA)pega(a);return}const h=e.hit,m=a.mov,T0=m.tiempos[0],T1=m.tiempos[1],u=clamp(a.t/Math.max(.01,a.dura));if(E.fase!==a.fase){E.fase=a.fase;E.p0=e.p}e.age+=dt;e.c=a.carga||0;
    const orbe=e.id==='orb',antes=orbe?.262:e.id==='ray'?h*.9:e.id==='dash'?.1:h*.84;
    if(a.fase<2){const g=a.fase?(T0+T1*u)/(T0+T1):T0*u/(T0+T1);e.p=Math.max(E.p0*(1-g),antes*(orbe||e.id==='ray'?onda(g):Math.pow(g,.8)))}
    else if(a.fase===2){
@@ -64,7 +67,7 @@ const ACTORES=(()=>{
    // el puño o el pie que está más cerca de donde pega el golpe: de ahí salen la estela y el destello
    pega(a)
   }
-  const pega=a=>{if(a.fase===2&&a.mov.forma==='golpe'&&a.punta){let d=1e9;for(const n of ['manoD','manoI','pieD','pieI'])if(puntos?.[n]){const q=V.dist(punto(n),a.punta);if(q<d){d=q;E.parte=n}}}};
+  const pega=a=>{if(a.fase===2&&a.mov.forma==='golpe'&&a.punta){let d=1e9;for(const n of CAPA?['manoD','manoI']:['manoD','manoI','pieD','pieI'])if(puntos?.[n]){const q=V.dist(punto(n),a.punta);if(q<d){d=q;E.parte=n}}}};
 
   // ---- la postura propia de cada movimiento (poses.js): se elige aquí y la llevan los muelles ----
   function posa(dt){
@@ -82,9 +85,9 @@ const ACTORES=(()=>{
      if(aire&&salto&&a.mov.anim!=='kick'&&!po.vuelta){q=q?{...q}:{};if(!q.N&&!q.M){q.N=salto.N;q.M=salto.M}}
      if((po.vuelta||po.giro)&&a.fase>=1&&a.fase<3&&!CALMA){const g=onda(clamp((a.fase===1?a.t:T[1]+a.t)/(T[1]+Math.min(T[2],.24))));if(po.vuelta)E.vuelo=TAU*g;else E.gira2=TAU*g}
     }
-   }else if(b.fase==='fin'&&!l.ko&&b.ganador===l.equipo){const p=POSES.de('gana',l.especie).pre({t:b.t-b.tFin});q=p;w=11}
+   }else if(b.fase==='fin'&&!l.ko&&b.ganador===l.equipo){const p=deC('gana').pre({t:b.t-b.tFin});q=p;w=11}
    else if(l.pose!=='pie'||l.ko)w=16;
-   else if(l.esquiva){q=APARTA;w=26}else if(salto){q=salto;w=E.volt?24:l.aire<.1?26:13;z=.82}
+   else if(l.esquiva){q=CAPA?APARTA4:APARTA;w=26}else if(salto){q=salto;w=E.volt?24:l.aire<.1?26:13;z=.82}
    else if(E.ater>0){q=S.cae({t:E.ater});f=E.aterK;w=E.ater>.12?30:13;z=.8}
    else if(!l.guardia&&!l.respirando){q=POSES.ESPERA[l.perfil.anatomia]?.(c.tiempo)||null;f=(1-.92*clamp(c.rapidez/1.1))*(1-.55*clamp(E.fatiga*1.3))}
    poseV.avanza(q,f,w,z,dt)
@@ -92,12 +95,14 @@ const ACTORES=(()=>{
 
   // ---- el cuerpo entero ----
   const suelo=()=>PELEA.b.entorno.suelo(P.x,P.z,P.y+.4);
+  // Un cuerpo largo cae de costado, hacia el lado que le empujan
+  function costado(){const sn=Math.sin(l.cara),cs=Math.cos(l.cara),k=E.ex*sn+E.ez*cs<0?-1:1;E.ex=sn*k;E.ez=cs*k}
   function tumba(dt){
    const p=l.pose,g=l.golpeDir;
    if(p==='volando'){
-    if(E.pose!=='volando'){const h=Math.hypot(l.v.x,l.v.z);let dx=g?.x??0,dz=g?.z??1;if(h>.6){dx=l.v.x/h;dz=l.v.z/h}E.ex=dz;E.ez=-dx;E.meta=1.42;E.vuelta=!CALMA&&(g?.fuerza>9||Math.hypot(h,l.v.y)>9.5)?1:0}
+    if(E.pose!=='volando'){const h=Math.hypot(l.v.x,l.v.z);let dx=g?.x??0,dz=g?.z??1;if(h>.6){dx=l.v.x/h;dz=l.v.z/h}E.ex=dz;E.ez=-dx;if(CAPA)costado();E.meta=1.42;E.vuelta=!CALMA&&(g?.fuerza>9||Math.hypot(h,l.v.y)>9.5)?1:0}
     const q=E.vuelta?Math.min(TAU+1.45,E.meta+dt*8.4):1.42;if(E.vuelta)E.meta=q;E.ang=E.vuelta?suave(E.ang,E.meta,16,dt):suave(E.ang,1.42,9,dt)
-   }else if(p==='suelo'||p==='ko'){if(E.pose==='pie'||E.pose==='tocado'||E.pose==='roto'){E.ex=g?g.z:Math.cos(l.cara+PI);E.ez=g?-g.x:-Math.sin(l.cara+PI)}
+   }else if(p==='suelo'||p==='ko'){if(E.pose==='pie'||E.pose==='tocado'||E.pose==='roto'){E.ex=g?g.z:Math.cos(l.cara+PI);E.ez=g?-g.x:-Math.sin(l.cara+PI);if(CAPA)costado()}
     const v=Math.max(0,Math.round((E.ang-PI/2)/TAU)),m=PI/2+v*TAU;E.ang=suave(E.ang,m,p==='ko'?5.5:15,dt)}
    else if(E.ang){const v=Math.round(E.ang/TAU)*TAU;E.ang=suave(E.ang,E.ang>PI?v:0,p==='levanta'?7.5:12,dt);if(Math.abs(E.ang-v)<.02)E.ang=0}
    E.pose=p;if(E.volt&&((E.volt.t+=dt*(l.accion?2:1))>.46||p!=='pie'||l.suelo))E.volt=null;
@@ -121,7 +126,7 @@ const ACTORES=(()=>{
   // ---- la capa por huesos ----
   // Gira un hueso alrededor de un eje del cuerpo (x izquierda, y arriba, z delante), sea cual sea su postura de partida
   function gira(o,ex,ey,ez,a){
-   if(!o||Math.abs(a)<.002)return;Q.identity();for(let p=o.parent;p&&p!==x.raiz;p=p.parent)Q.premultiply(p.quaternion);
+   if(!o||Math.abs(a)<.002)return;if(o.suma){o.suma.x+=ex*a;o.suma.y+=ey*a;o.suma.z+=ez*a;return}Q.identity();for(let p=o.parent;p&&p!==x.raiz;p=p.parent)Q.premultiply(p.quaternion);
    Q2.setFromAxisAngle(EJE.set(ex,ey,ez).normalize(),a);Q3.copy(Q).invert().multiply(Q2).multiply(Q);o.quaternion.premultiply(Q3)
   }
   // Lleva un hueso a que su hijo quede hacia «dir» (en el cuerpo: x izquierda, y arriba, z delante), «k» de 0 a 1
@@ -137,8 +142,8 @@ const ACTORES=(()=>{
   }
   function encima(dt){
    const H=huesos,g=l.golpeDir,b=PELEA.b,t=c.tiempo,anda=clamp(c.rapidez/2);
-   for(const k in H){const o=H[k];if(o)guardados.push(o,o.quaternion.clone())}
-   poseV.aplica(t);alcanza();
+   for(const k in H){const o=H[k];if(o&&!o.suma)guardados.push(o,o.quaternion.clone())}
+   if(!CAPA)poseV.aplica(t);alcanza();
    // por dónde ha entrado el golpe: el pecho cede, la cabeza llega después y se pasa un poco
    if(g){const s=b.t-g.t;if(s<.7){const f=({leve:.24,media:.46,fuerte:.72}[g.clase]||.3)*(CALMA?.5:1),r=l.cara,lx=g.x*Math.cos(r)-g.z*Math.sin(r),lz=g.x*Math.sin(r)+g.z*Math.cos(r),en=s=>s<=0?0:Math.min(1,s/.045)*Math.exp(-s*6.2)*Math.cos(s*11);
      gira(H.torso,lz,0,-lx,f*en(s)*.75);gira(H.pecho,lz,0,-lx,f*en(s)*.5);gira(H.cabeza,lz,0,-lx,f*en(s-.035)*1.15);gira(H.torso,0,1,0,-lx*f*en(s)*.7);gira(H.brazoI,lz,0,-lx,-f*en(s-.02)*1.1);gira(H.brazoD,lz,0,-lx,-f*en(s-.02)*1.1)}else l.golpeDir=null}
@@ -175,7 +180,10 @@ const ACTORES=(()=>{
    c.inclinacion=suave(c.inclinacion,inc,10,d);c.bajo=suave(c.bajo,bajo,12,d);
    const g=l.golpeDir,s=g?PELEA.b.t-g.t:9;c.aturdido=l.ko?.75:l.pose==='volando'||l.pose==='suelo'?.6:l.pose==='roto'?.5:s<.5?({leve:.3,media:.6,fuerte:1}[g.clase]||.4)*(1-s/.5):0;
    c.carga=suave(c.carga,Math.max(l.respirando*.75,PELEA.b.concentrado===l?.35:0),7,d);c.vozNivel=x.vozNivel();
-   acciona(d);posa(d);{const p=clamp(poseV.C.p.x[0]);if(LARGO)c.carga=Math.max(c.carga,p*.75);else c.prepara=Math.max(c.prepara,p*.75)}c.accion=LARGO&&E.suya?null:E.accion;tumba(d);x.animate(c,Math.max(d,1e-4));encima(d);
+   acciona(d);posa(d);{const p=clamp(poseV.C.p.x[0]);if(LARGO)c.carga=Math.max(c.carga,p*.75);else c.prepara=Math.max(c.prepara,p*.75)}c.accion=LARGO&&E.suya?null:E.accion;tumba(d);
+   if(CAPA){encima(d);const po=ac&&mia(ac.mov.id);CAPA.C=poseV.C;CAPA.L=poseV.L;CAPA.guardia=E.guardia*(1-.22*E.tocado);CAPA.caido=!pie||l.ko;CAPA.ko=l.ko;CAPA.mano=E.parte?.slice(-1)||'';CAPA.poder=Math.max(l.respirando*.5,ac&&!['golpe','carga'].includes(ac.mov.forma)&&ac.fase<3?.35+.65*clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1])):0);
+    CAPA.punta=ac&&ac.fase===2&&ac.mov.forma==='golpe'&&ac.punta&&!po?.pre?.call&&ac.mov.anim!=='upper'?W3.set(ac.punta.x,ac.punta.y-bosque.base,ac.punta.z):null;if(CAPA.punta)CAPA.punta.k=.75*Math.min(1,ac.t/.05)}
+   x.animate(c,Math.max(d,1e-4));if(!CAPA)encima(d);
    sitio.updateMatrixWorld(true);puntos=x.getAttachments();x.updateAttack(d,c);luz.alumbra(x.raiz,P.x,P.y,P.z,dt);
    if(sombra){const h=suelo();sombra.position.set(P.x,h+.04,P.z);sombra.material.opacity=.42*clamp(1-(P.y-h)/4);sombra.visible=!l.ko||E.ang<1}
    // quien pesa de verdad se nota al andar

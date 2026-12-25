@@ -23,6 +23,10 @@ const ATAQUES=(()=>{
   astro(o,p,r,e,h,dt){una('orbeNegro',p.x,p.y,p.z,r*1.7,e.color,e.claro,1,0,0,.4);una('anillo',p.x,p.y,p.z,r*2.6,e.claro,e.claro,.8,1,.35,0,0,Math.sin(h*2),1,Math.cos(h*2),-1);
    for(let i=0;i<3;i++){const a=h*7+i*2.09;una('estrella',p.x+Math.cos(a)*r*2.1,p.y+Math.sin(a*1.3+i)*r*.9,p.z+Math.sin(a)*r*2.1,r*.8,i?e.color:e.claro,e.claro,1,1,0,0,a)}cola(o).pon(p,r*1.5,e.color,.36);if(cada(dt,26))suelta('estrella',p,.05+.05*Math.random(),e.claro,e.claro,{v:V.de(az(),az(),az()),vida:.7,frena:2,gira:4})},
   mente(o,p,r,e,h,dt){una('onda',p.x,p.y,p.z,r*2.8,e.color,e.claro,.8,1,.15,o.id%3/3);if(cada(dt,22))suelta('anillo',p,r*1.2,e.color,e.claro,{vida:.3,crece:2,alfa:.6,plano:V.norm(o.v)})},
+  // Lo que cae del cielo: una lanza de luz con estela, y en el suelo el sitio exacto donde va a dar, cada vez más cerrado
+  juicio(o,p,r,e,h,dt){const d=V.norm(o.v);una('brillo',p.x,p.y,p.z,r*2.1,e.color,e.color,.34);una('orbe',p.x,p.y,p.z,r*1.15,e.color,e.claro,.95,1,0,o.id%7/7);una('chispa',p.x-d.x*r*2.6,p.y-d.y*r*2.6,p.z-d.z*r*2.6,r*.34,e.color,e.claro,.6,1,0,0,0,d.x*r*2.6,d.y*r*2.6,d.z*r*2.6,1);cola(o).pon(p,r*.8,e.color,.22);
+   if(cada(dt,12))suelta('estrella',V.de(p.x+az()*r,p.y+az()*r,p.z+az()*r),.05+.06*Math.random(),e.color,e.claro,{v:V.de(az(),1,az()),vida:.45,frena:2});
+   const q=o.destino;if(q){const f=clamp((p.y-q.y)/(o.mov.cielo||8));una('anillo',q.x,q.y+.06,q.z,r*(1.3+1.9*f),e.color,e.claro,.85-.5*f,1,.2,0,0,0,1,0,-1)}},
   cristal(o,p,r,e,h){una('cristal',p.x,p.y,p.z,r*2.4,e.color,e.claro,1,.3,0,0,0,o.v.x,o.v.y,o.v.z,.012);una('brillo',p.x,p.y,p.z,r*3,e.color,e.claro,.35)},
   hoja(o,p,r,e,h){for(let i=0;i<3;i++){const a=h*17+i*2.1;una('hoja',p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,p.z+Math.sin(a+1)*r,r*1.2,e.color,e.claro,1,.05,0,0,a)}},
   hueso(o,p,r,e,h,dt){solido('hueso',o,p,r*1.75,dt);cola(o).pon(p,r*1.5,0xf4ead2,.2)},

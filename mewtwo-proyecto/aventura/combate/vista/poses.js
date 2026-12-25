@@ -33,6 +33,9 @@ const POSES=(()=>{
   'mazo-aire':{pre:{t:[-.4,0,0],c:[-.2,0,0],...dos([.3,1,-.2],[-.3,.9,-.5])},da:{t:[.65,0,0],g:[.25,0,0],...dos([.2,-.2,1],[-.1,-.75,.7])},fin:{t:[.55,0,0],...dos([.25,-.6,.75],[0,-.95,.35])}},
 
   // ---- embestidas ----
+  'velocidad-extrema':{pre:{t:[.45,0,0],c:[-.4,0,0],p:1,b:[0,-.03,-.08],...dos([.5,-.5,-.65],[.3,-.2,-1])},da:{g:[.7,0,0],t:[.12,0,0],c:[-.6,0,0],b:[0,.03,.05],...dos([.3,-.1,-1],[.12,.05,-1])},fin:{g:[-.22,0,0],p:.9,...dos([.85,-.1,.4],[.6,.45,.6])}},
+  sentencia:{sale:'arriba',pre:({u})=>({t:[-.25*u,0,0],c:[-.5*E(u),0,0],b:[0,.03*u,0],...dos([.5,.4+.6*u,.3],[-.1,1,.2])}),da:{t:[-.2,0,0],c:[-.5,0,0],...dos([.45,1,.1],[.1,1,0])},fin:{t:[.2,0,0],...dos([.4,-.4,.8],[.2,-.5,.8])}},
+  'poder-cosmico':{pre:({u,t})=>({c:[-.3*u,0,0],b:[0,.05*E(u),0],...dos([.6,-.3+.5*u,.4],[-.5,.6+.1*s(t*3),.4])}),da:{t:[-.12,0,0],c:[-.25,0,0],...dos([.95,.2,.1],[.8,.6,.1])},fin:{}},
   'ataque-rapido':{pre:{t:[.4,0,0],c:[-.35,0,0],p:1,b:[0,-.02,-.06],...dos([.5,-.5,-.65],[.3,-.2,-1])},da:{g:[.62,0,0],t:[.15,0,0],c:[-.55,0,0],b:[0,.03,.05],...dos([.32,-.12,-1],[.15,.05,-1])},fin:{g:[-.2,0,0],t:[-.1,0,0],p:.8,...dos([.85,-.1,.4],[.6,.45,.6])}},
   'giro-rapido':{base:1,pre:{t:[.4,0,0],c:[.5,0,0],p:1,...dos([.3,-.3,.8],[-.6,.1,.6])},da:{t:[.3,0,0],c:[.4,0,0],...dos([.2,-.4,.7],[-.8,0,.5])},fin:{p:.7,...dos([.95,.1,.1],[.9,.3,.2])}},
   picotazo:{pre:{g:[-.4,0,0],c:[-.2,0,0],b:[0,.12,-.1],...dos([.8,.75,-.3],[.7,.9,-.3])},da:{g:[.62,0,0],c:[-.35,0,0],...dos([.35,.12,-1],[.3,.1,-1])},fin:{g:[-.3,0,0],...dos([1,.35,.2],[1,.5,.2])}},
@@ -77,13 +80,44 @@ const POSES=(()=>{
   gana:{pre:({t})=>({t:[-.12,0,0],c:[-.25,0,0],b:[0,.05*Math.abs(s(t*4.2)),0],D:[[.35,1,.05],[-.05,1,.1]],I:[[.6,-.6,-.1],[-.4,-.4,.6]]})},
   'gana@rookidee':{pre:({t})=>({c:[-.4,0,0],b:[0,.12*Math.abs(s(t*5)),0],...dos([1,.6+.5*s(t*14),0],[1,.7+.5*s(t*14-.5),0])})}
  };
+ // ---- cuadrúpedos: el tronco se empina o se agacha sobre las patas traseras, y los «brazos» son las manos ----
+ // pa(a,b): una pata con sus dos tramos, en radianes desde abajo hacia delante. D, I: manos derecha e izquierda; N, M: patas de atrás
+ const pa=(a,b,f=.1)=>[[f,-Math.cos(a),s(a)],[f,-Math.cos(b),s(b)]],ma=(a,b,c=a,d=b)=>({D:pa(a,b),I:pa(c,d)}),at=(a,b)=>({N:pa(a,b),M:pa(a,b)}),C4='@cuadrupedo';
+ {
+  const boca={sale:'boca',pre:({carga})=>({t:[-.16-.08*carga,0,0],k:[-.16,0,0],c:[-.22,0,0],p:.3,v:.01*carga,D:pa(.95,-.6)}),da:{t:[.1,0,0],k:[.3,0,0],c:[.08,0,0],b:[0,0,.05]},fin:{k:[.12,0,0],p:.4}};
+  const rayo={sale:'boca',pre:({u})=>({t:[-.34*E(u),0,0],k:[-.2,0,0],c:[-.24*u,0,0],p:.4,v:.008*u,...ma(1.2,-.6,.95,-.75)}),da:({t})=>({t:[.07,0,0],k:[.34+.02*s(t*23),.03*s(t*5),0],c:[-.04,0,0],p:.9,v:.01,b:[0,0,-.02]}),fin:{k:[.25,0,0],c:[.3,0,0],p:.4}};
+  const calma={pre:({u,t})=>({t:[-.05*u,0,0],k:[-.12*u,0,0],c:[-.34*E(u),0,.03*s(t*3)],b:[0,.05*E(u),0],D:pa(.8,-.6)}),da:{t:[-.14,0,0],k:[-.1,0,0],c:[-.2,0,0],b:[0,.03,0]},fin:{p:.4}};
+  const pisa={pre:({u})=>({t:[-.72*s(Math.min(1,u*1.1)*1.9),0,0],k:[.12,0,0],c:[.3,0,0],p:.6,...ma(1.5,-.55,1.3,-.3)}),da:{t:[.2,0,0],k:[-.12,0,0],c:[-.1,0,0],p:1,...ma(.3,.12)},fin:{t:[.1,0,0],p:.9}};
+  const corre={pre:{t:[.07,0,0],k:[.36,0,0],p:1,b:[0,-.01,-.07]},da:{k:[.7,0,0],c:[-.5,0,0],b:[0,.05,.04],...ma(1.35,1.12,1.2,.95),...at(-1.05,-1.3)},fin:{t:[-.18,0,0],k:[-.1,0,0],p:.7,...ma(.6,.5,.45,.35)}};
+  const mente={sale:'boca',pre:({u})=>({t:[-.2*u,0,0],k:[-.14,0,0],c:[.1,0,0],v:.006,D:pa(1.2,-.55)}),da:{t:[.1,0,0],k:[.2,0,0],D:pa(.5,.25)},fin:{p:.4}};
+  const Q={
+   'casco-1':{pre:{t:[-.24,-.12,0],k:[-.05,0,0],p:.5,D:pa(1.5,-.3)},da:{t:[.08,.1,0],k:[.1,0,0],b:[0,0,.06],D:pa(1.15,1)},fin:{t:[.05,.06,0],p:.4,D:pa(.45,.2)}},
+   'casco-2':{pre:{t:[-.24,.12,0],k:[-.05,0,0],p:.5,I:pa(1.5,-.3)},da:{t:[.08,-.1,0],k:[.1,0,0],b:[0,0,.06],I:pa(1.15,1)},fin:{t:[.05,-.06,0],p:.4,I:pa(.45,.2)}},
+   'casco-3':pisa,
+   'casco-aire':{pre:{t:[-.26,0,0],...ma(1.6,-.2,1.25,-.5)},da:{t:[.32,0,0],k:[.1,0,0],...ma(.95,.85,.8,.6),...at(-.6,-1)},fin:{t:[.15,0,0]}},
+   cabezazo:{pre:{t:[.04,0,0],k:[.42,0,0],c:[.28,0,0],p:1,b:[0,0,-.06]},da:{t:[-.2,0,0],k:[-.3,0,0],c:[-.26,0,0],b:[0,.03,.13]},fin:{k:[-.08,0,0],p:.5}},
+   caida:{pre:{t:[-.4,0,0],k:[.1,0,0],...ma(1.65,-.4,1.45,-.2)},da:{t:[.45,0,0],k:[-.1,0,0],...ma(.45,.3),...at(-.6,-.95)},fin:{t:[.2,0,0],p:1}},
+   sentencia:{sale:'arriba',pre:({u,t})=>({t:[-.62*E(u),0,0],k:[-.12*u,0,0],c:[-.42*E(u),0,0],v:.008*u,...ma(1.45+.1*s(t*5),-.45,1.1+.1*s(t*5+1),-.8)}),da:({u})=>({t:[-.58+.2*u,0,0],k:[-.1,0,0],c:[-.46,0,0],v:.008,...ma(1.3,.1,1.05,-.4)}),fin:{t:[.12,0,0],k:[.1,0,0],p:.8}},
+   hiperrayo:{sale:'boca',pre:({u})=>({t:[-.56*E(u),0,0],k:[-.2,0,0],c:[-.16*u,0,0],v:.006+.02*u,...ma(1.4,-.7,1.15,-.85)}),da:({t})=>({t:[.1,0,0],k:[.42,.02*s(t*7),0],c:[-.08,0,0],p:1,v:.022,b:[0,0,-.05*Math.min(1,t*2)]}),fin:({u})=>({t:[.08,0,0],k:[.5,0,0],c:[.45+.05*s(u*20),0,0],p:.9})},
+   proteccion:{sale:'pecho',pre:{t:[-.1,0,0],k:[-.1,0,0],D:pa(1,-.6)},da:({t})=>({t:[-.05,0,0],k:[-.16,0,0],c:[-.06,0,0],b:[0,.012+.008*s(t*4),0],D:pa(1,-.65+.04*s(t*4))}),fin:{}},
+   'giro-rapido':{pre:{k:[.4,0,0],c:[.3,0,0],p:1},da:{k:[.45,0,0],c:[.4,0,0],...ma(.9,-.7),...at(.5,-.8)},fin:{p:.7}},
+   'doble-equipo':{pre:{p:.8,k:[.2,0,0]},da:{t:[-.2,0,0],b:[0,.08,0],...ma(1.1,-.5)},fin:{p:.4}},
+   'muro-roca':{...pisa,fin:{t:[-.1,0,0]}},
+   gana:{pre:({t})=>({t:[-.62-.05*s(t*3),0,0],k:[-.1,0,0],c:[-.25,0,0],...ma(1.35+.35*s(t*6),-.4+.5*s(t*6-.8),1.2+.35*s(t*6-1.8),-.4+.5*s(t*6-2.6))})}
+  };
+  for(const n of ['bola-sombra','onda-certera','fuerza-lunar','rapidez','chispa-astral','ascuas','burbuja','huesomerang','tornado','avalancha'])Q[n]=boca;
+  for(const n of ['lanzallamas','pistola-agua','rayo-hielo','rayo','psicorrayo','pulso-astral'])Q[n]=rayo;
+  for(const n of ['paz-mental','amnesia','danza-espada','agilidad','corpulencia','defensa-ferrea','refugio','pulimento','poder-cosmico'])Q[n]=calma;
+  for(const n of ['psiquico','pozo-astral'])Q[n]=mente;Q.terremoto=pisa;Q['ataque-rapido']=Q['velocidad-extrema']=Q.picotazo=corre;for(const n in Q)P[n+C4]=Q[n]
+ }
  // Cómo espera cada uno en guardia, según su cuerpo: listo, no parado como en un paseo
  const ESPERA={
   bipedo:t=>({t:[.1+.025*s(t*2.6),.3,0],c:[-.05,-.22,0],p:.32+.06*s(t*2.6),D:[[.35,-.75,.25],[-.25,.5+.05*s(t*2.6),.75]],I:[[.25,-.6,.6],[-.2,.35+.05*s(t*2.6+.5),.9]]}),
   pequeño:t=>({t:[.12+.03*s(t*3.4),0,0],c:[-.08,0,0],p:.35+.1*s(t*3.4),...dos([.55,-.55,.45],[.05,.1+.08*s(t*3.4),.95])}),
   gigante:t=>({t:[.14+.03*s(t*1.4),0,.03*s(t*.7)],p:.3,...dos([.5,-.8,.15+.03*s(t*1.4)],[.05,-.75,.6])}),
   levita:t=>({t:[-.02+.02*s(t*1.7),.18,0],c:[0,-.12,0],D:[[.45,-.75,.1],[.15,-.45+.05*s(t*1.7),.8]],I:[[.55,-.65,-.05],[.4,-.75,.35+.05*s(t*1.7+1)]]}),
-  ave:t=>({t:[.05*s(t*4),0,0],p:.2})
+  ave:t=>({t:[.05*s(t*4),0,0],p:.2}),
+  cuadrupedo:t=>({k:[.1+.03*s(t*1.8),0,0],c:[-.06,0,0],p:.35+.08*s(t*1.8)})
  };
  // El salto de cada cuerpo, por momentos: despega (se estira), sube, cima (se recoge y flota), baja (busca el suelo), giro (el segundo salto) y cae (amortigua).
  // k: velocidad hacia arriba, de 1 (acaba de salir) a -1 · t: segundos en el aire
@@ -118,15 +152,17 @@ const POSES=(()=>{
   ave:{
    despega:()=>({g:[-.4,0,0],c:[-.2,0,0],b:[0,.05,0],...ig([.1,-1,-.25],[0,-1,-.3])}),sube:()=>({g:[-.3,0,0],c:[.15,0,0],...ig([.1,-.6,-.8],[0,-.4,-.9])}),cima:()=>({g:[.05,0,0],...ig([.1,-.6,-.7],[0,-.5,-.85])}),
    baja:()=>({g:[-.28,0,0],c:[.25,0,0],...ig([.15,-.85,.55],[0,-.95,.3])}),cae:()=>({t:[.25,0,0],p:1,b:[0,-.04,0]})}
- };SALTO.cuadrupedo=SALTO.pequeño;for(const k in SALTO)SALTO[k].giro??=SALTO[k].sube;
- return {P,ESPERA,SALTO,de:(m,e)=>P[m+'@'+e]||P[m]}
+ };SALTO.cuadrupedo={despega:()=>({}),sube:()=>({}),cima:()=>({}),baja:()=>({k:[.05,0,0]}),giro:()=>({k:[.3,0,0],c:[.3,0,0]}),cae:()=>({p:1,k:[.12,0,0]})};   // las patas las pone su propia animación
+ for(const k in SALTO)SALTO[k].giro??=SALTO[k].sube;
+ // La de su especie; si no, la de su clase de cuerpo; si no, la de todos (a un cuadrúpedo esa no le vale: usa otra suya)
+ return {P,ESPERA,SALTO,de:(m,e,a)=>P[m+'@'+e]||P[m+'@'+a]||(a==='cuadrupedo'?P['casco-1@cuadrupedo']:P[m])}
 })();
 // Lleva un cuerpo de una postura a otra. huesos: los que haya encontrado actores.js; gira(hueso,x,y,z,ángulo) y apunta(hueso,hijo,dirección,cuánto) los mueven
 function creaPose(H,gira,apunta){
  const EXT={D:-1,I:1,N:-1,M:1},TRAMOS=[['D',0,'brazoD','anteD'],['D',1,'anteD','manoD'],['I',0,'brazoI','anteI'],['I',1,'anteI','manoI'],['N',0,'musloD','pantD'],['N',1,'pantD','pieD'],['M',0,'musloI','pantI'],['M',1,'pantI','pieI']];
  const eje=(n=3)=>({x:Array(n).fill(0),v:Array(n).fill(0),q:Array(n).fill(0)}),C={t:eje(),k:eje(),c:eje(),g:eje(),b:eje(),p:eje(1),v:eje(1),cola:eje(2)},L=TRAMOS.map(()=>({...eje(3),w:0,vw:0,qw:0})),D=vec();
  const muelle=(o,w,z,dt)=>{for(let i=0;i<o.x.length;i++){o.v[i]+=((o.q[i]-o.x[i])*w*w-2*z*w*o.v[i])*dt;o.x[i]+=o.v[i]*dt}};
- return {C,
+ return {C,L,
   // pose: a dónde va; fuerza: 0-1; w: rapidez del muelle; z: cuánto frena (menos de 1 se pasa y vuelve)
   avanza(pose,fuerza,w,z,dt){
    for(const k in C){const q=pose?.[k];for(let i=0;i<C[k].q.length;i++)C[k].q[i]=(q===undefined?0:Array.isArray(q)?q[i]||0:i?0:q)*fuerza}

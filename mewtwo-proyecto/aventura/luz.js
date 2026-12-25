@@ -217,7 +217,7 @@ vec3 pintaActor(vec3 c){
  function alumbra(raiz,x,y,z,dt){
   const nuevo=!vestidos.has(raiz),u=vestidos.get(raiz)||viste(raiz);if(mundo.cine){u.value.copy(BLANCO);return}
   const c=cielo(x,z,y+.6),d=(horno.listo?lerp(horno.sol(x,z),ramp(c,.35,.85),ramp(y-altura(x,z),1,4)):ramp(c,.35,.85))*ramp(sol(x,z,y),.38,1),b=brillo(x,z)*Math.exp(-Math.max(0,y-altura(x,z))*.42);
-  tono.set(lerp(.15,.5,c)+.5*d+.05*b,lerp(.2,.56,c)+.44*d+.3*b,lerp(.23,.62,c)+.37*d+.4*b);u.value.lerp(tono,nuevo||snapCamera?1:1-Math.exp(-dt*5))
+  tono.set(lerp(.15,.5,c)+.5*d+.05*b,lerp(.2,.56,c)+.44*d+.3*b,lerp(.23,.62,c)+.37*d+.4*b);if(mundo.simula)tono.lerp(BLANCO,.3);u.value.lerp(tono,nuevo||snapCamera?1:1-Math.exp(-dt*5))
  }
 
  // ---- el viento: un solo valor (0 a 1) para los árboles, la hierba, las hojas que vuelan y el sonido. A ratos viene una racha ----

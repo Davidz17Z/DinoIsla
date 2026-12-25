@@ -7,9 +7,14 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.view.Display;
+import android.view.Surface;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -24,6 +29,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -67,6 +73,35 @@ public class MainActivity extends Activity {
         return mejor.getModeId();
     }
 
+    private float hz() {
+        float m = 60;
+        for (Display.Mode x : getWindowManager().getDefaultDisplay().getSupportedModes()) m = Math.max(m, x.getRefreshRate());
+        return m;
+    }
+
+    // Con pantalla «adaptable», Android mira a cuántos cuadros va la app y baja la pantalla hasta ahí: si el juego arranca a 60, se queda en 60
+    // para siempre. Dos puntos en una esquina que piden la velocidad máxima bastan para que no la baje
+    private class Prisa extends SurfaceView implements SurfaceHolder.Callback {
+        Prisa() {
+            super(MainActivity.this);
+            setZOrderOnTop(true);
+            getHolder().setFormat(PixelFormat.TRANSLUCENT);
+            getHolder().addCallback(this);
+        }
+        @Override public void surfaceCreated(SurfaceHolder h) { pide(h); }
+        @Override public void surfaceChanged(SurfaceHolder h, int f, int a, int b) { pide(h); }
+        @Override public void surfaceDestroyed(SurfaceHolder h) { }
+        private void pide(SurfaceHolder h) {
+            if (Build.VERSION.SDK_INT < 30) return;
+            try {
+                android.graphics.Canvas c = h.lockCanvas();
+                if (c != null) { c.drawColor(0x01000000, android.graphics.PorterDuff.Mode.SRC); h.unlockCanvasAndPost(c); }
+                if (Build.VERSION.SDK_INT >= 31) h.getSurface().setFrameRate(hz(), Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, Surface.CHANGE_FRAME_RATE_ALWAYS);
+                else h.getSurface().setFrameRate(hz(), Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+            } catch (RuntimeException e) { /* sin esto se juega igual */ }
+        }
+    }
+
     private void abre() {
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(11, 18, 38));
@@ -86,7 +121,14 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Puente(), "AppAndroid");
         web.setWebViewClient(new Cliente());
         web.setWebChromeClient(new Ventana());
-        setContentView(web);
+        FrameLayout caja = new FrameLayout(this);
+        caja.addView(web);
+        if (Build.VERSION.SDK_INT >= 30) caja.addView(new Prisa(), new FrameLayout.LayoutParams(2, 2));
+        setContentView(caja);
+        if (Build.VERSION.SDK_INT >= 35) try {   // lo mismo, dicho como lo entiende Android 15
+            View.class.getMethod("setRequestedFrameRate", float.class).invoke(web, hz());
+            getWindow().getClass().getMethod("setFrameRatePowerSavingsBalanced", boolean.class).invoke(getWindow(), false);
+        } catch (ReflectiveOperationException | RuntimeException e) { /* este teléfono no lo tiene */ }
         pantallaCompleta();
         web.loadUrl(INICIO);
     }
@@ -141,6 +183,13 @@ public class MainActivity extends Activity {
 
     // Lo que la página no puede hacer sola (la usa aventura/app.js)
     private class Puente {
+        // Para el diagnóstico: a cuánto va la pantalla de verdad y si el teléfono está ahorrando o caliente
+        @JavascriptInterface public String pantalla() {
+            Display d = getWindowManager().getDefaultDisplay();
+            PowerManager e = getSystemService(PowerManager.class);
+            return Math.round(d.getRefreshRate()) + " Hz ahora, máximo " + Math.round(hz()) + " Hz · Android " + Build.VERSION.RELEASE + " · ahorro de batería " + (e.isPowerSaveMode() ? "sí" : "no")
+                + (Build.VERSION.SDK_INT >= 29 ? " · calor " + e.getCurrentThermalStatus() + " de 6" : "");
+        }
         @JavascriptInterface public void copia(String t) {
             runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Aventura", t)));
         }

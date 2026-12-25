@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Cuerpos de cuatro patas y más cuadros por segundo (v50)
+
+- **Cuatro patas de verdad en las peleas**: `poses.js` y `actores.js` entienden cuerpos largos (`@cuadrupedo`): golpes con los cascos, cabezazo, pisotón desde el aire, espera, guardia y caída de costado. Un personaje puede traer su propia locomoción y dejar que la pelea se sume encima (`capa`).
+- **Movimientos nuevos**: tres golpes de casco, Velocidad Extrema, Sentencia y Poder Cósmico. `cielo` en un movimiento hace que sus proyectiles caigan de arriba, con la marca en el suelo de dónde va a dar cada uno.
+- **`aventura/ligeras.js`**: versiones con menos triángulos de los cuerpos y del suelo, calculadas al abrir con meshoptimizer (`aventura/meshopt.js`, MIT). Se usan para sombras, de lejos y, en móvil y en «Baja», en las peleas. Los cuerpos de una pelea pasan de 50 a 19 mil triángulos.
+- **`rendimiento.js`**: con «Sin límite», «Baja» y «Media» buscan ya lo que dé la pantalla (90, 120…) y no 60. Si bajar la calidad no pasa de 60, frena el teléfono: devuelve la nitidez y lo dice en el diagnóstico.
+- **App de Android**: ya no se declara «juego» (Android 15 y varias marcas dejan esas apps en 60) y pide la velocidad máxima de la pantalla todo el rato.
+- **Diagnóstico**: reparto de cuadros paseando y peleando, y a cuántos Hz va la pantalla de verdad, ahorro de batería y calor.
+- Quienes pelean a la sombra se ven algo más claros.
+
 ## El bosque inicial, mejorado sin cambiarlo por otro (v49)
 
 El mapa es el mismo: medidas, tres alturas, caminos, lugares, zonas de pelea y escenas. Los árboles de antes siguen en su sitio, menos los pocos que tapaban lo nuevo. La copia de antes está en `aventura/mapas/originales/`.
