@@ -2,7 +2,7 @@
 
 El juego lee `guion.txt`. Es texto normal: se escribe en el Bloc de notas o en el móvil. Las líneas que empiezan por `#` son notas y el juego no las lee.
 
-Hay tres cosas: **PERSONAJE**, **OBJETO** y **ESCENA** (siempre en mayúsculas).
+Lo principal son tres cosas: **PERSONAJE**, **OBJETO** y **ESCENA** (siempre en mayúsculas). Más abajo están **ZONA** y **ENIGMA**.
 
 ## Una conversación
 
@@ -60,10 +60,65 @@ También se puede contar. Va bien para llevar la confianza de alguien según lo 
 
 ```
 [meta Busca el puente roto]
+[meta Busca el puente roto en 40, -12]
 [sin meta]
 ```
 
-La meta sale un momento arriba a la izquierda, y se puede volver a leer en el Diario. Es opcional. Escríbela sin contar lo que el jugador aún no sabe.
+La meta sale un momento arriba a la izquierda, y se puede volver a leer en el Diario. Si se le pone un sitio, sale con una estrella en el rumbo y en el mapa. Es opcional. Escríbela sin contar lo que el jugador aún no sabe.
+
+## Que alguien te acompañe
+
+```
+[acompaña Fulano]
+[se queda Fulano]
+```
+
+Fulano es un PERSONAJE. Va por donde pisa el jugador y, si este nada, vuela o se aleja mucho, aparece a su lado. Se guarda con la partida. Solo acompaña uno a la vez.
+
+## Que se diga algo al pasar por un sitio
+
+```
+ZONA puente-cerca
+  sitio: 40, -12
+  radio: 6
+  aparece: si puente-roto
+  comenta: puente-cerca
+
+ESCENA puente-cerca
+Fulano: Aquí falta algo.
+```
+
+Se oye una sola vez y sin parar el juego. En esa escena no valen las respuestas.
+
+## Un puzle de luces
+
+```
+ENIGMA luces-del-puente
+  dura: 40
+  habla: luces-encendidas
+
+OBJETO sello-1
+  nombre: Estrella
+  aspecto: sello
+  sitio: 41, -10
+  enigma: luces-del-puente
+  responde: mano
+
+OBJETO sello-2
+  nombre: Estrella
+  aspecto: sello
+  sitio: 44, -10
+  alza: 2.5
+  enigma: luces-del-puente
+  responde: piedra
+
+OBJETO piedras
+  nombre: Piedras
+  aspecto: monton
+  sitio: 40, -8
+```
+
+Hay que tener todos los sellos encendidos a la vez. `responde: mano` se toca; `responde: piedra` se enciende de una pedrada, apuntando con la mira. `dura` son los segundos que tarda cada uno en apagarse (0: no se apagan) y `alza`, a qué altura está. Al lograrlo empieza la escena de `habla` y queda la nota `luces-del-puente`, que vale para `[si luces-del-puente -> …]`. Con un OBJETO de `aspecto: losa` y el mismo `enigma`, la cámara va a él al encenderse.
 
 ## Conversaciones entre varios
 
@@ -147,7 +202,7 @@ OBJETO carta
   habla: carta-texto
 ```
 
-- `aspecto`: `cartel`, `piedra` o `nada`. Con `nada` no se dibuja: sirve para algo que ya está en el mapa, como un árbol.
+- `aspecto`: `cartel`, `piedra`, `huellas`, `sello`, `losa`, `monton` o `nada`. Con `nada` no se dibuja: sirve para algo que ya está en el mapa, como un árbol.
 - `accion`: lo que pone el botón (Leer, Tocar, Abrir…).
 
 Si algo está mal escrito, al compilar se dice en qué línea está y qué falta.

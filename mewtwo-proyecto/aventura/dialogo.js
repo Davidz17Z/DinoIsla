@@ -19,7 +19,8 @@ const dialogo=(()=>{
    if(p.t==='opciones'){opciones=p.lista.filter(o=>cumple(o.si)).map(o=>({texto:texto(o.texto),a:o.a}));elegida=0;listo=.22;return opciones.length?undefined:cierra(true)}
    if(p.t==='recuerda')partida.anota(p.clave,p.valor);
    else if(p.t==='olvida')partida.anota(p.clave,undefined);
-   else if(p.t==='meta')SABER.meta(p.texto);
+   else if(p.t==='meta')SABER.meta(p.texto,p.sitio);
+   else if(p.t==='acompaña')COMPAÑIA.pon(p.si?p.quien:null);
    else if(p.t==='evoluciona'){partida.anota('evolucion',true);const v=con,e=escena,n=i;cierra(true);EVOLUCION.empieza(p.a,{fin(){if(GUION.escenas[e].pasos[n]&&abre(v,e,n))return}});return}
    else if(p.t==='suma')partida.anota(p.clave,(Number(partida.recuerda(p.clave))||0)+p.valor);
    else if(p.t==='gesto'||p.t==='cara'){const o=gente.busca(p.quien)?.actor;if(p.t==='gesto')o?.gesto?.(p.cual);else if(o)o.cara=p.cual||null}
@@ -27,6 +28,7 @@ const dialogo=(()=>{
   }
   cierra(true)
  }
+ const usa=v=>{if(!v||paused)return false;if(v.usa){v.usa();return true}return abre(v)};   // hablar, mirar o lo que haga ese objeto
  const va=a=>{if(a==='fin'){cierra(true);return false}escena=a;i=0;varios||=new Set(GUION.escenas[a].pasos.map(p=>p.quien).filter(q=>q&&gente.busca(q))).size>1;return true};
  function abre(v,cual=v.d.habla,desde=0){
   if(con||!GUION.escenas[cual])return false;
@@ -49,12 +51,13 @@ const dialogo=(()=>{
 
  // ---- a quién se le puede hablar: el más cercano de los que tiene delante ----
  function busca(){
+  if(mundo.lleva&&!paused&&partida.activa)return mundo.lleva;   // con una piedra en la mano, el mismo botón la lanza (lanzar.js)
   if(paused||!partida.activa||action||descanso>0||pos.y>floorY()+.3)return null;
   let mejor=null,nota=1e9;const f=fichaJugador().cuerpo.radio;
   for(const v of gente.lista){
-   if(!v.esta||v.mando||v.alza>.1||v.talla<.9||v.lejos>v.alcance+f+1.3||Math.abs(v.y-bosque.base)>1.3+v.alto*.3)continue;
-   const frente=((v.x-pos.x)*fwd.x+(v.z-pos.z)*fwd.z)/(v.lejos||1);if(frente<-.35)continue;
-   const n=v.lejos-v.alcance-.9*frente;if(n<nota){nota=n;mejor=v}
+   if(!v.esta||v.mando&&!v.compaña||v.usable&&!v.usable()||v.alza>.1||v.talla<.9||v.lejos>v.alcance+f+1.3||Math.abs(v.y-bosque.base)>1.3+v.alto*.3)continue;
+   const frente=((v.x-pos.x)*fwd.x+(v.z-pos.z)*fwd.z)/(v.lejos||1);if(frente<(v.compaña?.5:-.35)||v.compaña&&vel.length()>.4)continue;   // con quien va contigo, solo si te paras y lo miras
+   const n=v.lejos-v.alcance-.9*frente+(v.compaña?1.4:0);if(n<nota){nota=n;mejor=v}
   }
   return mejor
  }
@@ -112,7 +115,7 @@ const dialogo=(()=>{
  // bosque.js pregunta aquí antes que nadie. true: la tecla ya está usada
  mundo.tecla=e=>{
   if(paused||!partida.activa||e.ctrlKey||e.metaKey||e.altKey)return false;const k=e.code;
-  if(!con){if(k!=='KeyE'||e.repeat||!cerca)return false;unlock();lockMouse();return abre(cerca)}
+  if(!con){if(k!=='KeyE'||e.repeat||!cerca)return false;unlock();lockMouse();return usa(cerca)}
   if(['Escape','KeyG','KeyH','KeyM','KeyP','Tab'].includes(k)||/^F\d+$/.test(k))return false;   // pausa, gráficos, sonido y FPS siguen igual
   if(ANDAR.has(k)&&!e.repeat)aguanta.add(k);
   if(k==='ArrowUp'||k==='KeyW')mueve(-1);else if(k==='ArrowDown'||k==='KeyS')mueve(1);
@@ -130,7 +133,7 @@ const dialogo=(()=>{
  addEventListener('wheel',e=>{if(!con||paused)return;e.stopImmediatePropagation();if(opciones&&Math.abs(e.deltaY)>3&&performance.now()-rueda>130){rueda=performance.now();mueve(Math.sign(e.deltaY))}},{capture:true,passive:true});let rueda=0;
 
  const api={
-  abre,cierra,pulsa,elige,señala:k=>{if(opciones&&k<opciones.length)elegida=k},
+  abre,usa,cierra,pulsa,elige,señala:k=>{if(opciones&&k<opciones.length)elegida=k},
   get con(){return con},get ve(){return ve},get cerca(){return cerca},get escena(){return con&&escena},get linea(){return linea},get letras(){return letras},get opciones(){return opciones},get elegida(){return elegida},
   hueco:.68,          // lo pone la caja de texto: parte de la pantalla que deja libre por arriba
   alPintar:null,      // la caja de texto (interfaz-dialogo.js)

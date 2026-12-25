@@ -42,6 +42,34 @@ OBJETO prueba-piedra
   habla: prueba-piedra
 
 
+# Un puzle de prueba: dos sellos que hay que encender a la vez, uno con la mano y otro de una pedrada
+ENIGMA prueba-luces
+  dura: 30
+  habla: prueba-luces-fin
+
+OBJETO prueba-sello-a
+  nombre: Sello
+  aspecto: sello
+  sitio: -43.5, 64.5
+  enigma: prueba-luces
+  responde: mano
+
+OBJETO prueba-sello-b
+  nombre: Sello
+  aspecto: sello
+  sitio: -40.5, 61
+  alza: 1.6
+  enigma: prueba-luces
+  responde: piedra
+
+OBJETO prueba-monton
+  nombre: Piedras
+  aspecto: monton
+  sitio: -44.5, 62.5
+
+ESCENA prueba-luces-fin
+(Las dos luces se quedan encendidas.)
+
 ESCENA prueba-saludo
 [si prueba-hablado -> prueba-otra-vez]
 [recuerda prueba-hablado]

@@ -28,12 +28,12 @@
  document.body.style.setProperty('--banda',ESTILO.svg('0 0 1000 300','M0 60C140 34 300 20 470 26 660 33 850 12 1000 0V300H0Z','#0b1226',.93));
  $('hud').insertAdjacentHTML('beforeend','<button id="hablar" type="button" hidden></button><section id="dialogo" hidden aria-label="Conversación"><div><h3 id="dialogoQuien"></h3><p id="dialogoTexto" aria-live="polite"></p></div><div id="dialogoOpciones"></div><div id="dialogoPie" aria-hidden="true"></div></section>');
  const boton=$('hablar'),caja=$('dialogo'),quien=$('dialogoQuien'),frase=$('dialogoTexto'),lista=$('dialogoOpciones'),pie=$('dialogoPie'),sale=document.createElement('span'),falta=document.createElement('i');frase.append(sale,falta);
- boton.onclick=()=>{if(!paused&&dialogo.cerca){unlock();dialogo.abre(dialogo.cerca)}};boton.onpointerdown=e=>e.stopPropagation();
+ boton.onclick=()=>{if(!paused&&dialogo.cerca){unlock();dialogo.usa(dialogo.cerca)}};boton.onpointerdown=e=>e.stopPropagation();
  let cerca,linea,letras,opciones,elegida,estado,medidas,medida;
  dialogo.alPintar=()=>{
   if(dialogo.cerca!==cerca){
    cerca=dialogo.cerca;boton.hidden=!cerca;if(cerca&&!dialogo.con)SONIDOS.toca('cerca');
-   if(cerca){const k=document.createElement('kbd'),s=document.createElement('small');k.textContent=ENTRADAS.nombre('habla');s.textContent=cerca.nombre;boton.innerHTML=TRAZO.icono(/hablar/i.test(cerca.d.accion)?'hablar':'mirar');boton.append(...(mobile?[]:[k]),cerca.d.accion,s)}
+   if(cerca){const k=document.createElement('kbd'),s=document.createElement('small');k.textContent=ENTRADAS.nombre('habla');s.textContent=cerca.nombre;boton.innerHTML=TRAZO.icono(/hablar/i.test(cerca.d.accion)?'hablar':cerca.icono||'mirar');boton.append(...(mobile?[]:[k]),cerca.d.accion,...(cerca.nombre?[s]:[]))}
   }
   if(caja.hidden!==!dialogo.con){caja.hidden=!dialogo.con;linea=opciones=estado=medida=undefined}
   if(!dialogo.con)return;

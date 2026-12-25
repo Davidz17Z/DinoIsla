@@ -23,7 +23,7 @@ const SABER=(()=>{
  }
  const pisado=(x,z)=>{const i=celda(x),j=celda(z);return i>=0&&j>=0&&i<G&&j<G&&!!niebla()[j*G+i]};
  // ---- lo que se propone y las señales que pone el jugador ----
- const meta=t=>{if(t===undefined)return lee('meta','');pon('meta',t||undefined);avisa('meta',t||'')};
+ const meta=(t,sitio=null)=>{if(t===undefined)return lee('meta','');pon('meta',t||undefined);pon('meta-sitio',t&&sitio||undefined);avisa('meta',t||'')};
  const marcas=()=>lee('marcas',[]);
  function marca(x,z){const l=marcas(),k=l.findIndex(m=>Math.hypot(m[0]-x,m[1]-z)<4);k>=0?l.splice(k,1):l.push([+x.toFixed(1),+z.toFixed(1)]);pon('marcas',l.slice(-8));avisa('marcas');return k<0}
  // ---- mirar lo que pasa, sin prisa: dos veces por segundo ----
@@ -43,5 +43,5 @@ const SABER=(()=>{
   const c=dialogo.con;if(c!==hablaba){hablaba=c;if(c?.d.pokemon&&partida.activa){conoce(c.d.pokemon,2);apunta('habla',c.nombre,true)}}
   if((reloj+=dt)>.5){reloj=0;mira()}
  };
- return {dex,donde,especies,oculto,diario,apunta,voces,pisado,pisa,meta,marcas,marca,mira,G,alCambiar:f=>oyen.add(f)}
+ return {dex,donde,especies,oculto,diario,apunta,voces,pisado,pisa,meta,get sitio(){return lee('meta-sitio',null)},marcas,marca,mira,G,alCambiar:f=>oyen.add(f)}
 })();

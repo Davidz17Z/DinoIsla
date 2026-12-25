@@ -4,7 +4,7 @@ const HUD=(()=>{
  document.head.insertAdjacentHTML('beforeend',`<style>
  #rumbo{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));width:min(380px,44vw);height:54px;margin-left:calc(min(380px,44vw)/-2);pointer-events:none;color:var(--crema);opacity:0;transition:opacity .35s;overflow:visible;contain:layout style}#rumbo.ve{opacity:1}
  #rumbo>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none;fill:var(--crema);filter:drop-shadow(0 1px 1px #070c1ccc)}#rumbo i{position:absolute;left:50%;top:0;font-style:normal;font:400 calc(19px*var(--k))/1 var(--titulo);text-shadow:var(--sombra);will-change:transform;white-space:nowrap}#rumbo i>*{position:absolute;transform:translate(-50%,-50%)}
- #rumbo i.n{color:var(--oro);font-size:calc(23px*var(--k))}#rumbo i.m{color:var(--hoja)}#rumbo i.s{color:var(--oro)}#rumbo i .ico{width:17px;height:17px;filter:drop-shadow(0 1px 1px #070c1c)}#rumbo i small{top:19px;font:500 calc(14px*var(--k))/1 var(--texto);color:var(--crema)}
+ #rumbo i.n{color:var(--oro);font-size:calc(23px*var(--k))}#rumbo i.m{color:var(--hoja)}#rumbo i.s{color:var(--oro)}#rumbo i.meta .ico{width:27px;height:27px}#rumbo i .ico{width:17px;height:17px;filter:drop-shadow(0 1px 1px #070c1c)}#rumbo i small{top:19px;font:500 calc(14px*var(--k))/1 var(--texto);color:var(--crema)}
  #meta{position:absolute;left:max(24px,calc(env(safe-area-inset-left) + 12px));top:max(4.6vh,calc(env(safe-area-inset-top) + 8px));display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;max-width:min(330px,34vw);color:var(--crema);font:500 calc(18px*var(--k))/1.22 var(--texto);text-shadow:var(--sombra);pointer-events:none;opacity:0;transform:translateX(-14px);transition:opacity .35s,transform .35s var(--sale)}#meta.ve{opacity:1;transform:none}#meta .ico{width:24px;height:24px;color:var(--oro);filter:drop-shadow(0 1px 1px #070c1c)}#meta small{grid-column:2;color:var(--oro);font:400 calc(16px*var(--k))/1.1 var(--titulo)}
  #notas{position:absolute;left:max(24px,calc(env(safe-area-inset-left) + 12px));top:26%;display:grid;gap:8px;pointer-events:none}#notas div{display:flex;align-items:center;gap:10px;padding:5px 30px 5px 12px;background:var(--hoja-noche);color:var(--crema);font:500 calc(18px*var(--k))/1.1 var(--texto);animation:notaE .3s var(--sale),notaS .4s 3.200s forwards}#notas .ico{width:24px;height:24px;color:var(--oro)}#notas b{display:block;font:400 1.1em/1 var(--titulo)}@keyframes notaE{from{opacity:0;transform:translateX(-30px)}}@keyframes notaS{to{opacity:0;transform:translateX(-14px)}}
  /* un lugar nuevo: su nombre sobre un arco de cielo que se abre */
@@ -31,7 +31,7 @@ const HUD=(()=>{
  function prepara(){   // qué hay en el arco: los cuatro rumbos, los sitios conocidos y las señales
   marcas.forEach(m=>m.o.remove());marcas=[];const pon=(html,clase,de)=>{const o=document.createElement('i');o.className=clase||'';o.innerHTML='<span>'+html+'</span>';rumbo.append(o);marcas.push({o,de,x:NaN})};
   for(const [t,g,c] of NORTE)pon(t,c,()=>g);const a=(x,z)=>()=>Math.atan2(x-pos.x,-(z-pos.z))*180/PI;
-  for(const l of terreno.LUGARES)if(bosque.vistos.has(l.id))pon(TRAZO.icono('marca'),'m',a(l.x,l.z));for(const [x,z] of SABER.marcas())pon(TRAZO.icono('poder'),'s',a(x,z));ancho=rumbo.offsetWidth||380
+  for(const l of terreno.LUGARES)if(bosque.vistos.has(l.id))pon(TRAZO.icono('marca'),'m',a(l.x,l.z));for(const [x,z] of SABER.marcas())pon(TRAZO.icono('poder'),'s',a(x,z));const s=SABER.sitio;if(s)pon(TRAZO.icono('poder'),'s meta',a(s[0],s[1]));ancho=rumbo.offsetWidth||380
  }
  let t0=0;
  function mueve(dt){
@@ -49,7 +49,7 @@ const HUD=(()=>{
   for(const q in cola){const l=cola[q].splice(0),v=l.length>1;if(!l.length)continue;hay=true;nota('pokedex',v?l.slice(0,-1).join(', ')+' y '+l.at(-1):l[0],(q==='visto'?v?'Vistos por primera vez':'Visto por primera vez':v?'Registrados en la Pokédex':'Registrado en la Pokédex'))}
   if(hay)SONIDOS.toca('recibe')
  }
- SABER.alCambiar((q,x)=>{if(q==='meta'){enseña(x);if(x)SONIDOS.toca('recibe')}else if(q==='registrado'||q==='visto'&&!prota.prueba){if(!cola[q].length)desde=simTime;cola[q].push(DATOS.pokemon[x].nombre)}else if(q==='marcas'&&ve)prepara()});
+ SABER.alCambiar((q,x)=>{if(q==='meta'){enseña(x);if(ve)prepara();if(x){SONIDOS.toca('recibe');hasta=simTime+6}}else if(q==='registrado'||q==='visto'&&!prota.prueba){if(!cola[q].length)desde=simTime;cola[q].push(DATOS.pokemon[x].nombre)}else if(q==='marcas'&&ve)prepara()});
  // ---- el nombre de un lugar ----
  const cielo='<svg viewBox="0 0 620 92" aria-hidden="true"><path class="arcoI" d="'+TRAZO.pincel([[10,82],[160,40],[310,26],[460,40],[610,82]],5,'h',10)+'"/><g class="cielo"><path d="'+TRAZO.estrella(310,26,20)+'"/><path d="'+TRAZO.estrella(196,34,8)+'"/><path d="'+TRAZO.estrella(436,35,10)+'"/><path d="'+TRAZO.punto(250,12,3)+TRAZO.punto(388,9,2.400)+TRAZO.punto(500,38,2.400)+TRAZO.punto(120,44,2.400)+'"/></g></svg>';
  const dibuja=santuario.actualiza;santuario.actualiza=dt=>{dibuja(dt);if(!paused&&!mundo.simula&&!mundo.cine)mueve(dt)};

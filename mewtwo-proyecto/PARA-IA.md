@@ -67,6 +67,7 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
   - La interfaz (menús, HUD, iconos, botones, barras): `aventura/estilo.js`, `menu.js` y `aventura/gui/`. Antes de tocarla, lee `aventura/INTERFAZ.md`.
   - Peleas en el mundo: `aventura/duelo.js` (cada ataque del rival está en `ACTOS`; barras, avisos y mira en `interfaz-duelo.js`). Escenas: `cine.js`, con `cine.di` para los subtítulos y `gente.guia` para mover a los personajes.
   - Evolución: `aventura/evolucion.js`. Los pares salen de «evoluciona» en las especies. La silueta es la misma malla con otro material que lleva cada punto a una gota de luz; no hay que preparar nada por personaje.
+  - Explorar: compañero y zonas en `compania.js`, lanzar con mira en `lanzar.js`, puzles en `enigmas.js`. Todo se escribe en el guion. Un objeto con `v.usa()` hace eso al pulsar «hablar», y `v.usable()` dice si se ofrece.
   - **Personajes, objetos y conversaciones** salen de `aventura/guion.txt` (cómo se escribe: `aventura/COMO-ESCRIBIR-EL-GUION.md`). `guion.js` lo lee,
     `gente.js` los coloca en el mundo y los pasea, `objetos.js` hace los carteles y piedras, `dialogo.js` lleva la conversación y `interfaz-dialogo.js` la dibuja. El guion lo escribe el usuario: no inventes historia.
   - **El protagonista** (`prota.js`): su nombre (`prota.nombre`, vacío al empezar) y el modo prueba (`prota.prueba`). Para enseñar cómo se llama usa siempre

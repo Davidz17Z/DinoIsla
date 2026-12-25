@@ -65,6 +65,7 @@
   const pon=(ruta,a,b,s,c,borde=C.papel)=>{g.save();g.translate(a,b);g.scale(s,s);const p=new Path2D(ruta);if(borde){g.lineWidth=5/s;g.lineJoin='round';g.strokeStyle=borde;g.stroke(p)}g.fillStyle=c;g.fill(p);g.restore()};
   const MARCA=TRAZO.d.icono('marca');for(const s of terreno.LUGARES)if(bosque.vistos.has(s.id)){const a=aX(s.x),b=aZ(s.z),q=1.25*u*(s.id===elegido?1.35:1);pon(MARCA,a-12*q,b-21*q,q,s.id===elegido?'#8d5a1c':TINTA);rot(s.nombre,a,b+19*u,(s.id===elegido?25:21)*u,s.id===elegido?'#7a4a10':TINTA)}
   for(const [mx,mz] of SABER.marcas()){pon(TRAZO.estrella(0,0,15),aX(mx),aZ(mz),u,C.oro,C.noche)}
+  {const s=SABER.sitio;if(s){const a=aX(s[0]),b=aZ(s[1]);pon(TRAZO.estrella(0,0,22),a,b,u,C.oro,C.noche);g.strokeStyle=C.oro;g.lineWidth=2.5*u;g.beginPath();g.arc(a,b,27*u,0,TAU);g.stroke()}}   // lo que toca hacer
   // tú: una punta que mira hacia donde miras, con su órbita
   g.save();g.translate(aX(pos.x),aZ(pos.z));g.scale(u,u);const o=new Path2D(TRAZO.pincel(TRAZO.arco(0,0,21,21,-70,230,14),3,'h'));g.lineWidth=3;g.strokeStyle=C.papel;g.stroke(o);g.fillStyle='#a2401f';g.fill(o);g.rotate(PI-face);const f=new Path2D('M0 -15C4 -4 8 4 11 11C5 7 -5 7 -11 11C-8 4 -4 -4 0 -15Z');g.lineWidth=4;g.stroke(f);g.fill(f);g.restore();
   // el norte

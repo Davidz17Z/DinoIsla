@@ -2,6 +2,14 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Compañero de viaje, mira para lanzar piedras y puzles (v54)
+
+- **`aventura/compania.js`**: alguien del guion puede viajar con el protagonista (`[acompaña Fulano]`). Pisa por donde ha pisado el jugador y, si no puede seguirle, aparece a su lado. También lleva las `ZONA`: comentarios al pasar por un sitio, sin parar el juego.
+- **`aventura/lanzar.js`**: la mira vuelve, fuera de las peleas. Se coge una piedra de un montón, la cámara se pone al hombro y unos puntos enseñan por dónde irá. En el móvil se lanza con el mismo botón de hablar: no hay botones nuevos.
+- **`aventura/enigmas.js`**: puzles de luces escritos en el guion (`ENIGMA`), con sellos que se tocan o se encienden de una pedrada y se apagan al rato.
+- **La meta puede llevar un sitio**: sale en el rumbo y en el mapa.
+- **Objetos nuevos**: `sello`, `losa`, `monton` y `huellas`.
+
 ## Evolución, y Gardevoir con la misma luz que los demás (v53)
 
 - **`aventura/evolucion.js`**: la evolución es una escena de cine de 14 segundos en el sitio donde está el jugador. La luz sube por el cuerpo, la silueta se recoge en una gota, crece y toma la nueva forma, y la luz se rompe en trozos. Vale para cualquier par de especies: `EVOLUCION.empieza('id')`. Se puede saltar.

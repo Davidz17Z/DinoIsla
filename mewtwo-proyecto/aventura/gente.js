@@ -88,17 +88,18 @@ const gente=(()=>{
  const aqui=MAPA.id==='bosque-inicial'?GUION.gente:GUION.gente.filter(d=>d.sitios[MAPA.id]).map(d=>({...d,x:d.sitios[MAPA.id][0],z:d.sitios[MAPA.id][1]}));
  const lista=aqui.map(d=>{
   const ficha=d.pokemon?FICHA(d.pokemon,d.forma??undefined):null,cap=ficha?.capacidades;
-  const alto=ficha?ficha.altura:d.aspecto==='cartel'?.9:d.aspecto==='piedra'?.65:.5,radio=ficha?ficha.cuerpo.radio:d.aspecto==='cartel'?.36:d.aspecto==='piedra'?.4:.1;
-  const [x,z]=!ficha&&d.aspecto==='nada'?[d.x,d.z]:hueco(d.x,d.z,radio,!!cap?.levita),y=Math.max(terreno.suelo(x,z,1e9,!!cap?.levita),terreno.nivel(x,z)-.05),cara=d.mira??Math.atan2(MAPA.inicio[0]-x,MAPA.inicio[1]-z);
+  const alto=ficha?ficha.altura:d.aspecto==='cartel'?.9:d.aspecto==='piedra'?.65:d.aspecto==='sello'?.5:d.aspecto==='monton'?.3:d.aspecto==='losa'||d.aspecto==='huellas'?.06:.5,radio=ficha?ficha.cuerpo.radio:d.aspecto==='cartel'?.36:d.aspecto==='piedra'?.4:d.aspecto==='monton'?.42:['sello','losa','huellas'].includes(d.aspecto)?0:.1;
+  const [x,z]=!ficha&&['nada','sello','losa','huellas'].includes(d.aspecto)?[d.x,d.z]:hueco(d.x,d.z,radio,!!cap?.levita),y=Math.max(terreno.suelo(x,z,1e9,!!cap?.levita),terreno.nivel(x,z)-.05),cara=d.mira??Math.atan2(MAPA.inicio[0]-x,MAPA.inicio[1]-z);
   // Algo invisible puesto en un árbol o una roca se alcanza desde fuera
   const dentro=d.aspecto==='nada'&&!ficha?Math.max(0,...terreno.cerca(x,z).map(s=>{const c=terreno.contacto(s,x,z);return s.r>0&&c.d<s.r?s.r+c.d:0})):0;
-  const v={d,alcance:Math.max(radio,dentro),nombre:d.nombre,x,z,y,ficha,alto,radio,pasea:cap?d.pasea??PASEO:0,x0:x,z0:z,va:0,destino:null,quieto:1+3*Math.random(),flota:cap?.levita?flotaDe(cap):0,cara,casa:cara,giro:0,lejos:1e9,esta:false,puesto:false,talla:0,espera:0,pendiente:0,actor:null,cuerpo:null,voz:0,sitio:new T.Group(),
+  const v={d,alcance:Math.max(radio,dentro,d.aspecto==='losa'||d.aspecto==='huellas'?1.1:d.aspecto==='sello'?.35:0),nombre:d.nombre,x,z,y,ficha,alto,radio,pasea:cap?d.pasea??PASEO:0,x0:x,z0:z,va:0,destino:null,quieto:1+3*Math.random(),flota:cap?.levita?flotaDe(cap):0,cara,casa:cara,giro:0,lejos:1e9,esta:false,puesto:false,talla:0,espera:0,pendiente:0,actor:null,cuerpo:null,voz:0,sitio:new T.Group(),
    alza:0,vy:0,cae:0,accion:null,aturdido:0,   // alza: a cuánto del suelo vuela o salta
    mando:null,forzado:false,enEscena:false,    // mando(v,dt): lo lleva una escena o una pelea, no su paseo · forzado: sale aunque el guion diga que no · enEscena: se ve en las escenas de cine
    choca:{x,z,r:-9,tope:y+alto,gente:true},fuera:false,publico:false};   // fuera: su sitio lo ocupa el de la pelea · publico: la mira desde un lado   // r negativo: mientras no está, no estorba
-  v.sitio.position.set(x,y,z);v.sitio.visible=false;bosque.grupo.add(v.sitio);
+  if(d.alza){v.y+=d.alza;v.choca.tope+=d.alza}
+  v.sitio.position.set(x,v.y,z);v.sitio.visible=false;bosque.grupo.add(v.sitio);
   terreno.solido(Object.assign(v.choca,{r:radio+v.pasea}));v.choca.r=-9;   // se apunta en todas las casillas por las que puede pasear
-  if(ficha){v.cuerpo=cuerpoNuevo();v.cuerpo.vuelo=cap.levita?1:0}else if(objetos[d.aspecto]){const o=objetos[d.aspecto]();o.rotation.y=cara;v.sitio.add(o)}
+  if(ficha){v.cuerpo=cuerpoNuevo();v.cuerpo.vuelo=cap.levita?1:0}else if(objetos[d.aspecto]){const o=objetos[d.aspecto](v);o.rotation.y=cara;v.sitio.add(o)}
   return v
  });
  // Quien tiene «velocidadNado» también pasea por el agua: flota con los pies a su «calado»
@@ -124,7 +125,7 @@ const gente=(()=>{
   }
   return null
  }
- const coloca=v=>{v.choca.x=v.x;v.choca.z=v.z;v.choca.r=v.fuera||v.alza>.6?-9:v.radio;v.y=Math.max(terreno.altura(v.x,v.z),terreno.nivel(v.x,v.z)-(calaDe(v)||(v.flota?-.02:.05)));v.choca.tope=v.y+v.alto;v.sitio.position.set(v.x,v.y,v.z)};
+ const coloca=v=>{v.choca.x=v.x;v.choca.z=v.z;v.choca.r=v.fuera||v.compaña||v.alza>.6?-9:v.radio;v.y=Math.max(v.compaña?terreno.suelo(v.x,v.z,v.y+.12,false):terreno.altura(v.x,v.z),terreno.nivel(v.x,v.z)-(calaDe(v)||(v.flota?-.02:.05)));v.choca.tope=v.y+v.alto;v.sitio.position.set(v.x,v.y,v.z)};
  // Sube o baja hacia esa altura con algo de peso
  const vuelaA=(v,alto,dt)=>{const quiere=clamp((alto-v.alza)*5,-2.6,2.6);v.vy=lerp(v.vy,quiere,1-Math.exp(-dt*9));v.alza=Math.max(0,v.alza+v.vy*dt);if(alto<=0&&v.alza<.02)v.alza=v.vy=0};
  // Para escenas y peleas. meta: {x,z} a dónde va, a «vel» m/s; mira:{x,z} hacia dónde mira; alza: a qué altura vuela. Devuelve cuánto le falta

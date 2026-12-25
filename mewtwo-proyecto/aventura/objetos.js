@@ -113,5 +113,40 @@ const objetos=(()=>{
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.13*Math.sin(x*11+z*7)+.09*Math.sin(y*13-x*5);p.setXYZ(i,x*k*1.15,y*k*1.25,z*k)}
   geo.computeVertexNormals();const o=new T.Mesh(geo,roca);o.position.y=.24;o.castShadow=o.receiveShadow=true;return o
  }
- return {cartel,piedra}
+ // ---- piedra labrada con una estrella que se enciende: sello (de pie) y losa (en el suelo). v.brilla(k), de 0 a 1 ----
+ let labrada=null;const canto=()=>labrada??=new T.MeshLambertMaterial({color:0x8c8f86,vertexColors:true});
+ function gasta(g,n){   // canto comido y manchas, para que no parezca nueva
+  g=g.toNonIndexed();const p=g.attributes.position,c=[],r=(x,y,z)=>terreno.ruido(x*9+3+y*5,z*9+y*7);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=r(x,y,z)-.5,k=1+q*n;p.setXYZ(i,x*k,y,z*k);const t=.78+.5*q;c.push(t,t*1.01,t*.95)}
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g
+ }
+ // Estrella de ocho puntas, con las cuatro largas en cruz; r: radio, d: grueso de los rayos
+ function estrella(r,d=.16){const f=new T.Shape();for(let i=0;i<16;i++){const a=i/16*TAU,q=i%2?r*d:i%4?r*.52:r;f[i?'lineTo':'moveTo'](Math.sin(a)*q,Math.cos(a)*q)}f.closePath();return new T.ShapeGeometry(f)}
+ const aro=(r,g)=>new T.RingGeometry(r-g,r,mobile?28:44);
+ function encendible(v,dibujos,halo,plano=false){
+  const m=basic(0xffffff,{side:T.DoubleSide,transparent:true,depthWrite:false}),APAGADA=new T.Color(0x2b3236),VIVA=new T.Color(0xbfeaff),luz_={map:glowTex,color:0x6fc4ff,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending},h=plano?new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial(luz_)):new T.Sprite(new T.SpriteMaterial(luz_));
+  const g=new T.Group();for(const d of dibujos)g.add(new T.Mesh(d,m));h.scale.setScalar(halo);h.visible=false;v.brilla=k=>{m.color.copy(APAGADA).lerp(VIVA,k);m.opacity=.75+.25*k;h.material.opacity=.75*k;h.visible=k>.01};v.brilla(0);return [g,h]
+ }
+ function sello(v){
+  const o=new T.Group(),disco=new T.Mesh(gasta(new T.CylinderGeometry(.23,.24,.1,mobile?20:30,2),.1),canto()),pie=new T.Mesh(gasta(new T.BoxGeometry(.3,.1,.2,3,1,2),.12),canto());disco.rotation.x=PI/2;disco.position.y=.3;pie.position.y=.05;
+  const [d,h]=encendible(v,[estrella(.15),aro(.2,.014)],1.25),e=d.clone();d.position.set(0,.3,.056);e.position.set(0,.3,-.056);h.position.y=.3;for(const x of [disco,pie])x.castShadow=x.receiveShadow=true;o.add(disco,pie,d,e,h);return o
+ }
+ function losa(v){
+  const o=new T.Group(),d=new T.Mesh(gasta(new T.CylinderGeometry(1.42,1.5,.16,mobile?32:56,1),.03),canto());d.position.y=-.02;d.receiveShadow=true;
+  const [g,h]=encendible(v,[estrella(.92,.1),aro(1.12,.03),aro(1.3,.05)],5.4,true);g.rotation.x=-PI/2;g.position.y=.068;h.position.y=.1;h.renderOrder=5;o.add(d,g,h);return o
+ }
+ // ---- montón de piedras de las que caben en la mano ----
+ function monton(){
+  const o=new T.Group(),r=azarDe(91);canto();for(let i=0;i<(mobile?7:11);i++){const t=.055+.05*r(),a=i*2.4,d=i<2?.05:.1+.24*r(),m=new T.Mesh(gasta(new T.IcosahedronGeometry(t,1),.3),labrada);m.position.set(Math.cos(a)*d,t*.7+(i<2?.09:0),Math.sin(a)*d);m.rotation.set(r()*6,r()*6,r()*6);m.castShadow=m.receiveShadow=true;o.add(m)}
+  return o
+ }
+ // ---- pisadas en la tierra: un rastro de varios tamaños, todas hacia donde diga «mira» ----
+ function huellas(v){
+  const r=azarDe(37),g=[],pon=(x,z,a,t)=>{   // una huella: la planta y tres dedos, pegada al suelo de verdad
+   for(const [u,w,s] of [[0,0,1],[-.62,.95,.42],[0,1.25,.44],[.62,.95,.42]]){const X=x+(Math.cos(a)*u+Math.sin(a)*w)*t,Z=z+(-Math.sin(a)*u+Math.cos(a)*w)*t,q=terreno.gradiente(v.x+X,v.z+Z),c=new T.CircleGeometry(t*s*.62,8);c.rotateX(-PI/2);const p=c.attributes.position,y0=terreno.altura(v.x+X,v.z+Z)-v.y+.012;for(let i=0;i<p.count;i++)p.setY(i,y0+p.getX(i)*q.x+p.getZ(i)*q.z);c.translate(X,0,Z);g.push(c)}
+  },n=mobile?5:7;
+  for(let i=0;i<n;i++){const l=(r()-.5)*2.4,t=.05+.07*r(),de=-2.6+r()*1.2,pasos=6+Math.floor(r()*5),giro=(r()-.5)*.3,c=v.cara+giro,s=Math.sin(c),k=Math.cos(c);for(let j=0;j<pasos;j++){const d=de+j*t*5.2,b=(j%2?1:-1)*t*1.3+l;pon(s*d+k*b,k*d-s*b,c,t)}}
+  const p=[],ix=[];let b=0;for(const q of g){p.push(...q.attributes.position.array);for(const i of q.index.array)ix.push(i+b);b+=q.attributes.position.count;q.dispose()}
+  const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(p,3));m.setIndex(ix);const o=new T.Mesh(m,basic(0x1c1208,{transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));o.renderOrder=4;const caja=new T.Group();caja.rotation.y=0;caja.add(o);o.rotation.y=-v.cara;return caja
+ }
+ return {cartel,piedra,sello,losa,monton,huellas}
 })();
