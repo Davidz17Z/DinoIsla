@@ -5,5 +5,7 @@
  "gigante": {"acelera": 4.2, "frena": 5.2, "aire": 2, "gira": 4.6, "correr": 1.3, "esquiva": 2.2, "saltos": 1, "golpesAire": ["mazo-aire"], "pesado": true, "cajas": [["piernas", 0.05, 0.36, 0.72, 0], ["torso", 0.45, 0.78, 1, 0]]},
  "levita":  {"acelera": 6.4, "frena": 5, "aire": 6.5, "gira": 9.5, "correr": 1.45, "esquiva": 3.4, "saltos": 1, "golpesAire": ["aire-1", "aire-2"], "vuela": true, "techo": 3.2, "cajas": [["piernas", 0.04, 0.42, 0.55, 0], ["torso", 0.48, 0.74, 0.82, 0], ["cabeza", 0.84, 0.95, 0.68, 0]]},
  "ave":     {"acelera": 12, "frena": 9, "aire": 8, "gira": 13, "correr": 1.7, "esquiva": 2.9, "saltos": 1, "golpesAire": ["zarpa-aire-1", "zarpa-aire-2"], "vuela": true, "techo": 3.6, "cajas": [["torso", 0.2, 0.75, 1.05, 0]]},
- "cuadrupedo": {"acelera": 11, "frena": 10, "aire": 5, "gira": 9, "correr": 1.9, "esquiva": 3.4, "saltos": 2, "golpesAire": ["casco-aire"], "cajas": [["patas", 0.05, 0.38, 0.8, 0.05], ["torso", 0.42, 0.6, 1.0, 0], ["cabeza", 0.72, 0.95, 0.6, 0.24]]}
+ "cuadrupedo": {"acelera": 11, "frena": 10, "aire": 5, "gira": 9, "correr": 1.9, "esquiva": 3.4, "saltos": 2, "golpesAire": ["casco-aire"], "cajas": [["patas", 0.05, 0.38, 0.8, 0.05], ["torso", 0.42, 0.6, 1.0, 0], ["cabeza", 0.72, 0.95, 0.6, 0.24]]},
+ "cuadrupedo-bajo": {"acelera": 14, "frena": 14, "aire": 6, "gira": 14, "correr": 1.75, "esquiva": 2.7, "saltos": 2, "golpesAire": ["placaje"], "cajas": [["torso", 0.18, 0.72, 0.95, -0.1], ["cabeza", 0.32, 0.5, 0.85, 0.36]]},
+ "bailarina": {"acelera": 13, "frena": 12, "aire": 6.5, "gira": 14, "correr": 1.6, "esquiva": 3, "saltos": 2, "golpesAire": ["aire-1", "aire-2"], "cajas": [["piernas", 0.06, 0.42, 0.5, 0], ["torso", 0.46, 0.62, 0.75, 0], ["cabeza", 0.72, 0.92, 0.95, 0.02]]}
 }

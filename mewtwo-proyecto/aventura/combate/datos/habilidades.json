@@ -24,5 +24,7 @@
  "llovizna": {"nombre": "Llovizna", "original": "Al salir, lluvia.", "aqui": "Igual, durante un rato.", "clima": "lluvia", "dura": 40},
  "adaptable": {"nombre": "Adaptable", "original": "El bonus por usar movimientos de su tipo es ×2 en vez de ×1,5.", "aqui": "Igual.", "stab": 2},
  "impulso": {"nombre": "Impulso", "original": "Sube un escalón la Velocidad cada turno.", "aqui": "Sube un escalón la Velocidad cada pocos segundos.", "cada": 7},
- "multitipo": {"nombre": "Multitipo", "original": "Cambia de tipo según la tabla que lleve.", "aqui": "Todavía no hay tablas: se queda en tipo Normal.", "lista": false}
+ "multitipo": {"nombre": "Multitipo", "original": "Cambia de tipo según la tabla que lleve.", "aqui": "Todavía no hay tablas: se queda en tipo Normal.", "lista": false},
+ "espesura": {"nombre": "Espesura", "original": "Con un tercio de PS o menos, sus ataques de Planta suben un 50 %.", "aqui": "Igual.", "tipo": "Planta", "vida": 0.3334, "potencia": 1.5},
+ "clorofila": {"nombre": "Clorofila", "original": "Con sol, dobla la Velocidad.", "aqui": "Igual.", "vel": 2}
 }

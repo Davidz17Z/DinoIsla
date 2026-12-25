@@ -10,6 +10,7 @@
   'impulso':{pasa(b,l,dt){if((l.tImpulso=(l.tImpulso||0)+dt)>=H.impulso.cada){l.tImpulso=0;COMBATE.stats.etapa(b,l,'vel',1,l)}}},
   'potencia':{estadistica:(b,l,k)=>k==='atq'?H.potencia.atq:1},
   'poder-solar':{estadistica:(b,l,k)=>k==='ate'&&clima(b)==='sol'?H['poder-solar'].ate:1,pasa(b,l,dt){if(clima(b)==='sol')b.desgasta(l,H['poder-solar'].pierde*dt,'Poder Solar')}},
+  'clorofila':{estadistica:(b,l,k)=>k==='vel'&&clima(b)==='sol'?H.clorofila.vel:1},
   'cura-lluvia':{pasa(b,l,dt){if(['lluvia','tormenta'].includes(clima(b)))l.rec.vida=Math.min(l.max.vida,l.rec.vida+H['cura-lluvia'].cura*dt*l.max.vida/100)}},
   'sincronia':{estado(b,l,id,quien){if(quien&&quien!==l&&!quien.ko&&H.sincronia.estados.includes(id)&&!quien.estados[id]?.activa)COMBATE.estados.llena(b,quien,id,1,null)}}
  };

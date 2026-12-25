@@ -18,7 +18,7 @@ const ACTORES=(()=>{
   const x=creaPersonaje(id,forma,{dueño:'rival',alPaso(){yo.pisa?.()},fuego:id==='charmander'?{pos:()=>sitio.position.clone(),fwd:()=>c.adelante,aim:()=>null,melee(){},ataque:k=>ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
   x.setForma(forma);inclina.add(x.raiz);x.raiz.visible=true;bosque.grupo.add(sitio);if(!vecinos.parent)scene.add(vecinos);gente.luchador(x,id,forma);
   const mallas=[],huesos={};x.raiz.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry.index?.count>150)mallas.push(o);if(o.isBone||o.isObject3D){const n=(o.name||'').replace(/_\d+$/,'');for(const p in PARTES)if(!huesos[p]&&PARTES[p].test(n))huesos[p]=o}});
-  if(!huesos.brazoI){const b=n=>x.raiz.getObjectByName(n);huesos.brazoI=b('LShoulder');huesos.brazoD=b('RShoulder');huesos.anteI=huesos.manoI;huesos.anteD=huesos.manoD}   // un ave: el ala es hombro y manoif(huesos.pecho===huesos.torso)delete huesos.pecho;
+  if(huesos.pecho===huesos.torso)delete huesos.pecho;if(!huesos.brazoI){const b=n=>x.raiz.getObjectByName(n);huesos.brazoI=b('LShoulder');huesos.brazoD=b('RShoulder');huesos.anteI=huesos.manoI;huesos.anteD=huesos.manoD}   // un ave: el ala es hombro y mano
   // Un cuerpo que se anima él solo durante la pelea (los cuadrúpedos): aquí se le dice qué giros se suman y qué postura toca, y él la pone antes de apoyar las patas
   const CAPA=x.capa||null;if(CAPA){for(const p in huesos)delete huesos[p];Object.assign(huesos,{torso:CAPA.torso,pecho:CAPA.pecho,cabeza:CAPA.cabeza})}
   const LARGO=/^astr/.test(id);   // el protagonista flexiona las piernas con los pies clavados en el suelo; los demás, con el gesto de antes de saltar
@@ -38,6 +38,7 @@ const ACTORES=(()=>{
    const q=mia(m.id)?.sale,f=c.adelante,al=l.alto,mas=(p,k,y=0)=>p&&V.de(p.x+f.x*k*al,p.y+y*al,p.z+f.z*k*al);if(q==='pecho')return centro();
    if(q==='manos'||q==='arriba'){const a=deMundo('manoD'),b=deMundo('manoI');if(a&&b)return mas(V.mez(a,b,.5),q==='arriba'?0:.09,q==='arriba'?.16:0)}
    if(q==='manoD'||q==='manoI')return mas(deMundo(q),.05,.03)||punto('disparo');
+   if(q==='bulbo'&&puntos?.bulbo)return mas(deMundo('bulbo'),.05,.06);
    if(q==='cabeza')return mas(deMundo('cabeza'),.3,.06)||punto('disparo');
    return puntos?.boca?mas(deMundo('boca'),.12):punto('disparo')
   }
@@ -181,9 +182,9 @@ const ACTORES=(()=>{
    const g=l.golpeDir,s=g?PELEA.b.t-g.t:9;c.aturdido=l.ko?.75:l.pose==='volando'||l.pose==='suelo'?.6:l.pose==='roto'?.5:s<.5?({leve:.3,media:.6,fuerte:1}[g.clase]||.4)*(1-s/.5):0;
    c.carga=suave(c.carga,Math.max(l.respirando*.75,PELEA.b.concentrado===l?.35:0),7,d);c.vozNivel=x.vozNivel();
    acciona(d);posa(d);{const p=clamp(poseV.C.p.x[0]);if(LARGO)c.carga=Math.max(c.carga,p*.75);else c.prepara=Math.max(c.prepara,p*.75)}c.accion=LARGO&&E.suya?null:E.accion;tumba(d);
-   if(CAPA){encima(d);const po=ac&&mia(ac.mov.id);CAPA.C=poseV.C;CAPA.L=poseV.L;CAPA.guardia=E.guardia*(1-.22*E.tocado);CAPA.caido=!pie||l.ko;CAPA.ko=l.ko;CAPA.mano=E.parte?.slice(-1)||'';CAPA.poder=Math.max(l.respirando*.5,ac&&!['golpe','carga'].includes(ac.mov.forma)&&ac.fase<3?.35+.65*clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1])):0);
-    CAPA.punta=ac&&ac.fase===2&&ac.mov.forma==='golpe'&&ac.punta&&!po?.pre?.call&&ac.mov.anim!=='upper'?W3.set(ac.punta.x,ac.punta.y-bosque.base,ac.punta.z):null;if(CAPA.punta)CAPA.punta.k=.75*Math.min(1,ac.t/.05)}
-   x.animate(c,Math.max(d,1e-4));if(!CAPA)encima(d);
+   if(CAPA){encima(d);const po=ac&&mia(ac.mov.id);CAPA.C=poseV.C;CAPA.L=poseV.L;CAPA.anatomia=l.perfil.anatomia;CAPA.gana=PELEA.b.fase==='fin'&&!l.ko&&PELEA.b.ganador===l.equipo;CAPA.mov=ac?{id:ac.mov.id,fase:ac.fase,u:clamp(ac.t/Math.max(.01,ac.dura)),u01:clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1]))}:null;CAPA.guardia=E.guardia*(1-.22*E.tocado);CAPA.caido=!pie||l.ko;CAPA.ko=l.ko;CAPA.mano=E.parte?.slice(-1)||'';c.poder=CAPA.poder=Math.max(l.respirando*.5,ac&&!['golpe','carga'].includes(ac.mov.forma)&&ac.fase<3?.35+.65*clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1])):0);
+    CAPA.punta=ac&&ac.fase===2&&ac.mov.forma==='golpe'&&ac.punta&&!po?.pre?.call&&ac.mov.anim!=='upper'?W3.set(ac.punta.x,ac.punta.y-bosque.base,ac.punta.z):null;const ap=l.orden.apunta;CAPA.blanco=ap?(CAPA.blanco||vec()).set(ap.x,ap.y-bosque.base,ap.z):null;if(CAPA.punta)CAPA.punta.k=.75*Math.min(1,ac.t/.05)}
+   if(!CAPA)c.poder=ac&&!['golpe','carga'].includes(ac.mov.forma)&&ac.fase<3?.35+.65*clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1])):0;x.animate(c,Math.max(d,1e-4));if(!CAPA)encima(d);
    sitio.updateMatrixWorld(true);puntos=x.getAttachments();x.updateAttack(d,c);luz.alumbra(x.raiz,P.x,P.y,P.z,dt);
    if(sombra){const h=suelo();sombra.position.set(P.x,h+.04,P.z);sombra.material.opacity=.42*clamp(1-(P.y-h)/4);sombra.visible=!l.ko||E.ang<1}
    // quien pesa de verdad se nota al andar

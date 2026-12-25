@@ -11,6 +11,7 @@ import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.view.Choreographer;
 import android.view.Display;
 import android.view.Surface;
 import android.view.SurfaceHolder;
@@ -53,6 +54,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> elegido;   // la página espera a que se elija un archivo
     private String porGuardar;
+    private Prisa prisa;
+    private volatile String ritmo = "sin medir";
+    private int forma = 0;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -79,6 +83,38 @@ public class MainActivity extends Activity {
         return m;
     }
 
+    // Cada teléfono hace caso a una manera distinta de pedir la velocidad máxima. Se mide a cuánto deja ir de verdad a la app y, si es menos de lo que da
+    // la pantalla, se prueba la siguiente; se queda la que mejor vaya. Lo que sale va en el diagnóstico del juego
+    private class Afina implements Runnable, Choreographer.FrameCallback {
+        private final StringBuilder t = new StringBuilder();
+        private long desde = 0;
+        private int n = 0, k = 0, mejor = 0;
+        private float ido = 0;
+        @Override public void run() { if (isFinishing() || !hasWindowFocus()) { web.postDelayed(this, 4000); return; } pon(k); desde = n = 0; web.postDelayed(() -> Choreographer.getInstance().postFrameCallback(this), 700); }
+        @Override public void doFrame(long ahora) {
+            if (desde == 0) desde = ahora;
+            n++;
+            if (ahora - desde < 1_200_000_000L) { Choreographer.getInstance().postFrameCallback(this); return; }
+            float v = (n - 1) * 1e9f / (ahora - desde);
+            t.append(k == 0 ? "" : ", ").append((char) ('A' + k)).append(' ').append(Math.round(v));
+            if (v > ido * 1.08f) { ido = v; mejor = k; }
+            if (ido < hz() * .9f && k < 4) { k++; run(); return; }
+            if (mejor != k) pon(mejor);
+            ritmo = t + " (queda " + (char) ('A' + mejor) + ")";
+        }
+    }
+    private void pon(int f) {
+        forma = f;
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = f == 0 || f == 3 ? masRapido() : 0;
+        p.preferredRefreshRate = f == 1 || f == 4 ? hz() : 0;
+        getWindow().setAttributes(p);
+        if (prisa != null) { prisa.setVisibility(f == 2 || f == 4 ? View.GONE : View.VISIBLE); prisa.pide(prisa.getHolder()); }
+        if (Build.VERSION.SDK_INT >= 35) try {
+            View.class.getMethod("setRequestedFrameRate", float.class).invoke(getWindow().getDecorView(), f == 3 ? -4f : hz());   // -4: «alta», sin número
+        } catch (ReflectiveOperationException | RuntimeException e) { /* este teléfono no lo tiene */ }
+    }
+
     // Con pantalla «adaptable», Android mira a cuántos cuadros va la app y baja la pantalla hasta ahí: si el juego arranca a 60, se queda en 60
     // para siempre. Dos puntos en una esquina que piden la velocidad máxima bastan para que no la baje
     private class Prisa extends SurfaceView implements SurfaceHolder.Callback {
@@ -96,7 +132,7 @@ public class MainActivity extends Activity {
             try {
                 android.graphics.Canvas c = h.lockCanvas();
                 if (c != null) { c.drawColor(0x01000000, android.graphics.PorterDuff.Mode.SRC); h.unlockCanvasAndPost(c); }
-                if (Build.VERSION.SDK_INT >= 31) h.getSurface().setFrameRate(hz(), Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, Surface.CHANGE_FRAME_RATE_ALWAYS);
+                if (Build.VERSION.SDK_INT >= 31) h.getSurface().setFrameRate(hz(), forma == 3 ? Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE : Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, Surface.CHANGE_FRAME_RATE_ALWAYS);
                 else h.getSurface().setFrameRate(hz(), Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
             } catch (RuntimeException e) { /* sin esto se juega igual */ }
         }
@@ -123,8 +159,10 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Ventana());
         FrameLayout caja = new FrameLayout(this);
         caja.addView(web);
-        if (Build.VERSION.SDK_INT >= 30) caja.addView(new Prisa(), new FrameLayout.LayoutParams(2, 2));
+        prisa = null;
+        if (Build.VERSION.SDK_INT >= 30) caja.addView(prisa = new Prisa(), new FrameLayout.LayoutParams(2, 2));
         setContentView(caja);
+        web.postDelayed(new Afina(), 9000);
         if (Build.VERSION.SDK_INT >= 35) try {   // lo mismo, dicho como lo entiende Android 15
             View.class.getMethod("setRequestedFrameRate", float.class).invoke(web, hz());
             getWindow().getClass().getMethod("setFrameRatePowerSavingsBalanced", boolean.class).invoke(getWindow(), false);
@@ -187,7 +225,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String pantalla() {
             Display d = getWindowManager().getDefaultDisplay();
             PowerManager e = getSystemService(PowerManager.class);
-            return Math.round(d.getRefreshRate()) + " Hz ahora, máximo " + Math.round(hz()) + " Hz · Android " + Build.VERSION.RELEASE + " · ahorro de batería " + (e.isPowerSaveMode() ? "sí" : "no")
+            return Math.round(d.getRefreshRate()) + " Hz ahora, máximo " + Math.round(hz()) + " Hz · la app va a " + ritmo + " · Android " + Build.VERSION.RELEASE + " · ahorro de batería " + (e.isPowerSaveMode() ? "sí" : "no")
                 + (Build.VERSION.SDK_INT >= 29 ? " · calor " + e.getCurrentThermalStatus() + " de 6" : "");
         }
         @JavascriptInterface public void copia(String t) {

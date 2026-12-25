@@ -65,7 +65,8 @@ function patronHueso(modelo){
   pon('propia',S?.length?Float32Array.from(S):new Float32Array(P.length/3).fill(1),1);geo.setIndex(new T.BufferAttribute(Uint32Array.from(F),1));geo.computeBoundingBox();alto=Math.max(alto,geo.boundingBox.max.y);
   const mt=g.materials[pr.material].pbrMetallicRoughness||{};partes.push({nombre:m.name||'',geo,mapa:mapas[mt.baseColorTexture?.index]||null,color:mt.baseColorFactor||[1,1,1]})
  }
- const patron={huesos,partes,alto,falta};patronesHueso.set(clave,patron);return patron
+ // «alto» en la ficha: si algo del modelo sobresale (unas lianas estiradas), la altura no se mide desde ahí
+ if(modelo.alto)alto=modelo.alto;const patron={huesos,partes,alto,falta};patronesHueso.set(clave,patron);return patron
 }
 // Luz de los modelos con huesos: la sombra que se hace el cuerpo a sí mismo, un borde que coge la luz del cielo y un brillo suave.
 const GLSL_PROPIA=`{

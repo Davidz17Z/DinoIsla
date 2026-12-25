@@ -43,7 +43,7 @@ const ESCAPARATE=(()=>{
   }catch(e){console.warn('Retrato de '+id+': '+e.message)}
   return copia(o)
  }
- const RETRATO_LEJOS={regigigas:1.9,mewtwo:1.02,astraver:1.1,gardevoir:1.05,astreo:2.15,cubone:2.05,ralts:2.05,rookidee:2.9,squirtle:1.9,charmander:1.6,arceus:.95},RETRATO_SUBE={regigigas:.16,ralts:-.04,arceus:.03};
+ const RETRATO_LEJOS={regigigas:1.9,mewtwo:1.02,astraver:1.1,gardevoir:1.05,astreo:2.15,cubone:2.05,ralts:2.05,rookidee:2.9,squirtle:1.9,charmander:1.6,arceus:.95,bulbasaur:2,kirlia:1.75},RETRATO_SUBE={regigigas:.16,ralts:-.04,arceus:.03};
  const copia=o=>{const c=document.createElement('canvas');c.width=c.height=o.width;c.getContext('2d').drawImage(o,0,0);c.className='cara';return c};
  function devuelve(){renderer.shadowMap.needsUpdate=true;viewportDirty=true;if(!paused)mundo.dibuja?mundo.dibuja():renderer.render(scene,cam)}
  // ---- el escaparate ----

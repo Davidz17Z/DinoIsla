@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Cuatro patas cortas, bailarina y tope de cuadros a la vista (v51)
+
+- **Dos formas de cuerpo nuevas para las peleas**: `cuadrupedo-bajo` (patas cortas, cabeza baja) y `bailarina` (de puntillas, golpes de baile). `POSES` busca primero la postura propia y, si no la hay, la de cuatro patas.
+- **Movimientos nuevos**: Latigazo ×2, Placaje, Palmada, Revés, Pirueta, Patada alta, Látigo Cepa (el golpe que más lejos llega), Hoja Afilada, Hoja Mágica (persigue), Bomba Lodo, Desarrollo y Rayo Solar. Habilidades: Espesura y Clorofila.
+- **`capa.blanco` y `capa.mov`**: un cuerpo que se anima solo sabe ya a dónde apunta y qué movimiento hace, para llevar allí una liana, una cola o un tentáculo.
+- **`modelo.alto`** en la ficha: la altura del cuerpo cuando algo del modelo sobresale por arriba.
+- **¿Quién pone el tope de 60?**: en pausa no se dibuja nada, así que se mide cuántos cuadros deja el aparato. Sale en Ajustes → Gráficos, en el contador («tope del aparato») y en el diagnóstico. En «Baja», si hace falta, prueba también con la nitidez al mínimo antes de rendirse.
+- **App de Android**: mide a cuánto la deja ir el teléfono y prueba hasta cinco maneras de pedir la velocidad máxima; se queda con la mejor.
+- Arreglado: una línea de `actores.js` se había quedado dentro de un comentario (cuerpos sin pecho aparte giraban el doble al pelear).
+
 ## Cuerpos de cuatro patas y más cuadros por segundo (v50)
 
 - **Cuatro patas de verdad en las peleas**: `poses.js` y `actores.js` entienden cuerpos largos (`@cuadrupedo`): golpes con los cascos, cabezazo, pisotón desde el aire, espera, guardia y caída de costado. Un personaje puede traer su propia locomoción y dejar que la pelea se sume encima (`capa`).

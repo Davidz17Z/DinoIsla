@@ -9,7 +9,7 @@ const RENDIMIENTO=(()=>{
  // versión sencilla tapa más, y mientras se funden se dibujan las dos): solo compensa cuando se acortan del todo
  const alto=(mobile?.3:.42)*1e6,ventana=900,E={paso:0,grafica:0,procesador:0,ajeno:false,cuadros:0,tirones:0,peor:0};
  const escala=p=>{if(!gfx.dyn)return 1;const lleno=canvas.width*canvas.height/renderScale**2,min=Math.min(1,Math.max(.3,Math.sqrt(alto/lleno)));return Math.pow(mobile?Math.max(.6,min):Math.min(.62,min),PASOS[p][1])};
- const FONDO=PASOS.length-1,MEDIO=2;let desde=0,l=[],bueno=0,espera=3,subio=-1e9,quieto=0,abajo=0,mejor=0,compara=null,calma=3,toca=0,golpes=0,ensayo=null,sordo=0,busca=null,tope=0;
+ const FONDO=PASOS.length-1,MEDIO=2;let desde=0,l=[],ocio=[],bueno=0,espera=3,subio=-1e9,quieto=0,abajo=0,mejor=0,compara=null,calma=3,toca=0,golpes=0,ensayo=null,sordo=0,busca=null,tope=0;
  // Lo mínimo son 60. Con «Sin límite», en «Baja» (en el móvil, también en «Media») y con una pantalla más rápida, se busca lo que dé la pantalla (90, 120…): se prueba una vez con
  // la escalera casi abajo (LIMITE: sin perder mucha nitidez); si así no sube, quien frena es el teléfono y no el dibujo: se devuelve la calidad y no se insiste
  const LIMITE=PASOS.findIndex(p=>p[1]>=.8),RAPIDO=!gfx.fps&&(gfx.preset==='baja'||mobile&&gfx.preset==='media'),TRAMOS=[10,14,19.5,28,1e9],reparto={paseo:[0,0,0,0,0],pelea:[0,0,0,0,0]};
@@ -26,9 +26,11 @@ const RENDIMIENTO=(()=>{
  function regula(ms,now){
   if(E.mide){E.mide(ms);return}
   kStep=kBase;   // con límite de FPS, bucle.js puede empezar saltándose cuadros si el arranque fue lento; aquí nunca se saltan: se baja la calidad
+  // En pausa no se dibuja nada: lo que tarda entonces un cuadro es lo que deja el aparato. Si ahí tampoco pasa de 60, el tope no lo pone el juego
+  if(paused){if(ms<200)ocio.push(ms);if(ocio.length>=70){const o=ocio.slice(10).sort((a,b)=>a-b);ocio=[];E.libre=1000/o[30];E.alMedir?.()}}else ocio=[];
   if(paused||now<transitionUntil||ms>1000){desde=now;l=[];return}
   E.cuadros++;reparto[E.pelea?'pelea':'paseo'][TRAMOS.findIndex(t=>ms<=t)]++;if(ms>50){E.tirones++;E.peor=Math.max(E.peor,ms)}
-  l.push(ms);const T=now-desde;if(T<ventana||l.length<8)return;
+  l.push(ms);const T=now-desde;if(l.length===30&&!E.pelea){const o=[...l].sort((a,b)=>a-b);E.rapido=Math.max(E.rapido||0,1000/o[15])}if(T<ventana||l.length<8)return;
   // dos cuadros malos sueltos (algo que se prepara la primera vez) no cuentan
   const flojos=l.filter(x=>x>19.5&&x<50).length,n=l.length,o=l.sort((a,b)=>a-b).slice(0,n-2),fps=1000*o.length/o.reduce((a,b)=>a+b,0),tarde=o.filter(x=>x>19.5).length/n,meta=Math.min(60,gfx.fps||60);
   diagnostico.fps=n*1000/T;diagnostico.peor=Math.min(diagnostico.peor,diagnostico.fps);desde=now;l=[];if(now<quieto)return;
@@ -56,8 +58,8 @@ const RENDIMIENTO=(()=>{
    const alta=RAPIDO?Math.min(144,1/vsync):60;
    if(alta>75){
     if(tope&&now>tope)tope=0;
-    if(busca&&!busca.lista){if(++busca.n<2)return;busca.lista=true;if(fps<busca.fps*1.1){tope=now+18e4;pon(busca.paso);busca=null;quieto=now+500;return}}
-    if(!tope&&fps<alta*.9){bueno=0;if(!busca&&E.paso<LIMITE){busca={paso:E.paso,fps,n:0};pon(LIMITE);quieto=now+500}if(E.paso<=LIMITE)return}
+    if(busca&&!busca.lista){if(++busca.n<2)return;busca.lista=true;if(fps<busca.fps*1.1){if(gfx.preset==='baja'&&E.paso<FONDO){busca.lista=false;busca.n=0;pon(FONDO);quieto=now+500;return}tope=now+18e4;pon(busca.paso);busca=null;quieto=now+500;return}}
+    if(!tope&&fps<alta*.9){bueno=0;if(!busca&&E.paso<LIMITE){busca={paso:E.paso,fps,n:0};pon(LIMITE);quieto=now+500}if(E.paso<=LIMITE||busca)return}
    }
    const sobra=E.grafica&&E.grafica<7&&espera<10;   // va muy sobrado: no hace falta esperar tanto
    bueno+=T/1000;if(!E.paso||bueno<(sobra?1.5:espera))return;
@@ -104,6 +106,6 @@ const RENDIMIENTO=(()=>{
   finally{E.mide=null;desde=performance.now();l=[];pon(paso)}
   return E.medida=r.join(' · ')
  }
- const informe=mundo.informe;mundo.informe=()=>informe()+' · escalón '+E.paso+' de '+(PASOS.length-1)+' · tarjeta '+(E.grafica?E.grafica.toFixed(1)+' ms':'sin medir')+', procesador '+E.procesador.toFixed(1)+' ms'+(E.ajeno?' · bajar la calidad no ayuda':'')+' · tirones de más de 50 ms: '+E.tirones+' en '+E.cuadros+' cuadros'+(E.tirones?', el peor '+Math.round(E.peor)+' ms':'')+Object.entries(reparto).map(([q,l])=>{const n=l.reduce((a,b)=>a+b,0);return n<60?'':'\nCuadros '+(q==='pelea'?'peleando':'paseando')+' ('+n+'): '+l.map((x,i)=>['8 ms','11 ms','16 ms','25 ms','más'][i]+' '+Math.round(100*x/n)+' %').join(' · ')}).join('')+(tope?'\nBajar la calidad no pasa de 60: frena el teléfono':'')+(window.AppAndroid?.pantalla?'\nPantalla: '+window.AppAndroid.pantalla():'')+(E.medida?'\nMedida, ms por cuadro: '+E.medida:'');
+ const informe=mundo.informe;mundo.informe=()=>informe()+' · escalón '+E.paso+' de '+(PASOS.length-1)+' · tarjeta '+(E.grafica?E.grafica.toFixed(1)+' ms':'sin medir')+', procesador '+E.procesador.toFixed(1)+' ms'+(E.ajeno?' · bajar la calidad no ayuda':'')+' · tirones de más de 50 ms: '+E.tirones+' en '+E.cuadros+' cuadros'+(E.tirones?', el peor '+Math.round(E.peor)+' ms':'')+Object.entries(reparto).map(([q,l])=>{const n=l.reduce((a,b)=>a+b,0);return n<60?'':'\nCuadros '+(q==='pelea'?'peleando':'paseando')+' ('+n+'): '+l.map((x,i)=>['8 ms','11 ms','16 ms','25 ms','más'][i]+' '+Math.round(100*x/n)+' %').join(' · ')}).join('')+(E.libre?'\nSin dibujar nada (en pausa): '+Math.round(E.libre)+' FPS':'')+(E.rapido?'\nLo más rápido que ha ido: '+Math.round(E.rapido)+' FPS':'')+(tope?' · ni con la calidad al mínimo pasa de 60':'')+(window.AppAndroid?.pantalla?'\nPantalla: '+window.AppAndroid.pantalla():'')+(E.medida?'\nMedida, ms por cuadro: '+E.medida:'');
  return Object.assign(E,{pon,PASOS,cambia:pelea,mideEquipo,reinicia(){pon(0);bueno=0;espera=3;golpes=0;ensayo=null;sordo=0;abajo=mejor=toca=0;calma=3;compara=busca=null;tope=0;E.ajeno=false}})
 })();

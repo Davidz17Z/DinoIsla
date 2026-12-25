@@ -29,7 +29,7 @@
   santuario.actualiza=dt=>{   // bucle.js lo llama una vez por cuadro dibujado
    dibuja(dt);const t=performance.now(),d=t-antes;antes=t;if(d>1000){desde=t;n=max=0;return}   // volvía de una pausa
    n++;max=Math.max(max,d);if(t-desde<500)return;
-   const f=Math.round(n*1000/(t-desde));num.data=f+' FPS';peor.textContent=', mín '+Math.min(f,Math.round(1000/max))+(RENDIMIENTO.grafica?' · gráfica '+Math.round(RENDIMIENTO.grafica)+' ms':'')+' · procesador '+Math.round(RENDIMIENTO.procesador)+' ms';
+   const f=Math.round(n*1000/(t-desde));num.data=f+' FPS';peor.textContent=', mín '+Math.min(f,Math.round(1000/max))+(RENDIMIENTO.grafica?' · gráfica '+Math.round(RENDIMIENTO.grafica)+' ms':'')+' · procesador '+Math.round(RENDIMIENTO.procesador)+' ms'+(RENDIMIENTO.libre?' · tope del aparato '+Math.round(RENDIMIENTO.libre):'');
    caja.className=f<28?'bajo':f<50?'medio':'';desde=t;n=max=0
   }
  }
@@ -45,6 +45,8 @@
  // Tarjeta gráfica: si el navegador dibuja sin ella, ningún ajuste basta, así que se avisa
  const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info'),gpu=String((ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))||'desconocida'),INTEGRADA=/intel|iris|uhd|radeon(\(tm\))? (vega \d+ )?graphics/i.test(gpu)&&!/arc|nvidia|rtx|gtx/i.test(gpu);
  $('gfxInfo').insertAdjacentHTML('afterend','<div class="info" id="gfxGpu"></div>');
+ // En los ajustes de gráficos se ve, sin tener que copiar nada, hasta cuánto deja ir el aparato
+ $('gfxGpu').insertAdjacentHTML('afterend','<div id="gfxTope" class="small"></div>');RENDIMIENTO.alMedir=()=>{const f=Math.round(RENDIMIENTO.libre);$('gfxTope').textContent='Sin dibujar nada, este aparato da '+f+' cuadros por segundo'+(f<70?': más de ahí no puede subir ningún ajuste del juego.':'.')+(window.AppAndroid?.pantalla?' Pantalla: '+window.AppAndroid.pantalla()+'.':'')};
  $('gfxOpen').addEventListener('click',()=>{$('gfxGpu').textContent='Tarjeta gráfica: '+gpu+' · '+Math.round(diagnostico.fps)+' FPS'+(RENDIMIENTO.paso?' · calidad bajada sola para ir fluido ('+RENDIMIENTO.paso+' de '+(RENDIMIENTO.PASOS.length-1)+')':'')+(RENDIMIENTO.ajeno?' · Bajar la calidad no lo acelera: lo frena otra cosa (el navegador, el ahorro de batería u otro programa).':'')+(RENDIMIENTO.paso>4&&!LIGERO?' · Prueba la calidad «Baja»: tiene un dibujo propio para gráficas flojas y puede verse más nítida.':'')+(INTEGRADA&&!mobile&&RENDIMIENTO.paso?' · Es la gráfica integrada. Si tu PC tiene otra más potente: Windows → Configuración → Pantalla → Gráficos → tu navegador → Alto rendimiento.':'')});
  if(/swiftshader|llvmpipe|basic render|software/i.test(gpu)){
   const caja=document.createElement('div'),p=document.createElement('p'),b=document.createElement('button');caja.id='sinGpu';caja.setAttribute('role','alert');
