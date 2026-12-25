@@ -48,6 +48,10 @@ const talla = () => v.g.evaluate(() => [innerWidth, innerHeight, screen.width, s
 const llena = await talla(); comprueba(llena[0] === llena[2] && llena[1] === llena[3], 'empieza a pantalla completa', llena);
 tecla('{F11}'); await espera(1500); const ventana = await talla(); comprueba(ventana[0] < ventana[2], 'F11 la pone en una ventana', ventana); pantalla('ventana');
 tecla('{F11}'); await espera(1500); const otra = await talla(); comprueba(otra[0] === otra[2] && otra[1] === otra[3], 'F11 la vuelve a llenar', otra);
+// Abrirlo otra vez, con otro nombre de archivo, no abre un segundo juego
+const copia = path.join(process.env.RUNNER_TEMP || '.', 'Aventura-v0.exe'); fs.copyFileSync(exe, copia);
+const segundo = await new Promise(f => { const p = spawn(copia, [], {stdio: 'ignore'}); p.on('exit', c => f(c)); setTimeout(() => { f('sigue abierto'); p.kill(); }, 15000); });
+comprueba(segundo === 0 && v.fin === null, 'abrirlo dos veces no abre dos juegos', String(segundo));
 comprueba(await pulsa(v.g, 'Empezar sin la escena'), 'se empieza'); await espera(5000);
 const juega = await v.g.evaluate(() => ({activa: partida.activa, paused, ficha: getComputedStyle(document.getElementById('peleaY')).display, quien: document.querySelector('#peleaY b').textContent}));
 comprueba(juega.activa && !juega.paused && juega.ficha !== 'none' && /Nv\./.test(juega.quien), 'se juega y se ven los datos del personaje', juega); pantalla('jugando');

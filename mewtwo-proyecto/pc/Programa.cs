@@ -55,8 +55,8 @@ namespace Aventura
         static void TraeLaOtra()
         {
             int yo = Process.GetCurrentProcess().Id;
-            foreach (var p in Process.GetProcessesByName("Aventura"))
-                if (p.Id != yo && p.MainWindowHandle != IntPtr.Zero) { ShowWindow(p.MainWindowHandle, 5); SetForegroundWindow(p.MainWindowHandle); }
+            foreach (var p in Process.GetProcesses())   // el archivo puede llamarse Aventura-v47.exe, Aventura (1).exe…
+                if (p.Id != yo && p.ProcessName.StartsWith("Aventura", StringComparison.OrdinalIgnoreCase) && p.MainWindowHandle != IntPtr.Zero) { ShowWindow(p.MainWindowHandle, 5); SetForegroundWindow(p.MainWindowHandle); }
         }
 
         static byte[] Lee(string nombre)
