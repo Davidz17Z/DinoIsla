@@ -22,7 +22,11 @@ async function abre() {
   let b = null, nota = '';
   for (let i = 0; i < 60 && !b && fin === null; i++) { await espera(500); b = await chromium.connectOverCDP(`http://127.0.0.1:${PUERTO}`, {timeout: 20000}).catch(e => { nota = e.message; return null; }); }
   if (!b) { pantalla('no-abre'); throw Error('no se abre; salida ' + fin + ' · ' + nota); }
-  const g = b.contexts()[0].pages()[0], errores = [];
+  // La ventana conecta antes de abrir el juego: se espera a que esté su página
+  const busca = () => b.contexts().flatMap(c => c.pages()).find(g => g.url().startsWith('https://aventura.invalid/'));
+  let g; for (let i = 0; i < 80 && !(g = busca()); i++) await espera(250);
+  if (!g) { pantalla('sin-pagina'); throw Error('no aparece la página del juego: ' + b.contexts().flatMap(c => c.pages()).map(g => g.url()).join(' ')); }
+  const errores = [];
   g.on('pageerror', e => errores.push(e.message)); g.on('console', m => m.type() === 'error' && errores.push(m.text().slice(0, 200)));
   return {p, b, g, errores, t, get fin() { return fin; }};
 }
