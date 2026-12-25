@@ -85,6 +85,8 @@ namespace Aventura
         bool completa, puedeCerrar;
 
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr v, int que, IntPtr a, IntPtr b);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr v, IntPtr tras, int x, int y, int an, int al, uint como);
+        [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr v, IntPtr r, IntPtr z, uint como);
 
         static Icon Dibujo(Size t)
         {
@@ -95,8 +97,13 @@ namespace Aventura
         {
             const int WM_SETICON = 0x80;
             if (!IsHandleCreated) return;
-            SendMessage(Handle, WM_SETICON, IntPtr.Zero, chico.Handle);
-            SendMessage(Handle, WM_SETICON, new IntPtr(1), grande.Handle);
+            for (int k = 0; k < 2; k++)   // primero se quita: si le llega el mismo, Windows no vuelve a pintar el marco
+            {
+                SendMessage(Handle, WM_SETICON, new IntPtr(k), IntPtr.Zero);
+                SendMessage(Handle, WM_SETICON, new IntPtr(k), k == 0 ? chico.Handle : grande.Handle);
+            }
+            SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x37);   // el marco ha cambiado; sin moverla, ni darle otro tamaño, ni activarla
+            RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, 0x401);
         }
 
         public Ventana()
@@ -123,7 +130,7 @@ namespace Aventura
             completa = si;
             if (si) { WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.None; WindowState = FormWindowState.Maximized; }
             else { WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.Sizable; }
-            PonIcono();   // al cambiar el marco, Windows lo olvida
+            if (IsHandleCreated) BeginInvoke((Action)PonIcono);   // al cambiar el marco, Windows lo olvida
             try { File.WriteAllText(recuerda, si ? "completa" : "ventana"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 
