@@ -35,7 +35,7 @@ const gente=(()=>{
  const anguloDe=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
  // De cerca, la malla entera; más lejos, otras cada vez más ligeras. Detrás de los triángulos de cada una van los de su sombra, que es
  // siempre sencilla: a la hora de calcular sombras solo se dibuja ese trozo. Las comparten los de la misma especie.
- const PARTES=[0,170,60,28,34],HASTA=[3.4,5,11,20],SOMBRA=45,hechas=new Map();
+ const PARTES=[0,170,60,28,34,110],HASTA=[3.4,5,11,20],SOMBRA=45,hechas=new Map();
  function version(geo,clave,k){
   if(geo.groups.length)return geo;
   let h=hechas.get(clave);
@@ -59,11 +59,13 @@ const gente=(()=>{
   const contorno=!v.nivel&&!justo;if(contorno!==v.contorno){v.contorno=contorno;for(const {m} of v.mallas)if(m.material.side===T.BackSide)m.visible=contorno}   // a más de unos pasos no llega a un píxel
   const sombra=v.lejos<12;if(sombra!==v.sombra){v.sombra=sombra;for(const {m,da} of v.mallas)m.castShadow=da&&sombra}
  }
- // El protagonista se ve siempre entero, pero su sombra también es sencilla
+ // El protagonista y los que pelean se ven enteros, pero su sombra también es sencilla. En «Baja» y en el móvil, además, su malla va algo más ligera:
+ // llevan decenas de miles de vértices cada uno, y a unos metros la mitad caen en el mismo punto de la pantalla
+ const MEDIDA=LIGERO?5:0,PELEA_=LIGERO||mobile?5:0;
+ function aligeraActor(x,clave,k){for(const m of mallasDe(x))if(m.castShadow&&!m.geometry.userData.sombra){conSuSombra(m);m.geometry=version(m.geometry,clave+'/'+cuenta(m.geometry),k)}}
  let conSombraHecha=null;
  function sombraDelJugador(){
-  const x=actorJugador();if(x===conSombraHecha||!x)return;conSombraHecha=x;if(!gfx.shadows)return;
-  for(const m of mallasDe(x))if(m.castShadow&&!m.geometry.userData.sombra){conSuSombra(m);m.geometry=version(m.geometry,'jugador/'+idJugador()+'/'+cuenta(m.geometry),0)}
+  const x=actorJugador();if(x===conSombraHecha||!x)return;conSombraHecha=x;if(gfx.shadows||MEDIDA)aligeraActor(x,'jugador/'+idJugador(),MEDIDA)
  }
  const sinPelea={hitSphere:()=>false,damage:()=>false,ray:()=>1e9,beamTick(){},ringHit:()=>false,target:()=>null};
  function crea(v){
@@ -71,7 +73,7 @@ const gente=(()=>{
   // Va como el rival (con su propio esqueleto), pero colgado de «sitio»: así pisa el suelo a la altura que tenga el bosque ahí
   const x=v.actor=creaPersonaje(id,forma,{dueño:'rival',alPaso(){},fuego:id==='charmander'?{pos:()=>v.sitio.position.clone().setY(v.y-bosque.base),fwd:()=>v.cuerpo.adelante,aim:()=>null,melee(){},ataque:k=>v.ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
   x.setForma(forma);v.sitio.add(x.raiz);x.raiz.visible=true;
-  v.mallas=mallasDe(x).map(m=>{const geo=m.geometry,clave=id+'/'+forma+'/'+cuenta(geo);conSuSombra(m);return {m,da:m.castShadow,geos:PARTES.map((_,k)=>version(geo,clave,k))}});
+  v.mallas=mallasDe(x).map(m=>{const geo=m.geometry,clave=id+'/'+forma+'/'+cuenta(geo);conSuSombra(m);return {m,da:m.castShadow,geos:HASTA.concat(0).map((_,k)=>version(geo,clave,k))}});
   if(!gfx.shadows){const o=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:.4,map:glowTex,depthWrite:false}));o.rotation.x=-PI/2;o.position.y=.025;o.scale.setScalar(v.radio*2.1);v.sitio.add(o)}
   detalle(v,false);anima(v,1/60)
  }
@@ -187,5 +189,5 @@ const gente=(()=>{
   }
  }
  for(const v of lista){v.lejos=Math.hypot(pos.x-v.x,pos.z-v.z);if(sale(v.d)){v.talla=1;if(v.ficha&&v.lejos<CREA)crea(v)}}   // los de cerca, durante la carga
- return {lista,actualiza,guia,salta,crea:v=>{if(!v.actor)crea(v)},coloca,busca:nombre=>lista.find(v=>v.nombre===nombre)}
+ return {lista,actualiza,guia,salta,luchador:(x,id,forma)=>aligeraActor(x,id+'/'+forma,PELEA_),crea:v=>{if(!v.actor)crea(v)},coloca,busca:nombre=>lista.find(v=>v.nombre===nombre)}
 })();

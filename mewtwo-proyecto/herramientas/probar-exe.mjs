@@ -47,6 +47,9 @@ pantalla('portada');
 const talla = () => v.g.evaluate(() => [innerWidth, innerHeight, screen.width, screen.height]);
 const llena = await talla(); comprueba(llena[0] === llena[2] && llena[1] === llena[3], 'empieza a pantalla completa', llena);
 tecla('{F11}'); await espera(1500); const ventana = await talla(); comprueba(ventana[0] < ventana[2], 'F11 la pone en una ventana', ventana); pantalla('ventana');
+// El icono de la ventana (el pequeño y el grande) también es la estrella dorada, no uno cualquiera
+const iconos = ps(`Add-Type -AssemblyName System.Drawing;Add-Type -Name U -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr v,int q,IntPtr a,IntPtr b);[DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr v,int q);';$v=(Get-Process Aventura).MainWindowHandle;foreach($k in 0,1){$h=[W.U]::SendMessage($v,0x7F,[IntPtr]$k,[IntPtr]::Zero);if($h -eq [IntPtr]::Zero){'nada'}else{$m=[System.Drawing.Icon]::FromHandle($h).ToBitmap();$c=$m.GetPixel([int]($m.Width/2),[int]($m.Height/2));"$($m.Width):$($c.R),$($c.G),$($c.B)"}};'estilo '+[W.U]::GetWindowLong($v,-20).ToString('x')+' '+[W.U]::GetWindowLong($v,-16).ToString('x')`).split(/\s*\n/);
+comprueba(iconos.slice(0, 2).every(t => { const c = (t.split(':')[1] || '').split(',').map(Number); return c[0] > 180 && c[2] < 170; }), 'la ventana lleva el icono del juego', iconos);
 tecla('{F11}'); await espera(1500); const otra = await talla(); comprueba(otra[0] === otra[2] && otra[1] === otra[3], 'F11 la vuelve a llenar', otra);
 // Abrirlo otra vez, con otro nombre de archivo, no abre un segundo juego
 const copia = path.join(process.env.RUNNER_TEMP || '.', 'Aventura-v0.exe'); fs.copyFileSync(exe, copia);

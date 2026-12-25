@@ -43,7 +43,7 @@ const paisaje=(()=>{
   const {ruido}=terreno,mix=(a,b,t)=>a.clone().lerp(b,clamp(t));
   const bosqueLejos=new T.Color(0x4f7d74),piedra=new T.Color(0x7d8b98),nieve=new T.Color(0xf6fafc),lava=new T.Color(0x5e5358);
   for(const o of MAPA.lejanias){
-   const n=mobile?42:104,p=[],c=[],ix=rejilla(n,n),r=o.rumbo*PI/180,cx=Math.sin(r)*o.lejos,cz=-Math.cos(r)*o.lejos,volcan=o.tipo==='volcan',s=o.rumbo*.7+50,ys=new Float32Array((n+1)**2);
+   const n=mobile?42:LIGERO?60:104,p=[],c=[],ix=rejilla(n,n),r=o.rumbo*PI/180,cx=Math.sin(r)*o.lejos,cz=-Math.cos(r)*o.lejos,volcan=o.tipo==='volcan',s=o.rumbo*.7+50,ys=new Float32Array((n+1)**2);
    const alto=(u,v)=>{const d=Math.hypot(u,v);if(volcan){const a=Math.atan2(v,u),q=1-d*(1+.1*(ruido(a*2+9,s)-.5));let y=Math.max(0,q)**1.75*1.42-.05*Math.abs(ruido(a*9+20,d*3)-.5)*4*d;if(d<.16)y=Math.min(y,.93+.09*ruido(a*3+4,s)-.35*(1-d/.16));return y}
     let q=0,a=.55,f=1.7,w=1;for(let k=0;k<6;k++){let r=1-Math.abs(ruido(u*f+s+k*7.3,v*f+s-k*3.1)*2-1);r*=r*w;q+=a*r;w=clamp(r*1.9);a*=.52;f*=2.07}return Math.max(0,1-d**1.6)*(.16+1.02*q)};
    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const u=i/n*2-1,v=j/n*2-1,y=alto(u,v);ys[j*(n+1)+i]=y;p.push(cx+u*o.ancho*.62,y*o.alto-10,cz+v*o.ancho*.62)}

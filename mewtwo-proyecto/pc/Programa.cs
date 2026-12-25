@@ -19,6 +19,7 @@ namespace Aventura
     {
         public static readonly string Carpeta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aventura-juego");
 
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr v);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr v, int como);
 
@@ -27,6 +28,7 @@ namespace Aventura
         {
             using (var uno = new Mutex(true, "Local\\Aventura-juego", out bool primero))
             {
+                SetCurrentProcessExplicitAppUserModelID("Aventura.Juego");   // en la barra de tareas es un programa, no «una ventana de otro»
                 if (!primero) { TraeLaOtra(); return; }   // ya está abierto: dos a la vez se pisarían la partida
                 AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
                 {
@@ -78,13 +80,30 @@ namespace Aventura
         static readonly Dictionary<string, string> Tipos = new Dictionary<string, string> { { ".html", "text/html; charset=utf-8" }, { ".js", "text/javascript; charset=utf-8" }, { ".webp", "image/webp" }, { ".mp3", "audio/mpeg" } };
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(11, 18, 38) };
         readonly string recuerda = Path.Combine(Programa.Carpeta, "ventana.txt");
+        // El icono, en los dos tamaños que pide Windows: el de la barra de tareas y el pequeño de la ventana
+        readonly Icon grande = Dibujo(SystemInformation.IconSize), chico = Dibujo(SystemInformation.SmallIconSize);
         bool completa, puedeCerrar;
+
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr v, int que, IntPtr a, IntPtr b);
+
+        static Icon Dibujo(Size t)
+        {
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("icono")) return new Icon(s, t);
+        }
+
+        void PonIcono()
+        {
+            const int WM_SETICON = 0x80;
+            if (!IsHandleCreated) return;
+            SendMessage(Handle, WM_SETICON, IntPtr.Zero, chico.Handle);
+            SendMessage(Handle, WM_SETICON, new IntPtr(1), grande.Handle);
+        }
 
         public Ventana()
         {
             Text = "Aventura";
             BackColor = Color.FromArgb(11, 18, 38);
-            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("icono")) Icon = new Icon(s);
+            Icon = grande;
             StartPosition = FormStartPosition.CenterScreen;
             MinimumSize = new Size(800, 480);
             var zona = Screen.PrimaryScreen.WorkingArea;
@@ -95,6 +114,7 @@ namespace Aventura
                 if (e.KeyCode == Keys.F11 || e.KeyCode == Keys.Enter && e.Alt) { e.Handled = true; Completa(!completa); }
             };
             Completa(!(File.Exists(recuerda) && File.ReadAllText(recuerda).Trim() == "ventana"));
+            Shown += (s, e) => PonIcono();
             Load += async (s, e) => { try { await Prepara(); } catch (Exception x) { Falla(x); } };
         }
 
@@ -103,6 +123,7 @@ namespace Aventura
             completa = si;
             if (si) { WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.None; WindowState = FormWindowState.Maximized; }
             else { WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.Sizable; }
+            PonIcono();   // al cambiar el marco, Windows lo olvida
             try { File.WriteAllText(recuerda, si ? "completa" : "ventana"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 

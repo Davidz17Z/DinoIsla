@@ -15,7 +15,7 @@ const ACTORES=(()=>{
  function crea(l){
   const ficha=l.ficha,id=l.especie,forma=l.forma??Object.keys(DATOS.pokemon[id].formas||{})[0]??null,sitio=new T.Group(),inclina=new T.Group(),c=cuerpoNuevo();sitio.add(inclina);
   const x=creaPersonaje(id,forma,{dueño:'rival',alPaso(){yo.pisa?.()},fuego:id==='charmander'?{pos:()=>sitio.position.clone(),fwd:()=>c.adelante,aim:()=>null,melee(){},ataque:k=>ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
-  x.setForma(forma);inclina.add(x.raiz);x.raiz.visible=true;bosque.grupo.add(sitio);if(!vecinos.parent)scene.add(vecinos);
+  x.setForma(forma);inclina.add(x.raiz);x.raiz.visible=true;bosque.grupo.add(sitio);if(!vecinos.parent)scene.add(vecinos);gente.luchador(x,id,forma);
   const mallas=[],huesos={};x.raiz.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry.index?.count>150)mallas.push(o);if(o.isBone||o.isObject3D){const n=(o.name||'').replace(/_\d+$/,'');for(const p in PARTES)if(!huesos[p]&&PARTES[p].test(n))huesos[p]=o}});
   if(!huesos.brazoI){const b=n=>x.raiz.getObjectByName(n);huesos.brazoI=b('LShoulder');huesos.brazoD=b('RShoulder');huesos.anteI=huesos.manoI;huesos.anteD=huesos.manoD}   // un ave: el ala es hombro y manoif(huesos.pecho===huesos.torso)delete huesos.pecho;
   const LARGO=/^astr/.test(id);   // el protagonista flexiona las piernas con los pies clavados en el suelo; los demás, con el gesto de antes de saltar
@@ -192,10 +192,10 @@ const ACTORES=(()=>{
   // Comparten esqueleto con el cuerpo de verdad: no cuestan animación, solo dibujo
   // Para las copias, la misma malla con menos triángulos: junta los vértices que caen en la misma casilla y no cruza costuras de la textura
   function ligera(g){
-   if(g.userData.ligera)return g.userData.ligera;const p=g.attributes.position,u=g.attributes.uv,h=g.attributes.skinIndex,ix=g.index,a=g.attributes.normal,m=new Map(),r=new Uint32Array(p.count),out=[];g.boundingBox||g.computeBoundingBox();const s=g.boundingBox.getSize(vec()),k=(mobile?46:64)/Math.max(s.x,s.y,s.z);
+   if(g.userData.ligera)return g.userData.ligera;const total=g.userData.sombra?.[0]??g.index.count,p=g.attributes.position,u=g.attributes.uv,h=g.attributes.skinIndex,ix=g.index,a=g.attributes.normal,m=new Map(),r=new Uint32Array(p.count),out=[];g.boundingBox||g.computeBoundingBox();const s=g.boundingBox.getSize(vec()),k=(mobile?46:64)/Math.max(s.x,s.y,s.z);
    for(let i=0;i<p.count;i++){const c=[p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k,u?u.getX(i)*40:0,u?u.getY(i)*40:0,a?a.getX(i)*1.4:0,a?a.getY(i)*1.4:0,a?a.getZ(i)*1.4:0].map(Math.round).join()+','+(h?h.getX(i):0);if(!m.has(c))m.set(c,i);r[i]=m.get(c)}
-   for(let i=0;i<ix.count;i+=3){const x=r[ix.getX(i)],y=r[ix.getX(i+1)],z=r[ix.getX(i+2)];if(x!==y&&y!==z&&x!==z)out.push(x,y,z)}
-   if(out.length>ix.count*.8||g.groups.length>1)return g.userData.ligera=g;const n=new T.BufferGeometry();for(const q in g.attributes)n.setAttribute(q,g.attributes[q]);n.morphAttributes=g.morphAttributes;n.morphTargetsRelative=g.morphTargetsRelative;n.setIndex(out);n.boundingBox=g.boundingBox;n.boundingSphere=g.boundingSphere;return g.userData.ligera=n
+   for(let i=0;i<total;i+=3){const x=r[ix.getX(i)],y=r[ix.getX(i+1)],z=r[ix.getX(i+2)];if(x!==y&&y!==z&&x!==z)out.push(x,y,z)}
+   if(out.length>total*.8||g.groups.length>1)return g.userData.ligera=g;const n=new T.BufferGeometry();for(const q in g.attributes)n.setAttribute(q,g.attributes[q]);n.morphAttributes=g.morphAttributes;n.morphTargetsRelative=g.morphTargetsRelative;n.setIndex(out);n.boundingBox=g.boundingBox;n.boundingSphere=g.boundingSphere;return g.userData.ligera=n
   }
   function copia(material){
    const g=[];for(const o of mallas){const ge=ligera(o.geometry),m=o.isSkinnedMesh?new T.SkinnedMesh(ge,material||o.material):new T.Mesh(ge,material||o.material);if(o.isSkinnedMesh){m.bind(o.skeleton,o.bindMatrix);m.bindMode='detached'}m.morphTargetInfluences=o.morphTargetInfluences;m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false;m.frustumCulled=false;m.visible=false;m.userData.de=o;m.userData.luzActor=1;vecinos.add(m);g.push(m)}return g
@@ -206,17 +206,18 @@ const ACTORES=(()=>{
   }
   // La sombra de cada copia: sin ella se notaría cuál es la de verdad
   const ilus=[],rastro=[],manchas=[],mancha=i=>manchas[i]??=(()=>{const m=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:gfx.shadows?.3:.42,map:glowTex,depthWrite:false}));m.rotation.x=-PI/2;m.scale.setScalar(l.radio*2.3);bosque.grupo.add(m);return m})();
+  function otraSombra(){const m=new T.MeshBasicMaterial({color:0xffffff,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}),q={m,g:copia(m),t:0};rastro.push(q);return q}
   function lanzaCopias(n=3,col=0x9fb4ff,dura=.24){if(CALMA)return;E.rastro={n:mobile?Math.min(2,n):n,t:0,col,dura}}
   function copias(dt){
    const b=PELEA.b,suyas=b.ilusiones.filter(i=>i.de===l);while(ilus.length<suyas.length)ilus.push(copia());
    ilus.forEach((g,i)=>{const s=suyas[i],so=mancha(i);so.visible=!!s;if(s){const h=b.entorno.suelo(s.p.x,s.p.z,s.p.y+.4);so.position.set(s.p.x,h+.04,s.p.z)}if(s)pon(g,s.antes?{x:lerp(s.antes.x,s.p.x,b.alfa),y:lerp(s.antes.y,s.p.y,b.alfa),z:lerp(s.antes.z,s.p.z,b.alfa)}:s.p,s.cara);else for(const m of g)m.visible=false});
-   const r=E.rastro;if(r&&r.n>0&&(r.t-=dt)<=0){r.t=.045;r.n--;let q=rastro.find(q=>q.t<=0);if(!q&&rastro.length<3){const m=new T.MeshBasicMaterial({color:0xffffff,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false});rastro.push(q={m,g:copia(m),t:0})}if(q){q.t=q.dura=r.dura;q.p=V.de(P.x,P.y,P.z);q.cara=P.cara;q.m.color.set(r.col)}}
+   const r=E.rastro;if(r&&r.n>0&&(r.t-=dt)<=0){r.t=.045;r.n--;let q=rastro.find(q=>q.t<=0);if(!q&&rastro.length<3)q=otraSombra();if(q){q.t=q.dura=r.dura;q.p=V.de(P.x,P.y,P.z);q.cara=P.cara;q.m.color.set(r.col)}}
    for(const q of rastro){if(q.t<=0)continue;q.t-=dt;if(q.t<=0){for(const m of q.g)m.visible=false;continue}pon(q.g,q.p,q.cara);q.m.opacity=.38*q.t/q.dura}
   }
   function limpia(){for(const m of manchas)m.visible=false;for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)m.visible=false;for(const r of rastro)r.t=0;for(const e of estela)e.limpia()}
   function quita(){for(let i=0;i<guardados.length;i+=2)guardados[i].quaternion.copy(guardados[i+1]);guardados.length=0;limpia();for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)vecinos.remove(m);for(const m of manchas)m.removeFromParent();manchas.length=0;for(const r of rastro)r.m.dispose();ilus.length=rastro.length=0;sitio.removeFromParent();sombra?.removeFromParent();x.stopEffects?.();x.reset?.();sitio.visible=false}
   // Vuelve a empezar con el mismo cuerpo
-  yo.nuevo=n=>{yo.l=l=n;limpia();poseV.cero();Object.assign(E,{flota:l.flota,ang:0,meta:0,vuelta:0,lx:0,lz:0,aplasta:0,cae:0,cayo:0,guardia:0,fase:-1,accion:null,de:null,parte:null,giraY:0,tocado:0,roto:0,pose:'pie',rastro:null,volt:null,ater:0});c.accion=null;sitio.visible=true;bosque.grupo.add(sitio);if(sombra)bosque.grupo.add(sombra)};
+  yo.nuevo=n=>{yo.l=l=n;limpia();poseV.cero();Object.assign(E,{flota:l.flota,ang:0,meta:0,vuelta:0,lx:0,lz:0,aplasta:0,cae:0,cayo:0,guardia:0,fase:-1,accion:null,de:null,parte:null,giraY:0,tocado:0,roto:0,pose:'pie',rastro:null,volt:null,ater:0});c.accion=null;sitio.visible=true;bosque.grupo.add(sitio);if(sombra)bosque.grupo.add(sombra);if(!rastro.length&&!CALMA)otraSombra()};   // la primera sombra de la carrera, ya hecha: a mitad de pelea daba un tirón
   return yo
  }
  return {crea,HIT}

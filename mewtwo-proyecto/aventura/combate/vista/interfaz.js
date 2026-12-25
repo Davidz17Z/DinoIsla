@@ -5,6 +5,7 @@ const PANTALLA_PELEA=(()=>{
  {const {svg,C}=ESTILO,T_=TRAZO,arcos=(r,g,l)=>l.map(([a,b])=>T_.pincel(T_.arco(50,50,r,r,a,b,9),g,'h',3)).join(''),V='0 0 100 100',p=document.body.style;
   p.setProperty('--aro',svg(V,arcos(44,8,[[-150,-30],[-28,92],[94,208]]),'#fff'));p.setProperty('--asta',svg('0 0 420 24',T_.pincel([[0,12],[120,14.500],[300,9.500],[420,12]],22,'h',8),'#fff'));p.setProperty('--est0',svg('-12 -12 24 24',T_.estrella(0,0,11.500),C.noche,.85));p.setProperty('--est1',svg('-12 -12 24 24',T_.estrella(0,0,11.500),C.astral));p.setProperty('--cruz',svg('0 0 24 24',T_.d.icono('no'),C.crema))}
  document.head.insertAdjacentHTML('beforeend',`<style>
+ ${LIGERO?'body.pelea :is(#pelea .cuerno,#peleaCara>svg,#peleaMarca svg,#peleaY .fila .ico){filter:none!important}':''}   /* en «Baja», sin sombras que se rehacen cada vez que se mueve una barra */
  .pelea :is(#label,#hablar,#guardado,#pad,#hint,#lugar,#reticle,.vidaD,#pistaD){display:none!important}
  #pelea{position:absolute;inset:0;pointer-events:none;color:var(--crema);font:500 calc(19px*var(--k))/1.2 var(--texto);text-shadow:var(--sombra)}
  /* al explorar solo queda lo tuyo, más pequeño: quién eres, tu nivel y tu vida */

@@ -11,8 +11,10 @@ const RENDIMIENTO=(()=>{
  function pon(p){
   E.paso=clamp(p,0,PASOS.length-1);while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
   const e=escala(E.paso);if(Math.abs(e-renderScale)>.004){renderScale=e;resize()}
-  try{localStorage.setItem(GUARDA,JSON.stringify({preset:gfx.preset,paso:E.paso}))}catch{}
+  if(!E.pelea)try{localStorage.setItem(GUARDA,JSON.stringify({preset:gfx.preset,paso:E.paso}))}catch{}
  }
+ // Pelear y pasear cuestan distinto: cada cosa recuerda su escalón. Así la pelea ya empieza con el que le va bien, en vez de empezar a tirones, y al acabar vuelve la calidad
+ let otro=null;function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=si;pon(otro===null||si&&p>otro?p:otro);otro=p;l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
  // Cada cuadro que da la pantalla: ms desde el anterior
  function regula(ms,now){
   if(E.mide){E.mide(ms);return}
@@ -84,5 +86,5 @@ const RENDIMIENTO=(()=>{
   return E.medida=r.join(' · ')
  }
  const informe=mundo.informe;mundo.informe=()=>informe()+' · escalón '+E.paso+' de '+(PASOS.length-1)+' · tarjeta '+(E.grafica?E.grafica.toFixed(1)+' ms':'sin medir')+', procesador '+E.procesador.toFixed(1)+' ms'+(E.ajeno?' · bajar la calidad no ayuda':'')+' · tirones de más de 50 ms: '+E.tirones+' en '+E.cuadros+' cuadros'+(E.tirones?', el peor '+Math.round(E.peor)+' ms':'')+(E.medida?'\nMedida, ms por cuadro: '+E.medida:'');
- return Object.assign(E,{pon,PASOS,mideEquipo,reinicia(){pon(0);bueno=0;espera=3;golpes=0;ensayo=null;sordo=0;abajo=mejor=toca=0;calma=3;compara=null;E.ajeno=false}})
+ return Object.assign(E,{pon,PASOS,cambia:pelea,mideEquipo,reinicia(){pon(0);bueno=0;espera=3;golpes=0;ensayo=null;sordo=0;abajo=mejor=toca=0;calma=3;compara=null;E.ajeno=false}})
 })();

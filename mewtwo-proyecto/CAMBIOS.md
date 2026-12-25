@@ -2,6 +2,17 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Peleas más fluidas (v48)
+
+Medido con el mismo combate: en PC «Baja» pasa de 376 a unos 260 mil triángulos por cuadro; en el móvil, de 298 a 236 mil. El dibujo de la imagen de una pelea ya no pesa más que el de pasear.
+
+- **Suelo de la pelea** (`combate/vista/suelo.js`, `recorta`): era una capa de 40×40 m con un dibujo caro que se calculaba entera aunque no hubiera nada. Ahora solo existen los trozos con fuego, agua, grietas o avisos.
+- **Cuerpos** (`gente.luchador`): los que pelean usan la sombra sencilla y, en «Baja» y en el móvil, una malla algo más ligera; al pasear en «Baja», también el protagonista.
+- **Escalón propio** (`rendimiento.js`, `cambia`): el regulador recuerda por separado la calidad que aguantan las peleas y la de pasear.
+- **Sin tirones a mitad**: efectos, piezas sólidas (roca, hueso) y la sombra de la carrera se preparan antes de empezar. El filtro del sonido solo se toca si cambia.
+- En «Baja», montañas lejanas con menos triángulos y el marcador sin sombras.
+- **Icono del programa de PC** en el marco de la ventana y en la barra de tareas; `probar-exe.mjs` lo comprueba.
+
 ## Programa para Windows, tus datos siempre a la vista y escenas unidas (v47)
 
 - **`pc/`**: un solo `Aventura.exe` para Windows 10 y 11, hecho con `node herramientas/app.mjs --pc`. Dibuja con WebView2, el motor de Edge que ya trae Windows. GitHub lo abre y lo prueba en un Windows de verdad (`herramientas/probar-exe.mjs`). Más en `pc/LEEME.md`.

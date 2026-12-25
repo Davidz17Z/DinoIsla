@@ -8,6 +8,8 @@ const ATAQUES=(()=>{
   hueso(){const m=new T.MeshLambertMaterial({color:0xe9dfc8}),g=new T.Group(),p=new T.Mesh(new T.CylinderGeometry(.13,.17,1.7,10),m);p.rotation.z=PI/2;g.add(p);for(const [x,s] of [[-.9,1],[.9,.85]])for(const y of [-1,1]){const b=new T.Mesh(new T.SphereGeometry(.25*s,12,9),m);b.position.set(x,y*.18*s,0);g.add(b)}return g}},piezas=[];
  function solido(que,o,p,tam,dt){let q=piezas.find(q=>q.id===o.id);if(!q){q=piezas.find(q=>q.que===que&&q.id===null);if(!q){if(piezas.length>14)return;const m=SOLIDO[que]();m.traverse(o=>{if(o.isMesh)o.castShadow=true});EFECTOS.grupo.add(m);piezas.push(q={que,m,id:null})}q.id=o.id;q.m.rotation.set(o.id%6,o.id%5,0)}
   q.vivo=true;q.m.visible=true;q.m.position.set(p.x,p.y,p.z);q.m.scale.setScalar(tam);if(que==='hueso'){q.m.rotation.set(PI/2-.25,0,0);q.g=(q.g||0)+dt*24;q.m.rotation.z=q.g}else{q.m.rotation.x+=dt*7;q.m.rotation.y+=dt*4}}
+ // Una de cada, escondida, desde el principio: preparar su material en mitad de un golpe daba un tirón
+ for(const que in SOLIDO){const m=SOLIDO[que]();m.visible=false;m.traverse(o=>{if(o.isMesh)o.castShadow=true});EFECTOS.grupo.add(m);piezas.push({que,m,id:null})}
  const colas=new Map(),libres=[];
  const cola=o=>{let e=colas.get(o.id);if(!e)colas.set(o.id,e=libres.pop()||creaEstela());return e};
  // p: dónde; r: radio de verdad (el dibujo se ajusta a lo que golpea); e: elemento

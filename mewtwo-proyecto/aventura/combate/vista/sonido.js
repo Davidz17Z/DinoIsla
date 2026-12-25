@@ -84,14 +84,15 @@ const SONIDO_PELEA=(()=>{
   s.connect(f);f.connect(g);if(t){t.pan.value=lado;g.connect(t);t.connect(sale)}else g.connect(sale);voces++;s.onended=()=>{voces--;g.disconnect();t?.disconnect();f.disconnect()};s.start(audio.currentTime+espera)
  }
  // Cada cuadro: qué chorros están sonando
+ let turno=0,tapado=null;
  function sigue(b,dt){
   if(!abre())return;const vivos=new Set();
   for(const o of b.ataques)if(o.forma==='flujo'&&!o.fin){vivos.add(o.id);let q=bucles.get(o.id);if(!q&&!muted){const n=B[o.e.estilo]||tomas.has('~'+o.e.estilo)?o.e.estilo:'luz',s=audio.createBufferSource(),g=audio.createGain(),t=audio.createStereoPanner?.();s.buffer=dame(n,true);s.loop=true;if(s.buffer.vuelta)[s.loopStart,s.loopEnd]=s.buffer.vuelta;g.gain.value=0;s.connect(g);if(t){g.connect(t);t.connect(sale)}else g.connect(sale);s.start();bucles.set(o.id,q={s,g,t})}
-   if(q){const {lado,k}=sitio(o.punta||o.o);q.g.gain.setTargetAtTime(muted?0:k*(.24+.012*Math.min(40,o.potencia))*(o.lucha?1.4:1),audio.currentTime,.05);q.t?.pan.setTargetAtTime(lado,audio.currentTime,.06);q.s.playbackRate.setTargetAtTime((o.lucha?1.1+.05*o.lucha.tension:1)*lerp(.6,1,b.lento),audio.currentTime,.08)}}
+   if(q&&!(turno%4)){const {lado,k}=sitio(o.punta||o.o);q.g.gain.setTargetAtTime(muted?0:k*(.24+.012*Math.min(40,o.potencia))*(o.lucha?1.4:1),audio.currentTime,.05);q.t?.pan.setTargetAtTime(lado,audio.currentTime,.06);q.s.playbackRate.setTargetAtTime((o.lucha?1.1+.05*o.lucha.tension:1)*lerp(.6,1,b.lento),audio.currentTime,.08)}}
   for(const [id,q] of bucles)if(!vivos.has(id)){q.g.gain.setTargetAtTime(0,audio.currentTime,.07);q.s.stop(audio.currentTime+.4);bucles.delete(id)}
-  filtro.frequency.setTargetAtTime(b.concentrado?1500:19000,audio.currentTime,.12);musica.animo?.(b.concentrado?.12:PELEA.tension)
+  turno++;if(tapado!==!!b.concentrado){tapado=!!b.concentrado;filtro.frequency.setTargetAtTime(tapado?1500:19000,audio.currentTime,.12)}musica.animo?.(b.concentrado?.12:PELEA.tension)
  }
- function calla(){for(const q of bucles.values())try{q.s.stop()}catch{}bucles.clear();if(filtro)filtro.frequency.value=19000;musica.animo?.(null)}
+ function calla(){for(const q of bucles.values())try{q.s.stop()}catch{}bucles.clear();if(filtro)filtro.frequency.value=19000;tapado=null;musica.animo?.(null)}
  // Fabricarlos lleva un momento: se hace al preparar la pelea, no en mitad de un golpe
  function prepara(que){if(!audio||!master)return;for(const n of que||Object.keys(R))dame(n,false,true);graba??=abreGrabaciones()}
  const DE={fuego:'fuego',agua:'agua',rayo:'rayo',hielo:'hielo',mente:'mente',sombra:'sombra',astral:'astral',tierra:'tierra',hoja:'hoja',viento:'viento',luz:'luz'};

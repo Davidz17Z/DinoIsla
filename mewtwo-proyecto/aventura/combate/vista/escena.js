@@ -13,7 +13,7 @@ const PELEA=(()=>{
   limite(p,v){const L=terreno.LADO/2-3;for(const e of ['x','z'])if(Math.abs(p[e])>L){p[e]=Math.sign(p[e])*L;v[e]=0}}};
  const lugares=()=>COMBATE.DATOS.escenarios[MAPA.id]||[],especies=()=>Object.keys(COMBATE.DATOS.especies).filter(e=>DATOS.pokemon[e]);
  const libre=(x,z,r)=>terreno.hondo(x,z)<.35&&terreno.cerca(x,z).every(s=>{const c=terreno.contacto(s,x,z);return !c||c.d>r||s.bajo>terreno.altura(x,z)+2.6})&&Math.hypot(terreno.gradiente(x,z).x,terreno.gradiente(x,z).z)<.45;
- let lista=false;   // la primera vez se preparan los materiales, para que no dé un tirón
+ let lista=false;   // con cada cuerpo nuevo se preparan sus materiales antes de empezar, para que no dé un tirón
  // Un sitio sin coordenadas busca el llano más despejado cerca de donde se empieza
  function centroDe(l){if(l.x!==undefined)return l;const [ix,iz]=MAPA.inicio;let m=null,n=1e9;for(let r=0;r<34;r+=3)for(let k=0;k<12;k++){const x=ix+Math.sin(k*.524)*r,z=iz+Math.cos(k*.524)*r;let q=r*.02;for(let i=0;i<16;i++){const a=i*2.4,d=9*Math.sqrt(i/16),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;if(!libre(X,Z,.6))q++;q+=Math.abs(terreno.altura(X,Z)-terreno.altura(x,z))*.25}if(q<n){n=q;m={x,z}}}return m}
  function reparte(l,c,semilla){
@@ -23,7 +23,7 @@ const PELEA=(()=>{
  }
  // Hacia dónde se ponen al empezar: donde haya menos troncos cerca de cada uno, entre los dos y detrás del jugador (ahí va la cámara)
  function despejado(c,s,ob=[]){let m=0,n=1e9;for(let i=0;i<16;i++){const g=i*TAU/16;let q=0;for(let k=-1.9;k<=1.3;k+=.2)for(const [l,p] of [[0,1.4],[1.6,.5],[-1.6,.5]]){const x=c.x+Math.sin(g)*s*k+Math.cos(g)*l,z=c.z+Math.cos(g)*s*k-Math.sin(g)*l;if(!libre(x,z,.7))q+=p;if(k<-.45)for(const o of ob)if(Math.hypot(o.x-x,o.z-z)<COMBATE.DATOS.objetos[o.tipo].radio*o.k+.4)q+=p*.8}if(q<n){n=q;m=g}}return m}
- function cuerpo(l){const k=l.especie+'/'+(actores.some(a=>a.l.especie===l.especie)?1:0);let a=cuerpos.get(k);if(a)a.nuevo(l);else{cuerpos.set(k,a=ACTORES.crea(l));a.nuevo(l)}return a}
+ function cuerpo(l){const k=l.especie+'/'+(actores.some(a=>a.l.especie===l.especie)?1:0);let a=cuerpos.get(k);if(a)a.nuevo(l);else{cuerpos.set(k,a=ACTORES.crea(l));a.nuevo(l);lista=false}return a}
 
  function monta(){
   const l=typeof o.lugar==='object'?o.lugar:lugares().find(q=>q.id===o.lugar)||lugares()[0],c=centroDe(l),semilla=o.semilla??(Math.random()*1e9|0);o.semillaUsada=semilla;for(const a of actores)a.suelta();actores=[];
@@ -39,7 +39,7 @@ const PELEA=(()=>{
 
  function empieza(op={}){
   if(!op.fuerza&&!api.puede)return false;o={lugar:lugares()[0]?.id,yo:'astraver',rival:'mewtwo',nivel:'normal',clima:'despejado',...op};
-  if(!b){antes={p:pos.clone(),base:bosque.base,cara:face,giro:camYaw,alza:pitch,lejos:dist,fov:cam.fov};clearControls();partida.guarda?.()}
+  if(!b){antes={p:pos.clone(),base:bosque.base,cara:face,giro:camYaw,alza:pitch,lejos:dist,fov:cam.fov};clearControls();partida.guarda?.();RENDIMIENTO.cambia(true)}
   monta();EFECTOS.grupo.visible=true;player.visible=false;mundo.simula=simula;document.body.classList.add('pelea');document.body.classList.toggle('historia',!!o.alAcabar);mundo.pelea=false;
   if(!lista){lista=true;renderer.compile(scene,cam)}SONIDO_PELEA.prepara();for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b);return true
  }
@@ -47,7 +47,7 @@ const PELEA=(()=>{
  const repite=()=>{if(!b)return;monta();for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b)};
  // queda: se sigue desde donde ha acabado la pelea, no desde donde se estaba antes
  function acaba(queda=false){
-  if(!b)return;mundo.simula=null;for(const a of actores)a.suelta();actores=[];b=null;SUELO.limpia();EFECTOS.limpia();ATAQUES.limpia();EFECTOS.grupo.visible=false;SONIDO_PELEA.calla();CAMARA_PELEA.acaba();flash.intensity=0;flash.distance=5;
+  if(!b)return;mundo.simula=null;RENDIMIENTO.cambia(false);for(const a of actores)a.suelta();actores=[];b=null;SUELO.limpia();EFECTOS.limpia();ATAQUES.limpia();EFECTOS.grupo.visible=false;SONIDO_PELEA.calla();CAMARA_PELEA.acaba();flash.intensity=0;flash.distance=5;
   document.body.classList.remove('pelea','historia');player.visible=true;if(!queda){bosque.situa(antes.base);pos.copy(antes.p);face=antes.cara;camYaw=antes.giro}vel.set(0,0,0);vy=0;fwd.set(Math.sin(face),0,Math.cos(face));pitch=camPitch=antes.alza;dist=antes.lejos;resetOrbit();snapCamera=true;clearControls();api.mira=api.objetivo=null;api.alSalir?.()
  }
  // ---- cada cuadro ----
@@ -75,5 +75,6 @@ const PELEA=(()=>{
  const otro=mundo.plano;mundo.plano=(dt,foco)=>{if(b)CAMARA_PELEA.plano(dt,foco);else otro?.(dt,foco)};
  // La luz y la niebla del tiempo que hace van después de las del bosque
  const pinta0=santuario.actualiza;santuario.actualiza=dt=>{pinta0(dt);if(b)SUELO.luz(dt,true)};
+ renderer.compile(EFECTOS.grupo,cam,scene);   // los efectos se preparan en la pantalla de carga, no al empezar la primera pelea
  return api
 })();

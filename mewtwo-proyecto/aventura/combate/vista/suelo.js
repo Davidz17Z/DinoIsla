@@ -31,9 +31,22 @@ void main(){vec2 p=w.xz,u=(p-centro)/${LADO}.+.5;if(u.x<.01||u.y<.01||u.x>.99||u
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  gl_FragColor.a=a;}`});
- const malla=new T.Mesh(geo,mat);malla.frustumCulled=false;malla.renderOrder=2;grupo.add(malla);let cx=0,cz=0,ondas=[],latido=0;
+ const malla=new T.Mesh(geo,mat);malla.frustumCulled=false;malla.renderOrder=2;malla.visible=false;grupo.add(malla);let cx=0,cz=0,ondas=[],latido=0;
+ // Solo se dibujan los trozos en los que hay algo. Este dibujo es caro y casi siempre el suelo está limpio: entero, frenaba toda la pelea
+ const IX=new Uint16Array(N*N*6),trozos=new T.BufferAttribute(IX,1).setUsage(T.DynamicDrawUsage),hay=new Uint8Array(M*M),PASO=LADO/N;geo.setIndex(trozos);geo.setDrawRange(0,0);
+ function recorta(){
+  hay.fill(0);let algo=false;
+  for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=(j*M+i)*4;if(datos[k]>3||datos[k+1]>3||datos[k+2]>3||datos[k+3]>3||datos2[k]>3||datos2[k+1]>3){algo=true;for(let b=Math.max(0,j-1);b<=Math.min(M-1,j+1);b++)for(let a=Math.max(0,i-1);a<=Math.min(M-1,i+1);a++)hay[b*M+a]=1}}
+  const aros=[];for(const o of U.ondas.value)if(o.z>0)aros.push([o.x,o.y,o.z-2.4,o.z+2.4]);   // se ensanchan entre una cuenta y la siguiente
+  const v=U.aviso.value,b=U.borde.value,p=U.apunta.value;if(v.z>0)aros.push([v.x,v.y,-1,v.z+.6]);if(b.w>0)aros.push([b.x,b.y,b.z-1.6,b.z+1.6]);if(p.z>0)aros.push([p.x,p.y,-1,p.z+1]);
+  let n=0;if(algo||aros.length)for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+   const x=(i+.5)*PASO,z=(j+.5)*PASO;let si=hay[Math.min(M-1,z|0)*M+Math.min(M-1,x|0)];if(!si)for(const q of aros){const d=Math.hypot(x-LADO/2+cx-q[0],z-LADO/2+cz-q[1]);if(d>q[2]&&d<q[3]){si=1;break}}
+   if(si){const a=j*(N+1)+i,c=a+N+1;IX[n++]=a;IX[n++]=c;IX[n++]=a+1;IX[n++]=c;IX[n++]=c+1;IX[n++]=a+1}
+  }
+  malla.visible=n>0;geo.setDrawRange(0,n);if(n){trozos.clearUpdateRanges?.();trozos.addUpdateRange?.(0,n);trozos.needsUpdate=true}
+ }
  function pega(x,z){
-  cx=Math.round(x);cz=Math.round(z);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const a=cx+p.getX(i),b=cz+p.getZ(i);p.setY(i,Math.max(terreno.altura(a,b),Math.min(terreno.nivel(a,b),terreno.altura(a,b)+3))+.035)}p.needsUpdate=true;malla.position.set(cx,0,cz);U.centro.value.set(cx,cz);datos.fill(0);datos2.fill(0);mapa.needsUpdate=mapa2.needsUpdate=true;ondas=[]
+  cx=Math.round(x);cz=Math.round(z);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const a=cx+p.getX(i),b=cz+p.getZ(i);p.setY(i,Math.max(terreno.altura(a,b),Math.min(terreno.nivel(a,b),terreno.altura(a,b)+3))+.035)}p.needsUpdate=true;malla.position.set(cx,0,cz);U.centro.value.set(cx,cz);datos.fill(0);datos2.fill(0);mapa.needsUpdate=mapa2.needsUpdate=true;ondas=[];for(const o of U.ondas.value)o.z=-1;U.aviso.value.z=U.apunta.value.z=-1;U.borde.value.w=0;malla.visible=false
  }
  const ARDE={hierba:1,hojarasca:1.3,tierra:.12};
  function lee(E){
@@ -92,7 +105,7 @@ void main(){vec3 L=vec3(20.,12.,20.),p=az.xyz*L+vel*hora*(.8+.4*az.w);p.xz+=redo
 
  // ---- cada cuadro ----
  function actualiza(b,dt){
-  const E=b.entorno,h=EFECTOS.hora;U.hora.value=h;if((latido+=dt)>.066){latido=0;lee(E)}
+  const E=b.entorno,h=EFECTOS.hora;U.hora.value=h;const cuenta=(latido+=dt)>.066;if(cuenta){latido=0;lee(E)}
   ondas=ondas.filter(o=>(o.t-=dt)>0);let i=0;
   for(const a of b.ataques)if(a.forma==='onda'&&i<3){const e=a.mov.id==='terremoto'||a.e.estilo==='tierra'?0xc9a06a:a.e.color;U.ondas.value[i].set(a.p.x,a.p.z,Math.max(.05,a.radio),clamp(a.fuerza/12)*(1-.6*a.radio/a.mov.alcance));U.tonoOnda.value[i++].copy(tono(e));
    for(let k=cant(a.radio*5*dt*30*.35);k--;){const g=Math.random()*TAU,x=a.p.x+Math.sin(g)*a.radio,z=a.p.z+Math.cos(g)*a.radio;echa(a.tipo==='Tierra'||a.e.solido>.6?'Tierra':a.tipo,V.de(x,terreno.altura(x,z)+.08,z),V.de(0,1,0),3.2,.32,.24)}}
@@ -101,6 +114,7 @@ void main(){vec3 L=vec3(20.,12.,20.),p=az.xyz*L+vel*hora*(.8+.4*az.w);p.xz+=redo
   const l=PELEA.yo;if(l){const d=Math.hypot(l.p.x-E.centro.x,l.p.z-E.centro.z);U.borde.value.set(E.centro.x,E.centro.z,E.radio+.4,clamp((d-E.radio+4)/3.5)*.9)}
   // el campo que se está a punto de poner enseña dónde va a caer
   const ac=l?.accion,ap=ac&&ac.fase<2&&ac.mov.forma==='campo'&&l.orden.apunta;if(ap){const d=clamp(V.plano(l.p,ap),1.5,ac.mov.alcance),u=V.norm(V.de(ap.x-l.p.x,0,ap.z-l.p.z));U.apunta.value.set(l.p.x+u.x*d,l.p.z+u.z*d,ac.mov.radio,.8)}else U.apunta.value.z=-1;
+  if(cuenta)recorta();
   cosas(b,dt);
   for(const c of E.casillas.values()){
    if(c.fuego>.14)llamas(c.x+Math.sin(c.k)*.2,Math.max(c.y,c.nivel)-.05,c.z+Math.cos(c.k)*.2,.3,c.fuego,c.k%97);
@@ -111,5 +125,5 @@ void main(){vec3 L=vec3(20.,12.,20.),p=az.xyz*L+vel*hora*(.8+.4*az.w);p.xz+=redo
   if(quiere===TIEMPO.lluvia||quiere===TIEMPO.tormenta)for(let k=cant(dt*(mobile?14:40));k--;){const a=Math.random()*TAU,r=8*Math.sqrt(Math.random()),x=cam.position.x-Math.sin(camYaw)*4+Math.sin(a)*r,z=cam.position.z-Math.cos(camYaw)*4+Math.cos(a)*r,yy=Math.max(terreno.altura(x,z),terreno.nivel(x,z))+.03;suelta('anillo',V.de(x,yy,z),.03,0xcfe2ee,0xffffff,{vida:.32,crece:5,alfa:.45,plano:V.de(0,1,0)})}
  }
  return {pega,actualiza,luz,tiempo,truena:k=>{truena=Math.max(truena,k)},get obstaculos(){return roca.count+palo.count+mata.count},
-  limpia(){for(const m of [roca,palo,mata,hueso])m.count=0;gotas.visible=false;quiere=TIEMPO.despejado;datos.fill(0);datos2.fill(0);mapa.needsUpdate=mapa2.needsUpdate=true}}
+  limpia(){for(const m of [roca,palo,mata,hueso])m.count=0;gotas.visible=false;quiere=TIEMPO.despejado;datos.fill(0);datos2.fill(0);malla.visible=false;mapa.needsUpdate=mapa2.needsUpdate=true}}
 })();
