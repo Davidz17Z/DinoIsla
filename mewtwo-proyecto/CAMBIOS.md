@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Más nitidez a los mismos FPS en el móvil (v44)
+
+Medido en un teléfono de verdad (Mali-G57, «Ultra»): lo que pesa son los puntos de la pantalla que ocupan los árboles y el suelo. La hierba, las sombras, el agua, los personajes y el sonido casi no cuentan.
+
+- **Suelo**: las dos capas que más pesan se eligen sin tabla (`terreno.js`); leer de una tabla con un número que cambia en cada punto es muy lento en esas gráficas. Los mapas de color y de luz, sin filtro inclinado.
+- **Hojas**: lo hueco se deja lo primero, la corteza solo se lee en la madera y no buscan la sombra de los personajes (`MADERA_`, `vegetacion.js`).
+- **Niebla por vértice** en todo el móvil, no solo en «Baja» (`luz.js`).
+- **Fuera el modo ahorro** de la v43 y su escalón sin hierba: el teléfono dice que no ahorraban nada.
+- **«Medir mi equipo»** repite la medida de referencia entre las demás (el teléfono se calienta), separa los árboles de cerca y los de lejos y mide lo que cuesta suavizar los bordes.
+
 ## Menos memoria, menos sonido y menos tirones (v43)
 
 - **Memoria.** Los sonidos y la música venían como texto dentro de la página (unos 30 MB que nunca se soltaban): `arranque.html` los pasa a archivos y quita el texto. Las texturas sueltan su copia al llegar a la tarjeta gráfica (`sueltaDatos`, `recursos.js`). El canto de pájaros largo se queda en 30 s que se repiten sin costura (`corta`, `espacio.js`).
@@ -9,7 +19,6 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 - **Sonidos fabricados en otro hilo** (`taller`, `espacio.js`): alguno paraba el juego un cuarto de segundo. Si el navegador no deja, se hacen como antes.
 - **El sonido cuesta menos**: en el móvil trabaja a 32 000 muestras por segundo, y la salida de los menús se duerme cuando no suena nada.
 - **Materiales**: se terminan de preparar durante la carga.
-- **Modo ahorro** (`mundo.ahorro`, móvil, desde media escalera de calidad): sombras un cuadro sí y otro no, los demás personajes a la mitad de cuadros, sin eco del bosque ni sonidos menudos. Hay un último escalón sin hierba. Se pone y se quita solo.
 - **Diagnóstico**: cuenta los tirones de más de 50 ms y dice cuánto duró el peor.
 
 ## 2026-12-24 · Claude · El móvil vuelve a ir ligero

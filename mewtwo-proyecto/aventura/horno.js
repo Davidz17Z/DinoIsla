@@ -22,7 +22,7 @@ const horno=(()=>{
   if(mobile){const C=T.ShaderChunk,q=C.lights_fragment_begin.replaceAll('smoothstep('+luz.LEJOS+',length(vFogVista))','1.');if(q===C.lights_fragment_begin)console.error('horno.js: no encuentra dónde acaban las sombras');C.lights_fragment_begin=q}   // no hay sombras de plantas de cerca: vale la calculada desde el primer paso
   if(LIGERO)funde(carta);
   else{const px=new Uint8Array(Q*Q*2);for(let k=0;k<Q*Q;k++){px[k*2]=s[k];px[k*2+1]=c[k]}
-   const t=new T.DataTexture(px,Q,Q,T.RGFormat);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(ANISO,8);t.needsUpdate=true;O.suelo=sueltaDatos(t)}
+   const t=new T.DataTexture(px,Q,Q,T.RGFormat);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=mobile?1:Math.min(ANISO,8);t.needsUpdate=true;O.suelo=sueltaDatos(t)}
   // media de un círculo de 1 m, para los personajes: cuánto sol les da
   const W=256,m=new Float32Array(W*W),q=Q/W;for(let j=0;j<W;j++)for(let i=0;i<W;i++){let t=0;for(let b=0;b<q;b++)for(let a=0;a<q;a++)t+=s[(j*q+b)*Q+i*q+a];m[j*W+i]=t/(q*q*255)}
   O.sol=(x,z)=>{const G=terreno.LADO,u=clamp((x/G+.5)*W-.5,0,W-1.001),v=clamp((z/G+.5)*W-.5,0,W-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*W+i;return (m[k]*(1-a)+m[k+1]*a)*(1-b)+(m[k+W]*(1-a)+m[k+W+1]*a)*b};

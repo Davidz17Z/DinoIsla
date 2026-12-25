@@ -182,7 +182,7 @@ const gente=(()=>{
    v.gira=Math.abs(falta)>holgura||v.gira&&Math.abs(falta)>.04;
    const quiere=v.gira?clamp(falta*5,-3.4,3.4):0;v.giro+=clamp(quiere-v.giro,-14*dt,14*dt);v.cara+=Math.abs(v.giro*dt)>Math.abs(falta)&&v.giro*falta>0?falta:v.giro*dt;
    v.pendiente+=dt;if(!v.sitio.visible)continue;
-   detalle(v,habla===v);if(v.lejos>32&&v.pendiente<.075||v.lejos>16&&v.pendiente<.03||mundo.ahorro&&!v.enEscena&&habla!==v&&v.pendiente<.03)continue;   // de lejos no hace falta moverlo en cada cuadro
+   detalle(v,habla===v);if(v.lejos>32&&v.pendiente<.075||v.lejos>16&&v.pendiente<.03)continue;   // de lejos no hace falta moverlo en cada cuadro
    anima(v,Math.min(v.pendiente,.1));v.pendiente=0
   }
  }

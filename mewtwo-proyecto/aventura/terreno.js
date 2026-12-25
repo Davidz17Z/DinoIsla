@@ -138,7 +138,7 @@ const terreno=(()=>{
  function aclara(){for(let k=0;k<M*M;k++){const o=oscuro[k];if(o<1){const f=Math.pow(o,-.8);for(let q=0;q<3;q++)color[k*4+q]=Math.min(255,color[k*4+q]*f)}}mapaColor.needsUpdate=true}
  // qué hay en el suelo: [tierra, roca, orilla], de 0 a 1 (para los pasos)
  const piso=(x,z)=>{const k=(clamp(Math.floor((z/LADO+.5)*M),0,M-1)*M+clamp(Math.floor((x/LADO+.5)*M),0,M-1))*4;return [mezcla[k]/255,mezcla[k+1]/255,mezcla[k+2]/255]};
- const mapa=(d,srgb)=>{const t=new T.DataTexture(d,M,M);if(srgb)t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(ANISO,8);return t};
+ const mapa=(d,srgb)=>{const t=new T.DataTexture(d,M,M);if(srgb)t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=mobile?1:Math.min(ANISO,8);return t};
  const mapaColor=mapa(color,true),mapaMezcla=mapa(mezcla);
 
  // ---- malla, en 64 trozos para no dibujar lo que queda fuera de la vista ----
@@ -167,11 +167,14 @@ const terreno=(()=>{
      vec3 cara=abs(normalize(cross(dFdx(vP),dFdy(vP))));deX=cara.x>cara.z;bool deLado=cara.y<.62||emp>.5&&cara.y<.8;vec2 p=deLado?(deX?vec2(vP.z,-vP.y):vec2(vP.x,-vP.y)):vP.xz;pared=deLado;
      mp=p*.8;tie=max(0.,m.r-m.g);
      // de lejos el dibujo ya no se distingue (su media es 1): no se lee
-     float le=smoothstep(${mobile?'17.,25.':'26.,36.'},vd);if(le<1.){float w[5];w[3]=m.g;w[4]=m.b*(1.-m.g);w[2]=max(0.,m.r-m.b*.8)*(1.-m.g);w[1]=m.a*max(0.,1.-m.r-m.g);w[0]=max(0.,1.-w[1]-w[2]-w[3]-w[4]);
-     int a=0,b=1;if(w[1]>w[0]){a=1;b=0;}for(int i=2;i<5;i++){if(w[i]>w[a]){b=a;a=i;}else if(w[i]>w[b])b=i;}
+     float le=smoothstep(${mobile?'17.,25.':'26.,36.'},vd);if(le<1.){float w3=m.g,w4=m.b*(1.-m.g),w2=max(0.,m.r-m.b*.8)*(1.-m.g),w1=m.a*max(0.,1.-m.r-m.g),w0=max(0.,1.-w1-w2-w3-w4);
+     // las dos que más pesan, sin tabla: elegir de una tabla con un número que cambia en cada punto es lentísimo en las gráficas de móvil
+     vec2 A=vec2(0.,w0),B=vec2(1.,w1),N;if(w1>w0){N=A;A=B;B=N;}
+     N=vec2(2.,w2);if(N.y>A.y){B=A;A=N;}else if(N.y>B.y)B=N;N=vec2(3.,w3);if(N.y>A.y){B=A;A=N;}else if(N.y>B.y)B=N;N=vec2(4.,w4);if(N.y>A.y){B=A;A=N;}else if(N.y>B.y)B=N;
+     int a=int(A.x),b=int(B.x);float wa=A.y,wb=B.y;
      ${mobile?`// móvil: todas las capas al mismo tamaño, relieve solo de la que manda y nada más
      vec2 q=p*.53;vec4 ca=texture(capasColor,vec3(q,float(a))),cb=texture(capasColor,vec3(q,float(b)));vec2 na=texture(capasForma,vec3(q,float(a))).rg*2.-1.;na.y=-na.y;ca.rgb*=3.571;cb.rgb*=3.571;
-     float cerN=smoothstep(14.,5.,vd),t=clamp((w[b]-w[a]+.55*(cb.a-ca.a))/.22+.5,0.,1.)*smoothstep(.04,.2,w[b]);ca=mix(ca,cb,t);na*=1.-t;tie=mix(a==2||a==4?1.:0.,b==2||b==4?1.:0.,t);dib=ca.rgb;`:`float ea=deLado?2.9:1.8,wa=w[a],wb=w[b];
+     float cerN=smoothstep(14.,5.,vd),t=clamp((wb-wa+.55*(cb.a-ca.a))/.22+.5,0.,1.)*smoothstep(.04,.2,wb);ca=mix(ca,cb,t);na*=1.-t;tie=mix(a==2||a==4?1.:0.,b==2||b==4?1.:0.,t);dib=ca.rgb;`:`float ea=deLado?2.9:1.8;
      vec4 ca=capaC(float(a),p/ea);vec2 na=vec2(0.);float cerN=smoothstep(24.,7.,vd);if(cerN>0.)na=capaN(float(a),p/ea);
      if(wb>.04){vec4 cb=capaC(float(b),p/ea);float ha=wa+.55*ca.a,hb=wb+.55*cb.a,t=clamp((hb-ha)/.22+.5,0.,1.)*smoothstep(.04,.2,wb);if(cerN>0.)na=mix(na,capaN(float(b),p/ea),t);ca=mix(ca,cb,t);tie=mix(a==2||a==4?1.:0.,b==2||b==4?1.:0.,t);}else tie=a==2||a==4?1.:0.;
      // la misma capa, más grande y girada: rompe la repetición

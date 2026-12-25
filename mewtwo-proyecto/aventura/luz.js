@@ -74,8 +74,8 @@ const luz=(()=>{
   #endif
   gl_FragColor=linearToOutputTexel(gl_FragColor);`;
 
- // ---- calidad baja, para gráficas muy flojas: la luz y la niebla se calculan en cada vértice y no en cada punto de la pantalla ----
- if(LIGERO){
+ // ---- en el móvil (y en «Baja»), la niebla se calcula en cada vértice y no en cada punto de la pantalla: cambia tan despacio que no se nota ----
+ if(LIGERO||mobile){
   C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogVista;varying float vPiel;varying vec4 vNie;\n#ifdef FOG_EXP2\nuniform vec3 fogColor;uniform float fogDensity;\n#endif\n'+CON_LUZ+'varying vec3 vAire;uniform sampler2D luzCarta,luzManchas;uniform float luzBase,luzHora,luzNubes;\n'+NUBES+'\n#endif\n#endif';
   C.fog_vertex=C.fog_vertex.replace('vFogVista=mvPosition.xyz;',`vFogVista=mvPosition.xyz;
    #ifdef FOG_EXP2
@@ -83,6 +83,10 @@ const luz=(()=>{
     vNie=vec4(fogColor*(fogColor*(fogColor*.3053+.6822)+.0125)*mix(vec3(.88,.97,1.06),vec3(1.38,1.14,.82),smoothstep(.0,.95,fs)),1.-exp(-fk*fk*mix(1.25,.55,smoothstep(-2.,14.,fy))));}
    #endif`);
   C.fog_pars_fragment=C.fog_pars_fragment.replace('varying float vPiel;','varying float vPiel;varying vec4 vNie;');
+ }
+ if(mobile&&!LIGERO){const antes=C.colorspace_fragment,q=antes.replace('float fd=length(vFogVista);vec3 fv=vFogVista/fd,fl=','vec3 fv=normalize(vFogVista),fl=').replace(/float fs=max\(dot\(fv,fl\)[\s\S]*?gl_FragColor\.rgb=mix\(gl_FragColor\.rgb,fc,fk\);\}/,'gl_FragColor.rgb=mix(gl_FragColor.rgb,vNie.rgb,vNie.a);}');if(!/vNie/.test(q)||/fs=max|fd=/.test(q))console.error('luz.js: no encuentra la niebla');C.colorspace_fragment=q}
+ // ---- calidad baja, para gráficas muy flojas: la luz y la niebla se calculan en cada vértice y no en cada punto de la pantalla ----
+ if(LIGERO){
   C.colorspace_fragment=C.colorspace_fragment.replace(/\{float fd=length[\s\S]*?gl_FragColor\.rgb=mix\(gl_FragColor\.rgb,fc,fk\);\}/,'gl_FragColor.rgb=mix(gl_FragColor.rgb,vNie.rgb,vNie.a);');
   C.colorspace_pars_fragment=C.colorspace_pars_fragment.replace(/(vec4 LinearTosRGB\([^)]*\)\s*\{)[\s\S]*?\}/,'$1return vec4(sqrt(max(value.rgb,0.))*1.1-value.rgb*.1,value.a);}');   // casi igual que sRGB, sin potencias
   const B=T.ShaderLib.lambert;

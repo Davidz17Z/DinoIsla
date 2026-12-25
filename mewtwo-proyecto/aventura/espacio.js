@@ -184,9 +184,9 @@ const espacio=(()=>{
   // agua
   cascadas.forEach((s,i)=>{fuente('salto'+i,'salto',s.x,s.a+1,s.z+2,.8,58)});
   const d=dAgua(aqui.x,aqui.z);if(d<26){orillaCerca(d);const rio=terreno.dRio?1-ramp(terreno.dRio(rx,rz)-(terreno.dRio.punto??2.3),.6,4):1,y=terreno.nivel(rx,rz);fuente('arroyo','arroyo',rx,y,rz,.95,24,rio);fuente('orilla','orilla',rx,y,rz,.75,14,1-rio)}else{fuente('arroyo','arroyo',0,1e4,0,.42,24);fuente('orilla','orilla',0,1e4,0,.2,14)}
-  setas.forEach(([x,y,z],i)=>fuente('hongo'+i,'hongo',x,y,z,.13,mundo.ahorro?6:13,1,[1,.75,1.125,.5,1.5][i%5]));
+  setas.forEach(([x,y,z],i)=>fuente('hongo'+i,'hongo',x,y,z,.13,13,1,[1,.75,1.125,.5,1.5][i%5]));
   // grillos: en lo oscuro, entre la hierba; se callan si uno se acerca
-  for(let i=0;i<2;i++){const n=nota['g'+i]??={x:1e5,z:0};if(Math.hypot(n.x-aqui.x,n.z-aqui.z)>22){const a=random()*TAU;n.x=aqui.x+cos(a)*rnd(8,17);n.z=aqui.z+sin(a)*rnd(8,17)}const c=Math.hypot(n.x-aqui.x,n.z-aqui.z);fuente('grillo'+i,'grillo',n.x,altura(n.x,n.z)+.2,n.z,.06,20,Math.max(media,.25*bosqueCerca)*ramp(c,2.5,5)*(1-dentro)*(mundo.ahorro?0:1),1-.07*i)}
+  for(let i=0;i<2;i++){const n=nota['g'+i]??={x:1e5,z:0};if(Math.hypot(n.x-aqui.x,n.z-aqui.z)>22){const a=random()*TAU;n.x=aqui.x+cos(a)*rnd(8,17);n.z=aqui.z+sin(a)*rnd(8,17)}const c=Math.hypot(n.x-aqui.x,n.z-aqui.z);fuente('grillo'+i,'grillo',n.x,altura(n.x,n.z)+.2,n.z,.06,20,Math.max(media,.25*bosqueCerca)*ramp(c,2.5,5)*(1-dentro),1-.07*i)}
   if(ambiente.volumen<.4||aire>26)return;
   // pájaros: abajo y arriba muchos, en la niebla pocos. Uno canta y a veces otro le contesta desde otro lado
   pajaro-=dt*(calma?.12:1);if(pajaro<=0){
@@ -231,7 +231,7 @@ const espacio=(()=>{
   turno+=dt;if(turno<.085)return;const t=turno;turno=0;
   const c=terreno.enCueva&&aqui.y<12&&!mundo.cine?1-ramp(terreno.enCueva(aqui.x,aqui.z),.55,1.3):0;cueva=lerp(cueva,c,1-exp(-t*5));
   bus.gain.setTargetAtTime(muted?0:(mobile?.95:.85)*ambiente.volumen*(typeof dialogo!=='undefined'&&dialogo.con?.55:1),audio.currentTime,ambiente.volumen?.25:.05);
-  for(const [k,v] of [['bosque',1-cueva],['cueva',cueva]]){const e=ecos[k],hay=v>.02&&!muted&&!(mundo.ahorro&&k==='bosque');if(hay!==e.puesto){e.puesto=hay;hay?e.f.connect(e.c):e.f.disconnect()}e.g.gain.setTargetAtTime(hay?e.vol*v*(.35+.65*(1-luz.aqui)):0,audio.currentTime,.2)}
+  for(const [k,v] of [['bosque',1-cueva],['cueva',cueva]]){const e=ecos[k],hay=v>.02&&!muted;if(hay!==e.puesto){e.puesto=hay;hay?e.f.connect(e.c):e.f.disconnect()}e.g.gain.setTargetAtTime(hay?e.vol*v*(.35+.65*(1-luz.aqui)):0,audio.currentTime,.2)}
   lugar(t);if(!mundo.cine)campanas()
  }
  let turno=0;

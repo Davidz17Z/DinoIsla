@@ -68,7 +68,7 @@ const vegetacion=(()=>{
    for(let y=0;y<l;y++)for(let x=0;x<l;x++){const a=((q+(y*q/l|0))*n+q+(x*q/l|0))*4,k=((l+y)*N2+l+x)*4;todo[k]=px[a];todo[k+1]=px[a+1];todo[k+2]=px[a+2];todo[k+3]=255}
   }
   const t=new T.DataTexture(todo,N2,N2);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;
-  t.anisotropy=Math.min(gfx.aniso,mobile?2:4);t.needsUpdate=true;return sueltaDatos(t)
+  t.anisotropy=mobile?1:Math.min(gfx.aniso,4);t.needsUpdate=true;return sueltaDatos(t)
  })();
 
  // ---- corteza de verdad: placas alargadas con grietas hondas entre ellas, y vetas finas encima. R y G, hacia dónde mira cada punto (relieve);
@@ -121,6 +121,8 @@ const vegetacion=(()=>{
      diffuseColor.rgb*=mix(.55,1.,smoothstep(-.05,.55,vAlto+vPlano));
     }
    }else{diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*${(atlas.image.width**2).toFixed(1)}))*.3;}`;
+ // En el móvil, lo primero es la hoja: lo que es hueco se deja enseguida, y la corteza solo se lee en la madera
+ const MADERA_=mobile?(t=>{const r=t.replace(',kor0=texture2D(corteza,vMapUv)','').replace('bool madera=vMapUv.x>1.5;','bool madera=vMapUv.x>1.5;if(!madera){diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*'+(atlas.image.width**2).toFixed(1)+'))*.3;if(diffuseColor.a<.42)discard;}').replace('kor=kor0;','kor=textureGrad(corteza,vMapUv,gU,gV);').replace(/\}else\{diffuseColor\*=hj;[^}]*\}$/,'}');if(/kor0/.test(r)||r.split('*=hj').length!==2)console.error('vegetacion.js: la corteza del móvil no encaja');return r})(MADERA):MADERA;
  const RUGOSA=RELIEVE?`
    {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition);if(madera&&vMapUv.y<150.){vec3 qa=cross(pY,normal),qb=cross(normal,pX),tg=qa*gU.x+qb*gV.x,bt=qa*gU.y+qb*gV.y;float de=max(dot(tg,tg),dot(bt,bt));
     vec2 nk=(kor.rg*2.-1.)*smoothstep(26.,8.,(length(vViewPosition)*lejania));if(de>0.)normal=normalize((tg*nk.x+bt*nk.y)*inversesqrt(de)+normal*max(.35,sqrt(max(0.,1.-dot(nk,nk)))));}}`:'';
@@ -152,7 +154,7 @@ const vegetacion=(()=>{
     diffuseColor.rgb*=vMapUv.y>150.?vec3(.85):mix(mix(vec3(.3,.26,.23),vec3(1.36,1.31,1.24),kor.b*kor.b*.5+kor.b*.5)*(.66+.68*kor.a),vec3(mix(1.02,.3,smoothstep(.62,.76,kor.a))),step(.5,blanca));
     if(vMapUv.y<150.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.215,.05)*(.6+.95*kor.b),mus*.85)*mix(.55,1.,smoothstep(-.05,.55,vAlto+vPlano));
    }else{diffuseColor*=hj;diffuseColor.a*=1.+max(0.,.5*log2(max(dot(gU,gU),dot(gV,gV))*${(atlas.image.width**2).toFixed(1)}))*.3;if(diffuseColor.a<.42)discard;}
-`+DESPEJA:DESPEJA+`
+`+DESPEJA:mobile?MADERA_+DESPEJA:DESPEJA+`
 `+MADERA+``)
    .replace('#include <normal_fragment_begin>',NORMAL+RUGOSA)
    .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*vHoja*vAire.y*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
@@ -404,7 +406,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  const conSombra=gfx.shadows>0,sombraFina=!mobile&&(preset==='alta'||preset==='ultra'),LADO_SOMBRA=mobile?13:preset==='ultra'?28:21,SOMBRA_FINA=preset==='ultra'?19:9;
  for(const k of capas){
   k.n=k.items.length;k.mat4=new Float32Array(k.n*16);k.col=new Float32Array(k.n*3);k.items.forEach((q,i)=>{k.mat4.set(q.m.elements,i*16);q.c.toArray(k.col,i*3)});
-  const hace=(g,mat,orden)=>{const o=new T.InstancedMesh(g,mat,Math.max(1,k.n));o.frustumCulled=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.receiveShadow=mat!==tarjetas;o.renderOrder=orden;o.matrixAutoUpdate=false;grupo.add(o);return o};
+  const hace=(g,mat,orden)=>{const o=new T.InstancedMesh(g,mat,Math.max(1,k.n));o.frustumCulled=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.receiveShadow=mat!==tarjetas&&!(mobile&&(mat===follaje||follaje.versiones.includes(mat)));o.renderOrder=orden;o.matrixAutoUpdate=false;grupo.add(o);return o};
   const [mA,mB]=k.lejos?k.mat.versiones:[k.mat];k.a=hace(k.cerca,mA,0);if(k.lejos)k.b=hace(k.lejos,mB,3);if(k.tarjeta)k.t=hace(k.tarjeta,tarjetas,4);
   // Malla que solo existe para el mapa de sombras: así lo que está fuera de la vista también da sombra, y con menos triángulos
   const deSombra=g=>{const o=hace(g,k.mat,0);o.castShadow=true;if(k.mat===follaje)o.customDepthMaterial=sombraHojas;o.cuantas=0;o.onBeforeShadow=()=>{o.count=o.cuantas};o.onAfterShadow=()=>{o.count=0};return o};
