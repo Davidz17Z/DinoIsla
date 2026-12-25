@@ -45,9 +45,12 @@ const SONIDO_PELEA=(()=>{
   let a=0,b1=0,b2=0,f=[0,0,0,0,0];const r=()=>Math.random()*2-1,osc=i=>hz=>Math.sin(f[i]+=TAU*hz/HZ);
   return {r,g(hz){a+=(r()-a)*Math.min(.95,TAU*hz/HZ);return a},b(hz){const w=Math.min(.9,TAU*Math.max(40,hz)/HZ),e=r()-b1-b2*.75;b2+=e*w;b1+=b2*w;return clamp(b2*.9,-1.5,1.5)},o:osc(0),o2:osc(1),o3:osc(2),o4:osc(3),o5:osc(4)}
  }
- function fabrica(n,bucle){
+ // Los sonidos se hacen por trozos (yield): de una vez si hacen falta ya, o a ratos mientras se pasea, para que al pelear estén todos hechos
+ const entero=g=>{let r;do r=g.next();while(!r.done);return r.value},espera=ms=>new Promise(f=>setTimeout(f,ms));
+ async function aRatos(g){for(;;){const t=performance.now();do{const r=g.next();if(r.done)return r.value}while(performance.now()-t<1.5);await espera(24)}}
+ function* fabrica(n,bucle){
   const [dura,f]=bucle?[1,B[n]]:R[n],mezcla=bucle?.12:0,N=Math.floor(dura*HZ),X=Math.floor(mezcla*HZ),k=herramientas(),d=new Float32Array(N+X);let pico=0;
-  for(let i=0;i<N+X;i++){d[i]=f(i/HZ,k)*(bucle?1:Math.min(1,(N-i)/(HZ*.02)));pico=Math.max(pico,Math.abs(d[i]))}
+  for(let i=0;i<N+X;i++){if(i%400===399)yield;d[i]=f(i/HZ,k)*(bucle?1:Math.min(1,(N-i)/(HZ*.02)));pico=Math.max(pico,Math.abs(d[i]))}
   for(let i=0;i<X;i++)d[i]=d[i]*(i/X)+d[N+i]*(1-i/X);
   const b=audio.createBuffer(1,N,HZ),s=b.getChannelData(0),q=pico>.95?.95/pico:1;for(let i=0;i<N;i++)s[i]=d[i]*q;return b
  }
@@ -57,25 +60,25 @@ const SONIDO_PELEA=(()=>{
   roca:[1.5,8,1,.3],suelo:[.8,6,1,.4],tierra:[2.4,5,1,.5],fuego:[1.5,8,1,.4],agua:[1.3,8,1,.35],hielo:[1.1,6,.8,.65],rayo:[1.1,6,.8,.65],hoja:[.8,6,1,.3],viento:[1.6,5,1,.35],sombra:[1.6,5,.7,.75],trueno:[4.2,4,1,.4]},CHORRO={fuego:4,agua:4,hielo:4,viento:4,rayo:4,tierra:3};
  const tomas=new Map(),dado=new Map();let graba=null;
  const media=(d,n)=>{let s=0;n=Math.min(n,d.length);for(let i=0;i<n;i++)s+=d[i]*d[i];return Math.sqrt(s/Math.max(1,n))||1e-4};
- function mezcla(rec,sin,gr,gs,q,vuelta){   // «sin» viene a HZ muestras por segundo y «rec» a q
+ function* mezcla(rec,sin,gr,gs,q,vuelta){   // «sin» viene a HZ muestras por segundo y «rec» a q
   const N=vuelta?rec.length:Math.max(rec.length,Math.ceil(sin.length*q/HZ)),b=audio.createBuffer(1,N,q),s=b.getChannelData(0),paso=HZ/q,L=sin.length,ini=vuelta?.1*q:0;let pico=0;
-  for(let i=0;i<N;i++){let x=(i-ini)*paso;if(vuelta)x=(x%L+L)%L;const j=x|0,f=x-j,y=j<L?sin[j]+(sin[vuelta?(j+1)%L:Math.min(j+1,L-1)]-sin[j])*f:0,v=(i<rec.length?rec[i]*gr:0)+y*gs;s[i]=v;const a=Math.abs(v);if(a>pico)pico=a}
+  for(let i=0;i<N;i++){if(i%2000===1999)yield;let x=(i-ini)*paso;if(vuelta)x=(x%L+L)%L;const j=x|0,f=x-j,y=j<L?sin[j]+(sin[vuelta?(j+1)%L:Math.min(j+1,L-1)]-sin[j])*f:0,v=(i<rec.length?rec[i]*gr:0)+y*gs;s[i]=v;const a=Math.abs(v);if(a>pico)pico=a}
   const k=!gs?.8/pico:Math.min(.95/pico,clamp(media(sin,HZ*.3)/media(s,q*.3),.5,1.3));for(let i=0;i<N;i++)s[i]*=k;return b
  }
  // De uno en uno y sin prisa: mientras tanto suena lo fabricado
  async function abreGrabaciones(){
-  const hz=mobile?24000:32000,descansa=()=>new Promise(f=>setTimeout(f,12));
+  const hz=mobile?24000:32000,descansa=()=>espera(24);
   for(const [n,[casilla,cuantas,gr,gs]] of Object.entries(GRABA))try{
    if(!hayArchivo('pelea-'+n))continue;const b=await sonidoDe('pelea-'+n,{hz}),q=b.sampleRate,d=b.getChannelData(0),l=[],sin=dame(n,false,true).getChannelData(0);
-   for(let i=0;i<cuantas;i++){const a=i*casilla*q|0,z=Math.min(d.length,a+casilla*q|0);let m=0,k=a,f=z;for(let j=a;j<z;j++)m=Math.max(m,Math.abs(d[j]));if(m<.05)continue;while(Math.abs(d[k])<m*.06)k++;while(f>k&&Math.abs(d[f-1])<m*.004)f--;l.push(mezcla(d.subarray(Math.max(a,k-q*.001|0),f),sin,gr,gs,q))}
+   for(let i=0;i<cuantas;i++){const a=i*casilla*q|0,z=Math.min(d.length,a+casilla*q|0);let m=0,k=a,f=z;for(let j=a;j<z;j++)m=Math.max(m,Math.abs(d[j]));if(m<.05)continue;while(Math.abs(d[k])<m*.06)k++;while(f>k&&Math.abs(d[f-1])<m*.004)f--;l.push(await aRatos(mezcla(d.subarray(Math.max(a,k-q*.001|0),f),sin,gr,gs,q)));await descansa()}
    if(l.length)tomas.set(n,l);await descansa()
   }catch(e){console.warn('No se abre el golpe '+n,e)}
   for(const [n,s] of Object.entries(CHORRO))try{
-   if(!hayArchivo('chorro-'+n))continue;const b=await sonidoDe('chorro-'+n,{hz}),m=mezcla(b.getChannelData(0),B[n]?dame(n,true,true).getChannelData(0):new Float32Array(HZ),1,B[n]?.45:0,b.sampleRate,true);m.vuelta=[.1,.1+s];tomas.set('~'+n,[m]);await descansa()
+   if(!hayArchivo('chorro-'+n))continue;const b=await sonidoDe('chorro-'+n,{hz}),m=await aRatos(mezcla(b.getChannelData(0),B[n]?dame(n,true,true).getChannelData(0):new Float32Array(HZ),1,B[n]?.45:0,b.sampleRate,true));m.vuelta=[.1,.1+s];tomas.set('~'+n,[m]);await descansa()
   }catch(e){console.warn('No se abre el chorro '+n,e)}
  }
  function abre(){if(!audio||!master||audio.state!=='running')return false;if(!sale){sale=audio.createGain();filtro=audio.createBiquadFilter();filtro.type='lowpass';filtro.frequency.value=19000;sale.connect(filtro);filtro.connect(master)}return true}
- const dame=(n,bucle,solo)=>{const c=(bucle?'~':'')+n,l=!solo&&tomas.get(c);if(l){let i=l.length>1?Math.random()*(l.length-1)|0:0;if(l.length>1&&i>=(dado.get(c)??l.length))i++;dado.set(c,i);return l[i]}let b=hechos.get(c);if(!b)hechos.set(c,b=fabrica(n,bucle));return b};
+ const dame=(n,bucle,solo)=>{const c=(bucle?'~':'')+n,l=!solo&&tomas.get(c);if(l){let i=l.length>1?Math.random()*(l.length-1)|0:0;if(l.length>1&&i>=(dado.get(c)??l.length))i++;dado.set(c,i);return l[i]}let b=hechos.get(c);if(!b)hechos.set(c,b=entero(fabrica(n,bucle)));return b};
  // Dónde queda en la pantalla: lado (−1 a 1), volumen y cuánto se apaga
  function sitio(p){if(!p)return {lado:0,k:1,hz:18000};const x=p.x-cam.position.x,y=p.y-bosque.base-cam.position.y,z=p.z-cam.position.z,d=Math.hypot(x,y,z);return {lado:clamp((x*Math.cos(camYaw)-z*Math.sin(camYaw))/Math.max(2.5,d))*.8,k:1/(1+Math.pow(d/8,1.7)),hz:clamp(20000*Math.exp(-d/16),900,18000)}}
  function toca(n,p,vol=1,ritmo=1,espera=0){
@@ -93,8 +96,14 @@ const SONIDO_PELEA=(()=>{
   turno++;if(tapado!==!!b.concentrado){tapado=!!b.concentrado;filtro.frequency.setTargetAtTime(tapado?1500:19000,audio.currentTime,.12)}musica.animo?.(b.concentrado?.12:PELEA.tension)
  }
  function calla(){for(const q of bucles.values())try{q.s.stop()}catch{}bucles.clear();if(filtro)filtro.frequency.value=19000;tapado=null;musica.animo?.(null)}
- // Fabricarlos lleva un momento: se hace al preparar la pelea, no en mitad de un golpe
- function prepara(que){if(!audio||!master)return;for(const n of que||Object.keys(R))dame(n,false,true);graba??=abreGrabaciones()}
+ // Fabricarlos lleva un momento: se hace mientras se pasea, a ratos muy cortos, y lo que falte al preparar la pelea; nunca en mitad de un golpe
+ const voz=()=>{for(const k in MEW_VOZ)mewVoiceSample(k)};
+ function prepara(que){if(!audio||!master)return;for(const n of que||Object.keys(R))dame(n,false,true);for(const n in B)dame(n,true,true);voz();graba??=abreGrabaciones()}
+ (async()=>{
+  while(!audio||!master||audio.state!=='running')await espera(1500);await espera(4000);
+  for(const [l,q] of [[R,false],[B,true]])for(const n in l){const c=(q?'~':'')+n;if(hechos.has(c))continue;const b=await aRatos(fabrica(n,q));if(!hechos.has(c))hechos.set(c,b);await espera(60)}
+  graba??=abreGrabaciones()
+ })();
  const DE={fuego:'fuego',agua:'agua',rayo:'rayo',hielo:'hielo',mente:'mente',sombra:'sombra',astral:'astral',tierra:'tierra',hoja:'hoja',viento:'viento',luz:'luz'};
  return {toca,sigue,calla,prepara,elemento:(t,...a)=>toca(DE[COMBATE.elemento(t).estilo]||'luz',...a),sonidos:Object.keys(R),tomas,get voces(){return voces}}
 })();

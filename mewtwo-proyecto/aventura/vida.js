@@ -61,7 +61,26 @@ const vida=(()=>{
   if(terreno.hondo(x,z)>-.1||terreno.limite({x,z})||luz.cielo(x,z,y)<.45||Math.abs(y-base.value)>3)return;
   espera=28+Math.random()*45;vuelan=0;batir.value=0;bandada.position.set(x,y,z);bandada.rotation.y=Math.atan2(vel.x,vel.z)+(Math.random()-.5)*.9;bandada.visible=true;espacio.asusta(x,y,z)
  }
+
+ // ---- mariposas en los prados con flores y libélulas sobre los nenúfares: MAPA.bichos=[[x,z,0 mariposa | 1 libélula],…] ----
+ // Una sola llamada de dibujo para todas; las que quedan lejos se encogen hasta desaparecer
+ const revolotean=MAPA.bichos?.length?(()=>{
+  const p=[],a=[],o=[],c=[],ix=[],COL=[[.95,.62,.16],[.93,.9,.78],[.42,.55,.95],[.92,.45,.5]],LIB=[[.2,.75,.85],[.35,.85,.45],[.85,.3,.25]];
+  MAPA.bichos.forEach(([x,z,t],i)=>{const h=t?Math.max(terreno.nivel(x,z),altura(x,z)):altura(x,z),b=p.length/3,q=t?LIB[i%3]:COL[i%4];
+   // dos alas y un cuerpo fino; la libélula, alas estrechas y cuerpo largo
+   const f=t?[[0,.012,.012,0],[.062,0,.016,1],[.058,0,-.006,1],[-.062,0,.016,1],[-.058,0,-.006,1],[.004,0,.03,0],[-.004,0,.03,0],[0,0,-.075,0]]:[[0,0,.02,0],[.042,0,.034,1],[.036,0,-.03,1],[-.042,0,.034,1],[-.036,0,-.03,1],[.003,0,.024,0],[-.003,0,.024,0],[0,0,-.022,0]];
+   f.forEach(([u,v,w,ala],k)=>{p.push(u,v,w);a.push(i,ala,t);o.push(x,h,z);const m=k>4?.12:ala?1:.55;c.push(q[0]*m*(t&&ala?.6:1),q[1]*m,q[2]*m)});ix.push(b,b+1,b+2,b,b+4,b+3,b+5,b+7,b+6)});
+  const g=new T.BufferGeometry();for(const [k,v] of [['position',p],['a',a],['casa',o],['color',c]])g.setAttribute(k,new T.Float32BufferAttribute(v,3));g.setIndex(ix);
+  const m=mesh(g,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{hora,luzHoja},vertexShader:`attribute vec3 a,casa,color;uniform float hora;varying vec3 c;
+    vec3 va(float t,float s,float l){return l>.5?vec3(sin(floor(t*.5)*2.4+s)*1.5+sin(t*.6)*.25,.32+.16*sin(t*.9+s),cos(floor(t*.5)*3.1+s)*1.5):vec3(sin(t*.43+s)*1.25+sin(t*1.7+s*2.)*.28,.5+.28*sin(t*1.1+s)+.1*sin(t*3.7+s),cos(t*.37+s*1.7)*1.25+cos(t*1.9+s)*.25);}
+    void main(){float s=a.x*2.399,l=a.z,t=hora*(.8+.4*fract(a.x*.618))+s*7.,f=smoothstep(.55,1.,fract(t*.5));vec3 d=l>.5?mix(va(t,s,l),va(t+2.,s,l),f):va(t,s,l),e=l>.5?mix(va(t+.05,s,l),va(t+2.05,s,l),smoothstep(.55,1.,fract((t+.05)*.5))):va(t+.05,s,l);
+     vec2 r=e.xz-d.xz;r=length(r)>1e-4?normalize(r):vec2(0.,1.);vec4 w=modelMatrix*vec4(casa,1.);float k=smoothstep(24.,17.,distance(w.xz,cameraPosition.xz));vec3 q=position*(l>.5?1.:1.15)*k;
+     float an=l>.5?sin(hora*70.+s)*.35:sin(hora*(13.+3.*fract(a.x*.37))+s)*1.15+.2;q=vec3(q.x*mix(1.,cos(an),a.y),q.y+abs(position.x)*sin(an)*a.y*k,q.z);
+     q=vec3(q.x*r.y+q.z*r.x,q.y,-q.x*r.x+q.z*r.y);c=color*(.75+.3*sin(an)*a.y);gl_Position=projectionMatrix*viewMatrix*(w+vec4(d+q,0.));}`,
+   fragmentShader:`varying vec3 c;uniform float luzHoja;void main(){gl_FragColor=vec4(c*luzHoja*.85,1.);${FIN}}`}),grupo);m.frustumCulled=false;m.castShadow=false;return m})():null;
+
  function actualiza(dt,b){
+  if(revolotean)revolotean.visible=!mundo.cine&&!mundo.simula&&pos.y<20;
   base.value=b;alto.value=canvas.height;const r=luz.racha,m=dt<1?dt:0;
   viaje.value.x+=m*(.35+4.6*r*r);viaje.value.z+=m*(.12+1.7*r*r);
   const bajoArbol=1-luz.cielo(cam.position.x,cam.position.z,b+cam.position.y);

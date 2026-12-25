@@ -61,7 +61,7 @@ const gente=(()=>{
  }
  // El protagonista y los que pelean se ven enteros, pero su sombra también es sencilla. En «Baja» y en el móvil, además, su malla va algo más ligera:
  // llevan decenas de miles de vértices cada uno, y a unos metros la mitad caen en el mismo punto de la pantalla
- const MEDIDA=LIGERO?5:0,PELEA_=LIGERO||mobile?5:0;
+ const MEDIDA=LIGERO?5:0,PELEA_=LIGERO?2:mobile?5:0;
  function aligeraActor(x,clave,k){for(const m of mallasDe(x))if(m.castShadow&&!m.geometry.userData.sombra){conSuSombra(m);m.geometry=version(m.geometry,clave+'/'+cuenta(m.geometry),k)}}
  let conSombraHecha=null;
  function sombraDelJugador(){

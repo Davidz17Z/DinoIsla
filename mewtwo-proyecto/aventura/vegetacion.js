@@ -354,6 +354,9 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  const sombras=[],hue=(a,b)=>new T.Color().setRGB(entre(a,b),entre(.86,1.08),entre(.75,1.05));
  if(MAPA.semilla)terreno.semilla=MAPA.semilla;   // el mismo bosque en todas las calidades, aunque los modelos sean más finos
  MAPA.siembra({capa,taller,tono,mezclaC,entre,hue,piedra,follaje,roca,U,CAL,robles,pinos,abedules,viejo,arbustos,helechos,troncos,puente,rocas,menhires,sombras,capas});
+ if(terreno.talla){const sube=terreno.esculpe();for(const k of capas)for(const o of k.items)o.m.elements[13]+=sube(o.x,o.z);for(const l of MAPA.luces||[])l[1]+=sube(l[0],l[2])}
+ // Lo que se añade encima del bosque de siempre: con sus propios números al azar, para no mover nada (naturaleza.js)
+ if(MAPA.detalla){const q=terreno.semilla;MAPA.detalla({capa,taller,tono,mezclaC,piedra,follaje,roca,U,CAL,preset,robles,pinos,abedules,viejo,arbustos,helechos,troncos,rocas,sombras,capas});terreno.semilla=q}
 
  // ---- árboles lejanos: cada tipo se retrata desde cuatro lados (del revés, valen para los otros cuatro) y de lejos se dibuja como una sola
  // tarjeta que mira a la cámara, con el retrato del lado por el que se le ve: así es el mismo árbol que aparece al acercarse ----
@@ -436,6 +439,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  // Solo se manda dibujar lo que entra en la pantalla y no queda detrás de una loma. La lista se rehace en cuanto la cámara gira unos
  // grados o anda un paso, y lleva justo ese margen: lo que aparece ya estaba puesto, y lo que se deja de mirar desaparece.
  const GIRO=.1,ANDA=.8,SUBE=.5,orden=new Float64Array(4096),MIRA=vec(),V={x:1e9,y:1e9,z:1e9,giro:9,ancho:0,alto:0,extra:0,dx:0,dz:1,cos:0,sin:1};
+ const raiz2=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c);   // Math.hypot tarda el doble, y aquí se hacen miles por cuadro
  // ¿Entra en la vista un círculo de radio r? (visto desde arriba)
  function seVe(x,z,r){const a=x-V.x,b=z-V.z;return Math.abs(a*V.dz-b*V.dx)*V.cos-(a*V.dx+b*V.dz)*V.sin<=r+ANDA}
  // Horizonte: en cada dirección, lo que levanta el terreno hasta cada distancia (tangente del ángulo). Los árboles no cuentan: tienen huecos
@@ -448,7 +452,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  }
  // ¿Lo tapa entero una loma? Círculo de radio r que llega hasta la altura «tope»
  function tapado(x,z,r,tope){
-  const dx=x-V.x,dz=z-V.z,d=Math.hypot(dx,dz),i=Math.min(TRAMOS,Math.floor((d-r-ANDA)/TRAMO))-1;if(i<1)return false;
+  const dx=x-V.x,dz=z-V.z,d=raiz2(dx,dz),i=Math.min(TRAMOS,Math.floor((d-r-ANDA)/TRAMO))-1;if(i<1)return false;
   const sube=(tope-V.y+SUBE)/(tope>V.y?d-r-ANDA:d+r),a=Math.atan2(dx,dz),e=Math.asin(Math.min(1,(r+ANDA)/d));
   for(let s=Math.floor((a-e)/TAU*RUMBOS),f=Math.floor((a+e)/TAU*RUMBOS);s<=f;s++)if(horizonte[((s%RUMBOS)+RUMBOS)%RUMBOS*TRAMOS+i]<sube)return false;
   return true
@@ -456,21 +460,23 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  // Sombra de algo de altura h: del pie hacia el lado contrario al sol
  let SX=0,SZ=0;
  function sombraSeVe(x,z,r,h){
-  const ox=SX*h*1.2,oz=SZ*h*1.2,q=r+Math.hypot(ox,oz)/4;return seVe(x+ox*.25,z+oz*.25,q)||seVe(x+ox*.75,z+oz*.75,q)
+  const ox=SX*h*1.2,oz=SZ*h*1.2,q=r+raiz2(ox,oz)/4;return seVe(x+ox*.25,z+oz*.25,q)||seVe(x+ox*.75,z+oz*.75,q)
  }
  // Para personajes y objetos: ¿se le ve a él o a su sombra?
  const enVista=(x,z,r,y,h,sombra)=>(seVe(x,z,r)||sombra&&conSombra&&sombraSeVe(x,z,r,h))&&!tapado(x,z,r,y+h);
  for(const k of capas){   // hasta dónde llega cada planta: radio, altura del pie y de la punta
-  k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,ancho=Math.max(-b.min.x,b.max.x,-b.min.z,b.max.z),todo=Math.hypot(ancho,Math.max(-b.min.y,b.max.y));k.r=new Float32Array(k.n);k.pie=new Float32Array(k.n);k.punta=new Float32Array(k.n);
+  k.cerca.computeBoundingBox();const b=k.cerca.boundingBox,ancho=Math.max(-b.min.x,b.max.x,-b.min.z,b.max.z),todo=raiz2(ancho,Math.max(-b.min.y,b.max.y));k.r=new Float32Array(k.n);k.pie=new Float32Array(k.n);k.punta=new Float32Array(k.n);
   for(let i=0;i<k.n;i++){
-   const m=i*16,M=k.mat4,ex=Math.hypot(M[m],M[m+1],M[m+2]),ey=Math.hypot(M[m+4],M[m+5],M[m+6]),recto=M[m+5]/ey>.985,e=Math.max(ex,ey);
+   const m=i*16,M=k.mat4,ex=raiz2(M[m],M[m+1],M[m+2]),ey=raiz2(M[m+4],M[m+5],M[m+6]),recto=M[m+5]/ey>.985,e=Math.max(ex,ey);
    k.r[i]=recto?ancho*1.08*ex+.1*b.max.y*ey:todo*e;k.pie[i]=M[m+13]+(recto?0:-todo*e);k.punta[i]=M[m+13]+(recto?b.max.y*ey+.3:todo*e)
   }
  }
  // El detalle automático no cambia de golpe: «suave» va hacia «nivel» en un segundo o poco más
  const ultima={t:-1,giro:0,x:0,z:0,dg:0,da:0};
  let suave=nivel,suaveLista=nivel,relojSuave=0;
- const entreNiveles=q=>{const i=Math.min(NIVELES.length-2,Math.floor(suave));return lerp(NIVELES[i][q],NIVELES[i+1][q],suave-i)};
+ let menos=1;const entreNiveles=q=>{const i=Math.min(NIVELES.length-2,Math.floor(suave));return lerp(NIVELES[i][q],NIVELES[i+1][q],suave-i)*menos};
+ // Al pelear hay otro cuerpo más, efectos y cámara abierta: en los equipos justos, el bosque cede parte del sitio. Se cambia con la pantalla en negro
+ const poda=k=>{if(k!==menos){menos=k;suaveLista=-9}};
  // Hasta dónde llega cada versión, volando a esa altura (desde arriba las tarjetas engañan menos si están más lejos), y en cuántos metros se funde
  const mide=(f,alto)=>{const sobre=Math.max(0,alto-4),C=CAL.c*f,M=CAL.m*f+sobre*.6;return {sobre,C,M,bC:Math.min(3.5,C*.25),bM:Math.min(6,M*.2)}};
  function refresca(fuerza=false){
@@ -478,20 +484,20 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   const base=-(grupo.parent?.position.y||0),cy=cam.position.y+base,seno=Math.min(1,Math.abs(MIRA.y)),tv=Math.tan(cam.fov*PI/360),giro=Math.atan2(MIRA.x,MIRA.z),ancho=Math.atan2(tv*cam.aspect,Math.sqrt(1-seno*seno)-seno*tv),alto=pos.y;
   const entre2=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b))),dg=entre2(giro,V.giro);
   // Lo que ha girado y andado la cámara en este cuadro lo hará también en el siguiente: se cuenta con ello, y nada llega tarde al borde
-  if(simTime!==ultima.t){ultima.dg=Math.min(.6,entre2(giro,ultima.giro));ultima.da=Math.min(3,Math.hypot(cam.position.x-ultima.x,cam.position.z-ultima.z));Object.assign(ultima,{t:simTime,giro,x:cam.position.x,z:cam.position.z})}
+  if(simTime!==ultima.t){ultima.dg=Math.min(.6,entre2(giro,ultima.giro));ultima.da=Math.min(3,raiz2(cam.position.x-ultima.x,cam.position.z-ultima.z));Object.assign(ultima,{t:simTime,giro,x:cam.position.x,z:cam.position.z})}
   // (al dejar de girar, la lista vuelve a quedarse en lo justo)
-  if(!fuerza&&V.extra<ultima.dg+.06&&dg+ultima.dg<GIRO&&Math.abs(ancho-V.ancho)<.03&&Math.abs(alto-V.alto)<1&&Math.abs(cy-V.y)<SUBE&&Math.hypot(cam.position.x-V.x,cam.position.z-V.z)+ultima.da<ANDA)return;
+  if(!fuerza&&V.extra<ultima.dg+.06&&dg+ultima.dg<GIRO&&Math.abs(ancho-V.ancho)<.03&&Math.abs(alto-V.alto)<1&&Math.abs(cy-V.y)<SUBE&&raiz2(cam.position.x-V.x,cam.position.z-V.z)+ultima.da<ANDA)return;
   const a=Math.min(PI,ancho+GIRO+.035+ultima.dg);Object.assign(V,{x:cam.position.x,y:cy,z:cam.position.z,giro,ancho,alto,extra:ultima.dg,dx:Math.sin(giro),dz:Math.cos(giro),cos:Math.cos(a),sin:Math.sin(a)});
   mideHorizonte();for(const t of terreno.trozos)t.malla.visible=!tapado(t.x,t.z,t.r,t.tope);
   if(conSombra&&!(mobile&&horno.listo)){   // en el móvil, la de las plantas ya viene calculada en el suelo (horno.js): solo se dibujan las de los personajes
    // Dan sombra las plantas cuya sombra cae en el cuadro que se calcula alrededor del jugador y a la vista de la cámara
-   const L=U.haciaSol.value,l=Math.hypot(L.x,L.z),rx=L.z/l,rz=-L.x/l;SX=-L.x/L.y;SZ=-L.z/L.y;
+   const L=U.haciaSol.value,l=raiz2(L.x,L.z),rx=L.z/l,rz=-L.x/l;SX=-L.x/L.y;SZ=-L.z/L.y;
    for(const k of capas)if(k.s){
     let n=0,n2=0;if(nivel<2||k.arbol)for(let i=0;i<k.n;i++){
      const x=k.mat4[i*16+12],z=k.mat4[i*16+14],dx=x-pos.x,dz=z-pos.z;if(Math.abs(dx)>50||Math.abs(dz)>50)continue;
-     const h=k.punta[i]-k.pie[i],r=k.r[i],dy=k.pie[i]+h/2-base,R=Math.hypot(r,h/2)+ANDA+LADO_SOMBRA;
+     const h=k.punta[i]-k.pie[i],r=k.r[i],dy=k.pie[i]+h/2-base,R=raiz2(r,h/2)+ANDA+LADO_SOMBRA;
      if(Math.abs(dx*rx+dz*rz)>r+ANDA+LADO_SOMBRA||Math.abs(dy*l-(dx*L.x+dz*L.z)*L.y/l)>R||!sombraSeVe(x,z,r,h))continue;
-     if(k.s2&&Math.hypot(dx+SX*h*.6,dz+SZ*h*.6)>SOMBRA_FINA)copia(k,i,k.s2,n2++);else copia(k,i,k.s,n++)   // según dónde cae la sombra
+     if(k.s2&&raiz2(dx+SX*h*.6,dz+SZ*h*.6)>SOMBRA_FINA)copia(k,i,k.s2,n2++);else copia(k,i,k.s,n++)   // según dónde cae la sombra
     }
     k.s.cuantas=n;sube(k.s,n);if(k.s2){k.s2.cuantas=n2;sube(k.s2,n2)}
    }
@@ -502,16 +508,16 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
    let n=0,na=0,nb=0,nt=0;
    for(let i=0;i<k.n;i++){
     const x=k.mat4[i*16+12],z=k.mat4[i*16+14];if(!seVe(x,z,k.r[i]))continue;
-    if(!k.lejos&&Math.hypot(x-pos.x,z-pos.z)>k.corte*f||tapado(x,z,k.r[i],k.punta[i]))continue;
-    orden[n++]=Math.floor(Math.hypot(x-V.x,z-V.z)*10)*4096+i
+    if(!k.lejos&&raiz2(x-pos.x,z-pos.z)>k.corte*f||tapado(x,z,k.r[i],k.punta[i]))continue;
+    orden[n++]=Math.floor(raiz2(x-V.x,z-V.z)*10)*4096+i
    }
    orden.subarray(0,n).sort();
    for(let j=0;j<n;j++){
-    const i=orden[j]%4096,d=Math.hypot(k.mat4[i*16+12]-pos.x,k.mat4[i*16+14]-pos.z);
+    const i=orden[j]%4096,d=raiz2(k.mat4[i*16+12]-pos.x,k.mat4[i*16+14]-pos.z);
     if(!k.lejos)copia(k,i,k.a,na++,k.corte>1e8?1:1-ramp(d,k.corte*f*.8,k.corte*f)*.98);   // encoge antes de desaparecer
     else if(k.arbol){
-     if(Math.hypot(d,cercaDe.sobre)<C+MAR)copia(k,i,k.a,na++);
-     if(Math.hypot(d,lejosDe.sobre)>C-bC-MAR&&d<lejosDe.M+MAR)copia(k,i,k.b,nb++);
+     if(raiz2(d,cercaDe.sobre)<C+MAR)copia(k,i,k.a,na++);
+     if(raiz2(d,lejosDe.sobre)>C-bC-MAR&&d<lejosDe.M+MAR)copia(k,i,k.b,nb++);
      if(d>cercaDe.M-bM-MAR)copia(k,i,k.t,nt++)
     }else{const c=26*f;if(d<c+MAR)copia(k,i,k.a,na++);if(d>c*.82-MAR)copia(k,i,k.b,nb++)}
    }
@@ -595,5 +601,5 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);
   const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;terreno.lejania.value=1+(mobile?.2:.75)*suave;refresca(Math.abs(suave-suaveLista)>.04)
  }
- return {grupo,U,piedra,mata:arbustos.cerca,follaje,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
+ return {grupo,U,poda,piedra,mata:arbustos.cerca,follaje,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
 })();

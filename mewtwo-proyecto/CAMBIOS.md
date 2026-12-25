@@ -2,6 +2,29 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## El bosque inicial, mejorado sin cambiarlo por otro (v49)
+
+El mapa es el mismo: medidas, tres alturas, caminos, lugares, zonas de pelea y escenas. Los árboles de antes siguen en su sitio, menos los pocos que tapaban lo nuevo. La copia de antes está en `aventura/mapas/originales/`.
+
+- **`WORLD_DESIGN_GUIDELINES.md`**: guía permanente para todos los mapas, con la ficha obligatoria de región y la de este bosque. Se lee antes de tocar cualquier mapa.
+- **`aventura/naturaleza.js`**: piezas naturales para cualquier mapa (roca en capas, losas, cantos, tocones, árboles secos, hierba alta, tres flores, setas, nenúfares, plantas que cuelgan) y cómo repartirlas por grupos según luz, altura y agua. Tiene su propia semilla.
+- **`terreno.js`**: `forma.talla` y `esculpe` dan relieve fino después de sembrar; `despeja` quita lo sólido de un sitio. El camino cambia de ancho.
+- **`mapas/inicial.js`, `detalla`**: paredes de roca de verdad en las dos cuestas grandes, puertas de roca en la salida, orillas con barro, piedras, juncos y nenúfares, pantano con árboles secos, sotobosque distinto en cada altura, árboles jóvenes y tocones.
+- **Para explorar**: el árbol anciano (un lugar nuevo), un claro escondido, sendas medio borradas y dos atajos de losas que se suben a saltos por el oeste.
+- **Vida** (`vida.js`): mariposas en las flores y libélulas sobre los nenúfares, en una sola llamada de dibujo.
+- **Montañas lejanas** con vetas y neveros. **Luz del suelo** calculada otra vez.
+- **`herramientas/mapa-revisa.mjs`**: comprueba solo que nada flota ni estorba, que se llega a todo, que los atajos se suben y que hay sitio para pelear. GitHub lo pasa en cada subida.
+
+## Las peleas otra vez: tirones y peso (v49)
+
+Los poderes pesaban, pero no eran lo principal. Medido con la misma pelea en «Baja» de PC (sin tarjeta gráfica: vale la proporción): el dibujo baja de 251 a 160 ms y los poderes, de 35 a 9 ms de media.
+
+- **Parones al salir una estela o una copia** (`rendimiento.js`): el motor recorría los 20.000 a 50.000 puntos del cuerpo para saber si entraba en la vista. Ahora mira unos cientos.
+- **Sonidos y voces** (`combate/vista/sonido.js`): se fabrican a ratos cortos mientras se pasea, no en mitad de un golpe.
+- **Poderes y suelo** (`efectos.js`, `suelo.js`): el ruido de llamas y humos se lee de una textura pequeña (`ruidoT`) en vez de calcularse en cada punto. Una partícula pegada a la cámara ya no llena la pantalla.
+- **Cuerpos** en «Baja»: la mitad de triángulos al pelear. **Bosque** (`vegetacion.poda`): en equipos justos cede distancia mientras dura la pelea.
+- **Escalón de pelea guardado** (`cambia`): la primera vez empieza dos más abajo si el equipo ya iba justo, y lo aprendido vale para la próxima vez que se abre el juego.
+
 ## Peleas más fluidas (v48)
 
 Medido con el mismo combate: en PC «Baja» pasa de 376 a unos 260 mil triángulos por cuadro; en el móvil, de 298 a 236 mil. El dibujo de la imagen de una pelea ya no pesa más que el de pasear.

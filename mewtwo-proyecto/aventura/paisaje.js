@@ -52,7 +52,13 @@ const paisaje=(()=>{
     const q=(ruido(i*.7,j*.7)-.5)*.16,llana=nor.y;let t=mix(bosqueLejos,piedra,ramp(y+q,.2,.4));t=volcan?mix(t,lava,ramp(y+q,.35,.62)):mix(t,nieve,ramp(y+q*.7,.2,.38)*ramp(llana+q*.8,.3,.52));
     const luz=Math.max(0,nor.dot(SOL));t.multiply(new T.Color(.5+.62*luz,.6+.5*luz,.8+.26*luz)).lerp(COL.niebla,clamp(.12+.72*(1-y*2.1)));c.push(t.r,t.g,t.b)
    }
-   mesh(malla(p,ix,{color:[c,3]}),new T.MeshBasicMaterial({vertexColors:true,fog:false}),grupo).renderOrder=5;
+   const mat=new T.MeshBasicMaterial({vertexColors:true,fog:false});
+   // grietas y neveros más finos que la malla: bajan por la ladera y se apagan hacia la base, donde hay bruma
+   mat.onBeforeCompile=q=>{q.uniforms.detalle=U.detalle;q.vertexShader='varying vec3 vL;\n'+q.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvL=position-vec3(${cx.toFixed(1)},-10.,${cz.toFixed(1)});`);
+    q.fragmentShader='varying vec3 vL;uniform sampler2D detalle;\n'+q.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     {float al=clamp(vL.y/${(o.alto*.9).toFixed(1)},0.,1.),an=atan(vL.z,vL.x);vec4 a=texture2D(detalle,vec2(an*1.9,vL.y*.012)),b=texture2D(detalle,vL.xz*.021+vL.y*.006),c=texture2D(detalle,vL.xz*.067);
+      float veta=(a.b-.55)*.75+(b.a-.5)*.55+(c.b-.55)*.3,cl=dot(diffuseColor.rgb,vec3(.333));${volcan?'diffuseColor.rgb*=1.+veta*1.1*smoothstep(.12,.5,al);':`float pe=smoothstep(.13,.42,-veta)*smoothstep(.16,.42,al);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.36,.45)*(.55+.7*cl),pe*.62);diffuseColor.rgb*=1.+veta*.34*smoothstep(.1,.4,al);`}}`)};
+   mat.customProgramCacheKey=()=>'lejania'+o.rumbo;mesh(malla(p,ix,{color:[c,3]}),mat,grupo).renderOrder=5;
    if(volcan){   // penacho de humo que se lleva el viento
     const A=o.alto*1.15,g=new T.PlaneGeometry(A*1.7,A);g.translate(A*.55,A*.47,0);const m=mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,vertexShader:'varying vec2 k;void main(){k=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
      fragmentShader:`varying vec2 k;uniform float hora,luz;uniform sampler2D detalle;uniform vec3 niebla;void main(){float x=k.x*1.7,eje=.03+.86*pow(max(0.,(x-.3)/1.4),.62),an=.035+.2*max(0.,x-.27);float n=texture2D(detalle,vec2(x*.35-hora*.006,k.y*.5-hora*.004)).a*.6+texture2D(detalle,vec2(x*.9-hora*.011,k.y*1.2-hora*.009)).a*.4;float d=abs(k.y-eje+(n-.5)*.2)/an;float a=smoothstep(1.,.15,d+(n-.5)*.9)*smoothstep(.27,.33,x)*smoothstep(1.62,.7,x)*.82;gl_FragColor=vec4(mix(vec3(.47,.46,.49)+.35*n+.14*smoothstep(.0,.1,k.y-eje),niebla,.3+.3*x),a);${FIN}}`}),grupo);

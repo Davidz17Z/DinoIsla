@@ -23,6 +23,7 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
 
 - `src/`: el código, partido en módulos (lee `LEEME.md` → «Estructura»). Se concatenan en el orden de `src/orden.json`, y muchos
   módulos usan constantes de los anteriores.
+- **`WORLD_DESIGN_GUIDELINES.md`: la guía de diseño del mundo. Léela siempre antes de tocar un mapa, un escenario o una zona, o de crear una región** (que necesita su ficha), y apunta en ella las decisiones nuevas.
 - `aventura/controles/`: teclado, ratón, mando y pantalla táctil. Una acción nueva se añade en `LISTA` (`entradas.js`) y ya sale en el menú para cambiarle la tecla.
 - `aventura/combate/`: el **sistema de combate** nuevo de la aventura. Lee `aventura/combate/LEEME.md` antes de tocarlo: los números van en `datos/`, las reglas en `nucleo/` y lo que se ve en `vista/`.
   Las **estadísticas** (base, nivel, naturaleza…) también están ahí; lo que crece el protagonista, en `aventura/progreso.js`. No inventes cifras oficiales: compruébalas o márcalas con `sinComprobar`.
@@ -38,6 +39,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
   - **Mapas** (`aventura/mapas/`): `inicial.js` es el bosque inicial y `prueba.js` el de pruebas. Cada uno es una ficha en `MAPAS` con sus medidas, caminos, lugares,
     forma del terreno (`forma`), lo que crece (`siembra`), las tomas de la caída y la portada. El mapa se elige al cargar (`MAPA`, guardado en `aventura-mapa`), y
     `cambiaMapa(id)` guarda y recarga. Cada mapa tiene su partida. No escribas coordenadas de un mapa fuera de su ficha.
+  - **Piezas naturales** (`naturaleza.js`): rocas en capas, flores, nenúfares, tocones… y cómo repartirlas (`grupos`). Un mapa las usa en `detalla`, después de `siembra`, sin mover lo que ya había; `forma.talla` da el relieve fino.
+    `herramientas/mapa-revisa.mjs` dice si algo flota, estorba o no se alcanza.
   - **El agua puede estar a varias alturas**: usa `terreno.nivel(x, z)` y `terreno.hondo(x, z)` (más de 0 es bajo el agua), nunca «altura menor que 0».
     El borde del mapa es `terreno.limite(p)`. `paisaje.js` hace las cascadas, la niebla, las montañas del fondo y la luz de cada altura.
   - **El color final** está en `luz.js`: cambia trozos de los sombreadores de three (`ShaderChunk`) para todos los materiales. Un `ShaderMaterial` nuevo debe acabar con

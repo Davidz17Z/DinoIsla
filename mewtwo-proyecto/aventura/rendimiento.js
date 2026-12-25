@@ -11,10 +11,12 @@ const RENDIMIENTO=(()=>{
  function pon(p){
   E.paso=clamp(p,0,PASOS.length-1);while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
   const e=escala(E.paso);if(Math.abs(e-renderScale)>.004){renderScale=e;resize()}
-  if(!E.pelea)try{localStorage.setItem(GUARDA,JSON.stringify({preset:gfx.preset,paso:E.paso}))}catch{}
+  try{localStorage.setItem(E.pelea?GUARDA+'-pelea':GUARDA,JSON.stringify({preset:gfx.preset,paso:E.paso}))}catch{}
  }
  // Pelear y pasear cuestan distinto: cada cosa recuerda su escalón. Así la pelea ya empieza con el que le va bien, en vez de empezar a tirones, y al acabar vuelve la calidad
- let otro=null;function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=si;pon(otro===null||si&&p>otro?p:otro);otro=p;l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
+ // La primera vez, un equipo que ya va justo paseando empieza la pelea dos escalones más abajo. Lo que se aprende peleando se guarda para otro día
+ let paseo=0,lucha=null;try{const g=JSON.parse(localStorage.getItem(GUARDA+'-pelea'));if(g?.preset===gfx.preset)lucha=g.paso|0}catch{}
+ function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=si;vegetacion.poda(si&&(mobile||LIGERO||p>3)?.72:1);if(si){paseo=p;pon(lucha===null?p+(p||LIGERO||FLOJA?2:0):Math.max(p,lucha))}else{lucha=p;pon(paseo)}l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
  // Cada cuadro que da la pantalla: ms desde el anterior
  function regula(ms,now){
   if(E.mide){E.mide(ms);return}
@@ -53,6 +55,12 @@ const RENDIMIENTO=(()=>{
    pon(E.paso-1);subio=now;bueno=0;quieto=now+300
   }
  }
+ // Para saber si un cuerpo entra en la vista, el motor recorría sus 20.000 a 50.000 puntos la primera vez que se veía (y cada estela de una pelea es
+ // un cuerpo nuevo): un parón de hasta una décima. Con unos cientos de puntos y algo de margen sale lo mismo
+ T.SkinnedMesh.prototype.computeBoundingSphere=function(){
+  const n=this.geometry.attributes.position.count,s=Math.max(1,Math.floor(n/240)),v=vec(),c=new T.Box3();for(let i=0;i<n;i+=s)c.expandByPoint(this.getVertexPosition(i,v));
+  this.boundingSphere=c.getBoundingSphere(this.boundingSphere||new T.Sphere());this.boundingSphere.radius*=1.08
+ };
  // Las mallas de copias que en este momento no tienen ninguna no se preparan: antes costaban lo mismo que las llenas
  {const pinta=renderer.renderBufferDirect;renderer.renderBufferDirect=(c,f,g,m,o,q)=>{if(o.isInstancedMesh&&!o.count||g.isInstancedBufferGeometry&&!g.instanceCount)return;pinta(c,f,g,m,o,q)}}
  // Cuánto trabaja la tarjeta gráfica (si el navegador lo deja medir) y cuánto el procesador, en ms por cuadro

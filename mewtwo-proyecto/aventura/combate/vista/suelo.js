@@ -1,12 +1,12 @@
 // Lo que se ve del escenario de una pelea: el suelo mojado, helado, ardiendo, electrificado o agrietado; las ondas que corren por él; las rocas,
 // troncos y arbustos que se pueden romper; las nubes de vapor y polvo; y el tiempo que hace. Todo lo decide el núcleo (entorno.js): aquí solo se dibuja.
 const SUELO=(()=>{
- const {grupo,una,suelta,echa,MEZCLA,RUIDO,FIN,CALMA,az,cant,tono}=EFECTOS,V=COMBATE.V;
+ const {grupo,una,suelta,echa,MEZCLA,RUIDO,ruidoT,FIN,CALMA,az,cant,tono}=EFECTOS,V=COMBATE.V;
  // ---- el suelo: una malla pegada al terreno y un mapa con lo que tiene cada casilla de 1 m ----
- const M=40,LADO=M,N=mobile?48:80,datos=new Uint8Array(M*M*4),datos2=new Uint8Array(M*M*4);
+ const M=40,LADO=M,N=mobile||LIGERO?48:80,datos=new Uint8Array(M*M*4),datos2=new Uint8Array(M*M*4);
  const tex=d=>{const t=new T.DataTexture(d,M,M);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t},mapa=tex(datos),mapa2=tex(datos2);
  const geo=new T.PlaneGeometry(LADO,LADO,N,N).rotateX(-PI/2);
- const U={mapa:{value:mapa},mapa2:{value:mapa2},centro:{value:new T.Vector2()},hora:{value:0},ondas:{value:[0,1,2].map(()=>new T.Vector4(0,0,-1,0))},tonoOnda:{value:[0,1,2].map(()=>new T.Color())},aviso:{value:new T.Vector4(0,0,-1,0)},borde:{value:new T.Vector4(0,0,17,0)},apunta:{value:new T.Vector4(0,0,-1,0)}};
+ const U={ruidoT,mapa:{value:mapa},mapa2:{value:mapa2},centro:{value:new T.Vector2()},hora:{value:0},ondas:{value:[0,1,2].map(()=>new T.Vector4(0,0,-1,0))},tonoOnda:{value:[0,1,2].map(()=>new T.Color())},aviso:{value:new T.Vector4(0,0,-1,0)},borde:{value:new T.Vector4(0,0,17,0)},apunta:{value:new T.Vector4(0,0,-1,0)}};
  const mat=new T.ShaderMaterial({...MEZCLA,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,uniforms:U,vertexShader:`varying vec3 w;varying vec3 v;uniform vec4 ondas[3];
 void main(){vec3 p=position;w=(modelMatrix*vec4(p,1.)).xyz;for(int i=0;i<3;i++)if(ondas[i].z>0.){float d=distance(p.xz+modelMatrix[3].xz,ondas[i].xy)-ondas[i].z;p.y+=.22*ondas[i].w*exp(-d*d*5.);}
  vec4 m=modelViewMatrix*vec4(p,1.);v=-m.xyz;w=vec3(p.x+modelMatrix[3].x,p.y,p.z+modelMatrix[3].z);gl_Position=projectionMatrix*m;}`,

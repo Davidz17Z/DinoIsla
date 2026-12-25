@@ -25,8 +25,20 @@
  const elipse=(o,x,z)=>Math.hypot((x-o.x)/o.rx,(z-o.z)/o.rz);
  const SURCO=quebradas([[P(-60,905),P(120,955),P(300,1022)]]);   // por donde llegó arrastrando
  const X=97,Z0=-76,Z1=74;
+ // Sendas: caminos secundarios, medio borrados. No salen en CAMINOS porque no mandan sobre el terreno ni sobre lo que crece
+ const ANCIANO={x:-30.5,z:-44},CLARO={x:-70,z:37.5},SENDAS=[
+  [P(610,197),P(585,225),P(562,248)],                                        // del camino de arriba al árbol anciano
+  [P(620,1110),P(560,1062),P(520,985),P(548,905),P(618,858),P(668,842)],                // de la orilla oeste de la laguna al pie de la cascada
+  [P(520,540),P(440,592),P(395,640),P(322,716),P(262,748)],                             // del camino de la niebla a las losas de abajo
+  [P(380,480),P(330,430),P(300,392)],                                                   // y a las de arriba
+  [P(384,1068),P(330,968),P(290,925)],
+  [P(275,890),P(300,850),P(340,832)]].map(curva),dSenda=quebradas(SENDAS);
+ // Donde se pelea y donde pasa algo hace falta sitio: ahí no se pone nada que estorbe
+ const DESPEJADO=[[48,-51,11],[-19,-15,11],[-79,-7,10],[-43,-59,11],[-7,58,6],[-49,61,11]];
+ // Losas para subir a saltos por la pared, de abajo arriba: {desde, hasta, cuántas}. Son atajos: por el camino también se llega
+ const TREPAS=[{x0:-58.5,x1:-72.5,n:12,linea:2},{x0:-64,x1:-79,n:14,linea:1}];
  MAPAS['bosque-inicial']={
-  id:'bosque-inicial',nombre:'Bosque inicial',LADO:230,N:200,M:mobile?512:640,semilla:mobile?-1470109392:1903293422,CAMINOS,CRATER,centro:'El cráter',vuelve:'Volver al cráter',inicio:[CRATER.x,CRATER.z],mitad:[0,0],paredes:true,AGUA,HONGOS,CUEVA,RUINAS,
+  id:'bosque-inicial',nombre:'Bosque inicial',LADO:230,N:200,M:mobile?512:640,semilla:mobile?-1470109392:1903293422,CAMINOS,CRATER,centro:'El cráter',vuelve:'Volver al cráter',inicio:[CRATER.x,CRATER.z],mitad:[0,0],paredes:true,AGUA,HONGOS,CUEVA,RUINAS,SENDAS,TREPAS,CLARO,ANCIANO,DESPEJADO,
   LUGARES:[
    {id:'crater',nombre:'El cráter',x:CRATER.x,z:CRATER.z,r:9},
    {id:'laguna',nombre:'La laguna',x:LAGUNA.x,z:LAGUNA.z+4,r:14},
@@ -36,7 +48,8 @@
    {id:'cueva',nombre:'La cueva',x:CUEVA.x,z:-43,r:4.6},
    {id:'ruinas',nombre:'Las ruinas',x:RUINAS.x,z:RUINAS.z,r:9},
    {id:'mirador',nombre:'El mirador',x:MIRADOR.x,z:MIRADOR.z,r:7},
-   {id:'salida',nombre:'La salida',x:-92.5,z:-64.6,r:5}],
+   {id:'salida',nombre:'La salida',x:-92.5,z:-64.6,r:5},
+   {id:'anciano',nombre:'El árbol anciano',x:ANCIANO.x,z:ANCIANO.z,r:8}],
   sol:[-.62,.6,.5],
   portada:{x:-7,z:54.2,giro:.12,alza:.06,lejos:3.4},
   rayos:[[-52,44],[-30,58],[-44,36],[14,52],[24,44],[48,40],[66,34],[-70,38],[36,60],[-40,-52],[-20,-60],[34,-58],[60,-50],[74,-60],[-8,-54],[10,-66]],
@@ -74,11 +87,22 @@
     return h
    }
    const zonas=(x,z)=>[1-ramp(z,c2(x)-1,c2(x)+3),ramp(z,c1(x)-1,c1(x)+3)];   // de la de en medio hacia arriba, de la de arriba hacia abajo
-   return {altura,zona,c1,c2,dSurco:SURCO,dCrater,enCueva,dRio,
+   // El relieve fino, dado después de sembrar: lomas y hoyos donde no estorban, y repisas de roca en los montes de los bordes
+   function talla(x,z,h){
+    const dc=dCamino(x,z),f=fuera(x,z),l1=c1(x),l2=c2(x),pared_=Math.min(Math.abs(z-l1-1),Math.abs(z-l2-1));
+    let m=ramp(dc,3.2,7)*ramp(orilla(x,z),2.5,6)*ramp(dCrater(x,z),15,22)*ramp(SURCO(x,z),5,9)*ramp(pared_,3,6.5)*ramp(Math.hypot(x-RUINAS.x,z-RUINAS.z),10,15)*ramp(Math.hypot(x-MIRADOR.x,z-MIRADOR.z),6,11)*ramp(Math.hypot(x-CUEVA.x,z-CUEVA.z),10,14)*ramp(Math.hypot(x-CLARO.x,z-CLARO.z),4,8)*ramp(Math.hypot(x-ANCIANO.x,z-ANCIANO.z),3,8);
+    for(const [a,b,r] of DESPEJADO)m*=ramp(Math.hypot(x-a,z-b),r*.8,r*1.5);
+    if(m>0){const n=fbm(x/7+70,z/7,2)-.5;h+=m*(z<l1?1.9:z<l2?1.3:1.5)*n}
+    {const d=Math.hypot(x-ANCIANO.x,z-ANCIANO.z);if(d<8&&z<l1-1)h+=.9*(1-smooth(d/8))}   // el árbol anciano, sobre su loma
+    const k=ramp(f,2.5,9)*ramp(dc,2.6,6);
+    if(k>0){const e=2.2,t=h/e+(ruido(x/10+3,z/10)-.5)*1.6,r=1-Math.abs(ruido(x/6.5,z/6.5+40)*2-1);h=lerp(h,(Math.floor(t)+smooth(clamp((t-Math.floor(t)-.28)/.44)))*e-(t-h/e)*e,.7*k)+k*(r*1.7-.7)}
+    return h
+   }
+   return {altura,talla,zona,c1,c2,dSurco:SURCO,dCrater,enCueva,dRio,
     nivel:(x,z)=>orilla(x,z)<4.2?AGUA[zona(x,z)]:undefined,dAgua:orilla,
     limite(p){const n=[],z0=lerp(Z0,-69,ramp(-p.x,14,24));if(p.x>X){p.x=X;n.push([1,0])}if(p.x<-X){p.x=-X;n.push([-1,0])}if(p.z>Z1){p.z=Z1;n.push([0,1])}if(p.z<z0){p.z=z0;n.push([0,-1])}return n.length?n:null},
-    monte:(x,z)=>ramp(fuera(x,z),2,9),
-    pelado:(x,z,n)=>Math.max(1-ramp(enCueva(x,z),.9,1.3),.55*(1-ramp(Math.hypot(x-RUINAS.x,z-RUINAS.z)+(n-.5)*6,4,8)),.4*(1-ramp(Math.hypot(x-MIRADOR.x,z-MIRADOR.z)+(n-.5)*5,2,5))),
+    monte:(x,z)=>ramp(fuera(x,z),2,9)*(1-.95*ramp(ruido(x/10+30,z/10),.38,.58)),   // en los montes asoma la roca a manchas
+    pelado:(x,z,n)=>Math.max(1-ramp(enCueva(x,z),.9,1.3),.55*(1-ramp(Math.hypot(x-RUINAS.x,z-RUINAS.z)+(n-.5)*6,4,8)),.4*(1-ramp(Math.hypot(x-MIRADOR.x,z-MIRADOR.z)+(n-.5)*5,2,5)),.8*(1-ramp(dSenda(x,z)+(n-.5)*1.7,.12,.75)),.95*(1-ramp(orilla(x,z)+(n-.5)*2.2,.15,1.25))),
     quema:(x,z,n)=>{const d=dCrater(x,z);if(d>70)return 0;return Math.max(.9*(1-ramp(d+(n-.5)*6,6,11)),d>3?.9*(1-ramp(SURCO(x,z)+(n-.5)*2.4,1.7,3.8)):0)},
     tinte(x,z){const [a,b]=zonas(x,z),me=a*b,ar=1-b,k=enCueva(x,z)<1.25?.42:1;return [lerp(lerp(.94,.66,me),.97,ar)*k,lerp(lerp(1,.86,me),1.02,ar)*k,lerp(lerp(.92,.98,me),.94,ar)*k]},
     // cuánto hay de niebla y cuánto de cielo abierto donde está alguien: {media, alta}
@@ -120,7 +144,7 @@
     for(const [r,y,nr,ny,col] of [[.07,.62,0,-1,[.3,.85,1]],[.4,.56,.3,-1,[.22,.75,1]],[.44,.6,1,0,[.35,.95,1]],[.4,.72,.8,.5,[.16,.5,.74]],[.27,.86,.5,.85,[.12,.42,.68]],[.1,.94,.2,1,[.14,.46,.72]],[.002,.95,0,1,[.16,.5,.75]]])anillo(r,y,nr,ny,col);
     const g=new T.BufferGeometry();for(const [k,a] of [['position',p],['normal',n],['color',c]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));g.setIndex(ix);return g})();
 
-   const tumbados=capa(arrancado(),null,follaje,{corte:F}),juncos=capa(junco(),null,follaje,{corte:mobile?26:46,sombra:false}),penas=[1,2].map(i=>capa(piedra(3,i*5.7+40,1,.8,.9,9),null,roca,{corte:F})),columnas=[1,2].map(i=>capa(columna(i*4.4),null,roca,{corte:F})),sillares=capa(sillar,null,roca,{corte:F}),setas=capa(seta,null,SETA,{corte:F,sombra:false});
+   const tumbados=capa(arrancado(),null,follaje,{corte:F}),juncos=capa(junco(),null,follaje,{corte:mobile?26:46,sombra:false}),penas=[1,2].map(i=>capa(piedra(mobile?2:3,i*5.7+40,1,.8,.9,9),null,roca,{corte:F})),columnas=[1,2].map(i=>capa(columna(i*4.4),null,roca,{corte:F})),sillares=capa(sillar,null,roca,{corte:F}),setas=capa(seta,null,SETA,{corte:F,sombra:false});juncos.nombre='juncos';penas[0].nombre='pena1';penas[1].nombre='pena2';
 
    // ---- árboles: abajo, de todo; en la niebla, pinos altos y sombríos; arriba, claros y copas al sol ----
    const FRIO=new T.Color(.66,.88,.96);
@@ -191,6 +215,72 @@
     {const a=2.2,x=rx+Math.cos(a)*3.6,z=rz+Math.sin(a)*3.6,h=altura(x,z),g=.7,L=2.7,c=Math.cos(g)*L/2,s=-Math.sin(g)*L/2;columnas[1].pon(x+c,h+.34,z+s,g,1,blanco,0,PI/2,L);solido({a:[x-c,z-s],b:[x+c,z+s],r:.4,altoA:h+.7,altoB:h+.7});sombras.push({x,z,r:1.6,f:.4})}
     for(let i=0;i<30;i++){const a=azar()*TAU,d=entre(1.2,9),x=rx+Math.cos(a)*d,z=rz+Math.sin(a)*d,e=entre(.55,1.15),suelo_=i<20;if(dCamino(x,z)<(suelo_?0:1.8))continue;const h=altura(x,z);
      sillares.pon(x,h+(suelo_?-.05:.12*e),z,azar()*TAU,e,new T.Color().setScalar(entre(.85,1.1)),suelo_?0:entre(-.35,.35),suelo_?0:entre(-.35,.35),suelo_?.3:e);if(!suelo_&&e>.7)solido({x,z,r:.42*e,alto:h+.38*e})}}
+  },
+  // Lo que se añadió en la v49, encima del bosque de siempre. Cada cosa, donde crecería: ver WORLD_DESIGN_GUIDELINES.md
+  detalla(H){
+   const {altura,gradiente,solido,dCamino,dAgua,dRio,c1,c2,dCrater,dSurco,enCueva,zona,nivel,limite}=terreno,{robles,pinos,abedules,viejo,helechos,arbustos,rocas,troncos,sombras,capas}=H,n=naturaleza(H,4911),{az,en,uno,pieza:Q,sombra}=n,BLANCO=new T.Color(1,1,1),TODO=[-94,94,-73,72];
+   const cuesta=(x,z)=>{const g=gradiente(x,z);return Math.hypot(g.x,g.z)},enPared=(x,z,a,b)=>{const p=z-c1(x),q=z-c2(x);return p>-a&&p<b||q>-a&&q<b},matiz=(a,b)=>new T.Color().setRGB(en(a,b),en(.88,1.08),en(.78,1.05));
+   const quieto=(x,z,r=0)=>DESPEJADO.every(([a,b,q])=>Math.hypot(x-a,z-b)>q+r)&&dCrater(x,z)>12+r&&Math.hypot(x-RUINAS.x,z-RUINAS.z)>8.5+r&&Math.hypot(x-MIRADOR.x,z-MIRADOR.z)>4+r&&Math.hypot(x-CUEVA.x,z-CUEVA.z)>8+r&&Math.hypot(x-CLARO.x,z-CLARO.z)>4+r&&Math.hypot(x-ANCIANO.x,z-ANCIANO.z)>5+r;
+   const seco=(x,z,a=.6,c=1.1)=>dAgua(x,z)>a&&dCamino(x,z)>c&&dSenda(x,z)>c*.6&&!enPared(x,z,.4,2.9)&&enCueva(x,z)>1.4&&dCrater(x,z)>7&&dSurco(x,z)>2.6&&cuesta(x,z)<.6;
+   const abre=(x,z,r)=>{for(const k of capas)k.items=k.items.filter(o=>/^farallon/.test(k.nombre)||Math.hypot(o.x-x,o.z-z)>r*(k.arbol?1:.55));for(let i=sombras.length;i--;)if(Math.hypot(sombras[i].x-x,sombras[i].z-z)<r)sombras.splice(i,1);terreno.despeja(x,z,r)};
+
+   // las sendas, libres de troncos y piedras
+   for(const c of SENDAS)for(const [x,z] of c)for(const s of terreno.cerca(x,z).filter(s=>!s.bajo&&terreno.contacto(s,x,z).d<s.r+.45)){const [a,b]=s.a?[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2]:[s.x,s.z];for(const k of capas)k.items=k.items.filter(o=>Math.hypot(o.x-a,o.z-b)>.35);if(s.a){terreno.despeja(...s.a,.05);terreno.despeja(...s.b,.05)}else terreno.despeja(a,b,.05)}
+
+   for(const k of capas)if(/^pena/.test(k.nombre))k.items=k.items.filter(o=>altura(o.x,o.z)-o.m.elements[13]<1.5);
+
+   // ---- las paredes: roca en capas de arriba abajo, con entrantes y pilares ----
+   for(const c of [c1,c2])for(let x=-104;x<104;){
+    let e=en(2.7,3.9),X=x+e*.8,l=c(X);{const cabe=Math.min((dCamino(X,l+1)-2.6)/.9,(dRio(X,l+1)-dRio.punto-1.6)/.9);if(cabe<e){e=Math.max(1.5,cabe);X=x+e*.8;l=c(X)}}x+=e*1.42;if(dCamino(X,l+1)<2.6+e*.8||dRio(X,l+1)<dRio.punto+1.6+e*.8||c===c1&&Math.abs(X-CUEVA.x)<9.5)continue;
+    const giro=-Math.atan2(c(X+1.5)-c(X-1.5),3),base=Math.min(altura(X-1.5,l+3.2),altura(X+1.5,l+3.2))-.7,arriba=altura(X,l-1.6),pilar=az()<.16&&!TREPAS.some(t=>(t.linea===1)===(c===c1)&&X<t.x0+3&&X>t.x1-3);
+    n.farallon(X,l+en(.35,.8),giro+en(-.09,.09),e,base,arriba+(pilar?en(.5,1.4):en(-.05,.2)),undefined,!pilar||true);
+    if(az()<.6){const u=X+en(-1.4,1.4),v=c(u)+en(1.6,2.1);Q.cuelga.pon(u,altura(X,l-1.4)+.12,v+.45,giro+en(-.15,.15),en(.85,1.35),matiz(.85,1.1))}
+    if(az()<.55){const u=X+en(-2,2),v=l+en(3.1,4.4);if(seco(u,v,.3,1.6)&&quieto(u,v))for(let i=0;i<3;i++)helechos.pon(u+en(-.8,.8),altura(u,v)-.04,v+en(-.3,.5),az()*TAU,en(.75,1.3),matiz(.8,1.05))}
+   }
+   // las puertas del bosque: la salida y el borde del mirador, entre peñascos
+   for(const [x,z,e,a,g] of [[-89,-70.5,3.1,5.6,.35],[-84.2,-72,2.3,3.6,1.2],[-90.5,-57.6,3.3,6.4,-.3],[-85.6,-56,2.2,3.7,.5],[-94,-53.6,3.6,7.6,.2],[-94.5,-73.5,3,6.6,.9],[-94,-69.8,2.3,3.4,.5],[-94.6,-60,2.3,4,-.2],[-98.6,-69.9,2.7,5,.2],[-98.4,-59.9,2.9,6.2,-.1],[-104,-71.4,3.4,7,.5],[-104.5,-60.9,3.4,7.6,.1]]){if(dCamino(x,z)<e*.75+1.7)continue;const h=altura(x,z);n.farallon(x,z,g,e,h-1.2,h+a)}
+
+   // lo que había colgado de la cuesta y ahora queda dentro de la roca o en el aire
+   for(const k of [helechos,arbustos])k.items=k.items.filter(o=>limite({x:o.x,z:o.z})||cuesta(o.x,o.z)<1&&Math.abs(altura(o.x,o.z)-o.m.elements[13])<.6&&!terreno.cerca(o.x,o.z).some(s=>!s.bajo&&terreno.contacto(s,o.x,o.z).d<s.r-.12));
+
+   // ---- atajos: losas para subir a saltos ----
+   {const enLosas=(x,z)=>TREPAS.some(({x0,x1,linea})=>x<Math.max(x0,x1)+1.6&&x>Math.min(x0,x1)-1.6&&z>(linea===1?c1:c2)(x)-.2&&z<(linea===1?c1:c2)(x)+5.4);for(const k of capas)if(!/^farallon/.test(k.nombre))k.items=k.items.filter(o=>!enLosas(o.x,o.z));for(const {x0,x1,linea} of TREPAS)for(let x=Math.min(x0,x1);x<=Math.max(x0,x1);x+=1)terreno.despeja(x,(linea===1?c1:c2)(x)+3.6,1.5)}
+   for(const t_ of TREPAS){const {x0,x1,n:m,linea}=t_,c=linea===1?c1:c2;t_.losas=[];const a=altura(x0,c(x0)+4.6),b=altura(x1,c(x1)-1.8)+.1;for(let i=0;i<m;i++){const t=i/(m-1),x=lerp(x0,x1,t),z=c(x)+3.55+(i%2?.2:-.2),y=lerp(a+.34,b-.12,t),e=en(.8,1.02);Q.losa.pon(x,y-.16*e,z,az()*TAU,e*1.12,new T.Color().setScalar(en(1.08,1.22)),0,0,e);solido({x,z,r:.84*e,alto:y});t_.losas.push([x,y,z])}}
+
+   // ---- el árbol anciano: se ve desde la laguna y desde la niebla ----
+   {const {x,z}=ANCIANO;abre(x,z,9);const h=altura(x,z);viejo.pon(x,h-.15,z,2.1,1.08,BLANCO);solido({x,z,r:1.5,tope:h+13});sombras.push({x,z,r:9,f:.45});
+    for(let i=0;i<9;i++){const a=i/9*TAU+en(-.2,.2),r=en(2.6,4.6),X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(dSenda(X,Z)<.9)continue;if(i%3===0)Q.setas.pon(X,altura(X,Z),Z,az()*TAU,en(1.1,1.7),BLANCO);else helechos.pon(X,altura(X,Z)-.03,Z,az()*TAU,en(.9,1.5),matiz(.8,1.05))}}
+
+   // ---- un claro escondido, al que solo lleva un rayo de sol y una senda casi borrada ----
+   {const {x,z}=CLARO;abre(x,z,5.4);for(let i=0;i<(mobile?26:44);i++){const a=az()*TAU,r=2.1+2.9*Math.sqrt(az()),X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;(az()<.75?Q.margaritas:Q.espigas).pon(X,altura(X,Z)-.01,Z,az()*TAU,en(.9,1.35),BLANCO)}
+    const g=.9,c=Math.cos(g)*2.1,q=-Math.sin(g)*2.1,X=x-2.2,Z=z-2,ha=altura(X-c,Z-q)+.19,hb=altura(X+c,Z+q)+.19;troncos.pon(X,(ha+hb)/2,Z,g,1,BLANCO,0,Math.atan2(hb-ha,4.2));solido({a:[X-c,Z-q],b:[X+c,Z+q],r:.31,altoA:ha+.32,altoB:hb+.32})}
+
+   // ---- agua: orillas de piedra, nenúfares en lo quieto y árboles secos en el pantano ----
+   const vale=(x,z)=>limite({x,z})?0:1;
+   const de=q=>capas.find(k=>k.nombre===q),juncos=de('juncos'),penas=[de('pena1'),de('pena2')];
+   n.grupos(mobile?90:150,(x,z)=>{const w=dAgua(x,z);return w>-.9&&w<.65&&dCamino(x,z)>1.5&&vale(x,z)&&cuesta(x,z)<.7?1:0},[4,9],[1.2,3],(x,z,k)=>{const h=altura(x,z);if(az()<.3+.3*k){const e=en(.16,.5);Q.piedra.pon(x,h-e*.22,z,az()*TAU,e,new T.Color().setScalar(en(.75,1.02)));if(e>.3&&quieto(x,z))solido({x,z,r:.8*e,alto:h+.38*e})}else if(cuesta(x,z)<.7)Q.cantos.pon(x,h-.03,z,az()*TAU,en(.8,1.5),new T.Color().setScalar(en(.8,1.1)))},TODO);
+   // donde la orilla es empinada, peñas medio enterradas; donde es suave, juncos y hierba alta
+   n.grupos(mobile?26:34,(x,z)=>{const w=dAgua(x,z),q=cuesta(x,z);return w>-.3&&w<1.8&&q>.75&&dCamino(x,z)>2.6&&vale(x,z)&&!enPared(x,z,1.5,3.5)&&enCueva(x,z)>2?1:0},[1,4],[1.4,3.4],(x,z,k)=>{if(dCamino(x,z)<2.4||dAgua(x,z)<-.8||!quieto(x,z,.5))return;const e=en(.45,1.05)*(.7+.4*k),h=altura(x,z);uno(penas).pon(x,h-e*.42,z,az()*TAU,e,new T.Color().setScalar(en(.8,1.02)),en(-.15,.15),en(-.15,.15));solido({x,z,r:.85*e,alto:h+.42*e})},TODO);
+   n.grupos(mobile?26:44,(x,z)=>{const w=dAgua(x,z);return w>-.7&&w<.5&&cuesta(x,z)<.7&&zona(x,z)!==1&&dCamino(x,z)>2&&vale(x,z)&&enCueva(x,z)>2?1:0},[3,8],[.9,2.4],(x,z)=>{const w=dAgua(x,z);if(dCamino(x,z)<1.8||w<-.9||terreno.cerca(x,z).some(s=>terreno.contacto(s,x,z).d<s.r))return;(w<.35?juncos:Q.hierbaAlta).pon(x,altura(x,z)-.05,z,az()*TAU,en(.75,1.2),matiz(.85,1.1))},TODO);
+   n.grupos(mobile?14:20,(x,z)=>{const w=dAgua(x,z),d=terreno.hondo(x,z);return w<-1.2&&w>-5.5&&d>.12&&dRio(x,z)>dRio.punto+1.6&&Math.hypot(x-MAPA.cascadas[1].x,z-MAPA.cascadas[1].z)>10&&Math.hypot(x-MAPA.cascadas[0].x,z-MAPA.cascadas[0].z)>9?1:0},[4,9],[1.2,2.6],(x,z)=>Q.nenufares.pon(x,nivel(x,z)+.015,z,az()*TAU,en(.7,1.25),matiz(.85,1.1)),TODO);
+   for(const [dx,dz,e] of [[-12.5,-5.5,.95],[-4,-6.6,1.1],[6.5,5.4,.85],[12.6,3.5,1.05],[-14.6,2.6,.8]]){const x=PANTANO.x+dx,z=PANTANO.z+dz;if(dCamino(x,z)<2||!quieto(x,z))continue;const h=altura(x,z);Q.seco.pon(x,h,z,az()*TAU,e,new T.Color(.72,.8,.82),en(-.12,.12),en(-.12,.12));solido({x,z,r:.32*e,tope:h+5*e})}
+
+   // ---- sotobosque: cada planta, según la luz, la altura y la cercanía del agua ----
+   const K=mobile?.55:1,luzDe=(x,z)=>1-sombra(x,z);
+   // pinos y abedules jóvenes, al borde de los claros y cerca de los suyos
+   n.grupos(30,(x,z)=>{const q=sombra(x,z);return q>.12&&q<.6&&seco(x,z,1.5,2.4)&&quieto(x,z,1)&&cuesta(x,z)<.6?.6:0},[2,5],[2,4.4],(x,z)=>{if(!seco(x,z,1.5,2)||!quieto(x,z,.5)||terreno.cerca(x,z).some(s=>terreno.contacto(s,x,z).d<s.r+1.1))return;const k=zona(x,z),t=az()<(k===1?.85:.5)?pinos[az()*2|0]:abedules[az()*2|0],p=pinos.includes(t),e=p?en(.2,.46):en(.34,.56);t.pon(x,altura(x,z)-.04,z,az()*TAU,e,matiz(.9,1.15),en(-.05,.05),en(-.05,.05),e*en(.95,1.15));solido({x,z,r:.14,tope:altura(x,z)+9*e})},TODO);
+   n.grupos(26*K,(x,z)=>sombra(x,z)>.35&&seco(x,z,2,2.2)&&quieto(x,z,1)?.7:0,[1,2],[1,2],(x,z)=>{if(terreno.cerca(x,z).some(s=>terreno.contacto(s,x,z).d<s.r+1))return;const e=en(.75,1.25),h=altura(x,z);Q.tocon.pon(x,h-.05,z,az()*TAU,e,matiz(.8,1.02));solido({x,z,r:.38*e,alto:h+.76*e});for(let i=0;i<3;i++){const a=az()*TAU,r=en(.55,1)*e;Q.setas.pon(x+Math.cos(a)*r,altura(x+Math.cos(a)*r,z+Math.sin(a)*r),z+Math.sin(a)*r,az()*TAU,en(.8,1.3),BLANCO)}},TODO);
+   const cabe=(x,z)=>seco(x,z,.5,.95)&&!terreno.cerca(x,z).some(s=>terreno.contacto(s,x,z).d<s.r+.1);
+   n.grupos(120*K,(x,z)=>cabe(x,z)?luzDe(x,z)*(zona(x,z)===1?.35:.9):0,[6,16],[1.6,4.2],(x,z)=>{if(cabe(x,z))Q.hierbaAlta.pon(x,altura(x,z)-.03,z,az()*TAU,en(.7,1.25),matiz(.85,1.15))},TODO);
+   for(const [q,k,m] of [[Q.margaritas,0,64],[Q.campanillas,1,54],[Q.espigas,2,56]])n.grupos(m*K,(x,z)=>cabe(x,z)&&zona(x,z)===k?(k===1?.2+.8*sombra(x,z):luzDe(x,z)**2):0,[7,18],[1.5,3.8],(x,z,c)=>{if(cabe(x,z)&&zona(x,z)===k)q.pon(x,altura(x,z)-.01,z,az()*TAU,en(.75,1.1)+.35*c,BLANCO)},TODO);
+   n.grupos(60*K,(x,z)=>cabe(x,z)&&sombra(x,z)>.5?1:0,[2,5],[.6,1.5],(x,z)=>{if(cabe(x,z))Q.setas.pon(x,altura(x,z),z,az()*TAU,en(.8,1.5),BLANCO)},TODO);
+   // piedras medio enterradas a los lados del camino, y cantos en las sendas
+   n.grupos(44*K,(x,z)=>{const d=Math.min(dCamino(x,z),dSenda(x,z)+.5);return d>1&&d<1.7&&dAgua(x,z)>.8&&enCueva(x,z)>1.4&&dCrater(x,z)>9&&cuesta(x,z)<.6?1:0},[2,5],[.8,2.2],(x,z)=>{const d=dCamino(x,z);if(d<1.05||dAgua(x,z)<.5||cuesta(x,z)>.6)return;const h=altura(x,z);if(az()<.35){const e=en(.14,.34);Q.piedra.pon(x,h-e*.25,z,az()*TAU,e,new T.Color().setScalar(en(.85,1.1)))}else Q.cantos.pon(x,h-.04,z,az()*TAU,en(.6,1.05),BLANCO)},TODO);
+   // hiedra en las ruinas
+   for(const [dx,dz,g] of [[-7.35,-.7,-PI/2],[-7.85,.5,PI/2],[-7.35,1.4,-PI/2]])Q.cuelga.pon(RUINAS.x+dx,altura(RUINAS.x+dx,RUINAS.z+dz)+3.25,RUINAS.z+dz,g,.8,matiz(.8,1));
+   // mariposas donde hay flores al sol y libélulas donde hay nenúfares
+   {const l=MAPA.bichos=[],lejos=(x,z,d)=>l.every(q=>Math.hypot(q[0]-x,q[1]-z)>d);for(const [q,t,d,m] of [[Q.margaritas,0,2.2,60],[Q.espigas,0,2.6,95],[Q.nenufares,1,3.2,130]])for(const o of q.items)if(l.length<m&&az()<.35&&lejos(o.x,o.z,d))l.push([o.x,o.z,t])}
+   helechos.items=helechos.items.filter(o=>limite({x:o.x,z:o.z})||cuesta(o.x,o.z)<.7||o.m.elements[13]-altura(o.x,o.z)<.15);   // en una ladera, el que sobresale parece que flota
    terreno.pinta(sombras)
   }
  }

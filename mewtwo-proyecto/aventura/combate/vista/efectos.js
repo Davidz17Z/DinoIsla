@@ -5,9 +5,13 @@ const EFECTOS=(()=>{
  const V=COMBATE.V,grupo=new T.Group();grupo.visible=false;bosque.grupo.add(grupo);
  const TOPE=mobile?460:1150,CALMA=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const FORMA={brillo:0,llama:1,humo:2,gota:3,espuma:4,chispa:5,cristal:6,piedra:7,sombra:8,estrella:9,anillo:10,rayito:11,golpe:12,orbe:13,hoja:14,orbeNegro:15,luna:16,onda:17,burbuja:18,tajo:19,viento:20};
- const RUIDO=`float az(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
-float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(az(i),az(i+vec2(1,0)),f.x),mix(az(i+vec2(0,1)),az(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){float a=0.,k=.5;for(int i=0;i<${mobile?2:3};i++){a+=k*ru(p);p=p*2.03+7.1;k*=.5;}return a*${mobile?1.33:1.14};}
+ // El ruido de humos, llamas y suelo sale de una textura pequeña que se repite: el mismo dibujo que calculándolo, pero con una lectura en vez de cuatro
+ // cuentas por punto y por capa. En una tarjeta sencilla, unas llamas cerca de la cámara costaban más que el bosque entero
+ const RT=64,ruidoT={value:(()=>{const d=new Uint8Array(RT*RT);let s=7919;for(let i=0;i<d.length;i++){s=Math.imul(s^s>>>15,2246822519)+i*374761393|0;d[i]=(s^s>>>13)>>>5&255}const t=new T.DataTexture(d,RT,RT,T.RedFormat);t.unpackAlignment=1;t.magFilter=t.minFilter=T.LinearFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;return t})()};
+ const RUIDO=`uniform sampler2D ruidoT;
+float az(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(ruidoT,(i+f+.5)*${(1/RT).toFixed(6)}).r;}
+float fb(vec2 p){float a=0.,k=.5;for(int i=0;i<${mobile||LIGERO?2:3};i++){a+=k*ru(p);p=p*2.03+7.1;k*=.5;}return a*${mobile||LIGERO?1.33:1.14};}
 `;
  // El color sale ya multiplicado por su opacidad: así una misma llamada dibuja cosas que brillan (se suman) y cosas que tapan
  const MEZCLA={transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,fog:false};
@@ -16,14 +20,14 @@ float fb(vec2 p){float a=0.,k=.5;for(int i=0;i<${mobile?2:3};i++){a+=k*ru(p);p=p
  // ---- partículas ----
  const geo=new T.InstancedBufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));geo.setIndex([0,1,2,0,2,3]);
  const atr={};for(const n of ['sitio','eje','tinte','claro','forma']){const a=atr[n]=new T.InstancedBufferAttribute(new Float32Array(TOPE*4),4);a.setUsage(T.DynamicDrawUsage);geo.setAttribute(n,a)}geo.instanceCount=0;
- const mat=new T.ShaderMaterial({...MEZCLA,uniforms:{hora:{value:0}},vertexShader:`attribute vec4 sitio,eje,tinte,claro,forma;varying vec2 q;varying vec4 vT,vC,vF;
+ const mat=new T.ShaderMaterial({...MEZCLA,uniforms:{ruidoT,hora:{value:0}},vertexShader:`attribute vec4 sitio,eje,tinte,claro,forma;varying vec2 q;varying vec4 vT,vC,vF;
 void main(){q=position.xy;vT=tinte;vC=claro;vF=forma;vec4 m;float g=forma.w,co=cos(g),se=sin(g);
  if(eje.w<0.){vec3 n=normalize(eje.xyz),u=normalize(cross(n,abs(n.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.))),w=cross(n,u);vec2 r=vec2(q.x*co-q.y*se,q.x*se+q.y*co)*sitio.w;m=viewMatrix*modelMatrix*vec4(sitio.xyz+u*r.x+w*r.y,1.);}
  else{m=modelViewMatrix*vec4(sitio.xyz,1.);
   if(eje.w>0.){vec2 d=(modelViewMatrix*vec4(eje.xyz,0.)).xy;float l=length(d);d=l>1e-4?d/l:vec2(0.,1.);m.xy+=d*q.x*(sitio.w+eje.w*l)+vec2(-d.y,d.x)*q.y*sitio.w;}
-  else m.xy+=vec2(q.x*co-q.y*se,q.x*se+q.y*co)*sitio.w;}
+  else m.xy+=vec2(q.x*co-q.y*se,q.x*se+q.y*co)*min(sitio.w,max(.05,-m.z)*${mobile||LIGERO?'.42':'.7'});}
  gl_Position=projectionMatrix*m;
- float cer=smoothstep(.35,1.7,-m.z);vT.a*=cer;vC.a*=1.;if(eje.w>=0.){vec4 k=projectionMatrix*vec4(m.xy,min(m.z+min(sitio.w*.85,1.3),-.12),1.);gl_Position.z=k.z/k.w*gl_Position.w;}}`,   // se tapa como si estuviera un poco más cerca: así el humo no se corta en línea recta contra el suelo
+ float cer=smoothstep(.35,1.7,-m.z);vT.a*=cer;if(cer*tinte.a<.004){gl_Position=vec4(0.,0.,2.,1.);return;}if(eje.w>=0.){vec4 k=projectionMatrix*vec4(m.xy,min(m.z+min(sitio.w*.85,1.3),-.12),1.);gl_Position.z=k.z/k.w*gl_Position.w;}}`,   // se tapa como si estuviera un poco más cerca: así el humo no se corta en línea recta contra el suelo
  fragmentShader:`varying vec2 q;varying vec4 vT,vC,vF;uniform float hora;\n${RUIDO}
 void main(){int f=int(vF.x+.5);float t=vF.y,s=vF.z,r=length(q),a=0.,adit=vC.a;vec3 c=vT.rgb,K=vC.rgb;
  if(f==0){a=pow(max(0.,1.-r),2.2);c=mix(c,K,a);}
@@ -120,12 +124,12 @@ void main(){float x=q.x,y=q.y*2.3,ay=abs(y),a=0.,adit=1.;vec3 c=col,K=claro;floa
  else if(estilo==7){float n=fb(vec2(x*2.-hora*8.,y*1.6+sem)),v=1.-ay+(n-.5)*1.1;a=smoothstep(.05,.4,v);c=mix(vec3(.02,.0,.05),c*1.6,1.-smoothstep(.15,.7,v));adit=.15;}
  else{float n=ru(vec2(x*5.-hora*32.,y*2.4+sem)),v=1.02-ay+(n-.5)*.26;a=smoothstep(0.,.4,v)+.3*smoothstep(1.7,.6,ay)*(.7+.5*n);c=mix(c,K,smoothstep(.12,.62,v));c*=1.25+.5*smoothstep(.5,1.,v);a=min(a,1.);adit=.8;}
  a*=fi*pu*fuerza*smoothstep(1.,.86,abs(q.y));if(a<.004)discard;${FIN}}`};
- const haces=Array.from({length:mobile?4:6},()=>{const m=new T.Mesh(cinta,new T.ShaderMaterial({...MEZCLA,side:T.DoubleSide,...HAZ,uniforms:{a:{value:vec()},b:{value:vec()},radio:{value:new T.Vector2()},ojo:{value:vec()},col:{value:new T.Color()},claro:{value:new T.Color()},hora:{value:0},sem:{value:Math.random()*9},fuerza:{value:1},largo:{value:1},estilo:{value:0}}}));m.frustumCulled=false;m.visible=false;m.renderOrder=5;grupo.add(m);return m});let nh=0;
+ const haces=Array.from({length:mobile?4:6},()=>{const m=new T.Mesh(cinta,new T.ShaderMaterial({...MEZCLA,side:T.DoubleSide,...HAZ,uniforms:{ruidoT,a:{value:vec()},b:{value:vec()},radio:{value:new T.Vector2()},ojo:{value:vec()},col:{value:new T.Color()},claro:{value:new T.Color()},hora:{value:0},sem:{value:Math.random()*9},fuerza:{value:1},largo:{value:1},estilo:{value:0}}}));m.frustumCulled=false;m.visible=false;m.renderOrder=5;grupo.add(m);return m});let nh=0;
  function haz(a,b,r0,r1,e,fuerza=1){const m=haces[nh];if(!m)return;nh++;m.visible=true;const u=m.material.uniforms;u.a.value.copy(a);u.b.value.copy(b);u.radio.value.set(r0,r1);u.ojo.value.set(cam.position.x,cam.position.y+bosque.base,cam.position.z);u.col.value.copy(tono(e.color));u.claro.value.copy(tono(e.claro));u.hora.value=hora;u.fuerza.value=fuerza;u.largo.value=V.dist(a,b);u.estilo.value=Math.max(0,ESTILOS.indexOf(e.estilo))}
 
  // ---- esferas: la barrera (celdas que se encienden donde le dan) y el pozo (la luz se curva hacia dentro) ----
  const bola=new T.SphereGeometry(1,mobile?24:36,mobile?16:24);
- const esferas=Array.from({length:mobile?3:5},()=>{const m=new T.Mesh(bola,new T.ShaderMaterial({...MEZCLA,side:T.DoubleSide,uniforms:{col:{value:new T.Color()},claro:{value:new T.Color()},hora:{value:0},modo:{value:0},fuerza:{value:1},toque:{value:new T.Vector4(0,1,0,9)}},
+ const esferas=Array.from({length:mobile?3:5},()=>{const m=new T.Mesh(bola,new T.ShaderMaterial({...MEZCLA,side:T.DoubleSide,uniforms:{ruidoT,col:{value:new T.Color()},claro:{value:new T.Color()},hora:{value:0},modo:{value:0},fuerza:{value:1},toque:{value:new T.Vector4(0,1,0,9)}},
   vertexShader:`varying vec3 n,v,o;void main(){o=position;n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}`,
   fragmentShader:`varying vec3 n,v,o;uniform vec3 col,claro;uniform float hora,fuerza;uniform int modo;uniform vec4 toque;\n${RUIDO}
 float hex(vec2 p){p.x*=1.1547;p.y+=mod(floor(p.x),2.)*.5;p=abs(fract(p)-.5);return abs(max(p.x*1.5+p.y,p.y*2.)-1.);}
@@ -149,7 +153,7 @@ void main(){float f=1.-abs(dot(n,v)),a,adit=1.;vec3 c=col,K=claro;
  }
 
  let hora=0;
- return {grupo,V,una,suelta,echa,haz,esfera,creaEstela,tono,CALMA,FORMA,TOPE,MEZCLA,RUIDO,FIN,az,cant,
+ return {grupo,V,una,suelta,echa,haz,esfera,creaEstela,tono,CALMA,FORMA,TOPE,MEZCLA,RUIDO,ruidoT,FIN,az,cant,
   get usadas(){return n},get hora(){return hora},set cuanto(k){cuanto=k},get cuanto(){return cuanto},
   empieza(dt){hora+=dt;n=0;nh=0;ne=0;mat.uniforms.hora.value=hora},
   acaba(dt){mueve(dt);for(let i=nh;i<haces.length;i++)haces[i].visible=false;for(let i=ne;i<esferas.length;i++)esferas[i].visible=false;geo.instanceCount=n;malla.visible=n>0;

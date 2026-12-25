@@ -56,6 +56,18 @@ const terreno=(()=>{
   return h
  }
 
+ // ---- tallar ----
+ // El relieve fino de un mapa (forma.talla) se da después de sembrar: así ninguna planta cambia de sitio, solo sube o baja con el suelo.
+ // Devuelve cuánto ha subido cada punto, para mover lo que ya estaba puesto
+ function esculpe(){
+  const D=new Float32Array(V*V);for(let j=0;j<V;j++)for(let i=0;i<V;i++){const k=j*V+i,h=H[k];H[k]=forma.talla(i*PASO-LADO/2,j*PASO-LADO/2,h);D[k]=H[k]-h}
+  const sube=(x,z)=>{const a=clamp((x+LADO/2)/PASO,0,N-.001),b=clamp((z+LADO/2)/PASO,0,N-.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*V+i;return lerp(lerp(D[k],D[k+1],u),lerp(D[k+V],D[k+V+1],u),v)};
+  for(const s of new Set([...casillas.values()].flat())){if(s.a){s.altoA+=sube(...s.a);s.altoB+=sube(...s.b)}else{const d=sube(s.x,s.z);for(const q of ['alto','tope','bajo'])if(s[q]!==undefined)s[q]+=d}}
+  return sube
+ }
+ // Quita lo sólido de un sitio (para abrir un claro)
+ const despeja=(x,z,r)=>{for(const [k,l] of casillas)casillas.set(k,l.filter(s=>s.a?Math.min(Math.hypot(s.a[0]-x,s.a[1]-z),Math.hypot(s.b[0]-x,s.b[1]-z))>r:Math.hypot(s.x-x,s.z-z)>r))};
+
  // ---- el cráter ----
  // Donde cae el protagonista. Se hace cuando ya está sembrado el bosque, para no cambiar el sitio de nada más
  const hoyo=d=>d>5.2?0:-.62*(1-smooth(d/2.45))+.3*Math.exp(-(((d-2.95)/.72)**2));
@@ -122,7 +134,7 @@ const terreno=(()=>{
    const n1=fbm(x/13+7,z/13,3),n2=fbm(x/3.1,z/3.1+50,2),o=oscuro[j*M+i];
    let c=mix3(C.hierba,C.clara,ramp(n1,.45,.75));c=mix3(c,C.musgo,ramp(n1,.52,.27)*.85);
    c=mix3(c,C.hojarasca,clamp((1-o)*1.5)*ramp(n2,.3,.7));
-   const camino=1-ramp(dCamino(x,z)+(n2-.5)*1.15,.42,1.05),claro=forma.pelado(x,z,n2);
+   const camino=1-ramp(dCamino(x,z)+(n2-.5)*1.15+(n1-.5)*(forma.talla?1.5:0),.42,1.05),claro=forma.pelado(x,z,n2);
    const tierra=Math.max(camino*(h>.05?1:.5),claro),roca=ramp(m+(n2-.5)*.5,.74,1.05)*(1-.72*forma.monte(x,z)*ramp(n1,.2,.42)),orilla=1-ramp(h+(n2-.5)*.3,.16,.62);
    c=mix3(c,C.tierra,tierra);c=mix3(c,C.arena,orilla*.9);c=mix3(c,C.roca,roca);
    const dc=Math.hypot(x-CRATER.x,z-CRATER.z),rayas=dc>8?.5:fbm(Math.atan2(x-CRATER.x,z-CRATER.z)*4+9,dc*.35,2),quema=Math.max(1-ramp(dc+(rayas-.5)*3.4,2.4,4.3),forma.quema?forma.quema(x,z,n2):0);   // tierra removida y quemada, en rayos
@@ -230,5 +242,5 @@ const terreno=(()=>{
   }
  }
  const lejania={value:1};   // con menos calidad, el detalle fino se deja de leer antes (vegetacion.js)
- return {...forma,lejania,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,piso,pinta,aclara,construye,CRATER,abreCrater,trozos,cesped,copas,get semilla(){return sem},set semilla(v){sem=v|0},detalle,alturas,mapaColor,capas,CAPAS,viste}
+ return {...forma,lejania,LADO,N,PASO,SUBE,PENDIENTE,LUGARES,CAMINOS,azar,ruido,fbm,altura,nivel,hondo,SECO,gradiente,limite,suelo,solido,cerca,contacto,dCamino,piso,pinta,aclara,construye,CRATER,abreCrater,esculpe,despeja,trozos,cesped,copas,get semilla(){return sem},set semilla(v){sem=v|0},detalle,alturas,mapaColor,capas,CAPAS,viste}
 })();
