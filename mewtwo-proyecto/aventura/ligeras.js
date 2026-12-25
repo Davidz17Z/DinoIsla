@@ -15,7 +15,7 @@ const LIGERAS=(()=>{
   if(!cola.length){marcha=false;return}marcha=true;
   const g=cola.shift(),t=performance.now();try{g.userData.magra=suelos.has(g)?reduce(g,.3,.1,true,.1):reduce(g,.42,.004)}catch(e){g.userData.magra=null}E.hechas++;E.ms+=performance.now()-t;setTimeout(sigue,suelos.has(g)?4:30)
  }
- const pide=g=>{g.userData.magra=null;if(!g.index||g.groups.length>1||g.index.count<3000)return;cola.push(g);if(listo&&!marcha)sigue()};
+ const pide=g=>{g.userData.magra=null;if(!g.index||g.groups.length>1||g.index.count<(suelos.has(g)?1500:3000))return;cola.push(g);if(listo&&!marcha)sigue()};
  try{MeshoptSimplifier.ready.then(()=>{listo=true;if(!marcha)sigue()},()=>{})}catch{}
  for(const t of terreno.trozos){suelos.add(t.malla.geometry);t.malla.userData.trozo=t;pide(t.malla.geometry)}
  const CERCA=JUSTO?9:26,CUERPO=JUSTO?7:15;

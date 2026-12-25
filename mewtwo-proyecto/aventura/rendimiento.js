@@ -10,9 +10,9 @@ const RENDIMIENTO=(()=>{
  const alto=(mobile?.3:.42)*1e6,ventana=900,E={paso:0,grafica:0,procesador:0,ajeno:false,cuadros:0,tirones:0,peor:0};
  const escala=p=>{if(!gfx.dyn)return 1;const lleno=canvas.width*canvas.height/renderScale**2,min=Math.min(1,Math.max(.3,Math.sqrt(alto/lleno)));return Math.pow(mobile?Math.max(.6,min):Math.min(.62,min),PASOS[p][1])};
  const FONDO=PASOS.length-1,MEDIO=2;let desde=0,l=[],bueno=0,espera=3,subio=-1e9,quieto=0,abajo=0,mejor=0,compara=null,calma=3,toca=0,golpes=0,ensayo=null,sordo=0,busca=null,tope=0;
- // Lo mínimo son 60. Con «Sin límite», en «Baja» y «Media» y con una pantalla más rápida, se busca lo que dé la pantalla (90, 120…): se prueba una vez con
+ // Lo mínimo son 60. Con «Sin límite», en «Baja» (en el móvil, también en «Media») y con una pantalla más rápida, se busca lo que dé la pantalla (90, 120…): se prueba una vez con
  // la escalera casi abajo (LIMITE: sin perder mucha nitidez); si así no sube, quien frena es el teléfono y no el dibujo: se devuelve la calidad y no se insiste
- const LIMITE=PASOS.findIndex(p=>p[1]>=.8),RAPIDO=!gfx.fps&&(gfx.preset==='baja'||gfx.preset==='media'),TRAMOS=[10,14,19.5,28,1e9],reparto={paseo:[0,0,0,0,0],pelea:[0,0,0,0,0]};
+ const LIMITE=PASOS.findIndex(p=>p[1]>=.8),RAPIDO=!gfx.fps&&(gfx.preset==='baja'||mobile&&gfx.preset==='media'),TRAMOS=[10,14,19.5,28,1e9],reparto={paseo:[0,0,0,0,0],pelea:[0,0,0,0,0]};
  function pon(p){
   E.paso=clamp(p,0,PASOS.length-1);LIGERAS.justo=E.paso>=MEDIO;while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
   const e=escala(E.paso);if(Math.abs(e-renderScale)>.004){renderScale=e;resize()}

@@ -493,6 +493,11 @@ async function probar(parte) {
     await p.evaluate(() => { PELEA.empieza({yo: 'astraver', rival: 'mewtwo', lugar: 'claro', semilla: 5, quieto: true, sinFin: true}); if (PANTALLA_PELEA.leyendo) document.querySelector('#peleaFicha button').click(); __step(90); }); await foto('baja-pelea');
     const rotos = await p.evaluate(() => renderer.info.programs.filter(q => q.diagnostics && !q.diagnostics.runnable).length);
     comprueba(baja && !rotos, 'la calidad baja dibuja con su sombreado propio, sin programas rotos: ' + rotos);
+    // Pantalla de 120: si bajar la calidad da más cuadros, se queda abajo; si el teléfono está topado a 60, se devuelve la nitidez enseguida
+    const rapido = await p.evaluate(() => { const antes = vsync, r = []; let t = performance.now(); setVsync(1 / 120); for (const f of [() => 16.67, k => k ? 11 : 16.67, () => 8.334]) { RENDIMIENTO.reinicia(); for (let a = 0; a < 3e4;) { const ms = f(RENDIMIENTO.paso); a += ms; t += ms; mundo.regula(ms, t); } r.push(RENDIMIENTO.paso); } setVsync(antes); RENDIMIENTO.reinicia(); return r; });
+    comprueba(rapido[0] === 0 && rapido[1] > 0 && rapido[2] === 0, 'en «Baja» busca los 120 sin perder calidad para nada [topado a 60, gana bajando, va sobrado]: ' + JSON.stringify(rapido));
+    const ligeras = await p.evaluate(() => { let a = 0, b = 0; for (const t of terreno.trozos) { const g = t.malla.geometry, m = g.userData.magra; a += g.index.count; b += (m || g).index.count; } const c = []; scene.traverse(o => { if (o.isSkinnedMesh && o.geometry.userData.magra) c.push(o.geometry.userData.magra.index.count / o.geometry.index.count); }); return [+(b / a).toFixed(2), c.length, +Math.max(0, ...c).toFixed(2)]; });
+    comprueba(ligeras[0] < .7 && ligeras[1] > 0 && ligeras[2] < .7, 'hay versiones ligeras del suelo y de los cuerpos [parte del suelo, cuerpos, parte de los cuerpos]: ' + JSON.stringify(ligeras));
   }
   comprueba(!errores.length, 'sin errores en la consola' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 3).join(' | ') : ''));
   await navegador.close();
