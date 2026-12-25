@@ -5,3 +5,6 @@ android/.gradle/
 android/local.properties
 node_modules/
 privado/
+pc/juego/
+pc/bin/
+pc/obj/

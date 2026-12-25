@@ -2,6 +2,13 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Programa para Windows, tus datos siempre a la vista y escenas unidas (v47)
+
+- **`pc/`**: un solo `Aventura.exe` para Windows 10 y 11, hecho con `node herramientas/app.mjs --pc`. Dibuja con WebView2, el motor de Edge que ya trae Windows. GitHub lo abre y lo prueba en un Windows de verdad (`herramientas/probar-exe.mjs`). Más en `pc/LEEME.md`.
+- **Tus datos al explorar** (`combate/vista/interfaz.js`, `explora`): la misma ficha de las peleas (cara, nombre, nivel y vida), más pequeña. En el móvil, arriba a la izquierda; en PC, abajo. La vida con la que acabas una pelea de la historia se recupera en unos segundos a la vista. Con «Poca» información no sale.
+- **Escenas unidas** (`caida.sigue`): si la historia tiene una escena para después de la caída, empieza al momento, sin fundido ni devolver antes los mandos.
+- **«Salir del juego»** en la portada y en la pausa, solo en el programa de PC.
+
 ## La aventura, como app de Android (v46)
 
 - **`android/`**: una app aparte de DinoIsla (`com.aventura.juego`), sin permisos y sin internet. **`herramientas/app.mjs`** saca el juego de `Aventura-Movil.html` a archivos sueltos y la compila. Cómo se usa y la firma: `android/LEEME.md`.

@@ -95,3 +95,21 @@ jobs:
           path: |
             mewtwo-proyecto/dist/*.html
             mewtwo-proyecto/dist/*.png
+  # El programa de Windows (pc/), sin lo que hay en privado/: se compila y se abre en un Windows de verdad
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mewtwo-proyecto
+    steps:
+      - run: git config --global core.autocrlf false
+        working-directory: .
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Compilar el juego y el programa
+        run: node herramientas/app.mjs --pc
+      - run: npm i --no-save playwright
+      - name: Abrirlo y probarlo
+        run: node herramientas/probar-exe.mjs

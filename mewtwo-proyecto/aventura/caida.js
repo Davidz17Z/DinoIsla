@@ -294,17 +294,20 @@ const caida=(()=>{
  const escena={
   planos,sonidos,
   monta(){hora.value=0;resto=humoT=0;impacto=-1;ambiente.volumen=0;quitaBosque();montaBosque();montaFuera();const v=[B.golpe,B.bolas,B.chispa,B.humo,B.ascuas].map(o=>o.m);v.forEach(o=>o.visible=true);brasas.m.visible=B.cometa.g.visible=true;renderer.compile(scene,cam);v.forEach(o=>o.visible=false);B.cometa.g.visible=B.estela.m.visible=brasas.m.visible=false;player.visible=false},
-  salta(){if(!B)montaBosque();alCrater()},
+  salta(){saltada=true;if(!B)montaBosque();alCrater()},
   desmonta(){
    quitaFuera();const a=actorJugador();if('postura' in a)a.postura=null;player.visible=true;relampago(0,FRIO);keyLight.intensity=luzBase.k;resto=0;B.cometa.g.visible=false;
    pos.set(C.x,floorY(),C.z);face=CARA;camYaw=CARA+PI;pitch=camPitch=.27;camTarget=null;dist=4.14
   }
  };
+ // Si la historia sigue con otra escena (api.sigue), se corta aquí, mientras aún mira al cielo: lo de después lo cuenta ella, sin devolver antes los mandos
+ const UNE=7.5,unida={...escena,planos:[...planos.slice(0,-1),{...planos.at(-1),dura:UNE}]};let saltada=false;
  // empieza({vuelve}): si se da una partida (partida.foto()), al terminar se vuelve a ella (para volver a verla desde el menú)
  function empieza({vuelve=null,fin}={}){
-  if(cine.activa)return false;partida.espera(true);
+  if(cine.activa)return false;partida.espera(true);saltada=false;const sigue=!vuelve&&api.sigue;
   if(idJugador()!=='astreo')eligePersonaje('astreo',null);camYaw=CARA+PI;pitch=camPitch=.27;dist=4.14;resetOrbit();
-  return cine.empieza(escena,()=>{if(vuelve){quitaBosque();partida.aplica(vuelve)}partida.espera(false);fin?.()})
+  return cine.empieza(sigue?unida:escena,()=>{if(vuelve){quitaBosque();partida.aplica(vuelve)}partida.espera(false);if(sigue)sigue(!saltada);fin?.()})
  }
- return {empieza,escena,inicio:ini,CARA}
+ const api={empieza,escena,inicio:ini,CARA,sigue:null};   // sigue(unida): lo que viene justo después; «unida», si no se ha saltado y la imagen pasa de una a otra sin fundido
+ return api
 })();

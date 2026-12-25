@@ -1,20 +1,20 @@
-// Prepara y compila la app de Android (android/): saca el juego de dist/Aventura-Movil.html a archivos sueltos y llama a Gradle.
-// Uso: node herramientas/app.mjs [--numero 46] [--solo-archivos]     → dist/Aventura.apk
-// Hace falta Java 17 o más, Gradle y las herramientas de Android (ANDROID_HOME). La firma, en android/LEEME.md.
+// Prepara y compila las apps: saca el juego de dist/Aventura-Movil.html (o -PC) a archivos sueltos y hace la app de Android o el programa de Windows.
+// Uso: node herramientas/app.mjs [--pc] [--numero 46] [--solo-archivos] [--sin-compilar]     → dist/Aventura.apk o, con --pc, dist/Aventura.exe
+// «--sin-compilar»: usa los HTML que ya hay en dist/. Android: Java 17 o más, Gradle y ANDROID_HOME (android/LEEME.md). Windows: .NET SDK 8 (pc/LEEME.md).
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), args = process.argv.slice(2);
-const k = args.indexOf('--numero'), numero = k >= 0 ? args[k + 1] : '1';
+const pc = args.includes('--pc'), k = args.indexOf('--numero'), numero = k >= 0 ? args[k + 1] : '1';
 if (!/^[1-9]\d{0,8}$/.test(numero)) { console.error('--numero tiene que ser un número entero'); process.exit(1); }
-execFileSync(process.execPath, [path.join(raiz, 'herramientas/compilar.mjs')], {stdio: 'inherit'});
+if (!args.includes('--sin-compilar')) execFileSync(process.execPath, [path.join(raiz, 'herramientas/compilar.mjs')], {stdio: 'inherit'});
 
-const casa = path.join(raiz, 'android/app/src/main/assets/juego');
+const casa = path.join(raiz, pc ? 'pc/juego' : 'android/app/src/main/assets/juego');
 fs.rmSync(casa, {recursive: true, force: true});
 fs.mkdirSync(path.join(casa, 'recursos'), {recursive: true});
-let html = fs.readFileSync(path.join(raiz, 'dist/Aventura-Movil.html'), 'utf8'), n = 0, sueltos = 0;
+let html = fs.readFileSync(path.join(raiz, pc ? 'dist/Aventura-PC.html' : 'dist/Aventura-Movil.html'), 'utf8'), n = 0, sueltos = 0;
 const saca = (nombre, datos) => { fs.writeFileSync(path.join(casa, nombre), datos); sueltos++; return nombre; };
 // Dibujos y sonidos: de letras a archivos de verdad
 html = html.replace(/<script type="text\/plain" (data-imagen|id)="([\w-]+)">([A-Za-z0-9+/=]+)<\/script>/g, (_, que, id, t) =>
@@ -27,6 +27,15 @@ if (!html.includes('window.APP_AVENTURA={}')) { console.error('No se encuentra d
 fs.writeFileSync(path.join(casa, 'index.html'), html);
 console.log(`App: ${sueltos + 1} archivos, página de ${(html.length / 1048576).toFixed(2)} MB`);
 if (args.includes('--solo-archivos')) process.exit(0);
+
+if (pc) {
+  const sale = path.join(raiz, 'pc/bin/sale');
+  execFileSync('dotnet', ['build', path.join(raiz, 'pc/Aventura.csproj'), '-c', 'Release', '-o', sale, `-p:Numero=${numero}`, '--nologo', '-v', 'q'], {stdio: 'inherit', env: {...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1'}});
+  const exe = path.join(raiz, 'dist/Aventura.exe');
+  fs.copyFileSync(path.join(sale, 'Aventura.exe'), exe);
+  console.log(`Aventura.exe: ${(fs.statSync(exe).size / 1048576).toFixed(1)} MB, versión ${numero}`);
+  process.exit(0);
+}
 
 execFileSync('gradle', ['-p', path.join(raiz, 'android'), 'assembleRelease', '--console=plain', '-q', `-Pnumero=${numero}`], {stdio: 'inherit'});
 const apk = path.join(raiz, 'dist/Aventura.apk');

@@ -44,7 +44,7 @@ const MENU=(()=>{
  const pelea=()=>typeof PANTALLA_PELEA==='undefined'?null:PANTALLA_PELEA;   // combate/vista/interfaz.js se carga después
  // Lo que se usa a menudo, grande y en el arco; lo demás, en una tira pequeña debajo
  const grandes=()=>PELEA.activa?pelea().raiz(boton,ir):[boton('Seguir',()=>togglePause(false)),...['PERSONAJE','POKÉDEX','MAPA','DIARIO'].map(p=>boton(PAGINAS[p].menu||PAGINAS[p].titulo,()=>ir(p)))];
- const menores=()=>PELEA.activa?[]:[boton('Partida',()=>$('partidaAbre').click()),boton('Controles',()=>ir('CONTROLES')),boton('Ajustes',()=>ir('GRÁFICOS')),boton('Créditos',()=>ir('CRÉDITOS')),boton('Combate de prueba',()=>ir('COMBATE')),boton(MAPA.vuelve,()=>{reset();togglePause(false)})];
+ const menores=()=>PELEA.activa?[]:[boton('Partida',()=>$('partidaAbre').click()),boton('Controles',()=>ir('CONTROLES')),boton('Ajustes',()=>ir('GRÁFICOS')),boton('Créditos',()=>ir('CRÉDITOS')),boton('Combate de prueba',()=>ir('COMBATE')),boton(MAPA.vuelve,()=>{reset();togglePause(false)}),...(window.APP_AVENTURA?.sal?[boton('Salir del juego',()=>window.APP_AVENTURA.sal())]:[])];
  const PAGINAS={PAUSA:{titulo:'Pausa',lista:()=>grandes(),menores:()=>menores()},FIN:{get titulo(){return pelea().fin},lista:()=>pelea().final(boton,ir)},
   CONTROLES:{titulo:'Controles',icono:'controles',clase:'ancho',abre(){AJUSTES_MANDOS.pagina()},cierra(){AJUSTES_MANDOS.deja()}},
   'GRÁFICOS':{titulo:'Ajustes',icono:'ajustes',clase:'ancho',abre(){$('verSonido').value=muted?'0':'1';pintaPrueba();capitulos('ajustes',parte(ajustes))}},

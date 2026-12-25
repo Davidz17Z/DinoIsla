@@ -6,7 +6,9 @@ const PANTALLA_PELEA=(()=>{
   p.setProperty('--aro',svg(V,arcos(44,8,[[-150,-30],[-28,92],[94,208]]),'#fff'));p.setProperty('--asta',svg('0 0 420 24',T_.pincel([[0,12],[120,14.500],[300,9.500],[420,12]],22,'h',8),'#fff'));p.setProperty('--est0',svg('-12 -12 24 24',T_.estrella(0,0,11.500),C.noche,.85));p.setProperty('--est1',svg('-12 -12 24 24',T_.estrella(0,0,11.500),C.astral));p.setProperty('--cruz',svg('0 0 24 24',T_.d.icono('no'),C.crema))}
  document.head.insertAdjacentHTML('beforeend',`<style>
  .pelea :is(#label,#hablar,#guardado,#pad,#hint,#lugar,#reticle,.vidaD,#pistaD){display:none!important}
- #pelea{position:absolute;inset:0;pointer-events:none;color:var(--crema);font:500 calc(19px*var(--k))/1.2 var(--texto);text-shadow:var(--sombra)}body:not(.pelea) #pelea{display:none}
+ #pelea{position:absolute;inset:0;pointer-events:none;color:var(--crema);font:500 calc(19px*var(--k))/1.2 var(--texto);text-shadow:var(--sombra)}
+ /* al explorar solo queda lo tuyo, más pequeño: quién eres, tu nivel y tu vida */
+ body:not(.pelea) #pelea>:not(#peleaY),body:not(.pelea) #peleaY :is(.ag,.estados,#peleaC),body:is(.duelo,.cine,.hablando,.hud-poca):not(.pelea) #pelea,#peleaY.vacia{display:none!important}body:not(.touch,.pelea) #peleaY{width:min(330px,26vw);transform:scale(.84);transform-origin:0 100%}
  #pelea .cuerno{filter:drop-shadow(0 1px 1px #070c1c99)}#pelea .quien b{display:block;font:400 clamp(20px,3.3vh,29px)/1 var(--titulo)}#pelea .quien .nv{margin-left:.55em;color:#c3c8d2;font:700 .62em/1 var(--texto)}#pelea .quien b[data-n]:after{display:none;content:attr(data-n);margin-left:.6em;font:700 .66em/1 var(--texto)}.hud-toda #pelea .quien b[data-n]:after{display:inline}
  /* el rival: su vida se vacía por los dos lados hacia su signo */
  #peleaR{position:absolute;left:50%;transform:translateX(-50%);top:max(2.6vh,env(safe-area-inset-top));width:min(520px,46vw);text-align:center}#peleaR .doble{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:3px}#peleaR .doble .cuerno{--tono:#e29a72;--sube:#ffd9b8;margin:0 -9px}#peleaR .signo{position:relative;z-index:1;display:grid;place-items:center;width:38px;height:38px;background:var(--est0) center/132% 132% no-repeat;color:var(--c,var(--oro))}#peleaR .signo .ico{width:19px;height:19px}
@@ -53,9 +55,10 @@ const PANTALLA_PELEA=(()=>{
  #peleaPad .anula .b{fill:#7c2f24;fill-opacity:.96}#peleaPad .anula>:not(.cuerpo){opacity:0}#peleaPad .anula:before{content:'';position:absolute;inset:27%;z-index:1;background:var(--cruz) center/100% 100% no-repeat}
  #peleaBox{color:var(--crema)}#peleaBox[hidden]{display:none!important}.aventura #peleaBox p{font-size:calc(17px*var(--k));opacity:.9}#peleaBox .ya:disabled{opacity:.45}
  #peleaNegro{position:fixed;inset:0;z-index:60;background:var(--noche);display:grid;place-items:center;color:var(--crema);font:400 30px/1.2 var(--titulo);opacity:0;pointer-events:none;transition:opacity .3s}#peleaNegro.ya{opacity:1}
- @media(min-height:860px) and (orientation:landscape){body:not(.touch) #peleaY{width:min(580px,34vw)}body:not(.touch) #peleaCara{--rc:66;width:140px;height:140px}body:not(.touch) #peleaR{width:min(740px,44vw)}#peleaM .bt{width:260px;height:62px;font-size:22px}#pelea{font-size:calc(23px*var(--k))}#peleaPista{font-size:20px;bottom:calc(3.4vh + 170px)}#peleaM kbd{font-size:20px}}
+ @media(min-height:860px) and (orientation:landscape){body:not(.touch).pelea #peleaY{width:min(580px,34vw)}body:not(.touch,.pelea) #peleaY{width:min(470px,27vw)}body:not(.touch) #peleaCara{--rc:66;width:140px;height:140px}body:not(.touch) #peleaR{width:min(740px,44vw)}#peleaM .bt{width:260px;height:62px;font-size:22px}#pelea{font-size:calc(23px*var(--k))}#peleaPista{font-size:20px;bottom:calc(3.4vh + 170px)}#peleaM kbd{font-size:20px}}
+ body.touch:not(.pelea) #peleaY{transform:scale(.9);transform-origin:0 0}.touch.aventura #fps{top:calc(max(10px,env(safe-area-inset-top)) + 66px)}.touch.aventura #meta{top:calc(max(10px,env(safe-area-inset-top)) + 88px)}.touch.aventura #notas{top:calc(max(10px,env(safe-area-inset-top)) + 134px)}
  .zurdo.touch #peleaY{left:max(14px,calc(env(safe-area-inset-left) + 8px))}
- @media(orientation:portrait){.touch #peleaR{top:max(14px,calc(env(safe-area-inset-top) + 8px));left:16px;transform:none;width:60vw}.touch #peleaY,.zurdo.touch #peleaY{left:16px;top:calc(max(14px,env(safe-area-inset-top)) + 122px);width:52vw}#peleaFicha>div,#peleaFicha>.curva{width:100%}#peleaFicha>div{padding-right:56px}#peleaFicha>.curva{position:absolute;top:-40%;height:165%}.touch #peleaFicha button{position:static;align-self:flex-start;margin-top:16px}.touch #peleaFicha h2{padding:0}}
+ @media(orientation:portrait){.touch #peleaR{top:max(14px,calc(env(safe-area-inset-top) + 8px));left:16px;transform:none;width:60vw}.touch #peleaY,.zurdo.touch #peleaY{left:16px;top:calc(max(14px,env(safe-area-inset-top)) + 122px);width:52vw}body.touch:not(.pelea) #peleaY{top:calc(max(14px,env(safe-area-inset-top)) + 58px)}.touch.aventura #fps{top:calc(max(14px,env(safe-area-inset-top)) + 122px)}.touch.aventura #meta{top:calc(max(14px,env(safe-area-inset-top)) + 146px)}.touch.aventura #notas{top:calc(max(14px,env(safe-area-inset-top)) + 200px)}#peleaFicha>div,#peleaFicha>.curva{width:100%}#peleaFicha>div{padding-right:56px}#peleaFicha>.curva{position:absolute;top:-40%;height:165%}.touch #peleaFicha button{position:static;align-self:flex-start;margin-top:16px}.touch #peleaFicha h2{padding:0}}
  @media(prefers-reduced-motion:reduce){#peleaDi.ya,#peleaDolor.ya{animation-timing-function:steps(1)}}
  </style>`);
  const cu=BOTONES.cuerno,arcoM=TRAZO.pincel(TRAZO.arco(26,26,21,21,-165,-105,7),4.200,'h',3)+TRAZO.pincel(TRAZO.arco(26,26,21,21,-75,-15,7),4.200,'h',3)+TRAZO.pincel(TRAZO.arco(26,26,21,21,15,75,7),4.200,'h',3)+TRAZO.pincel(TRAZO.arco(26,26,21,21,105,165,7),4.200,'h',3);
@@ -75,7 +78,7 @@ const PANTALLA_PELEA=(()=>{
   O('impacto',({l,de,contra,h,ef})=>{if(l===yo()){const n=performance.now();if(n-dolor>340&&!h.continuo){dolor=n;otra($('peleaDolor'))}}else if(de===yo()&&h.mov?.recarga&&!h.continuo&&(h.fisico??.5)<.5&&COMBATE.eficacia(h.tipo,l.tipos)===0)di('No le afecta',1);if(de===yo()&&l!==de&&!h.continuo&&ef!==1&&ef>0&&(h.fisico??.5)<.5&&b.t>(v.tEf||0)){v.tEf=b.t+3;di(ef>1?'¡Muy eficaz!':'Poco eficaz',0)}});
   O('inmune',({l,de,h})=>{if(de===yo()&&h?.mov?.forma!=='golpe'&&b.t>(v.tIn||0)){v.tIn=b.t+2;di('No le afecta',1)}});O('controlSupera',({l})=>di(l===yo()?'Demasiado fuerte para pararlo':'No puede pararlo',1));O('control',({l})=>{if(l!==yo()&&b.t>(v.tCo||0)){v.tCo=b.t+4;di('Lo para con la mente',1)}});
   O('habilidad',({l,id,que})=>{const H=E.habilidades[id];if(id==='inicio-lento')di(que==='despierta'?(l===yo()?'Despiertas del todo':nom(l.especie)+' despierta'):(l===yo()?'Aún estás despertando':nom(l.especie)+' aún despierta'),que==='despierta'?3:1);else if(H)di(H.nombre,1)});
-  O('fin-pelea',({ganador})=>{if(!PELEA.o.cuenta)return;const q=PROGRESO.cobra(ganador===0),B=b;if(q)setTimeout(()=>{if(PELEA.b===B)di(q.subio?'Nivel '+q.ahora:'+'+q.exp+' de experiencia',3)},1150)});
+  O('fin-pelea',({ganador})=>{if(!PELEA.o.cuenta)return;queda=clamp(PELEA.yo.rec.vida/PELEA.yo.max.vida);const q=PROGRESO.cobra(ganador===0),B=b;if(q)setTimeout(()=>{if(PELEA.b===B)di(q.subio?'Nivel '+q.ahora:'+'+q.exp+' de experiencia',3)},1150)});
   O('ilusiones',({l})=>{if(l!==yo())MANDOS_PELEA.despista()});O('ilusionFin',({s,por})=>{if(por&&!s.de.ko)di(por===yo()?'Era una copia':'Le ha dado a una copia',1)});O('noPuede',({l,falta})=>{if(l===yo()&&FALTA[falta])di(FALTA[falta],0)});
   O('estado',({l,id})=>{if(l===yo()&&ESTADO[id])di(ESTADO[id][0],1)});O('corta',({l,motivo})=>{if(l===yo()&&motivo==='finta')di('Cancelado',0)});O('ko',({l})=>di(l===yo()?'No puedes más':'Vencido',3))
  }
@@ -200,15 +203,28 @@ const PANTALLA_PELEA=(()=>{
  function cierra(){if(hoja.hidden)return;hoja.hidden=true;if(PELEA.b)PELEA.b.quieta=false;try{localStorage.setItem(VISTOS,JSON.stringify([...new Set([...vistos(),PELEA.yo.especie])]))}catch{}clearControls();MANDOS_PELEA.suelta();if(!mobile&&!paused)lockMouse()}
  hoja.querySelector('button').onclick=e=>{e.stopPropagation();cierra()};hoja.addEventListener('pointerdown',e=>e.stopPropagation());hoja.addEventListener('mousedown',e=>e.stopPropagation());
  function sal(){negro.classList.add('ya');togglePause(false);setTimeout(()=>{PELEA.acaba();setTimeout(()=>negro.classList.remove('ya'),120)},330)}
+ const pn=(o,t,l)=>{const s=document.createElement('small');s.className='nv';s.textContent=l.nivel?'Nv. '+l.nivel:'';o=o.querySelector('b');o.textContent=t;o.append(s)};
+ const ponCara=(id,forma)=>{const c=ESCAPARATE.retrato(id,forma??Object.keys(DATOS.pokemon[id].formas||{})[0]??null),q=$('peleaCara');q.querySelector('canvas')?.remove();q.prepend(c)};
+ // ---- al explorar: lo tuyo sigue a la vista. La vida con la que se acabó una pelea de la historia se recupera poco a poco (la siguiente empieza entera) ----
+ let soy='',cada=1,queda=1;Y.classList.add('vacia');
+ const sinPoderes=()=>idJugador()==='astreo';   // en la historia todavía no tiene: su energía no se enseña
+ function explora(dt){
+  if(mundo.cine||mundo.simula||!partida.activa||duelo.activo)return;if(queda<1&&!dialogo.con)queda=Math.min(1,queda+dt*.08);if((cada+=dt)<.25)return;cada=0;
+  const id=idJugador(),mio=prota.esProta(id),i=mio?PROGRESO.individuo:null,n=mio?prota.nombre||'Tú':fichaJugador().nombreForma||nom(id),ya=[id,seleccion.forma,n,i?.nivel].join('/'),q=mio?queda:1,max=mio?COMBATE.stats.retrato(id,i).stats.ps:0;
+  if(ya!==soy){soy=ya;for(const k in v)delete v[k];pn(Y,n,{nivel:i?.nivel});Y.classList.remove('vacia');caja.classList.toggle('sinpoder',sinPoderes());setTimeout(()=>{if(!PELEA.activa&&!mundo.cine)ponCara(id,seleccion.forma);else soy=''},30)}
+  barra('xv',Y.querySelector('.vida'),q);barra('xe',Y.querySelector('.en'),energy/100);pon('xp',Y,q<.3,(o,x)=>o.classList.toggle('poca',x));pon('xn',Y.querySelector('b'),max?Math.ceil(max*q):'',(o,x)=>o.dataset.n=x)
+ }
+ setTimeout(()=>{if(paused&&!mundo.cine)ESCAPARATE.retrato(idJugador(),seleccion.forma??Object.keys(DATOS.pokemon[idJugador()].formas||{})[0]??null)},600);   // la cara se dibuja con la portada puesta, para que no dé un tirón al empezar
+ {const dibuja=santuario.actualiza;santuario.actualiza=dt=>{dibuja(dt);if(!paused)explora(dt)}}
  PELEA.alEmpezar=b=>{
-  for(const k in v)delete v[k];nombre=0;escucha(b);const pn=(o,t,l)=>{const s=document.createElement('small');s.className='nv';s.textContent='Nv. '+l.nivel;o=o.querySelector('b');o.textContent=t;o.append(s)};pn(R,PELEA.rival.especie===PELEA.yo.especie?PELEA.rival.nombre+' rival':nom(PELEA.rival.especie),PELEA.rival);pn(Y,nombreYo(),PELEA.yo);document.body.classList.remove('concentra');
+  for(const k in v)delete v[k];nombre=0;escucha(b);pn(R,PELEA.rival.especie===PELEA.yo.especie?PELEA.rival.nombre+' rival':nom(PELEA.rival.especie),PELEA.rival);pn(Y,nombreYo(),PELEA.yo);document.body.classList.remove('concentra');
   MANDOS_PELEA.empieza();rehaz();
   const rv=PELEA.rival.especie,mito=FICHERO.LEGENDARIOS.includes(rv)||!!PELEA.o.jefe,tp=FICHERO.tipos(rv),sg=R.querySelector('.signo'),pr=$('peleaPresenta');sg.innerHTML=TRAZO.elemento(tp[0]);sg.style.setProperty('--c',FICHERO.color(tp[0]));R.classList.toggle('jefe',mito);for(const c of caja.querySelectorAll('.cuerno')){delete c.dataset.v;c.style.removeProperty('--v')}
   pr.classList.remove('ya');if(mito){pr.querySelector('strong').textContent=nom(rv);pr.querySelector('small').textContent=FICHERO.LEGENDARIOS.includes(rv)?'Pokémon legendario':tp.join(', ');void pr.offsetWidth;pr.classList.add('ya')}
-  setTimeout(()=>{if(!PELEA.activa)return;const l=PELEA.yo,c=ESCAPARATE.retrato(l.especie,l.forma??Object.keys(DATOS.pokemon[l.especie].formas||{})[0]??null),q=$('peleaCara');q.querySelector('canvas')?.remove();q.prepend(c)},30);
+  setTimeout(()=>{if(PELEA.activa)ponCara(PELEA.yo.especie,PELEA.yo.forma)},30);Y.classList.remove('vacia');
   const p=$('peleaPista');pistas();p.style.animation='none';void p.offsetWidth;p.style.animation='';mundo.mandos(filas());const mas=PELEA.rival.nivel-PELEA.yo.nivel;if(!mito)di(mas>=10?'Es mucho más fuerte que tú':b.entorno.clima.nombre==='Despejado'?'¡A luchar!':b.entorno.clima.nombre,2)
  };
- PELEA.alPintar=pinta;PELEA.alSalir=()=>{document.body.classList.remove('concentra','eligiendo');rueda.classList.remove('ya');hoja.hidden=true;mundo.alCambiar?.(fichaJugador())};
+ PELEA.alPintar=pinta;PELEA.alSalir=()=>{for(const k in v)delete v[k];soy='';cada=1;document.body.classList.remove('concentra','eligiendo');rueda.classList.remove('ya');hoja.hidden=true;mundo.alCambiar?.(fichaJugador())};
  let gana=false;PELEA.alAcabar=g=>{gana=g;togglePause(true,'FIN')};
  // Lo que el menú de pausa enseña en una pelea
  const saltar=boton=>TUTORIAL.activo?[boton('Saltar el tutorial',()=>{togglePause(false);TUTORIAL.termina()})]:[];

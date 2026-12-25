@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Un solo .exe para Windows 10 y 11: usa el .NET y el motor de Edge (WebView2) que ya trae Windows. Lo compila herramientas/app.mjs -pc -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Aventura</AssemblyName>
+    <RootNamespace>Aventura</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationIcon>icono.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Numero Condition="'$(Numero)' == ''">1</Numero>
+    <Version>$(Numero).0.0</Version>
+    <AssemblyTitle>Aventura</AssemblyTitle>
+    <Product>Aventura</Product>
+    <Company></Company>
+    <DebugType>none</DebugType>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4078.44" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <EmbeddedResource Include="juego\**\*" LogicalName="juego/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- Las piezas de WebView2 van dentro del .exe (Programa.cs las saca) -->
+  <Target Name="Dentro" AfterTargets="ResolveReferences" BeforeTargets="PrepareResourceNames;AssignTargetPaths">
+    <ItemGroup>
+      <PiezaWV Include="@(ReferencePath)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core' Or '%(Filename)' == 'Microsoft.Web.WebView2.WinForms'" />
+      <EmbeddedResource Include="@(PiezaWV)" LogicalName="pieza/%(Filename)%(Extension)" />
+      <NativaWV Include="@(PiezaWV->'%(RootDir)%(Directory)..\..\runtimes\win-x64\native\WebView2Loader.dll')" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" Arq="x64" />
+      <NativaWV Include="@(PiezaWV->'%(RootDir)%(Directory)..\..\runtimes\win-x86\native\WebView2Loader.dll')" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" Arq="x86" />
+      <NativaWV Include="@(PiezaWV->'%(RootDir)%(Directory)..\..\runtimes\win-arm64\native\WebView2Loader.dll')" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Core'" Arq="arm64" />
+      <EmbeddedResource Include="@(NativaWV)" LogicalName="nativa/%(NativaWV.Arq)" />
+    </ItemGroup>
+  </Target>
+</Project>

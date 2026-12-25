@@ -17,7 +17,7 @@
  const aviso=t=>$('partidaAviso').textContent=t,dura=s=>s<60?'menos de un minuto':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
  const hace=t=>{const s=(Date.now()-t)/1000;return s<8?'ahora mismo':s<60?'hace '+Math.round(s)+' s':s<3600?'hace '+Math.round(s/60)+' min':s<86400?'hace '+Math.round(s/3600)+' h':'el '+new Date(t).toLocaleDateString('es')};
  const resumen=d=>{const n=prota.llama(d.personaje,d.forma,d.historia),t=dura(d.tiempo)+' de viaje';return (n?n+', '+t:t[0].toUpperCase()+t.slice(1))+'. '+d.lugares.length+' de '+bosque.total+' lugares'};
- const ICONO=[[/^(Empezar$|Continuar)/,'poder'],[/^Empezar sin/,'correr'],[/^Volver|^No,/,'volver'],[/^Guardar ahora/,'partida'],[/^Guardar arch/,'bajar'],[/^Llevar|^Copiar/,'letra'],[/^Nueva|Recuperar|de nuevo/,'repetir'],[/escena/,'camara'],[/Cargar|cargar/,'si'],[/^Abrir/,'mochila']];
+ const ICONO=[[/^(Empezar$|Continuar)/,'poder'],[/^Empezar sin/,'correr'],[/^Salir/,'salir'],[/^Volver|^No,/,'volver'],[/^Guardar ahora/,'partida'],[/^Guardar arch/,'bajar'],[/^Llevar|^Copiar/,'letra'],[/^Nueva|Recuperar|de nuevo/,'repetir'],[/escena/,'camara'],[/Cargar|cargar/,'si'],[/^Abrir/,'mochila']];
  const pon=(donde,lista)=>{$(donde).replaceChildren(...lista.filter(Boolean).map(([t,hace,clase])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(clase==='mal')b.dataset.tono='mal';b.onclick=hace;return ESTILO.viste(b,ICONO.find(q=>q[0].test(t))?.[1])}));ESTILO.orbita($(donde),$(donde).offsetHeight*.11)};
  function pantalla(titulo,texto,botones,botones2=[],codigo=false,portada=false){
   caja.classList.remove('recien');caja.classList.toggle('portada',portada);caja.classList.toggle('ya',!$('overlay').hidden);const seguido=!caja.hidden&&!portada,clases=()=>caja.firstElementChild.classList.toggle('muchas',botones.length>4||codigo);if(seguido){ESTILO.estira(caja.firstElementChild,clases);ESTILO.anima([$('partidaTitulo'),$('partidaTexto')])}else clases();$('partidaTitulo').textContent=titulo;$('partidaTexto').textContent=texto;$('partidaCodigo').hidden=!codigo;$('partidaCodigo').value='';aviso('');caja.hidden=false;pon('partidaBotones',botones);pon('partidaBotones2',botones2);clearControls();
@@ -27,11 +27,12 @@
  // ---- al abrir el juego ----
  // La escena de la caída. Preparar sus dibujos tarda un momento: antes se pone la pantalla en negro
  const escena=o=>{const d=o?.vuelve?partida.foto():null;partida.espera(true);unlock();caja.hidden=true;cine.velo.negro=1;cine.alPintar?.();togglePause(false);setTimeout(()=>caida.empieza({vuelve:d}),60)};
+ const salida=()=>window.APP_AVENTURA?.sal?[['Salir del juego',()=>window.APP_AVENTURA.sal()]]:[];   // en el programa de PC
  const portada=()=>{
   // Todavía no ha caído nadie: detrás solo se ve el mapa
   partida.espera(true);player.visible=false;const v=MAPA.portada;pos.set(v.x,floorY(),v.z);vel.set(0,0,0);camYaw=v.giro;pitch=camPitch=v.alza;dist=v.lejos;snapCamera=true;
-  pantalla('Aventura','Empieza con una escena. Mejor con sonido.',[['Empezar',()=>{partida.cambia(null);marcador();escena()},'si'],['Empezar sin la escena',()=>{player.visible=true;partida.cambia(null);marcador();juega()}]],[],false,true)};
- const inicio=()=>{const d=partida.hayGuardada;pantalla('Aventura',resumen(d)+'. Guardada '+hace(d.guardada)+'.',[['Continuar',()=>{partida.continua();juega()},'si'],['Nueva partida',()=>nueva(inicio)]],[],false,true)};
+  pantalla('Aventura','Empieza con una escena. Mejor con sonido.',[['Empezar',()=>{partida.cambia(null);marcador();escena()},'si'],['Empezar sin la escena',()=>{player.visible=true;partida.cambia(null);marcador();juega()}],...salida()],[],false,true)};
+ const inicio=()=>{const d=partida.hayGuardada;pantalla('Aventura',resumen(d)+'. Guardada '+hace(d.guardada)+'.',[['Continuar',()=>{partida.continua();juega()},'si'],['Nueva partida',()=>nueva(inicio)],...salida()],[],false,true)};
  function nueva(vuelve){
   pantalla('¿Empezar de nuevo?','Volverás al principio, sin lugares descubiertos. La partida de ahora no se pierde: podrás recuperarla desde el menú hasta que empieces otra.',
    [['Sí, empezar de nuevo',()=>{partida.cambia(null);marcador();escena()},'mal'],['No, volver',vuelve]])
