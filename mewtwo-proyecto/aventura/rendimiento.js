@@ -57,7 +57,7 @@ const RENDIMIENTO=(()=>{
  // Los materiales se terminan de preparar en la pantalla de carga, y no la primera vez que cada uno se ve
  const listos=new WeakSet(),prepara=n=>{for(const p of renderer.info.programs)if(!listos.has(p)){listos.add(p);p.getUniforms();p.getAttributes();if(--n<=0)return}};
  function dibuja(){
-  prepara(E.vistos?1:1e3);E.vistos=true;for(const o of scene.children)o.matrixWorldAutoUpdate=o.visible;   // lo escondido no se recoloca
+  prepara(E.vistos?1:1e3);E.vistos=true;
   const mide=ext&&!q&&++k%12===0;if(mide){q=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q)}
   if(E.sinSombra||mundo.ahorro&&++turno%2)renderer.shadowMap.needsUpdate=false;
   if(!E.ciego)renderer.render(scene,cam);
