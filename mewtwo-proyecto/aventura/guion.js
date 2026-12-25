@@ -2,7 +2,7 @@
 // Lo usan el juego y el compilador, que no compila si el guion tiene errores. No depende de nada más.
 // Devuelve {gente:[…], zonas:[{id,x,z,radio,comenta,aparece}], enigmas:{id:{dura,habla,aparece}}, escenas:{id:{pasos:[…]}}, errores:['línea 12: …']}. Pasos de una escena:
 //  {t:'dice',quien,texto} · {t:'narra',texto} · {t:'opciones',lista:[{texto,a,si}]} · {t:'ir',a,si} · {t:'recuerda',clave,valor} · {t:'olvida',clave} · {t:'meta',texto,sitio:[x,z]|null}
-//  {t:'suma',clave,valor} · {t:'gesto',quien,cual} · {t:'cara',quien,cual} · {t:'evoluciona',a} · {t:'acompaña',quien,si}
+//  {t:'suma',clave,valor} · {t:'gesto',quien,cual} · {t:'cara',quien,cual} · {t:'evoluciona',a} · {t:'acompaña',quien,si} · {t:'pelea',quien,nivel,gana,pierde}
 //  «si» es null o {clave,no,valor} o {clave,al,valor} (al: '>=' o '<', valor: un número); «a» es una escena, o 'fin'.
 function leeGuion(texto,pokemon=[]){
  const gente=[],zonas=[],enigmas=Object.create(null),escenas=Object.create(null),errores=[],destinos=[],ids=new Set();
@@ -31,6 +31,7 @@ function leeGuion(texto,pokemon=[]){
   responde:v=>{const r=plano(v);if(!['mano','piedra'].includes(r))return mal('«responde» es mano o piedra');ficha.responde=r},
   radio:v=>{const g=Number(v.replace(',','.').replace(/\s*m(etros)?$/i,''));if(!(g>=1&&g<=30))return mal('«radio» son metros, de 1 a 30');ficha.radio=g},
   comenta:v=>ficha.comenta=destino(v),
+  salvaje:v=>{const m=/^(\d+(?:[.,]\d+)?)\s*(?:m|metros)?(?:\s+si\s+(.+))?$/i.exec(v),g=m&&Number(m[1].replace(',','.'));if(!m||!(g>=2&&g<=15))return mal('«salvaje» son los metros a los que te ve, de 2 a 15: «salvaje: 5 m» o «salvaje: 5 m si nota»');ficha.salvaje=g;ficha.retaSi=m[2]?condicion(m[2]):null},
   dura:v=>{const g=Number(v.replace(/\s*s(egundos)?$/i,''));if(!(g>=0&&g<=600))return mal('«dura» son segundos, de 0 a 600 (0: no se apaga)');ficha.dura=g},
   aparece:v=>{const m=/^si\s+(.+)$/i.exec(v);if(!m)return mal('escribe «aparece: si nota» o «aparece: si no nota»');ficha.aparece=condicion(m[1])}
  };
@@ -44,6 +45,8 @@ function leeGuion(texto,pokemon=[]){
   else if(m=/^(gesto|cara)\s+(\S+)(?:\s+(\S+))?$/i.exec(s))paso({t:m[1].toLowerCase(),quien:m[2],cual:m[3]||''});
   else if(m=/^nombre\s+(.{1,24})$/i.exec(s))paso({t:'recuerda',clave:'nombre-prota',valor:m[1].trim()});
   else if(m=/^evoluciona\s+(\S+)$/i.exec(s)){const a=id(m[1],'la evolución');if(a)paso({t:'evoluciona',a})}
+  else if(m=/^pelea\s+(\S.*?)(?:\s+nivel\s+(\d+))?\s*(?:->|→)\s*([^,]+?)\s*,\s*(.+)$/i.exec(s)){const n=Number(m[2]??3),g=destino(m[3]),d=destino(m[4]);if(n<1||n>100)mal('el nivel va de 1 a 100');else if(g&&d){paso({t:'pelea',quien:m[1].trim(),nivel:n,gana:g,pierde:d});cerrada=true}}
+  else if(/^pelea\b/i.test(s))mal('a la pelea le falta cómo sigue: «[pelea Fulano nivel 3 -> escena-si-gana, escena-si-pierde]»');
   else if(/^sin\s+nombre$/i.test(s))paso({t:'olvida',clave:'nombre-prota'});
   else if(m=/^acompa[ñn]a\s+(\S.*)$/i.exec(s))paso({t:'acompaña',quien:m[1].trim(),si:true});
   else if(m=/^se\s+queda\s+(\S.*)$/i.exec(s))paso({t:'acompaña',quien:m[1].trim(),si:false});
@@ -80,7 +83,7 @@ function leeGuion(texto,pokemon=[]){
  }
  for(const f of gente){
   if(f.x===null)mal('a «'+f.id+'» le falta el sitio',f.linea);if(!f.objeto&&!f.pokemon)mal('a «'+f.id+'» le falta el pokemon',f.linea);
-  if(f.objeto&&f.pasea)mal('los objetos no pasean: quita «pasea» de «'+f.id+'»',f.linea);
+  if(f.objeto&&f.salvaje)mal('los objetos no son salvajes: quita «salvaje» de «'+f.id+'»',f.linea);if(f.objeto&&f.pasea)mal('los objetos no pasean: quita «pasea» de «'+f.id+'»',f.linea);
   if(f.enigma){if(!enigmas[f.enigma])mal('no existe el enigma «'+f.enigma+'»',f.lineaE);f.responde||='mano'}
   if(!f.habla&&!f.enigma&&f.aspecto!=='monton')mal('a «'+f.id+'» le falta «habla: escena»',f.linea);f.nombre||=f.id;f.accion||=f.aspecto==='monton'?'Coger una piedra':f.aspecto==='sello'?'Tocar':f.objeto?'Mirar':'Hablar'
  }

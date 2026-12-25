@@ -2,6 +2,14 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Salvajes que te ven venir (v55)
+
+- **`aventura/salvajes.js`**: un PERSONAJE con `salvaje: 5 m` se pone alerta al ver al jugador, va hacia él rodeando árboles y rocas, y empieza su escena sin que nadie le hable. Si se le dice que no, le deja en paz hasta que se aleja y vuelve.
+- **`[pelea Fulano nivel 3 -> si-gana, si-pierde]`** en el guion: pelea de la historia en ese mismo sitio. Da experiencia, deja la nota `salvaje-<id>` (`gana` o `pierde`) y la conversación sigue por donde toque. Quien viaja con el protagonista se aparta y mira.
+- **Ataques nuevos**: `mordisco`, `aullido`, `paralizador` y los golpes básicos `dentellada-1/2` y `testarazo-1/2`, con posturas propias (y otras para cuerpos de cuatro patas bajos).
+- **Arreglado en las peleas**: la malla ligera de los cuerpos (`ligeras.js`) incluía los triángulos de su sombra, que se dibujaban encima: rayas y manchas deformadas, y trabajo de más. Ahora solo lleva lo que se ve, y tanto ella como las de lejos (`aligera`, en `gente.js`) respetan el recorte de la textura.
+- **De prueba**: el personaje `prueba-salvaje`, en el modo prueba. Solo reta si existe la nota `prueba-reta`.
+
 ## Compañero de viaje, mira para lanzar piedras y puzles (v54)
 
 - **`aventura/compania.js`**: alguien del guion puede viajar con el protagonista (`[acompaña Fulano]`). Pisa por donde ha pisado el jugador y, si no puede seguirle, aparece a su lado. También lleva las `ZONA`: comentarios al pasar por un sitio, sin parar el juego.

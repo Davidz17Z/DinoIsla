@@ -77,7 +77,7 @@ const COMPAÑIA=(()=>{
  const dibuja=santuario.actualiza;santuario.actualiza=dt=>{
   if(partida.activa){const id=partida.foto().id;if(id!==antes){antes=id;suelta();cola=[];queda=0;caja.classList.remove('ve')}}
   if(partida.activa&&!mundo.cine&&!mundo.simula)revisa();
-  if(v)v.mando=v.enEscena||mundo.cine&&v.mando&&v.mando!==mueve?v.mando:mueve;
+  if(v)v.mando=v.enEscena||v.publico||mundo.cine&&v.mando&&v.mando!==mueve?v.mando:mueve;
   if(v&&libre()){apunta();if(pisa()&&Math.hypot(pos.x-v.x,pos.z-v.z)>LEJOS*1.6)acerca()}   // muy lejos ya no se mueven los de la lista (gente.js): se le trae desde aquí
   dibuja(dt);if(!libre())return;cuenta(dt);if((reloj-=dt)<0){reloj=.3;if(!cola.length&&queda<=0)zonas()}
  };

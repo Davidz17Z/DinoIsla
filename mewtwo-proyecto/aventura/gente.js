@@ -7,7 +7,7 @@ const sale=d=>cumple(d.aparece)&&(prota.prueba||!d.id.startsWith('prueba-'));   
 // Los colores y las dos caras de una tela no se mezclan. Los ojos y la boca son piezas pequeñas, una encima de otra y a milímetros:
 // ellas y lo que las rodea se quedan enteras, salvo que se pida «todo».
 // Devuelve una función: (celdas a lo alto del cuerpo, todo) → triángulos.
-function aligera(pos,nor,col,indice){
+function aligera(pos,nor,col,indice,uv){
  const n=pos.length/3,min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9];for(let i=0;i<n*3;i++){const v=pos[i],k=i%3;if(v<min[k])min[k]=v;if(v>max[k])max[k]=v}
  const total=indice?indice.length:n,de=indice||Uint32Array.from({length:n},(_,i)=>i),talla=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2]),pc=col?col.length/n:0,lado=new Uint8Array(n);
  if(nor)for(let i=0;i<n;i++)lado[i]=(nor[i*3]>0?1:0)+(nor[i*3+1]>0?2:0)+(nor[i*3+2]>0?4:0);
@@ -19,11 +19,19 @@ function aligera(pos,nor,col,indice){
  const cajas=new Map();for(let i=0;i<n;i++){const r=raiz(i);let c=cajas.get(r);if(!c)cajas.set(r,c=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let k=0;k<3;k++){const v=pos[i*3+k];if(v<c[k])c[k]=v;if(v>c[k+3])c[k+3]=v}}
  const menudas=[],cara=new Uint8Array(n);for(const c of cajas.values()){const t=Math.max(c[3]-c[0],c[4]-c[1],c[5]-c[2]);if(t<talla*.075&&t>talla*.002)menudas.push(c.map((v,k)=>v+(k<3?-1:1)*t*.1))}
  if(menudas.length)for(let i=0;i<n;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];for(const c of menudas)if(x>c[0]&&x<c[3]&&y>c[1]&&y<c[4]&&z>c[2]&&z<c[5]){cara[i]=1;break}}
+ // Con textura: la piel está recortada en trozos sobre la imagen. Dos vértices de trozos distintos no se juntan (el dibujo saldría roto) y,
+ // de cerca, los de la costura se quedan donde están, para que no se abra
+ const trozo=new Uint32Array(uv?n:0),costura=new Uint8Array(uv?n:0);
+ if(uv){
+  for(let i=0;i<n;i++)jefe[i]=i;for(let i=0;i<total;i+=3){const a=raiz(de[i]);let b=raiz(de[i+1]);if(a!==b)jefe[b]=a;b=raiz(de[i+2]);if(a!==b)jefe[b]=a}
+  const num=new Map(),punto=new Map();for(let i=0;i<n;i++){const r=raiz(i);if(!num.has(r))num.set(r,num.size);trozo[i]=num.get(r)%4000}
+  for(let i=0;i<n;i++){const a=i*3,k=(Math.round((pos[a]-min[0])*F)*20001+Math.round((pos[a+1]-min[1])*F))*20001+Math.round((pos[a+2]-min[2])*F),ya=punto.get(k);if(ya===undefined)punto.set(k,i);else if(Math.abs(uv[i*2]-uv[ya*2])+Math.abs(uv[i*2+1]-uv[ya*2+1])>.002)costura[i]=costura[ya]=1}
+ }
  return (partes,todo)=>{
   const vistos=new Map(),es=new Uint32Array(n),f=partes/talla,q=v=>Math.min(511,Math.floor(v*f));
   for(let i=0;i<n;i++){
-   if(cara[i]&&!todo){es[i]=i;continue}
-   const a=i*3,k=((q(pos[a]-min[0])+512*(q(pos[a+1]-min[1])+512*q(pos[a+2]-min[2])))*8+lado[i])*64+color[i],ya=vistos.get(k);if(ya===undefined){vistos.set(k,i);es[i]=i}else es[i]=ya
+   if(!todo&&(cara[i]||uv&&partes>50&&costura[i])){es[i]=i;continue}
+   const a=i*3,k=((q(pos[a]-min[0])+512*(q(pos[a+1]-min[1])+512*q(pos[a+2]-min[2])))*8+lado[i])*64+color[i]+(uv&&!todo?trozo[i]*68719476736:0),ya=vistos.get(k);if(ya===undefined){vistos.set(k,i);es[i]=i}else es[i]=ya
   }
   const sale=new Uint32Array(total);let m=0;for(let i=0;i<total;i+=3){const a=es[de[i]],b=es[de[i+1]],c=es[de[i+2]];if(a!==b&&b!==c&&a!==c){sale[m++]=a;sale[m++]=b;sale[m++]=c}}
   return sale.slice(0,m)
@@ -41,7 +49,7 @@ const gente=(()=>{
   let h=hechas.get(clave);
   if(!h){
    const lee=n=>{const a=geo.attributes[n];if(!a)return null;if(!a.isInterleavedBufferAttribute&&a.array instanceof Float32Array)return a.array;const s=a.itemSize,r=new Float32Array(a.count*s);for(let i=0;i<a.count;i++)for(let j=0;j<s;j++)r[i*s+j]=a.getComponent(i,j);return r};
-   const junta=aligera(lee('position'),lee('normal'),lee('color'),geo.index?.array);hechas.set(clave,h={junta,sombra:junta(SOMBRA,true),v:[]})
+   const junta=aligera(lee('position'),lee('normal'),lee('color'),geo.index?.array,lee('uv'));hechas.set(clave,h={junta,sombra:junta(SOMBRA,true),v:[]})
   }
   if(!h.v[k]){
    const t=k?h.junta(PARTES[k],k===4):geo.index?.array??Uint32Array.from({length:geo.attributes.position.count},(_,i)=>i),ix=new Uint32Array(t.length+h.sombra.length);ix.set(t);ix.set(h.sombra,t.length);h.v[k]={ix:new T.BufferAttribute(ix,1),n:t.length}
@@ -190,5 +198,5 @@ const gente=(()=>{
   }
  }
  for(const v of lista){v.lejos=Math.hypot(pos.x-v.x,pos.z-v.z);if(sale(v.d)){v.talla=1;if(v.ficha&&v.lejos<CREA)crea(v)}}   // los de cerca, durante la carga
- return {lista,actualiza,guia,salta,luchador:(x,id,forma)=>aligeraActor(x,id+'/'+forma,PELEA_),crea:v=>{if(!v.actor)crea(v)},coloca,busca:nombre=>lista.find(v=>v.nombre===nombre)}
+ return {lista,actualiza,guia,salta,pisable,luchador:(x,id,forma)=>aligeraActor(x,id+'/'+forma,PELEA_),crea:v=>{if(!v.actor)crea(v)},coloca,busca:nombre=>lista.find(v=>v.nombre===nombre)}
 })();

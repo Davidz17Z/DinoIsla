@@ -67,6 +67,34 @@ OBJETO prueba-monton
   aspecto: monton
   sitio: -44.5, 62.5
 
+PERSONAJE prueba-salvaje
+  nombre: Salvaje
+  pokemon: charmander
+  sitio: -47, 67
+  pasea: no
+  salvaje: 5 m si prueba-reta
+  habla: prueba-salvaje
+
+ESCENA prueba-salvaje
+[si salvaje-prueba-salvaje = gana -> prueba-salvaje-manso]
+(Te corta el paso. Es de prueba.)
+- Pelear. -> prueba-salvaje-pelea
+- Apartarse. -> fin
+
+ESCENA prueba-salvaje-pelea
+[pelea Salvaje nivel 3 -> prueba-salvaje-gana, prueba-salvaje-pierde]
+
+ESCENA prueba-salvaje-gana
+(Has ganado. Ya no te cortará el paso.)
+
+ESCENA prueba-salvaje-pierde
+(Esta vez gana él.)
+
+ESCENA prueba-salvaje-manso
+(Ya no quiere pelear.)
+- Otra vez. -> prueba-salvaje-pelea
+- Nada. -> fin
+
 ESCENA prueba-luces-fin
 (Las dos luces se quedan encendidas.)
 

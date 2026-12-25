@@ -22,6 +22,7 @@ const dialogo=(()=>{
    else if(p.t==='meta')SABER.meta(p.texto,p.sitio);
    else if(p.t==='acompaña')COMPAÑIA.pon(p.si?p.quien:null);
    else if(p.t==='evoluciona'){partida.anota('evolucion',true);const v=con,e=escena,n=i;cierra(true);EVOLUCION.empieza(p.a,{fin(){if(GUION.escenas[e].pasos[n]&&abre(v,e,n))return}});return}
+   else if(p.t==='pelea'){const v=gente.busca(p.quien)||con;cierra(true);SALVAJES.pelea(v,p);return}
    else if(p.t==='suma')partida.anota(p.clave,(Number(partida.recuerda(p.clave))||0)+p.valor);
    else if(p.t==='gesto'||p.t==='cara'){const o=gente.busca(p.quien)?.actor;if(p.t==='gesto')o?.gesto?.(p.cual);else if(o)o.cara=p.cual||null}
    else if(p.t==='ir'&&cumple(p.si)&&!va(p.a))return

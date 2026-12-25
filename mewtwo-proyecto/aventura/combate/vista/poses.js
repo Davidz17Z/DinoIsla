@@ -112,6 +112,13 @@ const POSES=(()=>{
    'muro-roca':{...pisa,fin:{t:[-.1,0,0]}},
    gana:{pre:({t})=>({t:[-.62-.05*s(t*3),0,0],k:[-.1,0,0],c:[-.25,0,0],...ma(1.35+.35*s(t*6),-.4+.5*s(t*6-.8),1.2+.35*s(t*6-1.8),-.4+.5*s(t*6-2.6))})}
   };
+  // embestir y morder, para cualquier cuerpo; y a su manera, los de cuatro patas cortas
+  Object.assign(P,{placaje:{base:1,pre:{t:[-.2,0,0],p:1,b:[0,0,-.1]},da:{g:[.35,0,0],t:[.2,0,0],b:[0,.1,.18]},fin:{t:[-.1,0,0],p:.6}},mordisco:{base:1,pre:{t:[-.2,0,0],c:[-.35,0,0],p:.9,b:[0,0,-.08]},da:{g:[.3,0,0],c:[.2,0,0],b:[0,.06,.18]},fin:{p:.5}},
+   'testarazo-1':{base:1,pre:{t:[-.22,.12,0],p:.7},da:{g:[.34,0,0],t:[.2,-.1,0],b:[0,.05,.1]},fin:{p:.4}},'testarazo-2':{base:1,pre:{t:[-.22,-.12,0],p:.7},da:{g:[.36,0,0],t:[.22,.1,0],b:[0,.07,.12]},fin:{p:.4}},
+   paralizador:{sale:'cabeza',pre:({u,t})=>({p:.9*E(u),v:.012*u,t:[.05*s(t*14),0,.05*s(t*11)]}),da:{t:[-.1,0,0],b:[0,.09,0]},fin:{p:.7}},aullido:{sale:'boca',pre:({u})=>({t:[-.12*u,0,0],c:[-.45*E(u),0,0]}),da:{t:[-.15,0,0],c:[-.6,0,0]},fin:{p:.3}},
+   'dentellada-1@cuadrupedo-bajo':{pre:{t:[-.04,-.16,0],c:[-.15,-.2,0],p:.7,b:[0,0,-.04]},da:{t:[.04,.12,0],c:[.22,.12,0],b:[0,.01,.12]},fin:{c:[.08,.05,0],p:.3}},'dentellada-2@cuadrupedo-bajo':{pre:{t:[-.04,.16,0],c:[-.15,.2,0],p:.7,b:[0,0,-.04]},da:{t:[.04,-.12,0],c:[.22,-.12,.12],b:[0,.01,.13]},fin:{c:[.08,-.05,0],p:.3}},
+   'mordisco@cuadrupedo-bajo':{pre:{t:[.12,0,0],c:[-.18,0,0],p:1.1,b:[0,0,-.13]},da:{t:[-.12,0,0],c:[.24,0,.1],b:[0,.07,.2],...ma(.9,.5),...at(-.6,-.8)},fin:{t:[.04,0,0],c:[.12,0,0],p:.6}},
+   'aullido@cuadrupedo-bajo':{sale:'boca',pre:({u})=>({t:[-.1*u,0,0],c:[-.5*E(u),0,0],p:.4*(1-u)}),da:({t})=>({t:[-.16,0,0],c:[-.72,.05*s(t*5),0],v:.004}),fin:{c:[-.2,0,0],p:.3}}});
   // los de cuatro patas cortas: las cepas las mueve su propia animación
   Object.assign(P,{'cepa-1@cuadrupedo-bajo':{pre:{t:[-.06,-.18,0],p:.5},da:{t:[.1,.2,0],k:[.08,0,0],b:[0,0,.04]},fin:{t:[.05,.1,0],p:.3}},'cepa-2@cuadrupedo-bajo':{pre:{t:[-.06,.18,0],p:.5},da:{t:[.1,-.2,0],k:[.08,0,0],b:[0,0,.04]},fin:{t:[.05,-.1,0],p:.3}},
    'latigo-cepa@cuadrupedo-bajo':{pre:{t:[-.2,0,0],c:[-.1,0,0],p:.8,b:[0,0,-.05]},da:{t:[.16,0,0],c:[.1,0,0],p:.7,b:[0,0,.06]},fin:{t:[.06,0,0],p:.4}},

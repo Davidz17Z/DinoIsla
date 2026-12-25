@@ -90,6 +90,30 @@ Fulano: Aquí falta algo.
 
 Se oye una sola vez y sin parar el juego. En esa escena no valen las respuestas.
 
+## Un salvaje que te corta el paso
+
+```
+PERSONAJE guardian
+  nombre: Fulano
+  pokemon: charmander
+  sitio: 40, -12
+  salvaje: 5 m si puente-roto
+  habla: guardian
+
+ESCENA guardian
+[si salvaje-guardian = gana -> guardian-tranquilo]
+(Te corta el paso.)
+- Pelear. -> guardian-pelea
+- Apartarse. -> fin
+
+ESCENA guardian-pelea
+[pelea Fulano nivel 3 -> guardian-gana, guardian-pierde]
+```
+
+`salvaje: 5 m` son los metros a los que te ve (de 2 a 15). Se acerca y empieza su escena de `habla` él solo. El `si …` es opcional: hasta que se cumpla, es uno más y solo habla si le hablan.
+
+`[pelea …]` cierra la conversación y empieza la pelea ahí mismo. Después sigue por la primera escena si gana el protagonista, o por la segunda si pierde. Da experiencia. El resultado queda en la nota `salvaje-` más el id del personaje: `gana` o `pierde`. A quien ya has vencido no vuelve a cortarte el paso, pero se puede pelear otra vez hablando con él. Si en `[pelea …]` no se pone el nivel, es 3.
+
 ## Un puzle de luces
 
 ```

@@ -147,6 +147,17 @@ async function probar(cual) {
   });
   comprueba(viaje.quien === 'Charmander' && viaje.sigue < 3 && viaje.lejos < 4 && viaje.solo, 'el compañero sigue al jugador y aparece si se aleja: ' + JSON.stringify(viaje));
   comprueba(viaje.coge && viaje.apunta && viaje.da && viaje.toca && viaje.fin === 'prueba-luces-fin' && viaje.nota === true && viaje.guion === '[0,"Fulano","Ve allá",[3,-4],false]', 'lanzar con mira y puzle de luces: ' + JSON.stringify(viaje));
+  // Un salvaje: ve al jugador, se acerca, habla, pelea en el sitio y la charla sigue según quién gane. Después ya no reta
+  const salvaje = await p.evaluate(async () => {
+    const era = prota.prueba, r = {}, v = gente.lista.find(v => v.d.id === 'prueba-salvaje'), espera = (f, n = 300) => { for (let i = 0; i < n && !f(); i++) __step(4); return !!f(); };
+    eligePersonaje('astreo', null); prota.ponPrueba(true); partida.anota('prueba-reta', true); cine.sitio(v.x + 4.2, v.z, true); r.antes = v.lejos; r.habla = espera(() => dialogo.escena === 'prueba-salvaje'); r.cerca = v.lejos;
+    for (let i = 0; i < 40 && dialogo.con; i++) { if (dialogo.opciones) dialogo.elige(0); else dialogo.pulsa(); __step(6); }
+    r.pelea = PELEA.activa && PELEA.rival.especie; const n = PROGRESO.individuo.exp; for (let i = 0; i < 400 && PELEA.activa; i++) { const b = PELEA.b; if (b.fase === 'lucha' && i > 60) { b.fase = 'fin'; b.ganador = 0; b.avisos.di('fin-pelea', {ganador: 0}); } __step(4); }
+    r.exp = PROGRESO.individuo.exp > n; r.nota = partida.recuerda('salvaje-prueba-salvaje'); r.sigue = espera(() => dialogo.escena === 'prueba-salvaje-gana'); dialogo.cierra(); cine.sitio(v.x + 20, v.z - 8, true); __step(60); cine.sitio(v.x + 4, v.z, true); r.paz = !espera(() => dialogo.con || v.mando, 40);
+    for (const k of ['prueba-reta', 'salvaje-prueba-salvaje']) partida.anota(k, undefined); prota.ponPrueba(era); __step(5);
+    const g = leeGuion('PERSONAJE a\nnombre: A\npokemon: x\nsitio: 1, 2\nsalvaje: 5 m si b\nhabla: c\nESCENA c\n[pelea A nivel 7 -> c, fin]', ['x']); r.guion = JSON.stringify([g.errores.length, g.gente[0].salvaje, g.gente[0].retaSi.clave, g.escenas.c.pasos[0]]); return r;
+  });
+  comprueba(salvaje.habla && salvaje.cerca < 2.6 && salvaje.pelea === 'charmander' && salvaje.exp && salvaje.nota === 'gana' && salvaje.sigue && salvaje.paz && salvaje.guion === '[0,5,"b",{"t":"pelea","quien":"A","nivel":7,"gana":"c","pierde":"fin"}]', 'un salvaje reta, pelea y la charla sigue: ' + JSON.stringify(salvaje));
   comprueba(!errores.length, 'sin errores' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await navegador.close();
 }
