@@ -116,7 +116,7 @@ const objetos=(()=>{
  // ---- piedra labrada con una estrella que se enciende: sello (de pie) y losa (en el suelo). v.brilla(k), de 0 a 1 ----
  let labrada=null;const canto=()=>labrada??=new T.MeshLambertMaterial({color:0x8c8f86,vertexColors:true});
  function gasta(g,n){   // canto comido y manchas, para que no parezca nueva
-  g=g.toNonIndexed();const p=g.attributes.position,c=[],r=(x,y,z)=>terreno.ruido(x*9+3+y*5,z*9+y*7);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=r(x,y,z)-.5,k=1+q*n;p.setXYZ(i,x*k,y,z*k);const t=.78+.5*q;c.push(t,t*1.01,t*.95)}
+  if(g.index)g=g.toNonIndexed();const p=g.attributes.position,c=[],r=(x,y,z)=>terreno.ruido(x*9+3+y*5,z*9+y*7);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=r(x,y,z)-.5,k=1+q*n;p.setXYZ(i,x*k,y,z*k);const t=.78+.5*q;c.push(t,t*1.01,t*.95)}
   g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g
  }
  // Estrella de ocho puntas, con las cuatro largas en cruz; r: radio, d: grueso de los rayos

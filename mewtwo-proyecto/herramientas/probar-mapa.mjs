@@ -135,6 +135,18 @@ async function probar(cual) {
   const ida = await cambia('bosque-prueba'), limpio = await p.evaluate(() => localStorage.getItem('aventura-partida')), vuelta = await cambia('bosque-inicial');
   const sigue = await p.evaluate(() => { [...document.querySelectorAll('#partida button')].find(b => /Continuar/.test(b.textContent))?.click(); __step(60); return +Math.hypot(pos.x + 3, pos.z - 55).toFixed(1); });
   comprueba(antes === 'bosque-inicial' && ida === 'bosque-prueba' && !limpio && vuelta === 'bosque-inicial' && sigue < 2, 'cada mapa guarda su partida y se cambia en Ajustes: ' + JSON.stringify([antes, ida, !!limpio, vuelta, sigue]));
+  // Compañero, puntería y puzle: con lo de prueba del guion. Le sigue andando, aparece si se aleja, y las dos luces a la vez terminan el puzle
+  const viaje = await p.evaluate(async () => {
+    const era = prota.prueba, r = {}, va = (x, z) => { cine.sitio(x, z, true); __step(30); }, v = n => gente.lista.find(v => v.d.id === n), mirar = o => { face = Math.atan2(o.x - pos.x, o.z - pos.z); fwd.set(Math.sin(face), 0, Math.cos(face)); __step(3); };
+    eligePersonaje('astreo', null); prota.ponPrueba(true); va(-46, 62); COMPAÑIA.pon('Charmander'); __step(20); r.quien = COMPAÑIA.quien?.nombre; camYaw = -PI / 2; keys.KeyW = true; __step(150); keys.KeyW = false; __step(90); r.sigue = COMPAÑIA.quien.lejos; va(-20, 58); __step(20); r.lejos = COMPAÑIA.quien.lejos;
+    va(-44.5, 63.4); mirar(v('prueba-monton')); r.coge = dialogo.usa(dialogo.cerca) && LANZA.lleva; __step(40); const b = v('prueba-sello-b');
+    for (let i = 0; i < 60; i++) { const dx = b.x - cam.position.x, dz = b.z - cam.position.z, f = cam.getWorldDirection(vec()), y = Math.atan2(dx, dz) - Math.atan2(f.x, f.z), q = Math.atan2(b.y + .3 - bosque.base - cam.position.y, Math.hypot(dx, dz)) - Math.asin(f.y); camYaw += Math.atan2(Math.sin(y), Math.cos(y)) * .4; pitch = clamp(pitch - q * .4, -.49, 1.04); __step(1); }
+    r.apunta = !!LANZA.meta; dialogo.usa(dialogo.cerca); __step(90); r.da = b.queda > 0; const a = v('prueba-sello-a'); va(-43.5, 63.7); mirar(a); r.toca = dialogo.usa(dialogo.cerca); for (let i = 0; i < 20 && !dialogo.con; i++) __step(15);
+    r.fin = dialogo.escena; r.nota = partida.recuerda('prueba-luces'); dialogo.cierra(); __step(5); COMPAÑIA.pon(null); partida.anota('prueba-luces', undefined); prota.ponPrueba(era); __step(5); r.solo = !COMPAÑIA.quien;
+    const g = leeGuion('ESCENA a\n[acompaña Fulano]\n[meta Ve allá en 3, -4]\nX: ya\n[se queda Fulano]'); r.guion = JSON.stringify([g.errores.length, g.escenas.a.pasos[0].quien, g.escenas.a.pasos[1].texto, g.escenas.a.pasos[1].sitio, g.escenas.a.pasos[3].si]); return r;
+  });
+  comprueba(viaje.quien === 'Charmander' && viaje.sigue < 3 && viaje.lejos < 4 && viaje.solo, 'el compañero sigue al jugador y aparece si se aleja: ' + JSON.stringify(viaje));
+  comprueba(viaje.coge && viaje.apunta && viaje.da && viaje.toca && viaje.fin === 'prueba-luces-fin' && viaje.nota === true && viaje.guion === '[0,"Fulano","Ve allá",[3,-4],false]', 'lanzar con mira y puzle de luces: ' + JSON.stringify(viaje));
   comprueba(!errores.length, 'sin errores' + (errores.length ? ': ' + errores.join(' | ') : ''));
   await navegador.close();
 }
