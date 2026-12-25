@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Menos memoria, menos sonido y menos tirones (v43)
+
+- **Memoria.** Los sonidos y la música venían como texto dentro de la página (unos 30 MB que nunca se soltaban): `arranque.html` los pasa a archivos y quita el texto. Las texturas sueltan su copia al llegar a la tarjeta gráfica (`sueltaDatos`, `recursos.js`). El canto de pájaros largo se queda en 30 s que se repiten sin costura (`corta`, `espacio.js`).
+- **Dibujos de los personajes en el móvil**: como mucho de 1024 (512 en «Baja»), abiertos sin parar el juego y mandados a la gráfica antes de que se vean (`window.TOPE_DIBUJO`, `huesos.js`; la arena no lo usa).
+- **Sonidos fabricados en otro hilo** (`taller`, `espacio.js`): alguno paraba el juego un cuarto de segundo. Si el navegador no deja, se hacen como antes.
+- **El sonido cuesta menos**: en el móvil trabaja a 32 000 muestras por segundo, y la salida de los menús se duerme cuando no suena nada.
+- **Materiales**: se terminan de preparar durante la carga.
+- **Modo ahorro** (`mundo.ahorro`, móvil, desde media escalera de calidad): sombras un cuadro sí y otro no, los demás personajes a la mitad de cuadros, sin eco del bosque ni sonidos menudos. Hay un último escalón sin hierba. Se pone y se quita solo.
+- **Diagnóstico**: cuenta los tirones de más de 50 ms y dice cuánto duró el peor.
+
 ## 2026-12-24 · Claude · El móvil vuelve a ir ligero
 
 Diagnóstico de un Mali-G57 a 2392×1080 en Ultra: 14 FPS. El 23 iba a 55 en el mismo teléfono; desde entonces la imagen y el procesador costaban casi el doble. Todo esto es solo del móvil, salvo lo que se dice:

@@ -48,7 +48,11 @@ function patronHueso(modelo){
  const mapas=(g.textures||[]).map(t=>{
   const im=g.images[t.source],v=g.bufferViews[im.bufferView],x=new T.Texture(),img=new Image(),ini=bin+(v.byteOffset||0);
   x.flipY=false;x.colorSpace=T.SRGBColorSpace;x.wrapS=x.wrapT=T.RepeatWrapping;x.anisotropy=mobile?2:8;
-  img.onload=()=>{x.image=img;x.needsUpdate=true;if(!--falta.n)for(const m of falta.lista.splice(0))m.visible=true;URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(new Blob([u.buffer.slice(ini,ini+v.byteLength)],{type:im.mimeType}));return x
+  const trozo=new Blob([u.buffer.slice(ini,ini+v.byteLength)],{type:im.mimeType}),lista=i=>{x.image=i;x.needsUpdate=true;if(!--falta.n)for(const m of falta.lista.splice(0))m.visible=true},abre=()=>{img.onload=()=>{lista(img);URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(trozo)};
+  // Con un tope de tamaño (la aventura en el móvil), se abre aparte, sin parar el juego, y se manda a la gráfica en cuanto está
+  const tope=window.TOPE_DIBUJO;if(!tope||!window.createImageBitmap)abre();
+  else (async()=>{const o={premultiplyAlpha:'none',colorSpaceConversion:'none'};let b=await createImageBitmap(trozo,o);const k=tope/Math.max(b.width,b.height);if(k<1){const c=await createImageBitmap(b,{...o,resizeWidth:Math.round(b.width*k),resizeHeight:Math.round(b.height*k),resizeQuality:'high'});b.close();b=c}x.onUpdate=()=>{x.onUpdate=null;x.image={width:b.width,height:b.height};b.close()};lista(b);renderer.initTexture(x)})().catch(()=>{if(!x.image)abre()});
+  return x
  });
  const piel=g.skins[0],inv=lee(piel.inverseBindMatrices),padre=new Map();g.nodes.forEach((n,i)=>{for(const h of n.children||[])padre.set(h,i)});
  const huesos=piel.joints.map((j,k)=>{const m=new T.Matrix4().fromArray(inv,k*16).invert(),p=vec(),q=new T.Quaternion(),s=vec();m.decompose(p,q,s);return {nombre:limpiaHueso(g.nodes[j].name||'h'+k),padre:piel.joints.indexOf(padre.get(j)),p,q}});
@@ -96,7 +100,7 @@ function creaEsqueleto(ficha,opc={}){
  const inversas=patron.huesos.map(h=>new T.Matrix4().compose(h.p,h.q,vec(1,1,1)).invert()),esqueleto=new T.Skeleton(huesos,inversas),mallas={},materiales=new Map(),cambia={};
  for(const p of patron.partes){
   const k=p.mapa||p.color.join();if(!materiales.has(k)){const caras=ficha.modelo.caras?.[p.nombre];let mapa=p.mapa;
-   if(caras){mapa=p.mapa.clone();cambia[caras]=mapa;if(patron.falta.n)patron.falta.lista.push({set visible(_){mapa.needsUpdate=true}});else mapa.needsUpdate=true}   // esta pieza cambia de dibujo: ojos o boca
+   if(caras){mapa=p.mapa.clone();cambia[caras]=mapa;if(patron.falta.n)patron.falta.lista.push({set visible(_){mapa.version++}});else mapa.version++}   // esta pieza cambia de dibujo: ojos o boca
    const m=luzPropia(new T.MeshLambertMaterial({map:mapa,side:T.DoubleSide}),ficha.modelo.luz);if(!p.mapa)m.color.setRGB(...p.color);else m.color.setScalar(ficha.modelo.brillo??1.35);if(patron.falta.n){m.visible=false;patron.falta.lista.push(m)}materiales.set(k,m)}
   const o=new T.SkinnedMesh(p.geo,materiales.get(k));o.userData.conLuz=true;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;cuerpo.add(o);o.bind(esqueleto,new T.Matrix4());mallas[p.nombre]=o
  }

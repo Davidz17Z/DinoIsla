@@ -68,14 +68,14 @@ const vegetacion=(()=>{
    for(let y=0;y<l;y++)for(let x=0;x<l;x++){const a=((q+(y*q/l|0))*n+q+(x*q/l|0))*4,k=((l+y)*N2+l+x)*4;todo[k]=px[a];todo[k+1]=px[a+1];todo[k+2]=px[a+2];todo[k+3]=255}
   }
   const t=new T.DataTexture(todo,N2,N2);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;
-  t.anisotropy=Math.min(gfx.aniso,4);t.needsUpdate=true;return t
+  t.anisotropy=Math.min(gfx.aniso,mobile?2:4);t.needsUpdate=true;return sueltaDatos(t)
  })();
 
  // ---- corteza de verdad: placas alargadas con grietas hondas entre ellas, y vetas finas encima. R y G, hacia dónde mira cada punto (relieve);
  // B, altura (1 placa, 0 fondo de la grieta); A, manchas suaves (para el musgo). Se repite sin costuras ----
  const RELIEVE=preset!=='baja';
  const cortezaTex=(()=>{
-  const pone=(px,n)=>{const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,mobile?2:8);t.needsUpdate=true;return t},g=pixelesDe('corteza');
+  const pone=(px,n)=>{const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,mobile?2:8);t.needsUpdate=true;return sueltaDatos(t)},g=pixelesDe('corteza');
   const n=mobile?256:512,al=new Float32Array(n*n),man=new Float32Array(n*n),px=new Uint8Array(n*n*4);
   const h=(i,j,k)=>{let t=Math.imul(i*374761393+j*668265263+k*974634533^0x5bf03635,1274126177);t^=t>>>15;t=Math.imul(t,2246822519);return ((t^t>>>13)>>>0)/4294967296};
   const mod=(a,b)=>(a%b+b)%b,val=(x,y,px,py,k)=>{const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j),i0=mod(i,px),i1=mod(i+1,px),j0=mod(j,py),j1=mod(j+1,py);return lerp(lerp(h(i0,j0,k),h(i1,j0,k),u),lerp(h(i0,j1,k),h(i1,j1,k),u),v)};

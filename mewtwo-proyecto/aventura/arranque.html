@@ -9,8 +9,12 @@ try{
 // La resolución dinámica pudo quedarse apagada cuando el juego era mucho más ligero, y sin ella no puede ir fluido en equipos justos: se enciende una
 // sola vez. Quien la apague después, la tendrá apagada.
 try{if(!localStorage.getItem('aventura-dinamica')){localStorage.setItem('aventura-dinamica','1');const g=JSON.parse(localStorage.getItem('mewtwoGraficos'));if(g&&!+g.dyn){g.dyn=1;localStorage.setItem('mewtwoGraficos',JSON.stringify(g))}}}catch{}
+// En el móvil, los dibujos de los personajes se abren a un tamaño razonable: en su pantalla no se ven más finos, y ocupaban cuatro veces más memoria
+if(__MOVIL__){let q='';try{q=JSON.parse(localStorage.getItem('mewtwoGraficos'))?.preset}catch{}window.TOPE_DIBUJO=q==='baja'?512:1024}
 (async()=>{
  const listas=window.IMAGENES_AVENTURA={},respira=()=>new Promise(f=>setTimeout(f,0));
+ // Los sonidos vienen escritos en letras dentro de la página: se pasan a archivos de verdad y se sueltan las letras (eran 30 MB ocupados siempre)
+ const archivos=window.ARCHIVOS_AVENTURA=new Map(),sonidos=(async()=>{for(const s of document.querySelectorAll('script[id^="archivo-"]'))try{archivos.set(s.id.slice(8),await (await fetch('data:audio/mpeg;base64,'+s.textContent)).blob());s.remove()}catch{}})();
  await Promise.all([...document.querySelectorAll('script[data-imagen]')].map(async s=>{
   try{
    const i=new Image();i.src='data:image/webp;base64,'+s.textContent;await i.decode();
@@ -18,7 +22,9 @@ try{if(!localStorage.getItem('aventura-dinamica')){localStorage.setItem('aventur
   }catch(e){console.warn('No se abre el dibujo '+s.dataset.imagen,e)}
   s.remove()
  }));
+ await sonidos;
  for(const s of document.querySelectorAll('script[data-juego]')){await respira();const n=document.createElement('script');n.textContent=s.textContent;s.remove();document.body.append(n);n.remove()}
+ for(const n in listas)delete listas[n];   // ya están en la tarjeta gráfica
  window.juegoPuesto=true
 })();
 </script>

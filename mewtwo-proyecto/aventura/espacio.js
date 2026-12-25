@@ -76,14 +76,26 @@ const espacio=(()=>{
  function graba(q){
   const o=GRABADO[q];if(!o||o.mal||!hayArchivo(o.f||q))return false;if(o.va)return true;o.va=true;abriendo++;
   sonidoDe(o.f||q,{hz:mobile?Math.min(o.hz||32000,24000+8000*!o.hz):o.hz||0}).then(b=>{
-   if(o.s){b.vuelta=[.1,.1+Math.min(o.s,b.duration-.15)];hechos.set(q,[b]);return}
+   if(o.s){if(mobile&&o.s>34)b=corta(b,30);b.vuelta=[.1,.1+Math.min(o.s,b.duration-.15)];hechos.set(q,[b]);return}
    const R=b.sampleRate,d=b.getChannelData(0),l=[];for(let i=0;i<o.n;i++){
     const a=i*o.casilla*R|0,z=Math.min(d.length,a+o.casilla*R|0);let m=0,k=a;for(let j=a;j<z;j++)m=Math.max(m,Math.abs(d[j]));if(m<.01)continue;while(Math.abs(d[k])<m*.05)k++;k=Math.max(a,k-R*.002|0);
     const c=audio.createBuffer(1,Math.min(z-k,o.dura*R|0),R);c.getChannelData(0).set(d.subarray(k,k+c.length));l.push(c)}
    if(!l.length)throw Error('vacío');l.fijo=true;hechos.set(q,l)
   }).catch(e=>{console.warn('No se abre el sonido '+q,e);o.mal=true;if(HACE[q])cola.push(q)}).finally(()=>abriendo--);return true
  }
- function hecho(q){let b=hechos.get(q);if(!b){const d=HACE[q]();b=audio.createBuffer(1,d.length,HZ);b.getChannelData(0).set(d);hechos.set(q,[b]);b=hechos.get(q)}else if(!b.fijo&&b.length<(VARIAS[q]||1)&&random()<.4){const d=HACE[q](),n=audio.createBuffer(1,d.length,HZ);n.getChannelData(0).set(d);b.push(n)}return uno(b)}
+ // De un fondo largo, 30 s que vuelven a empezar sin que se note: abierto entero ocupaba 17 MB
+ function corta(b,S){const R=b.sampleRate,L=S*R|0,F=.6*R|0,z=.1*R+L|0,k0=R,o=audio.createBuffer(b.numberOfChannels,z+(.05*R|0),R);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),s=o.getChannelData(c);for(let i=0;i<s.length;i++){const u=clamp((i-z+F)/F);s[i]=u<=0?d[k0+i]:u>=1?d[k0+i-L]:d[k0+i]*Math.sqrt(1-u)+d[k0+i-L]*Math.sqrt(u)}}return o}
+ // Los sonidos se fabrican aparte, en otro hilo: hacerlos aquí paraba el juego hasta un cuarto de segundo. Si no se puede, aquí, como siempre
+ const encargos=new Set();let taller=null;
+ const guardaHecho=(q,d)=>{const b=audio.createBuffer(1,d.length,HZ);b.getChannelData(0).set(d);const l=hechos.get(q);if(l){if(!l.fijo)l.push(b)}else hechos.set(q,[b])};
+ try{
+  const fijas={rnd,uno,lienzo,pico,cose,golpe,grano,clamp,lerp,smooth,ramp},texto='const HZ='+HZ+',PI=Math.PI,TAU=PI*2,{sin,cos,exp,random}=Math;'+Object.entries(fijas).map(([n,f])=>/^function/.test(f)?f:'const '+n+'='+f).join(';\n')+';\n'+[silbo,burbuja,soplo].join('\n')+'\nconst HACE={'+Object.values(HACE).join(',\n')+'};onmessage=e=>{const d=HACE[e.data]();postMessage([e.data,d],[d.buffer])}';
+  const u=URL.createObjectURL(new Blob([texto],{type:'text/javascript'}));taller=new Worker(u);
+  taller.onmessage=({data:[q,d]})=>{encargos.delete(q);guardaHecho(q,d)};
+  taller.onerror=e=>{e.preventDefault?.();console.warn('Los sonidos se fabrican sin ayuda:',e.message);taller=null;for(const q of encargos)cola.push(q);encargos.clear()}
+ }catch{taller=null}
+ const encarga=q=>{if(encargos.has(q))return;if(taller){encargos.add(q);taller.postMessage(q)}else guardaHecho(q,HACE[q]())};
+ function hecho(q){const b=hechos.get(q);if(!b.fijo&&b.length<(VARIAS[q]||1)&&random()<.4)encarga(q);return uno(b)}
 
  // ================= la mezcla =================
  let bus=null,ecos=null,lento=0;const cola=[];
@@ -172,9 +184,9 @@ const espacio=(()=>{
   // agua
   cascadas.forEach((s,i)=>{fuente('salto'+i,'salto',s.x,s.a+1,s.z+2,.8,58)});
   const d=dAgua(aqui.x,aqui.z);if(d<26){orillaCerca(d);const rio=terreno.dRio?1-ramp(terreno.dRio(rx,rz)-(terreno.dRio.punto??2.3),.6,4):1,y=terreno.nivel(rx,rz);fuente('arroyo','arroyo',rx,y,rz,.95,24,rio);fuente('orilla','orilla',rx,y,rz,.75,14,1-rio)}else{fuente('arroyo','arroyo',0,1e4,0,.42,24);fuente('orilla','orilla',0,1e4,0,.2,14)}
-  setas.forEach(([x,y,z],i)=>fuente('hongo'+i,'hongo',x,y,z,.13,13,1,[1,.75,1.125,.5,1.5][i%5]));
+  setas.forEach(([x,y,z],i)=>fuente('hongo'+i,'hongo',x,y,z,.13,mundo.ahorro?6:13,1,[1,.75,1.125,.5,1.5][i%5]));
   // grillos: en lo oscuro, entre la hierba; se callan si uno se acerca
-  for(let i=0;i<2;i++){const n=nota['g'+i]??={x:1e5,z:0};if(Math.hypot(n.x-aqui.x,n.z-aqui.z)>22){const a=random()*TAU;n.x=aqui.x+cos(a)*rnd(8,17);n.z=aqui.z+sin(a)*rnd(8,17)}const c=Math.hypot(n.x-aqui.x,n.z-aqui.z);fuente('grillo'+i,'grillo',n.x,altura(n.x,n.z)+.2,n.z,.06,20,Math.max(media,.25*bosqueCerca)*ramp(c,2.5,5)*(1-dentro),1-.07*i)}
+  for(let i=0;i<2;i++){const n=nota['g'+i]??={x:1e5,z:0};if(Math.hypot(n.x-aqui.x,n.z-aqui.z)>22){const a=random()*TAU;n.x=aqui.x+cos(a)*rnd(8,17);n.z=aqui.z+sin(a)*rnd(8,17)}const c=Math.hypot(n.x-aqui.x,n.z-aqui.z);fuente('grillo'+i,'grillo',n.x,altura(n.x,n.z)+.2,n.z,.06,20,Math.max(media,.25*bosqueCerca)*ramp(c,2.5,5)*(1-dentro)*(mundo.ahorro?0:1),1-.07*i)}
   if(ambiente.volumen<.4||aire>26)return;
   // pájaros: abajo y arriba muchos, en la niebla pocos. Uno canta y a veces otro le contesta desde otro lado
   pajaro-=dt*(calma?.12:1);if(pajaro<=0){
@@ -214,16 +226,16 @@ const espacio=(()=>{
  function sigue(dt,base){
   if(!prepara())return;
   lento+=dt;if(dt>=1||audio.state!=='running')return;
-  if(cola.length&&lento>(mobile?.25:.07)&&(!mobile||!abriendo)){const q=cola.shift();if(!hechos.has(q)&&!graba(q)&&HACE[q])hecho(q);lento=0;return}   // uno por turno
+  if(cola.length&&lento>(mobile?.25:.07)&&(!mobile||!abriendo)){const q=cola.shift();if(!hechos.has(q)&&!graba(q)&&HACE[q])encarga(q);lento=0;return}   // uno por turno
   aqui.set(pos.x,base+pos.y+fichaJugador().altura*.8,pos.z);giro.copy(cam.quaternion).invert();
   turno+=dt;if(turno<.085)return;const t=turno;turno=0;
   const c=terreno.enCueva&&aqui.y<12&&!mundo.cine?1-ramp(terreno.enCueva(aqui.x,aqui.z),.55,1.3):0;cueva=lerp(cueva,c,1-exp(-t*5));
   bus.gain.setTargetAtTime(muted?0:(mobile?.95:.85)*ambiente.volumen*(typeof dialogo!=='undefined'&&dialogo.con?.55:1),audio.currentTime,ambiente.volumen?.25:.05);
-  for(const [k,v] of [['bosque',1-cueva],['cueva',cueva]]){const e=ecos[k],hay=v>.02&&!muted;if(hay!==e.puesto){e.puesto=hay;hay?e.f.connect(e.c):e.f.disconnect()}e.g.gain.setTargetAtTime(hay?e.vol*v*(.35+.65*(1-luz.aqui)):0,audio.currentTime,.2)}
+  for(const [k,v] of [['bosque',1-cueva],['cueva',cueva]]){const e=ecos[k],hay=v>.02&&!muted&&!(mundo.ahorro&&k==='bosque');if(hay!==e.puesto){e.puesto=hay;hay?e.f.connect(e.c):e.f.disconnect()}e.g.gain.setTargetAtTime(hay?e.vol*v*(.35+.65*(1-luz.aqui)):0,audio.currentTime,.2)}
   lugar(t);if(!mundo.cine)campanas()
  }
  let turno=0;
  mundo.pisada=pisada;mundo.caida=caida;
- return {actualiza,suena,asusta,tiembla,piso,cuenta,hechos,get listo(){return !!bus&&!cola.length&&!abriendo},get cueva(){return cueva},get fuentes(){return Object.keys(fuentes)},get fondos(){return Object.fromEntries(Object.entries(fondos).map(([k,o])=>[k,+o.v.toFixed(3)]))},get pisa(){return ultima},HACE,
+ return {actualiza,suena,asusta,tiembla,piso,cuenta,hechos,get listo(){return !!bus&&!cola.length&&!abriendo&&!encargos.size},get enTaller(){return !!taller},get cueva(){return cueva},get fuentes(){return Object.keys(fuentes)},get fondos(){return Object.fromEntries(Object.entries(fondos).map(([k,o])=>[k,+o.v.toFixed(3)]))},get pisa(){return ultima},HACE,
   get cascos(){return cascos},set cascos(v){cascos=v;guarda('cascos',v?'1':'0');if(bus)for(const k in fuentes){fuentes[k].s.stop();fuentes[k].c.suelta();delete fuentes[k]}},get vibra(){return vibra},set vibra(v){vibra=v;guarda('vibra',v?'1':'0');if(v)tiembla(25)}}
 })();

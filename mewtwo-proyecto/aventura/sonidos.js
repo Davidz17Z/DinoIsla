@@ -1,7 +1,7 @@
 // Sonidos de los menús y los diálogos, hechos con notas (sin archivos). Van en su propia salida: en pausa, el sonido del juego se para y el
 // de los menús no. Con «Sonido: No» tampoco suenan. Uso: SONIDOS.toca('elige').
 const SONIDOS=(()=>{
- let ac=null,sale=null,ruido=null,ultimo={};
+ let ac=null,sale=null,ruido=null,ultimo={},siesta=0;
  const NOTAS=[587.33,659.25,739.99,880,987.77,1174.66,1318.51,1479.98,1760];   // re mayor pentatónica: cualquier orden suena bien
  function abre(){
   if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return true}
@@ -42,7 +42,7 @@ const SONIDOS=(()=>{
   habla:f=>nota(f,.032,.07,0,.05)                                               // letras de un diálogo
  };
  function toca(que,dato){
-  if(muted||!GUI.cfg.vol||document.hidden||!HACE[que])return;const t=performance.now();if(t-(ultimo[que]??-1e9)<(que==='habla'?42:30))return;ultimo[que]=t;if(abre())HACE[que](dato)
+  if(muted||!GUI.cfg.vol||document.hidden||!HACE[que])return;const t=performance.now();if(t-(ultimo[que]??-1e9)<(que==='habla'?42:30))return;ultimo[que]=t;if(abre()){HACE[que](dato);clearTimeout(siesta);siesta=setTimeout(()=>ac.suspend().catch(()=>{}),4500)}   // sin nada que sonar, su salida se apaga: encendida gasta procesador todo el rato
  }
  // Cada uno habla con su tono: sale de su nombre, así que siempre es el mismo
  const voz=n=>{let h=7;for(const c of n||'')h=(h*31+c.charCodeAt(0))%997;return 190+h%14*22};

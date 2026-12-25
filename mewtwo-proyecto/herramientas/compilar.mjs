@@ -99,7 +99,7 @@ for (const s of SALIDAS) {
     }).join('\n');
     base = pon(base, '</main><script>', '</main>' + etiquetas + '<script>');
     base = pon(pon(base, '<script>\n{{juego}}', '<script type="text/plain" data-juego>\n{{juego}}'), '<script>\n{{selector}}', '<script type="text/plain" data-juego>\n{{selector}}');
-    base = pon(base, '</body>', lee('aventura/arranque.html') + '</body>');
+    base = pon(base, '</body>', pon(lee('aventura/arranque.html'), '__MOVIL__', String(s.movil)) + '</body>');
   }
   let html = pon(base, '{{estilos}}', lee('src/ui/estilos.css'));
   html = pon(html, '{{licencia-three}}', lee('vendor/three/LICENSE'));

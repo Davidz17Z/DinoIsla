@@ -88,7 +88,7 @@ const terreno=(()=>{
  const capas=(()=>{
   const a=pixelesDe('suelo-color'),b=pixelesDe('suelo-forma');if(!a||!b)return null;const n=a.width,k=a.height/n,q=a.data,f=b.data;
   for(let i=0;i<q.length;i+=4)q[i+3]=f[i+2];   // la altura, con el color
-  const hace=(d,srgb)=>{const t=new T.DataArrayTexture(d,n,n,k);if(srgb)t.colorSpace=T.SRGBColorSpace;t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(ANISO,mobile?2:4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return {value:t}};
+  const hace=(d,srgb)=>{const t=new T.DataArrayTexture(d,n,n,k);if(srgb)t.colorSpace=T.SRGBColorSpace;t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(ANISO,mobile?2:4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return {value:sueltaDatos(t)}};
   return {color:hace(q,true),forma:hace(f)}
  })();
  // capaC: color (rgb, 1 = la media) y altura (a); capaN: hacia dónde mira, en los ejes de la textura (x a la derecha, y hacia abajo)

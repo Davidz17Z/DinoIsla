@@ -106,11 +106,19 @@ const luz=(()=>{
    #endif
    vLuz=ir*.3183099;}`);
   B.fragmentShader=`#define LAMBERT
-uniform vec3 diffuse,emissive;uniform float opacity;varying vec3 vLuz;varying vec3 vViewPosition;varying vec3 vNormal;
+uniform vec3 diffuse,emissive;uniform float opacity;varying vec3 vLuz;varying vec3 vViewPosition;
+#ifndef FLAT_SHADED
+varying vec3 vNormal;
+#endif
 ${['common','color_pars_fragment','uv_pars_fragment','map_pars_fragment','alphamap_pars_fragment','alphatest_pars_fragment','emissivemap_pars_fragment','fog_pars_fragment','clipping_planes_pars_fragment'].map(k=>'#include <'+k+'>').join('\n')}
 void main() {
 #include <clipping_planes_fragment>
-vec4 diffuseColor=vec4(diffuse,opacity);vec3 totalEmissiveRadiance=emissive,normal=normalize(vNormal);
+vec4 diffuseColor=vec4(diffuse,opacity);vec3 totalEmissiveRadiance=emissive;
+#ifdef FLAT_SHADED
+vec3 normal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+#else
+vec3 normal=normalize(vNormal);
+#endif
 ${['map_fragment','color_fragment','alphamap_fragment','alphatest_fragment','emissivemap_fragment'].map(k=>'#include <'+k+'>').join('\n')}
 vec3 outgoingLight=diffuseColor.rgb*vLuz+totalEmissiveRadiance;
 ${['opaque_fragment','tonemapping_fragment','colorspace_fragment'].map(k=>'#include <'+k+'>').join('\n')}
