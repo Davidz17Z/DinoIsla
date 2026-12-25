@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Guía hasta la meta, puzle con la chispa, ruinas nuevas y gráficos sin recargar (v56)
+
+- **`aventura/gui/guia.js`**: cuando la meta tiene sitio, un hilo de motas de luz va por donde se puede andar (esquiva árboles, rocas y agua honda), una columna de luz marca el sitio y una estrella en pantalla dice los metros. También sale la ruta en el mapa. Ajustes → Interfaz: siempre, solo al perderse o nunca.
+- **El rumbo ya no desaparece** al explorar. Se puede poner «Al girar» o «Nunca». El texto de la meta también se queda, más tenue.
+- **`aventura/chispa.js`**: disparar con la mano fuera de las peleas. Un sello con `responde: chispa` solo se enciende de un disparo. La primera vez que se toca un sello `mano` de un ENIGMA con `aprende: escena`, el protagonista descubre que sabe hacerlo.
+- **`aventura/mapas/ruinas.js` y `aventura/canales.js`**: las ruinas del bosque inicial, labradas de nuevo: anillos de losas, columnas, tambores caídos, una puerta y canales por los que corre la luz de cada sello encendido.
+- **`aventura/punto.js`**: si el juego se cierra o se reinicia a mitad de una escena, de una pelea de la historia o de una conversación larga, «Continuar» sigue ahí.
+- **`aventura/gui/imagen.js`**: los gráficos se cambian al momento, sin recargar. Lo que se construye al cargar (detalle del bosque, texturas, bordes suaves, poner o quitar del todo las sombras) queda para la próxima vez, o con «Reiniciar ahora y volver aquí».
+- **Andar con calma**: capacidad `paseo` (m/s) para quien tenga un paso propio al pasear.
+- **`horno.censo`**: la cuenta de plantas de la luz calculada se hace antes de colocar las ruinas; ellas no la cambian.
+- **De prueba**: el ENIGMA `prueba-chispa`, en el modo prueba.
+
 ## Salvajes que te ven venir (v55)
 
 - **`aventura/salvajes.js`**: un PERSONAJE con `salvaje: 5 m` se pone alerta al ver al jugador, va hacia él rodeando árboles y rocas, y empieza su escena sin que nadie le hable. Si se le dice que no, le deja en paz hasta que se aleja y vuelve.

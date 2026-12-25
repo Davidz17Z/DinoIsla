@@ -33,6 +33,8 @@ El mundo del juego se cuenta como lo contaría alguien que mira el cielo y toma 
 | `gui/escaparate.js` | El Pokémon vivo dentro de un menú y los retratos (se dibujan con el propio modelo; no hay imágenes) |
 | `gui/fuerza.js` | Las seis estadísticas: gráfico de seis puntas (`FUERZA.astro`), nivel y naturaleza, «Avanzado» y comparación. Quien se compara va en azul **y** a trazos |
 | `gui/hud.js` | Rumbo, meta, notas, cartel de lugar y botones al explorar |
+| `gui/guia.js` | La guía hasta la meta: camino, motas, columna de luz y estrella con los metros |
+| `gui/imagen.js` | Ajustes → Imagen: aplicar los gráficos sin recargar |
 | `gui/personaje.js`, `pokedex.js`, `mapa.js`, `diario.js`, `ajustes.js` | Las páginas |
 | `menu.js` | Une las páginas: `MENU.pagina('RUTA', {titulo, icono, caja, abre, cierra, tecla})`, `MENU.ve('MAPA')` |
 
@@ -48,7 +50,7 @@ su placa (cuerpo a cuerpo, proyectil, defensa, zona, astral). Estados: `pressed`
 
 ## Accesibilidad
 
-En Ajustes → Interfaz: tamaño de letra, contraste, menos movimiento, sin destellos, cantidad de información, rumbo, meta y velocidad de los diálogos. En Controles: mano izquierda, posición, tamaño y
+En Ajustes → Interfaz: tamaño de letra, contraste, menos movimiento, sin destellos, cantidad de información, rumbo, guía hasta la meta, meta y velocidad de los diálogos. En Controles: mano izquierda, posición, tamaño y
 transparencia de cada botón. Todo se maneja con teclado y con mando. Elementos y estados llevan icono y nombre, no solo color.
 
 ## Antes y después

@@ -1,11 +1,11 @@
-// Lo que se ve al explorar: casi nada, y solo cuando hace falta. El rumbo (un arco con el norte, los sitios conocidos y tus señales) asoma al girar; la
-// meta, al cambiar y al volver de un menú; las notas nuevas pasan y se van. Los botones del móvil se visten aquí (qué hacen, en interfaz.js).
+// Lo que se ve al explorar: casi nada, y solo cuando hace falta. El rumbo (un arco con el norte, los sitios conocidos y tus señales) está siempre, o
+// solo al girar, según Ajustes; la meta se queda, más floja, mientras no cambie (el camino hasta ella, en guia.js); las notas nuevas pasan y se van. Los botones del móvil se visten aquí (qué hacen, en interfaz.js).
 const HUD=(()=>{
  document.head.insertAdjacentHTML('beforeend',`<style>
  #rumbo{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));width:min(380px,44vw);height:54px;margin-left:calc(min(380px,44vw)/-2);pointer-events:none;color:var(--crema);opacity:0;transition:opacity .35s;overflow:visible;contain:layout style}#rumbo.ve{opacity:1}
  #rumbo>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none;fill:var(--crema);filter:drop-shadow(0 1px 1px #070c1ccc)}#rumbo i{position:absolute;left:50%;top:0;font-style:normal;font:400 calc(19px*var(--k))/1 var(--titulo);text-shadow:var(--sombra);will-change:transform;white-space:nowrap}#rumbo i>*{position:absolute;transform:translate(-50%,-50%)}
  #rumbo i.n{color:var(--oro);font-size:calc(23px*var(--k))}#rumbo i.m{color:var(--hoja)}#rumbo i.s{color:var(--oro)}#rumbo i.meta .ico{width:27px;height:27px}#rumbo i .ico{width:17px;height:17px;filter:drop-shadow(0 1px 1px #070c1c)}#rumbo i small{top:19px;font:500 calc(14px*var(--k))/1 var(--texto);color:var(--crema)}
- #meta{position:absolute;left:max(24px,calc(env(safe-area-inset-left) + 12px));top:max(4.6vh,calc(env(safe-area-inset-top) + 8px));display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;max-width:min(330px,34vw);color:var(--crema);font:500 calc(18px*var(--k))/1.22 var(--texto);text-shadow:var(--sombra);pointer-events:none;opacity:0;transform:translateX(-14px);transition:opacity .35s,transform .35s var(--sale)}#meta.ve{opacity:1;transform:none}#meta .ico{width:24px;height:24px;color:var(--oro);filter:drop-shadow(0 1px 1px #070c1c)}#meta small{grid-column:2;color:var(--oro);font:400 calc(16px*var(--k))/1.1 var(--titulo)}
+ #meta{position:absolute;left:max(24px,calc(env(safe-area-inset-left) + 12px));top:max(4.6vh,calc(env(safe-area-inset-top) + 8px));display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;max-width:min(330px,34vw);color:var(--crema);font:500 calc(18px*var(--k))/1.22 var(--texto);text-shadow:var(--sombra);pointer-events:none;opacity:0;transform:translateX(-14px);transition:opacity .35s,transform .35s var(--sale)}#meta.ve{opacity:1;transform:none}#meta.ve.calla{opacity:.72}#meta .ico{width:24px;height:24px;color:var(--oro);filter:drop-shadow(0 1px 1px #070c1c)}#meta small{grid-column:2;color:var(--oro);font:400 calc(16px*var(--k))/1.1 var(--titulo)}
  #notas{position:absolute;left:max(24px,calc(env(safe-area-inset-left) + 12px));top:26%;display:grid;gap:8px;pointer-events:none}#notas div{display:flex;align-items:center;gap:10px;padding:5px 30px 5px 12px;background:var(--hoja-noche);color:var(--crema);font:500 calc(18px*var(--k))/1.1 var(--texto);animation:notaE .3s var(--sale),notaS .4s 3.200s forwards}#notas .ico{width:24px;height:24px;color:var(--oro)}#notas b{display:block;font:400 1.1em/1 var(--titulo)}@keyframes notaE{from{opacity:0;transform:translateX(-30px)}}@keyframes notaS{to{opacity:0;transform:translateX(-14px)}}
  /* un lugar nuevo: su nombre sobre un arco de cielo que se abre */
  #lugar{position:absolute;left:0;right:0;top:11vh;text-align:center;color:var(--crema);text-shadow:var(--sombra);pointer-events:none;animation:lugar 4.800s both}#lugar[hidden]{display:none}
@@ -31,7 +31,7 @@ const HUD=(()=>{
  function prepara(){   // qué hay en el arco: los cuatro rumbos, los sitios conocidos y las señales
   marcas.forEach(m=>m.o.remove());marcas=[];const pon=(html,clase,de)=>{const o=document.createElement('i');o.className=clase||'';o.innerHTML='<span>'+html+'</span>';rumbo.append(o);marcas.push({o,de,x:NaN})};
   for(const [t,g,c] of NORTE)pon(t,c,()=>g);const a=(x,z)=>()=>Math.atan2(x-pos.x,-(z-pos.z))*180/PI;
-  for(const l of terreno.LUGARES)if(bosque.vistos.has(l.id))pon(TRAZO.icono('marca'),'m',a(l.x,l.z));for(const [x,z] of SABER.marcas())pon(TRAZO.icono('poder'),'s',a(x,z));const s=SABER.sitio;if(s)pon(TRAZO.icono('poder'),'s meta',a(s[0],s[1]));ancho=rumbo.offsetWidth||380
+  for(const l of terreno.LUGARES)if(bosque.vistos.has(l.id))pon(TRAZO.icono('marca'),'m',a(l.x,l.z));for(const [x,z] of SABER.marcas())pon(TRAZO.icono('poder'),'s',a(x,z));if(SABER.sitio)pon(TRAZO.icono('poder'),'s meta',()=>{const s=SABER.sitio||[pos.x,pos.z-1];return a(s[0],s[1])()});ancho=rumbo.offsetWidth||380
  }
  let t0=0;
  function mueve(dt){
@@ -40,7 +40,7 @@ const HUD=(()=>{
   for(const m of marcas){const r=((m.de()-g+540)%360)-180,k=r/62,fuera=Math.abs(k)>1,x=Math.round(k*ancho*.48);if(m.x===x&&m.f===fuera)continue;m.x=x;m.f=fuera;m.o.style.opacity=fuera?0:(1-Math.abs(k)**4).toFixed(2);m.o.style.transform='translate3d('+x+'px,'+(16+k*k*27).toFixed(1)+'px,0)'}
  }
  // ---- la meta y las notas ----
- let quita=0;function enseña(t=SABER.meta()){if(!GUI.cfg.objetivo||!t){meta.classList.remove('ve');return}meta.innerHTML=TRAZO.icono('poder')+'<span></span>';meta.children[1].textContent=t;meta.classList.add('ve');clearTimeout(quita);quita=setTimeout(()=>meta.classList.remove('ve'),7000)}
+ let quita=0;function enseña(t=SABER.meta()){if(!GUI.cfg.objetivo||!t){meta.classList.remove('ve');return}meta.innerHTML=TRAZO.icono('poder')+'<span></span>';meta.children[1].textContent=t;meta.classList.add('ve');clearTimeout(quita);quita=setTimeout(()=>meta.classList.add('calla'),7000);meta.classList.remove('calla')}
  function nota(icono,titulo,texto){if(GUI.cfg.hud==='poca'||notas.children.length>2)return;const o=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');b.textContent=titulo;s.append(b,texto);o.innerHTML=TRAZO.icono(icono);o.append(s);notas.append(o);setTimeout(()=>o.remove(),3700)}
  // Lo de la Pokédex espera a que no haya pelea ni conversación, y lo que llega junto sale en una sola nota
  const cola={visto:[],registrado:[]};let desde=0;

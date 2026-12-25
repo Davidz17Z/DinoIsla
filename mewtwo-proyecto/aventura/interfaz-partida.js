@@ -27,12 +27,14 @@
  // ---- al abrir el juego ----
  // La escena de la caída. Preparar sus dibujos tarda un momento: antes se pone la pantalla en negro
  const escena=o=>{const d=o?.vuelve?partida.foto():null;partida.espera(true);unlock();caja.hidden=true;cine.velo.negro=1;cine.alPintar?.();togglePause(false);setTimeout(()=>caida.empieza({vuelve:d}),60)};
+ // Seguir la partida. Si se cerró a mitad de una escena de la historia, por el plano en el que iba (punto.js)
+ const continua=()=>{partida.continua();if(!PUNTO.hay)return juega();unlock();caja.hidden=true;cine.velo.negro=1;cine.alPintar?.();togglePause(false);setTimeout(()=>{if(!PUNTO.sigue()){cine.velo.negro=0;cine.alPintar?.()}},60)};
  const salida=()=>window.APP_AVENTURA?.sal?[['Salir del juego',()=>window.APP_AVENTURA.sal()]]:[];   // en el programa de PC
  const portada=()=>{
   // Todavía no ha caído nadie: detrás solo se ve el mapa
   partida.espera(true);player.visible=false;const v=MAPA.portada;pos.set(v.x,floorY(),v.z);vel.set(0,0,0);camYaw=v.giro;pitch=camPitch=v.alza;dist=v.lejos;snapCamera=true;
   pantalla('Aventura','Empieza con una escena. Mejor con sonido.',[['Empezar',()=>{partida.cambia(null);marcador();escena()},'si'],['Empezar sin la escena',()=>{player.visible=true;partida.cambia(null);marcador();juega()}],...salida()],[],false,true)};
- const inicio=()=>{const d=partida.hayGuardada;pantalla('Aventura',resumen(d)+'. Guardada '+hace(d.guardada)+'.',[['Continuar',()=>{partida.continua();juega()},'si'],['Nueva partida',()=>nueva(inicio)],...salida()],[],false,true)};
+ const inicio=()=>{const d=partida.hayGuardada;pantalla('Aventura',resumen(d)+'. Guardada '+hace(d.guardada)+'.',[['Continuar',continua,'si'],['Nueva partida',()=>nueva(inicio)],...salida()],[],false,true)};
  function nueva(vuelve){
   pantalla('¿Empezar de nuevo?','Volverás al principio, sin lugares descubiertos. La partida de ahora no se pierde: podrás recuperarla desde el menú hasta que empieces otra.',
    [['Sí, empezar de nuevo',()=>{partida.cambia(null);marcador();escena()},'mal'],['No, volver',vuelve]])
@@ -77,7 +79,7 @@
   if(!nuevo)SONIDOS.toca(ok?'guarda':'mal');chip.innerHTML=ok?TRAZO.icono('poder')+'Guardado':'Aquí no se puede guardar: copia tu partida desde el menú';chip.className=ok?'on':'on mal';clearTimeout(quita);quita=setTimeout(()=>chip.classList.remove('on'),ok?1800:6000)
  };
  const pausa=$('overlay'),mira=new MutationObserver(ESTILO.enMenu);for(const x of [pausa,caja])mira.observe(x,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(!pausa.hidden)partida.guarda()}).observe(pausa,{attributes:true,attributeFilter:['hidden']});
- marcador();partida.hayGuardada?inicio():portada();ESTILO.enMenu();
+ marcador();const deVuelta=IMAGEN.vuelve();if(!partida.hayGuardada)portada();else if(deVuelta)pantalla('Gráficos aplicados','Sigues justo donde estabas.',[['Seguir',continua,'si']]);else inicio();ESTILO.enMenu();
  // La pantalla de carga se quita cuando la tarjeta gráfica ha terminado de verdad los primeros cuadros, que son los que más tardan
  {
   const gl=renderer.getContext(),fin=Date.now()+25000;let n=0;
@@ -87,5 +89,5 @@
  }
  // La portada respira: la cámara va y viene muy despacio, y al empezar vuelve a su sitio
  {let t=0,desde=null;const dibuja=santuario.actualiza;santuario.actualiza=dt=>{const si=!caja.hidden&&caja.classList.contains('portada')&&!GUI.calma;if(si){desde??=camYaw;t+=dt;camYaw=desde+.16*Math.sin(t*.09)}else if(desde!==null){camYaw=desde;desde=null;t=0}dibuja(dt)}}
- partida.alLlegar=()=>{player.visible=true;marcador();inicio()}
+ partida.alLlegar=()=>{if(!caja.hidden&&!caja.classList.contains('portada'))return marcador();player.visible=true;marcador();inicio()}
 })();

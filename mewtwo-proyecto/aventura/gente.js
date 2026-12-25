@@ -148,6 +148,8 @@ const gente=(()=>{
  }
  // Salta hasta un punto en t segundos. Lo mueve guia
  const salta=(v,x,z,t,cae=null)=>{v.vy=13*t/2;v.alza=Math.max(v.alza,.01);v.brinca={vx:(x-v.x)/t,vz:(z-v.z)/t,cae}};
+ // A cuánto anda cuando no tiene prisa. «paseo» en su ficha, en m/s: un perro de medio metro va a medio metro por segundo; si no lo dice, a dos quintos de lo que corre
+ const calma=v=>v.ficha.capacidades.paseo||.4*v.ficha.velocidad;
  // Devuelve hacia dónde quiere mirar
  function pasea(v,dt,parado){
   let quiere=0;
@@ -156,13 +158,13 @@ const gente=(()=>{
   else if(v.destino){
    const D=v.destino,dx=D.x-v.x,dz=D.z-v.z,d=Math.hypot(dx,dz);D.t+=dt;v.casa=Math.atan2(dx,dz);
    if(D.aire){const s=clamp(1-d/D.L),alto=Math.min(1.5,.35+.24*D.L);vuelaA(v,alto*smooth(clamp(Math.min((s+.06)/.4,(1-s)/.42))),dt)}
-   if((d<.12||D.t>20)&&v.alza<.03){v.alza=v.vy=0;v.destino=null;v.quieto=((D.aire?.8:1.5)+(D.aire?3:5)*Math.random())*(v.nada>.5?.35:1);v.casa=v.cara}
-   else quiere=(v.nada>.5?.5*v.ficha.capacidades.velocidadNado:(D.aire?.85:.4)*v.ficha.velocidad)*clamp(Math.cos(anguloDe(v.casa,v.cara))*1.6-.6)*clamp(d/.5,.2,1)   // primero se gira y luego anda; al llegar, frena
+   if((d<.12||D.t>20)&&v.alza<.03){v.alza=v.vy=0;v.destino=null;v.quieto=((D.aire?.8:v.ficha.capacidades.paseo?3:1.5)+(D.aire?3:v.ficha.capacidades.paseo?7:5)*Math.random())*(v.nada>.5?.35:1);v.casa=v.cara}
+   else quiere=(v.nada>.5?.5*v.ficha.capacidades.velocidadNado:D.aire?.85*v.ficha.velocidad:calma(v))*clamp(Math.cos(anguloDe(v.casa,v.cara))*1.6-.6)*clamp(d/.5,.2,1)   // primero se gira y luego anda; al llegar, frena
   }else if((v.quieto-=dt)<=0){
    if(Math.random()<.3){v.casa=v.cara+(Math.random()-.5)*2.4;v.quieto=1.5+3*Math.random()}   // solo mira a otro lado
    else if(!(v.destino=eligeDestino(v)))v.quieto=3
   }
-  v.va+=clamp(quiere-v.va,-3.2*dt,2*dt);if(v.va<.01)v.va=0;
+  const empuje=v.ficha.capacidades.paseo?.5:1;v.va+=clamp(quiere-v.va,-3.2*empuje*dt,2*empuje*dt);if(v.va<.01)v.va=0;
   if(v.va){
    const x=v.x+Math.sin(v.cara)*v.va*dt,z=v.z+Math.cos(v.cara)*v.va*dt;
    if(pisable(v,x,z)&&Math.hypot(x-pos.x,z-pos.z)>v.radio+fichaJugador().cuerpo.radio){v.x=x;v.z=z}else{v.va=0;v.destino=null;v.quieto=.4+Math.random()}

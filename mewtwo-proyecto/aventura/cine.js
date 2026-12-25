@@ -22,16 +22,19 @@ const cine=(()=>{
 
  function pasa(){
   n++;t=0;const p=escena.planos[n];if(!p)return acaba();
-  toma.giro=toma.tiembla=0;toma.mezcla=1;toma.mano=.25;toma.arriba=null;mundo.dibuja=p.fuera?dibujaFuera:null;di();transitionUntil=performance.now()+1500;p.entra?.()
+  toma.giro=toma.tiembla=0;toma.mezcla=1;toma.mano=.25;toma.arriba=null;mundo.dibuja=p.fuera?dibujaFuera:null;di();transitionUntil=performance.now()+1500;p.entra?.();api.alPasar?.(n)
  }
  function acaba(){
   const e=escena,f=alFinal;if(!e)return;escena=null;n=-1;cola=[];mundo.cine=false;mundo.dibuja=null;cam.up.set(0,1,0);Object.assign(velo,{negro:0,blanco:0,parpado:0,borroso:0,barras:0});di();
   ambiente.volumen=1;document.body.classList.remove('cine');e.desmonta?.();transitionUntil=performance.now()+1500;api.alPintar?.();f?.()
  }
- function empieza(e,fin){
+ // desde: el plano por el que se retoma (punto.js). Los de antes pasan de golpe y callados, para que todo quede en su sitio
+ function empieza(e,fin,desde=0){
   if(escena)return false;
   escena=e;alFinal=fin;n=-1;total=0;cola=[...(e.sonidos||[])].sort((a,b)=>a[0]-b[0]);mundo.cine=true;clearControls();dialogo.cierra();vel.set(0,0,0);vy=0;levitate=false;document.body.classList.add('cine');
-  Object.assign(velo,{negro:1,blanco:0,parpado:0,borroso:0,barras:1});e.monta?.();pasa();api.alPintar?.();return true
+  Object.assign(velo,{negro:1,blanco:0,parpado:0,borroso:0,barras:1});e.monta?.();
+  const hasta=Math.min(desde,e.planos.length-1);if(hasta>0){const m=muted;muted=true;velo.negro=0;try{while(n<hasta){pasa();if(n<hasta){const p=e.planos[n];p.va(p.dura*.999,.999,p.dura);total+=p.dura}}}finally{muted=m}cola=cola.filter(q=>q[0]>=total)}else pasa();
+  api.alPintar?.();return true
  }
  // Lo que dice alguien durante el plano: sale abajo hasta que cambia el plano o se dice otra cosa
  function di(quien='',texto=''){velo.quien=quien;velo.texto=texto}
@@ -88,7 +91,7 @@ const cine=(()=>{
  function soplo(vol,f,{ritmo=.42,tipo='lowpass',q=.6,ladea}={}){if(!canal())return;const s=audio.createBufferSource();s.buffer=noise;s.loop=true;s.playbackRate.value=ritmo;suena(s,vol,{tipo,f,q},ladea)}
 
  const api={
-  toma,velo,di,empieza,salta,sitio,nota,soplo,corta,alPintar:null,
+  toma,velo,di,empieza,salta,sitio,nota,soplo,corta,alPintar:null,alPasar:null,
   get activa(){return !!escena},get plano(){return n},get segundo(){return total},get dura(){return escena?escena.planos.reduce((s,p)=>s+p.dura,0):0}
  };
  return api

@@ -53,7 +53,7 @@ const COMPAÑIA=(()=>{
   if(Math.hypot(pos.x-v.x,pos.z-v.z)>6)acerca(true)
  }
  // ---- comentarios: se oyen y se leen sin parar el juego ----
- document.head.insertAdjacentHTML('beforeend',`<style>#comenta{position:absolute;left:50%;bottom:max(17vh,calc(env(safe-area-inset-bottom) + 74px));transform:translateX(-50%);width:min(760px,56vw);margin:0;text-align:center;pointer-events:none;color:var(--crema);font:500 calc(clamp(18px,3.3vh,25px)*var(--k))/1.25 var(--relato);text-shadow:0 0 2px #0b1226,0 2px 12px #0b1226,0 0 26px #0b1226cc;text-wrap:balance;opacity:0;transition:opacity .25s}#comenta.ve{opacity:1}#comenta b{display:block;color:var(--oro);font:400 .86em/1.2 var(--titulo)}#comenta.narra{font-style:italic}:is(.hablando,.pelea,.cine) #comenta{visibility:hidden}@media(orientation:portrait){#comenta{width:88vw;bottom:44vh}}</style>`);
+ document.head.insertAdjacentHTML('beforeend',`<style>#comenta{position:absolute;left:50%;bottom:max(17vh,calc(env(safe-area-inset-bottom) + 74px));transform:translateX(-50%);width:min(760px,56vw);margin:0;text-align:center;pointer-events:none;color:var(--crema);font:500 calc(clamp(18px,3.3vh,25px)*var(--k))/1.25 var(--relato);text-shadow:0 0 2px #0b1226,0 2px 12px #0b1226,0 0 26px #0b1226cc;text-wrap:balance;opacity:0;transition:opacity .25s}#comenta.ve{opacity:1}#hud:has(#hablar:not([hidden])) #comenta{bottom:max(21vh,calc(env(safe-area-inset-bottom) + 118px))}#comenta b{display:block;color:var(--oro);font:400 .86em/1.2 var(--titulo)}#comenta.narra{font-style:italic}:is(.hablando,.pelea,.cine) #comenta{visibility:hidden}@media(orientation:portrait){#comenta{width:88vw;bottom:44vh}}</style>`);
  $('hud').insertAdjacentHTML('beforeend','<p id="comenta" aria-live="polite"></p>');const caja=$('comenta');let cola=[],queda=0;
  function comenta(escena){
   for(const p of GUION.escenas[escena]?.pasos||[]){
@@ -81,5 +81,5 @@ const COMPAÑIA=(()=>{
   if(v&&libre()){apunta();if(pisa()&&Math.hypot(pos.x-v.x,pos.z-v.z)>LEJOS*1.6)acerca()}   // muy lejos ya no se mueven los de la lista (gente.js): se le trae desde aquí
   dibuja(dt);if(!libre())return;cuenta(dt);if((reloj-=dt)<0){reloj=.3;if(!cola.length&&queda<=0)zonas()}
  };
- return {pon,acerca,comenta,get quien(){return v},get hablando(){return queda>0||cola.length>0}}
+ return {pon,acerca,comenta,calla(){cola.length=0;queda=0;caja.classList.remove('ve');if(v)v.voz=0},get quien(){return v},get hablando(){return queda>0||cola.length>0}}
 })();

@@ -52,15 +52,15 @@ const dialogo=(()=>{
 
  // ---- a quién se le puede hablar: el más cercano de los que tiene delante ----
  function busca(){
-  if(mundo.lleva&&!paused&&partida.activa)return mundo.lleva;   // con una piedra en la mano, el mismo botón la lanza (lanzar.js)
-  if(paused||!partida.activa||action||descanso>0||pos.y>floorY()+.3)return null;
+  const lleva=!paused&&partida.activa&&mundo.lleva||null;if(lleva&&!lleva.cede)return lleva;   // con una piedra en la mano, el mismo botón la lanza (lanzar.js); la chispa cede el sitio a lo que se pueda tocar (chispa.js)
+  if(paused||!partida.activa||action||descanso>0||pos.y>floorY()+.3)return lleva;
   let mejor=null,nota=1e9;const f=fichaJugador().cuerpo.radio;
   for(const v of gente.lista){
-   if(!v.esta||v.mando&&!v.compaña||v.usable&&!v.usable()||v.alza>.1||v.talla<.9||v.lejos>v.alcance+f+1.3||Math.abs(v.y-bosque.base)>1.3+v.alto*.3)continue;
+   if(!v.esta||lleva&&v.compaña||v.mando&&!v.compaña||v.usable&&!v.usable()||v.alza>.1||v.talla<.9||v.lejos>v.alcance+f+1.3||Math.abs(v.y-bosque.base)>1.3+v.alto*.3)continue;
    const frente=((v.x-pos.x)*fwd.x+(v.z-pos.z)*fwd.z)/(v.lejos||1);if(frente<(v.compaña?.5:-.35)||v.compaña&&vel.length()>.4)continue;   // con quien va contigo, solo si te paras y lo miras
    const n=v.lejos-v.alcance-.9*frente+(v.compaña?1.4:0);if(n<nota){nota=n;mejor=v}
   }
-  return mejor
+  return mejor||lleva
  }
  function actualiza(dt){
   gente.actualiza(dt,con);if(mundo.simula){cerca=null;return}descanso=Math.max(0,descanso-dt);listo=Math.max(0,listo-dt);
@@ -135,7 +135,8 @@ const dialogo=(()=>{
 
  const api={
   abre,usa,cierra,pulsa,elige,señala:k=>{if(opciones&&k<opciones.length)elegida=k},
-  get con(){return con},get ve(){return ve},get cerca(){return cerca},get escena(){return con&&escena},get linea(){return linea},get letras(){return letras},get opciones(){return opciones},get elegida(){return elegida},
+  get con(){return con},get ve(){return ve},get cerca(){return cerca},get escena(){return con&&escena},get punto(){return [escena,Math.max(0,i-1)]},   // la frase por la que va, para retomarla (punto.js)
+  get linea(){return linea},get letras(){return letras},get opciones(){return opciones},get elegida(){return elegida},
   hueco:.68,          // lo pone la caja de texto: parte de la pantalla que deja libre por arriba
   alPintar:null,      // la caja de texto (interfaz-dialogo.js)
   alTerminar:null     // (con quién, última escena, si llegó al final): para lo que venga después

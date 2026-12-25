@@ -43,5 +43,5 @@ const SABER=(()=>{
   const c=dialogo.con;if(c!==hablaba){hablaba=c;if(c?.d.pokemon&&partida.activa){conoce(c.d.pokemon,2);apunta('habla',c.nombre,true)}}
   if((reloj+=dt)>.5){reloj=0;mira()}
  };
- return {dex,donde,especies,oculto,diario,apunta,voces,pisado,pisa,meta,get sitio(){return lee('meta-sitio',null)},marcas,marca,mira,G,alCambiar:f=>oyen.add(f)}
+ return {dex,donde,especies,oculto,diario,apunta,voces,pisado,pisa,meta,get sitio(){const s=lee('meta-sitio',null);if(typeof s!=='string')return s;const v=gente.busca(s);return v?.esta?[v.x,v.z]:null},marcas,marca,mira,G,alCambiar:f=>oyen.add(f)}
 })();

@@ -5,11 +5,12 @@ const horno=(()=>{
  // Las plantas con las que se calculó: cuántas son y la suma de sus sitios. Si el mapa cambia no coincide, y la luz se hace como antes
  const HECHO={'bosque-inicial':mobile?[2123,14548.3,25824.1,18521.3]:[2314,12922.5,27006.2,18906.2]}[MAPA.id];
  const cuenta=capas=>{let n=0,x=0,y=0,z=0;for(const k of capas)if(k.sombra)for(const o of k.items){n++;x+=o.x;y+=o.m.elements[13];z+=o.z}return [n,x,y,z].map(v=>+v.toFixed(1))};
- const O={listo:false,suelo:null,cuenta,aplica,sol:null,soltar(){s=c=null}};let s=null,c=null,Q=0;
+ const O={listo:false,censo:null,suelo:null,cuenta,aplica,sol:null,soltar(){s=c=null}};let s=null,c=null,Q=0;
  // Luz del cielo y del sol en el suelo, en rojo, verde y azul (las de bosque.js, ya con la inclinación del sol)
  const CIELO=[1.27,1.58,1.76],SOL=[2.58,2.04,1.39],VACIO=[.2,.27,.26],LLENO=[1.12,1.13,1.17],claro=x=>x*(1.6-.6*x);
- function aplica(capas,carta){
-  const g=pixelesDe('luz-sol'),h=pixelesDe('luz-cielo');if(!g||!h||!HECHO||cuenta(capas).some((v,i)=>Math.abs(v-HECHO[i])>(i?2:0)))return false;
+ // censo: la cuenta de lo sembrado antes de cambiar nada de sitio (MAPA.remata)
+ function aplica(capas,carta,censo=cuenta(capas)){
+  const g=pixelesDe('luz-sol'),h=pixelesDe('luz-cielo');if(!g||!h||!HECHO||censo.some((v,i)=>Math.abs(v-HECHO[i])>(i?2:0)))return false;
   const G=g.width;Q=LIGERO&&!mobile?2048:G;s=new Uint8Array(Q*Q);c=new Uint8Array(Q*Q);const R=h.width,e=R/Q,paso=G/Q;
   if(paso===1)for(let k=0;k<Q*Q;k++)s[k]=g.data[k*4];
   else for(let j=0;j<Q;j++){const y=(j+.5)*paso-.5,j0=y|0,b=y-j0;for(let i=0;i<Q;i++){const x=(i+.5)*paso-.5,i0=x|0,a=x-i0,k=(j0*G+i0)*4,d=g.data;s[j*Q+i]=(d[k]*(1-a)+d[k+4]*a)*(1-b)+(d[k+G*4]*(1-a)+d[k+G*4+4]*a)*b}}

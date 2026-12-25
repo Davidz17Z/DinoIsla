@@ -99,7 +99,7 @@ async function probar(cual) {
   });
   comprueba(sonido.listo && sonido.cascada && sonido.laguna && sonido.fuera < .1 && sonido.cueva > .9 && sonido.suelo.cueva === 'roca' && sonido.suelo.camino === 'tierra' && ['hierba', 'hojarasca'].includes(sonido.suelo.claro) && sonido.pasos > 3 && sonido.musica && sonido.ajustes && sonido.auriculares, 'el sonido de cada sitio: ' + JSON.stringify(sonido));
   // La luz calculada vale para este mapa (si falla: han cambiado las plantas o el terreno y hay que recalcularla, ver modelado/bosque/LEEME.md)
-  const cocida = await p.evaluate(() => ({vale: horno.listo, cuenta: horno.cuenta(vegetacion.capas), claro: horno.listo && +horno.sol(-3, 55).toFixed(2), cueva: horno.listo && +horno.sol(MAPA.CUEVA.x, MAPA.CUEVA.z).toFixed(2)}));
+  const cocida = await p.evaluate(() => ({vale: horno.listo, cuenta: horno.censo, claro: horno.listo && +horno.sol(-3, 55).toFixed(2), cueva: horno.listo && +horno.sol(MAPA.CUEVA.x, MAPA.CUEVA.z).toFixed(2)}));
   comprueba(cocida.vale && cocida.cueva < .1, 'la luz calculada del bosque: ' + JSON.stringify(cocida));
   // La música empieza de verdad y los golpes grabados se abren
   await p.evaluate(() => { SONIDO_PELEA.prepara(); musica.frase(); });
@@ -147,6 +147,19 @@ async function probar(cual) {
   });
   comprueba(viaje.quien === 'Charmander' && viaje.sigue < 3 && viaje.lejos < 4 && viaje.solo, 'el compañero sigue al jugador y aparece si se aleja: ' + JSON.stringify(viaje));
   comprueba(viaje.coge && viaje.apunta && viaje.da && viaje.toca && viaje.fin === 'prueba-luces-fin' && viaje.nota === true && viaje.guion === '[0,"Fulano","Ve allá",[3,-4],false]', 'lanzar con mira y puzle de luces: ' + JSON.stringify(viaje));
+  // La chispa: tocar el sello la descubre y se escapa sola; después se apunta con la cámara y se dispara. Y la guía hasta una meta, por donde se puede andar
+  const chispa = await p.evaluate(async () => {
+    const era = prota.prueba, sabia = partida.recuerda('sabe-chispa'), r = {}, v = n => gente.lista.find(v => v.d.id === n), espera = (f, n = 80) => { for (let i = 0; i < n && !f(); i++) __step(4); return !!f(); };
+    eligePersonaje('astreo', null); prota.ponPrueba(true); partida.anota('sabe-chispa', undefined); const a = v('prueba-chispa-a'), E = ENIGMAS.lista['prueba-chispa']; cine.sitio(a.x - .2, a.z - .8, true); __step(30); face = Math.atan2(a.x - pos.x, a.z - pos.z); fwd.set(Math.sin(face), 0, Math.cos(face)); __step(3);
+    r.antes = CHISPA.apuntando; r.toca = dialogo.usa(dialogo.cerca); r.sube = !!CHISPA.sube; r.vuela = espera(() => CHISPA.vuelan.length); r.da = espera(() => E.sellos.filter(s => s.queda > 0).length === 2); r.cuenta = espera(() => dialogo.escena === 'prueba-chispa-aprende');
+    for (let i = 0; i < 12 && dialogo.con; i++) { dialogo.pulsa(); __step(4); } r.sabe = !!partida.recuerda('sabe-chispa'); r.mira = espera(() => CHISPA.apuntando);
+    for (const n of ['prueba-chispa-b', 'prueba-chispa-c']) { const b = v(n); espera(() => b.queda <= 0, 90); for (let i = 0; i < 70 && CHISPA.meta?.v !== b; i++) { const dx = b.x - cam.position.x, dz = b.z - cam.position.z, f = cam.getWorldDirection(vec()), y = Math.atan2(dx, dz) - Math.atan2(f.x, f.z), q = Math.atan2(b.y + .3 - bosque.base - cam.position.y, Math.hypot(dx, dz)) - Math.asin(f.y); camYaw += Math.atan2(Math.sin(y), Math.cos(y)) * .4; pitch = clamp(pitch - q * .4, -.49, 1.04); __step(1); }
+      r[n.at(-1)] = [CHISPA.meta?.v === b, CHISPA.lanza(), espera(() => b.queda > 0, 20)]; __step(20); }
+    r.fin = espera(() => dialogo.escena === 'prueba-chispa-fin'); r.nota = partida.recuerda('prueba-chispa'); dialogo.cierra(); __step(5); partida.anota('prueba-chispa', undefined); partida.anota('sabe-chispa', sabia); r.quieto = !EFECTOS.grupo.visible || espera(() => !EFECTOS.grupo.visible);
+    GUIA.prepara(1e9); SABER.meta('Prueba', [71, 33]); cine.sitio(-31, 60, true); __step(60); const l = GUIA.ruta(); r.ruta = [l?.length > 100, l && Math.max(...l.map(([x, z]) => terreno.hondo(x, z))) < 2, l && Math.hypot(l.at(-1)[0] - 71, l.at(-1)[1] - 33) < 1, GUIA.fuerza > .9, document.getElementById('guia').classList.contains('ve'), document.getElementById('rumbo').classList.contains('ve')]; SABER.meta('', null); __step(40); r.sinMeta = GUIA.fuerza === 0; prota.ponPrueba(era); __step(5); return r;
+  });
+  comprueba(!chispa.antes && chispa.toca && chispa.sube && chispa.vuela && chispa.da && chispa.cuenta && chispa.sabe && chispa.mira && chispa.b.every(Boolean) && chispa.c.every(Boolean) && chispa.fin && chispa.nota === true && chispa.quieto, 'descubre la chispa y resuelve el puzle con ella: ' + JSON.stringify(chispa));
+  comprueba(chispa.ruta.every(Boolean) && chispa.sinMeta, 'la guía lleva hasta la meta y el rumbo está siempre: ' + JSON.stringify(chispa.ruta));
   // Un salvaje: ve al jugador, se acerca, habla, pelea en el sitio y la charla sigue según quién gane. Después ya no reta
   const salvaje = await p.evaluate(async () => {
     const era = prota.prueba, r = {}, v = gente.lista.find(v => v.d.id === 'prueba-salvaje'), espera = (f, n = 300) => { for (let i = 0; i < n && !f(); i++) __step(4); return !!f(); };

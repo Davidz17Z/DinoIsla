@@ -35,7 +35,7 @@ const MENU=(()=>{
   otros.insertAdjacentHTML('afterend','<h3>Pruebas</h3><div class="rows"><label>Modo prueba (todos los personajes)<select id="verPrueba"><option value="0">No</option><option value="1">Sí</option></select></label><label id="filaNombre">Nombre del protagonista<select id="verNombre"><option value="">Sin nombre</option><option>Lumo</option><option>Astreo</option></select></label><label>Mapa<select id="verMapa"></select></label></div>');
   for(const m of Object.values(MAPAS).reverse())$('verMapa').add(new Option(m.nombre,m.id,false,m===MAPA));$('verMapa').value=MAPA.id;$('verMapa').onchange=e=>{partida.guarda();cambiaMapa(e.target.value)};
   $('verPrueba').onchange=e=>{prota.ponPrueba(e.target.value==='1');pintaPrueba()};$('verNombre').onchange=e=>prota.bautiza(e.target.value);
-  $('gfxApply').textContent='Aplicar y recargar';$('diagCopia').className=$('mideEquipo').className='texto';$('diagCopia').before($('gfxGpu'))
+  $('diagCopia').className=$('mideEquipo').className='texto';$('diagCopia').before($('gfxGpu'))
  }
  const ICONOS={Seguir:'continuar',Personaje:'personaje','Pokédex':'pokedex',Mapa:'mapa',Diario:'diario',Partida:'partida',Controles:'controles',Ajustes:'ajustes','Créditos':'creditos','Combate de prueba':'combate',Volver:'volver',Repetir:'repetir','Tus ataques':'movimientos'};
  const icono=t=>ICONOS[t]||(/otra vez|Repetir/.test(t)?'repetir':/[Aa]taques/.test(t)?'movimientos':/Salir|Volver/.test(t)?'salir':/Cambiar|ajuste/i.test(t)?'ajustes':/Probar|Laboratorio/i.test(t)?'prueba':/Saltar|Pasar/.test(t)?'correr':'continuar');

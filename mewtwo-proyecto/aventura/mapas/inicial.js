@@ -144,7 +144,7 @@
     for(const [r,y,nr,ny,col] of [[.07,.62,0,-1,[.3,.85,1]],[.4,.56,.3,-1,[.22,.75,1]],[.44,.6,1,0,[.35,.95,1]],[.4,.72,.8,.5,[.16,.5,.74]],[.27,.86,.5,.85,[.12,.42,.68]],[.1,.94,.2,1,[.14,.46,.72]],[.002,.95,0,1,[.16,.5,.75]]])anillo(r,y,nr,ny,col);
     const g=new T.BufferGeometry();for(const [k,a] of [['position',p],['normal',n],['color',c]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));g.setIndex(ix);return g})();
 
-   const tumbados=capa(arrancado(),null,follaje,{corte:F}),juncos=capa(junco(),null,follaje,{corte:mobile?26:46,sombra:false}),penas=[1,2].map(i=>capa(piedra(mobile?2:3,i*5.7+40,1,.8,.9,9),null,roca,{corte:F})),columnas=[1,2].map(i=>capa(columna(i*4.4),null,roca,{corte:F})),sillares=capa(sillar,null,roca,{corte:F}),setas=capa(seta,null,SETA,{corte:F,sombra:false});juncos.nombre='juncos';penas[0].nombre='pena1';penas[1].nombre='pena2';
+   const tumbados=capa(arrancado(),null,follaje,{corte:F}),juncos=capa(junco(),null,follaje,{corte:mobile?26:46,sombra:false}),penas=[1,2].map(i=>capa(piedra(mobile?2:3,i*5.7+40,1,.8,.9,9),null,roca,{corte:F})),columnas=[1,2].map(i=>capa(columna(i*4.4),null,roca,{corte:F})),sillares=capa(sillar,null,roca,{corte:F}),setas=capa(seta,null,SETA,{corte:F,sombra:false});juncos.nombre='juncos';columnas[0].nombre='columna1';columnas[1].nombre='columna2';sillares.nombre='sillares';penas[0].nombre='pena1';penas[1].nombre='pena2';
 
    // ---- árboles: abajo, de todo; en la niebla, pinos altos y sombríos; arriba, claros y copas al sol ----
    const FRIO=new T.Color(.66,.88,.96);
@@ -215,6 +215,13 @@
     {const a=2.2,x=rx+Math.cos(a)*3.6,z=rz+Math.sin(a)*3.6,h=altura(x,z),g=.7,L=2.7,c=Math.cos(g)*L/2,s=-Math.sin(g)*L/2;columnas[1].pon(x+c,h+.34,z+s,g,1,blanco,0,PI/2,L);solido({a:[x-c,z-s],b:[x+c,z+s],r:.4,altoA:h+.7,altoB:h+.7});sombras.push({x,z,r:1.6,f:.4})}
     for(let i=0;i<30;i++){const a=azar()*TAU,d=entre(1.2,9),x=rx+Math.cos(a)*d,z=rz+Math.sin(a)*d,e=entre(.55,1.15),suelo_=i<20;if(dCamino(x,z)<(suelo_?0:1.8))continue;const h=altura(x,z);
      sillares.pon(x,h+(suelo_?-.05:.12*e),z,azar()*TAU,e,new T.Color().setScalar(entre(.85,1.1)),suelo_?0:entre(-.35,.35),suelo_?0:entre(-.35,.35),suelo_?.3:e);if(!suelo_&&e>.7)solido({x,z,r:.42*e,alto:h+.38*e})}}
+  },
+  // Las ruinas de ahora (ruinas.js) ocupan el sitio de las de antes, que solo cuentan para la luz calculada
+  remata({capa,hazRoca,capas,helechos,arbustos}){
+   const {x,z}=RUINAS,lejos=(o,r)=>Math.hypot(o.x-x,o.z-z)>r;for(const k of capas)if(/^(columna|sillares)/.test(k.nombre))k.items=k.items.filter(o=>lejos(o,10));for(const k of capas)if(k===helechos||k===arbustos||!k.sombra&&!k.arbol)k.items=k.items.filter(o=>lejos(o,6.4));
+   terreno.despeja(x,z,6.1);terreno.despeja(x,z,8.3);const R=RUINAS_LABRADAS({x,z,altura:terreno.altura,dCamino:terreno.dCamino}),piedra=hazRoca(0),antes=piedra.onBeforeCompile,k=capa(R.geo,null,piedra,{corte:1e9});k.nombre='ruinas';
+   // Menos musgo que en las peñas: a manchas grandes, para que se vea lo labrado
+   piedra.customProgramCacheKey=()=>'ruinas';piedra.onBeforeCompile=s=>{antes(s);const f=s.fragmentShader.replace('mu*.88);','mu*.85*smoothstep(.5,.68,texture2D(detalle,vPd.xz*.061+.3).a));');if(f===s.fragmentShader)console.error('ruinas: el musgo ha cambiado de sitio');s.fragmentShader=f};k.pon(x,R.y,z,0,1);for(const s of R.solidos)terreno.solido(s);MAPA.canales=R.canales
   },
   // Lo que se añadió en la v49, encima del bosque de siempre. Cada cosa, donde crecería: ver WORLD_DESIGN_GUIDELINES.md
   detalla(H){

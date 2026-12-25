@@ -28,9 +28,9 @@ function leeGuion(texto,pokemon=[]){
   pasea:v=>{if(/^(no|nunca)$/i.test(v))return ficha.pasea=0;if(/^s[ií]$/i.test(v))return ficha.pasea=null;const g=Number(v.replace(',','.').replace(/\s*m(etros)?$/i,''));if(!(g>=0&&g<=20))return mal('«pasea» es no, sí o los metros que puede alejarse, de 1 a 20');ficha.pasea=g},
   alza:v=>{const g=Number(v.replace(',','.').replace(/\s*m(etros)?$/i,''));if(!(g>=0&&g<=12))return mal('«alza» son los metros sobre el suelo, de 0 a 12');ficha.alza=g},
   enigma:v=>{const e=id(v,'el enigma');if(e){ficha.enigma=e;ficha.lineaE=n}},
-  responde:v=>{const r=plano(v);if(!['mano','piedra'].includes(r))return mal('«responde» es mano o piedra');ficha.responde=r},
+  responde:v=>{const r=plano(v);if(!['mano','piedra','chispa'].includes(r))return mal('«responde» es mano, piedra o chispa');ficha.responde=r},
   radio:v=>{const g=Number(v.replace(',','.').replace(/\s*m(etros)?$/i,''));if(!(g>=1&&g<=30))return mal('«radio» son metros, de 1 a 30');ficha.radio=g},
-  comenta:v=>ficha.comenta=destino(v),
+  comenta:v=>ficha.comenta=destino(v),aprende:v=>ficha.aprende=destino(v),
   salvaje:v=>{const m=/^(\d+(?:[.,]\d+)?)\s*(?:m|metros)?(?:\s+si\s+(.+))?$/i.exec(v),g=m&&Number(m[1].replace(',','.'));if(!m||!(g>=2&&g<=15))return mal('«salvaje» son los metros a los que te ve, de 2 a 15: «salvaje: 5 m» o «salvaje: 5 m si nota»');ficha.salvaje=g;ficha.retaSi=m[2]?condicion(m[2]):null},
   dura:v=>{const g=Number(v.replace(/\s*s(egundos)?$/i,''));if(!(g>=0&&g<=600))return mal('«dura» son segundos, de 0 a 600 (0: no se apaga)');ficha.dura=g},
   aparece:v=>{const m=/^si\s+(.+)$/i.exec(v);if(!m)return mal('escribe «aparece: si nota» o «aparece: si no nota»');ficha.aparece=condicion(m[1])}
@@ -50,7 +50,7 @@ function leeGuion(texto,pokemon=[]){
   else if(/^sin\s+nombre$/i.test(s))paso({t:'olvida',clave:'nombre-prota'});
   else if(m=/^acompa[ñn]a\s+(\S.*)$/i.exec(s))paso({t:'acompaña',quien:m[1].trim(),si:true});
   else if(m=/^se\s+queda\s+(\S.*)$/i.exec(s))paso({t:'acompaña',quien:m[1].trim(),si:false});
-  else if(m=/^meta\s+(.{1,90}?)(?:\s+en\s+(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?))?$/i.exec(s))paso({t:'meta',texto:m[1].trim(),sitio:m[2]?[Number(m[2]),Number(m[3])]:null});
+  else if(m=/^meta\s+(.{1,90}?)(?:\s+en\s+(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)|\s+(?:->|→)\s*(.{1,40}))?$/i.exec(s))paso({t:'meta',texto:m[1].trim(),sitio:m[2]?[Number(m[2]),Number(m[3])]:m[4]?.trim()||null});   // «-> Fulano»: la guía lleva hasta donde esté
   else if(/^sin\s+meta$/i.test(s))paso({t:'meta',texto:'',sitio:null});
   else if(m=/^olvida\s+(.+)$/i.exec(s)){const clave=id(m[1],'la nota');if(clave)paso({t:'olvida',clave})}
   else mal('no conozco la orden «['+s+']»')

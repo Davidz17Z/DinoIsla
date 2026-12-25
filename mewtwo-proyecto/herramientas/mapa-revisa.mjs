@@ -90,6 +90,6 @@ await p.close(); for (const calidad of ['baja', 'ultra']) {
   const q = await navegador.newPage(movil ? {viewport: {width: 320, height: 144}, isMobile: true, hasTouch: true} : {viewport: {width: 320, height: 180}});
   await q.addInitScript(c => { localStorage.setItem('mewtwoGraficos', JSON.stringify({preset: c, fps: 0, dyn: 0, res: .02})); window.requestAnimationFrame = () => 0; }, calidad);
   await q.goto('file://' + archivo); await q.waitForFunction(() => window.juegoPuesto, null, {timeout: 90000, polling: 200});
-  const luz = await q.evaluate(() => [horno.listo, ...horno.cuenta(vegetacion.capas)]); comprueba(luz[0], `la luz calculada vale en «${calidad}»`, luz); await q.close();
+  const luz = await q.evaluate(() => [horno.listo, ...horno.censo]); comprueba(luz[0], `la luz calculada vale en «${calidad}»`, luz); await q.close();
 }
 await navegador.close(); console.log(fallos ? `Mapa: ${fallos} mal` : 'Mapa: todo bien'); process.exit(fallos ? 1 : 0);

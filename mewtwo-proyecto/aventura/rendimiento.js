@@ -12,7 +12,7 @@ const RENDIMIENTO=(()=>{
  const FONDO=PASOS.length-1,MEDIO=2;let desde=0,l=[],ocio=[],bueno=0,espera=3,subio=-1e9,quieto=0,abajo=0,mejor=0,compara=null,calma=3,toca=0,golpes=0,ensayo=null,sordo=0,busca=null,tope=0;
  // Lo mínimo son 60. Con «Sin límite», en «Baja» (en el móvil, también en «Media») y con una pantalla más rápida, se busca lo que dé la pantalla (90, 120…): se prueba una vez con
  // la escalera casi abajo (LIMITE: sin perder mucha nitidez); si así no sube, quien frena es el teléfono y no el dibujo: se devuelve la calidad y no se insiste
- const LIMITE=PASOS.findIndex(p=>p[1]>=.8),RAPIDO=!gfx.fps&&(gfx.preset==='baja'||mobile&&gfx.preset==='media'),TRAMOS=[10,14,19.5,28,1e9],reparto={paseo:[0,0,0,0,0],pelea:[0,0,0,0,0]};
+ const LIMITE=PASOS.findIndex(p=>p[1]>=.8),rapido=()=>!gfx.fps&&(gfx.preset==='baja'||mobile&&gfx.preset==='media'),TRAMOS=[10,14,19.5,28,1e9],reparto={paseo:[0,0,0,0,0],pelea:[0,0,0,0,0]};
  function pon(p){
   E.paso=clamp(p,0,PASOS.length-1);LIGERAS.justo=E.paso>=MEDIO;while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
   const e=escala(E.paso);if(Math.abs(e-renderScale)>.004){renderScale=e;resize()}
@@ -25,7 +25,7 @@ const RENDIMIENTO=(()=>{
  // Cada cuadro que da la pantalla: ms desde el anterior
  function regula(ms,now){
   if(E.mide){E.mide(ms);return}
-  kStep=kBase;   // con límite de FPS, bucle.js puede empezar saltándose cuadros si el arranque fue lento; aquí nunca se saltan: se baja la calidad
+  kBase=Math.max(1,Math.floor(1/((gfx.fps||1e3)*vsync)+.08));kStep=kBase;   // con límite de FPS, bucle.js puede empezar saltándose cuadros si el arranque fue lento; aquí nunca se saltan: se baja la calidad
   // En pausa no se dibuja nada: lo que tarda entonces un cuadro es lo que deja el aparato. Si ahí tampoco pasa de 60, el tope no lo pone el juego
   if(paused){if(ms<200)ocio.push(ms);if(ocio.length>=70){const o=ocio.slice(10).sort((a,b)=>a-b);ocio=[];E.libre=1000/o[30];E.alMedir?.()}}else ocio=[];
   if(paused||now<transitionUntil||ms>1000){desde=now;l=[];return}
@@ -55,7 +55,7 @@ const RENDIMIENTO=(()=>{
    else{mejor=Math.max(mejor,fps);if(++abajo>=3&&now>toca){compara={va:'arriba',fps:mejor};abajo=mejor=0;pon(MEDIO);quieto=now+600}}
   }else{
    abajo=mejor=0;compara=null;calma=3;if(E.ajeno){E.ajeno=false;return}
-   const alta=RAPIDO?Math.min(144,1/vsync):60;
+   const alta=rapido()?Math.min(144,1/vsync):60;
    if(alta>75){
     if(tope&&now>tope)tope=0;
     if(busca&&!busca.lista){if(++busca.n<2)return;busca.lista=true;if(fps<busca.fps*1.1){if(gfx.preset==='baja'&&E.paso<FONDO){busca.lista=false;busca.n=0;pon(FONDO);quieto=now+500;return}tope=now+18e4;pon(busca.paso);busca=null;quieto=now+500;return}}

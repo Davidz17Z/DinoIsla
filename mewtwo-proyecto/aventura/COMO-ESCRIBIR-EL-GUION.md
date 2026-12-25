@@ -61,10 +61,11 @@ También se puede contar. Va bien para llevar la confianza de alguien según lo 
 ```
 [meta Busca el puente roto]
 [meta Busca el puente roto en 40, -12]
+[meta Habla con Fulano -> Fulano]
 [sin meta]
 ```
 
-La meta sale un momento arriba a la izquierda, y se puede volver a leer en el Diario. Si se le pone un sitio, sale con una estrella en el rumbo y en el mapa. Es opcional. Escríbela sin contar lo que el jugador aún no sabe.
+La meta sale un momento arriba a la izquierda, y se puede volver a leer en el Diario. Si se le pone un sitio, o alguien con `->`, sale con una estrella en el rumbo y en el mapa, y la guía (motas de luz por el suelo) lleva hasta allí. Es opcional. Escríbela sin contar lo que el jugador aún no sabe.
 
 ## Que alguien te acompañe
 
@@ -142,7 +143,7 @@ OBJETO piedras
   sitio: 40, -8
 ```
 
-Hay que tener todos los sellos encendidos a la vez. `responde: mano` se toca; `responde: piedra` se enciende de una pedrada, apuntando con la mira. `dura` son los segundos que tarda cada uno en apagarse (0: no se apagan) y `alza`, a qué altura está. Al lograrlo empieza la escena de `habla` y queda la nota `luces-del-puente`, que vale para `[si luces-del-puente -> …]`. Con un OBJETO de `aspecto: losa` y el mismo `enigma`, la cámara va a él al encenderse.
+Hay que tener todos los sellos encendidos a la vez. `responde: mano` se toca; `responde: piedra` se enciende de una pedrada, apuntando con la mira; `responde: chispa`, disparando con la mano (solo se puede cuando ya sabe: nota `sabe-chispa`). Con `aprende: una-escena` en el ENIGMA, la primera vez que se toca un sello de mano descubre que sabe hacerlo y luego se cuenta esa escena. `dura` son los segundos que tarda cada uno en apagarse (0: no se apagan) y `alza`, a qué altura está. Al lograrlo empieza la escena de `habla` y queda la nota `luces-del-puente`, que vale para `[si luces-del-puente -> …]`. Con un OBJETO de `aspecto: losa` y el mismo `enigma`, la cámara va a él al encenderse.
 
 ## Conversaciones entre varios
 

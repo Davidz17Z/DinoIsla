@@ -358,6 +358,9 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  // Lo que se añade encima del bosque de siempre: con sus propios números al azar, para no mover nada (naturaleza.js)
  if(MAPA.detalla){const q=terreno.semilla;MAPA.detalla({capa,taller,tono,mezclaC,piedra,follaje,roca,U,CAL,preset,robles,pinos,abedules,viejo,arbustos,helechos,troncos,rocas,sombras,capas});terreno.semilla=q}
 
+ // Lo que se labra al final. No cambia la luz calculada: se cuenta lo que había antes (horno.js)
+ const censo=horno.censo=horno.cuenta(capas);if(MAPA.remata){const q=terreno.semilla;MAPA.remata({capa,hazRoca,follaje,capas,helechos,arbustos});terreno.semilla=q}
+
  // ---- árboles lejanos: cada tipo se retrata desde cuatro lados (del revés, valen para los otros cuatro) y de lejos se dibuja como una sola
  // tarjeta que mira a la cámara, con el retrato del lado por el que se le ve: así es el mismo árbol que aparece al acercarse ----
  const tarjetas=(()=>{
@@ -432,7 +435,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
    for(let j=Math.max(0,Math.floor(cz-R));j<=Math.min(Q-1,cz+R);j++)for(let i=Math.max(0,Math.floor(cx-R));i<=Math.min(Q-1,cx+R);i++){const d=Math.hypot(i+.5-cx,j+.5-cz)/R;if(d<1){const y=(M[13]+h*(1-.62*d*d))/40*255;if(y>px[j*Q+i])px[j*Q+i]=Math.min(255,y)}}
   }
   const t=new T.DataTexture(px,Q,Q,T.RedFormat);t.unpackAlignment=1;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;terreno.copas.value=t
-  horno.aplica(capas,luz.traza(deLuz))
+  horno.aplica(capas,luz.traza(deLuz),censo)
  }
 
  // ---- qué se ve ----

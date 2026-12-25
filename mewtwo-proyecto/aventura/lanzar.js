@@ -9,10 +9,10 @@ const LANZA=(()=>{
  $('hud').insertAdjacentHTML('beforeend','<svg id="punteria" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M23 3V12M23 34V43M3 23H12M34 23H43"/><circle cx="23" cy="23" r="2.2" fill="currentColor" stroke="none"/></svg>');const cruz=$('punteria');
  const lleva={d:{accion:'Lanzar'},nombre:'',icono:'golpear',usa:()=>lanza()};
  function coge(){
-  if(mundo.lleva||action||!desde&&pos.y>floorY()+.1)return false;mundo.lleva=lleva;desde={x:pos.x,z:pos.z};cogida=simTime;hiss(.07,1900,700,.07);tone(210,160,.06,.03,'triangle');mano.visible=true;cruz.classList.add('ve');dist=Math.min(dist,3.6);
+  if(mundo.lleva===lleva||action||!desde&&pos.y>floorY()+.1)return false;mundo.lleva=lleva;desde={x:pos.x,z:pos.z};cogida=simTime;hiss(.07,1900,700,.07);tone(210,160,.06,.03,'triangle');mano.visible=true;cruz.classList.add('ve');dist=Math.min(dist,3.6);
   if(!partida.recuerda('sabe-lanzar'))say(mobile?'Mueve la cámara para apuntar':'Apunta con el ratón y haz clic',2.6);return true
  }
- function suelta(){if(!mundo.lleva)return;mundo.lleva=null;desde=meta=null;mano.visible=puntos.visible=false;cruz.classList.remove('ve','da');mundo.mira=null}
+ function suelta(){if(mundo.lleva!==lleva)return;mundo.lleva=null;desde=meta=null;mano.visible=puntos.visible=false;cruz.classList.remove('ve','da');mundo.mira=null}
  // Dónde está la mano, en metros del mapa
  const puño=o=>{const f=fichaJugador(),s=Math.sin(face),c=Math.cos(face);return o.set(pos.x+s*f.cuerpo.radio*.9-c*f.altura*.22,bosque.base+pos.y+f.altura*.72,pos.z+c*f.cuerpo.radio*.9+s*f.altura*.22)};
  // Qué hay justo en la mira: un blanco cercano al centro (ayuda un poco) o el primer sitio que toca
@@ -27,7 +27,7 @@ const LANZA=(()=>{
   const dx=a.x-de.x,dz=a.z-de.z,h=Math.max(.01,Math.hypot(dx,dz)),y=a.y-de.y,V=VEL*VEL,r=V*V-G*(G*h*h+2*y*V),g=r>0?Math.atan((V-Math.sqrt(r))/(G*h)):PI/4;return v0.set(dx/h*Math.cos(g)*VEL,Math.sin(g)*VEL,dz/h*Math.cos(g)*VEL)
  }
  function lanza(){
-  if(!mundo.lleva||paused||descansa>0||simTime-cogida<.35)return false;puño(de);apunta();tira();const m=new T.Mesh(geo,mat);m.castShadow=true;m.position.copy(de);bosque.grupo.add(m);vuelan.push({m,v:v0.clone(),t:0,bota:0});
+  if(mundo.lleva!==lleva||paused||descansa>0||simTime-cogida<.35)return false;puño(de);apunta();tira();const m=new T.Mesh(geo,mat);m.castShadow=true;m.position.copy(de);bosque.grupo.add(m);vuelan.push({m,v:v0.clone(),t:0,bota:0});
   face=Math.atan2(v0.x,v0.z);suelta();descansa=.35;partida.anota('sabe-lanzar',true);attack(0);hiss(.16,900,2300,.1);return true
  }
  function vuela(dt){
@@ -46,15 +46,15 @@ const LANZA=(()=>{
  }
  const toc=(o,f)=>{const c=clamp(f/8,.1,1)*Math.exp(-Math.hypot(o.x-pos.x,o.z-pos.z)*.06);hiss(.05,2100,600,.14*c);tone(420,250,.05,.05*c,'triangle')};
  const otro=mundo.encuadre;mundo.encuadre=v=>{const e=otro(v);if(k<.004)return e;const s=k*k*(3-2*k),t=e.tamaño;return {...e,tamaño:t*(1-.16*s),radio:e.radio*(1-.2*s),mira:e.mira+.16*s*t,miraVertical:e.miraVertical+.16*s*t,hombro:[.62*s*t,0],hombroVertical:[.34*s*t,0]}};
- const boton=mundo.boton;mundo.boton=e=>{if(mundo.lleva&&!paused&&!e.button&&partida.activa&&!dialogo.con&&!mundo.cine){unlock();lockMouse();lanza();return true}return boton?.(e)};
+ const boton=mundo.boton;mundo.boton=e=>{if(mundo.lleva===lleva&&!paused&&!e.button&&partida.activa&&!dialogo.con&&!mundo.cine){unlock();lockMouse();lanza();return true}return boton?.(e)};
  const dibuja=santuario.actualiza;santuario.actualiza=dt=>{
-  dibuja(dt);if(paused)return;descansa=Math.max(0,descansa-dt);k=clamp(k+(mundo.lleva?dt:-dt)*3.4);if(vuelan.length)vuela(dt);if(!mundo.lleva)return;
+  dibuja(dt);if(paused)return;descansa=Math.max(0,descansa-dt);k=clamp(k+(mundo.lleva===lleva?dt:-dt)*3.4);if(vuelan.length)vuela(dt);if(mundo.lleva!==lleva)return;
   if(mundo.cine||mundo.simula||dialogo.con||!partida.activa||mundo.nado>.4||levitate||Math.hypot(pos.x-desde.x,pos.z-desde.z)>LEJOS){suelta();return}
   const b=apunta();if(b!==meta){meta=b;cruz.classList.toggle('da',!!b);if(b)tone(760,980,.05,.018)}
   mundo.mira=Math.atan2(a.x-pos.x,a.z-pos.z);puño(de);mano.position.copy(de);mano.scale.setScalar(1);tira();
   // Los puntos: el camino hasta donde toca
   const h=Math.hypot(a.x-de.x,a.z-de.z),T_=Math.min(1.6,h/Math.max(.1,Math.hypot(v0.x,v0.z)));puntos.visible=true;for(let i=0;i<PUNTOS;i++){const t=T_*(i+1)/(PUNTOS+.6);p.set(de.x+v0.x*t,de.y+v0.y*t-.5*G*t*t,de.z+v0.z*t);const s=(b?1.25:.9)*(1-.45*i/PUNTOS)*(1+t*.5);M.makeScale(s,s,s).setPosition(p);puntos.setMatrixAt(i,M)}puntos.instanceMatrix.needsUpdate=true
  };
- for(const v of gente.lista)if(v.d.aspecto==='monton'){v.usa=()=>{lockMouse?.();coge()};v.usable=()=>!mundo.lleva;v.icono='poder'}
- return {coge,suelta,lanza,blancos,apunta,vuelan,get lleva(){return !!mundo.lleva},get meta(){return meta}}
+ for(const v of gente.lista)if(v.d.aspecto==='monton'){v.usa=()=>{lockMouse?.();coge()};v.usable=()=>mundo.lleva!==lleva;v.icono='poder'}
+ return {coge,suelta,lanza,blancos,apunta,vuelan,puño,get lleva(){return mundo.lleva===lleva},get meta(){return meta}}
 })();

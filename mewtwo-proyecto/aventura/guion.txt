@@ -67,6 +67,44 @@ OBJETO prueba-monton
   aspecto: monton
   sitio: -44.5, 62.5
 
+# Otro, con la chispa: al tocar el primero la descubre, y a los otros dos solo se llega disparando
+ENIGMA prueba-chispa
+  dura: 40
+  aprende: prueba-chispa-aprende
+  habla: prueba-chispa-fin
+
+OBJETO prueba-chispa-a
+  nombre: Sello
+  aspecto: sello
+  sitio: -42.5, 67
+  enigma: prueba-chispa
+  responde: mano
+
+OBJETO prueba-chispa-b
+  nombre: Sello
+  aspecto: sello
+  sitio: -39, 64.5
+  alza: 1.8
+  enigma: prueba-chispa
+  responde: chispa
+
+OBJETO prueba-chispa-c
+  nombre: Sello
+  aspecto: sello
+  sitio: -38.6, 66.4
+  alza: 1.8
+  enigma: prueba-chispa
+  responde: chispa
+
+ESCENA prueba-chispa-aprende
+(La luz se te escapa de la mano. Ahora puedes lanzarla.)
+[recuerda sabe-chispa]
+[meta Vuelve con Charmander -> Charmander]
+
+ESCENA prueba-chispa-fin
+(Los tres sellos se quedan encendidos.)
+[sin meta]
+
 PERSONAJE prueba-salvaje
   nombre: Salvaje
   pokemon: charmander

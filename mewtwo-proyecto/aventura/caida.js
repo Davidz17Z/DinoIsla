@@ -303,11 +303,12 @@ const caida=(()=>{
  // Si la historia sigue con otra escena (api.sigue), se corta aquí, mientras aún mira al cielo: lo de después lo cuenta ella, sin devolver antes los mandos
  const UNE=7.5,unida={...escena,planos:[...planos.slice(0,-1),{...planos.at(-1),dura:UNE}]};let saltada=false;
  // empieza({vuelve}): si se da una partida (partida.foto()), al terminar se vuelve a ella (para volver a verla desde el menú)
- function empieza({vuelve=null,fin}={}){
-  if(cine.activa)return false;partida.espera(true);saltada=false;const sigue=!vuelve&&api.sigue;
+ function empieza({vuelve=null,fin,desde=0}={}){
+  if(cine.activa)return false;partida.espera(true);saltada=false;const sigue=!vuelve&&api.sigue;if(!vuelve)PUNTO.pon('caida');
   if(idJugador()!=='astreo')eligePersonaje('astreo',null);camYaw=CARA+PI;pitch=camPitch=.27;dist=4.14;resetOrbit();
-  return cine.empieza(sigue?unida:escena,()=>{if(vuelve){quitaBosque();partida.aplica(vuelve)}partida.espera(false);if(sigue)sigue(!saltada);fin?.()})
+  return cine.empieza(sigue?unida:escena,()=>{if(vuelve){quitaBosque();partida.aplica(vuelve)}partida.espera(false);if(sigue)sigue(!saltada);else if(!vuelve)PUNTO.quita();fin?.()},desde)
  }
  const api={empieza,escena,inicio:ini,CARA,sigue:null};   // sigue(unida): lo que viene justo después; «unida», si no se ha saltado y la imagen pasa de una a otra sin fundido
+ PUNTO.registra('caida',p=>empieza({desde:p.n}));
  return api
 })();
