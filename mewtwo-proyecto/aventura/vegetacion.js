@@ -161,7 +161,7 @@ const vegetacion=(()=>{
 `+DESPEJA:mobile?MADERA_+DESPEJA:DESPEJA+`
 `+MADERA+``)
    .replace('#include <normal_fragment_begin>',NORMAL+RUGOSA)
-   .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*vHoja*vAire.y*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
+   .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*${NOCHE?'vec3(.10,.17,.20)':'vec3(1.,.93,.55)'}*vHoja*vAire.y*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
    #include <opaque_fragment>`);
   conFundido(s,paso)
  };return follaje};
@@ -357,7 +357,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  // ---- siembra ----
  const sombras=[],hue=(a,b)=>new T.Color().setRGB(entre(a,b),entre(.86,1.08),entre(.75,1.05));
  if(MAPA.semilla)terreno.semilla=MAPA.semilla;   // el mismo bosque en todas las calidades, aunque los modelos sean más finos
- MAPA.siembra({capa,taller,tono,mezclaC,entre,hue,piedra,follaje,roca,U,CAL,robles,pinos,abedules,viejo,arbustos,helechos,troncos,puente,rocas,menhires,sombras,capas});
+ MAPA.siembra({capa,taller,tono,mezclaC,entre,hue,piedra,follaje,roca,U,CAL,preset,robles,pinos,abedules,viejo,arbustos,helechos,troncos,puente,rocas,menhires,sombras,capas});
  if(terreno.talla){const sube=terreno.esculpe();for(const k of capas)for(const o of k.items)o.m.elements[13]+=sube(o.x,o.z);for(const l of MAPA.luces||[])l[1]+=sube(l[0],l[2])}
  // Lo que se añade encima del bosque de siempre: con sus propios números al azar, para no mover nada (naturaleza.js)
  if(MAPA.detalla){const q=terreno.semilla;MAPA.detalla({capa,taller,tono,mezclaC,piedra,follaje,roca,U,CAL,preset,robles,pinos,abedules,viejo,arbustos,helechos,troncos,rocas,sombras,capas});terreno.semilla=q}
@@ -404,7 +404,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
     float pm=fract(52.9829189*fract(dot(gl_FragCoord.yx+17.,vec2(.06711056,.00583715))));vec4 f=${LIGERO?'texture2D(map,vLados.xy)':'textureGrad(map,pm<vMez?vLados.zw:vLados.xy,dx,dy)'};
     diffuseColor.rgb*=f.rgb/max(f.a,.04);diffuseColor.a=f.a*(1.+max(0.,.5*log2(max(dot(tx,tx),dot(ty,ty))))*.25);}`)
     .replace('#include <normal_fragment_begin>',NORMAL)
-    .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.55)*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
+    .replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*${NOCHE?'vec3(.10,.17,.20)':'vec3(1.,.93,.55)'}*(.1+1.15*pow(max(0.,dot(normalize(vMundo-cameraPosition),haciaSol)),5.));
     #include <opaque_fragment>`);
    s.vertexShader='uniform vec4 pasos;uniform float sobre;uniform vec3 jugador;varying vec2 vFunde;\n'+s.vertexShader;
    s.fragmentShader='varying vec2 vFunde;\n'+s.fragmentShader.replace('void main() {',`void main() {\n if(${PUNTO}<vFunde.y)discard;`)
@@ -414,8 +414,10 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
 
  // ---- mallas repetidas ----
  const conSombra=gfx.shadows>0,sombraFina=!mobile&&(preset==='alta'||preset==='ultra'),LADO_SOMBRA=mobile?13:preset==='ultra'?28:21,SOMBRA_FINA=preset==='ultra'?19:9;
+ // En un mapa grande, las plantas se guardan por casillas de 32 m: así de un vistazo se descartan todas las de una casilla que no se ve
+ const CASILLA=32,casillaDe=q=>Math.floor((q.z+LADO/2)/CASILLA)*1000+Math.floor((q.x+LADO/2)/CASILLA);
  for(const k of capas){
-  k.n=k.items.length;k.mat4=new Float32Array(k.n*16);k.col=new Float32Array(k.n*3);k.items.forEach((q,i)=>{k.mat4.set(q.m.elements,i*16);q.c.toArray(k.col,i*3)});
+  if(MAPA.grande)k.items.sort((a,b)=>casillaDe(a)-casillaDe(b));k.n=k.items.length;k.mat4=new Float32Array(k.n*16);k.col=new Float32Array(k.n*3);k.items.forEach((q,i)=>{k.mat4.set(q.m.elements,i*16);q.c.toArray(k.col,i*3)});
   const hace=(g,mat,orden)=>{const o=new T.InstancedMesh(g,mat,Math.max(1,k.n));o.frustumCulled=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.receiveShadow=mat!==tarjetas&&!(mobile&&(mat===follaje||follaje.versiones.includes(mat)));o.renderOrder=orden;o.matrixAutoUpdate=false;grupo.add(o);return o};
   const [mA,mB]=k.lejos?k.mat.versiones:[k.mat];k.a=hace(k.cerca,mA,0);if(k.lejos)k.b=hace(k.lejos,mB,3);if(k.tarjeta)k.t=hace(k.tarjeta,tarjetas,4);
   // Malla que solo existe para el mapa de sombras: así lo que está fuera de la vista también da sombra, y con menos triángulos
@@ -445,7 +447,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  // ---- qué se ve ----
  // Solo se manda dibujar lo que entra en la pantalla y no queda detrás de una loma. La lista se rehace en cuanto la cámara gira unos
  // grados o anda un paso, y lleva justo ese margen: lo que aparece ya estaba puesto, y lo que se deja de mirar desaparece.
- const GIRO=.1,ANDA=.8,SUBE=.5,orden=new Float64Array(4096),MIRA=vec(),V={x:1e9,y:1e9,z:1e9,giro:9,ancho:0,alto:0,extra:0,dx:0,dz:1,cos:0,sin:1};
+ const GIRO=.1,ANDA=.8,SUBE=.5,MUCHOS=65536,orden=new Float64Array(Math.max(4096,...capas.map(k=>k.n))),MIRA=vec(),V={x:1e9,y:1e9,z:1e9,giro:9,ancho:0,alto:0,extra:0,dx:0,dz:1,cos:0,sin:1};
  const raiz2=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c);   // Math.hypot tarda el doble, y aquí se hacen miles por cuadro
  // ¿Entra en la vista un círculo de radio r? (visto desde arriba)
  function seVe(x,z,r){const a=x-V.x,b=z-V.z;return Math.abs(a*V.dz-b*V.dx)*V.cos-(a*V.dx+b*V.dz)*V.sin<=r+ANDA}
@@ -478,6 +480,8 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
    const m=i*16,M=k.mat4,ex=raiz2(M[m],M[m+1],M[m+2]),ey=raiz2(M[m+4],M[m+5],M[m+6]),recto=M[m+5]/ey>.985,e=Math.max(ex,ey);
    k.r[i]=recto?ancho*1.08*ex+.1*b.max.y*ey:todo*e;k.pie[i]=M[m+13]+(recto?0:-todo*e);k.punta[i]=M[m+13]+(recto?b.max.y*ey+.3:todo*e)
   }
+  // casillas: [primera planta, la de después de la última, x, z, radio]
+  k.casillas=[];if(MAPA.grande)for(let i=0;i<k.n;){let j=i,r=0;const c=casillaDe(k.items[i]),x=(c%1000+.5)*CASILLA-LADO/2,z=(Math.floor(c/1000)+.5)*CASILLA-LADO/2;for(;j<k.n&&casillaDe(k.items[j])===c;j++)r=Math.max(r,k.r[j]);k.casillas.push([i,j,x,z,CASILLA*.708+r]);i=j}else k.casillas.push([0,k.n,0,0,1e9]);
  }
  // El detalle automático no cambia de golpe: «suave» va hacia «nivel» en un segundo o poco más
  const ultima={t:-1,giro:0,x:0,z:0,dg:0,da:0};
@@ -502,7 +506,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
    // Dan sombra las plantas cuya sombra cae en el cuadro que se calcula alrededor del jugador y a la vista de la cámara
    const L=U.haciaSol.value,l=raiz2(L.x,L.z),rx=L.z/l,rz=-L.x/l;SX=-L.x/L.y;SZ=-L.z/L.y;
    for(const k of capas)if(k.s){
-    let n=0,n2=0;if(nivel<2||k.arbol)for(let i=0;i<k.n;i++){
+    let n=0,n2=0;if(nivel<2||k.arbol)for(const [i0,i1,cx,cz,cr] of k.casillas)if(raiz2(cx-pos.x,cz-pos.z)<cr+50)for(let i=i0;i<i1;i++){
      const x=k.mat4[i*16+12],z=k.mat4[i*16+14],dx=x-pos.x,dz=z-pos.z;if(Math.abs(dx)>50||Math.abs(dz)>50)continue;
      const h=k.punta[i]-k.pie[i],r=k.r[i],dy=k.pie[i]+h/2-base,R=raiz2(r,h/2)+ANDA+LADO_SOMBRA;
      if(Math.abs(dx*rx+dz*rz)>r+ANDA+LADO_SOMBRA||Math.abs(dy*l-(dx*L.x+dz*L.z)*L.y/l)>R||!sombraSeVe(x,z,r,h))continue;
@@ -515,14 +519,14 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   const f=entreNiveles(0),MAR=ANDA+.5,{C,M,bC,bM}=mide(f,alto),lejosDe=mide(f,alto+1),cercaDe=mide(f,alto-1);suaveLista=suave;
   for(const k of capas){
    let n=0,na=0,nb=0,nt=0;
-   for(let i=0;i<k.n;i++){
+   for(const [i0,i1,cx,cz,cr] of k.casillas)if(cr>1e8||seVe(cx,cz,cr)&&(k.lejos||raiz2(cx-pos.x,cz-pos.z)<k.corte*f+cr))for(let i=i0;i<i1;i++){
     const x=k.mat4[i*16+12],z=k.mat4[i*16+14];if(!seVe(x,z,k.r[i]))continue;
     if(!k.lejos&&raiz2(x-pos.x,z-pos.z)>k.corte*f||tapado(x,z,k.r[i],k.punta[i]))continue;
-    orden[n++]=Math.floor(raiz2(x-V.x,z-V.z)*10)*4096+i
+    orden[n++]=Math.floor(raiz2(x-V.x,z-V.z)*10)*MUCHOS+i
    }
    orden.subarray(0,n).sort();
    for(let j=0;j<n;j++){
-    const i=orden[j]%4096,d=raiz2(k.mat4[i*16+12]-pos.x,k.mat4[i*16+14]-pos.z);
+    const i=orden[j]%MUCHOS,d=raiz2(k.mat4[i*16+12]-pos.x,k.mat4[i*16+14]-pos.z);
     if(!k.lejos)copia(k,i,k.a,na++,k.corte>1e8?1:1-ramp(d,k.corte*f*.8,k.corte*f)*.98);   // encoge antes de desaparecer
     else if(k.arbol){
      if(raiz2(d,cercaDe.sobre)<C+MAR)copia(k,i,k.a,na++);
@@ -568,9 +572,9 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
      ivec2 i0=ivec2(floor(g));float a=texelFetch(alturas,i0,0).r,b=texelFetch(alturas,i0+ivec2(1,0),0).r,c=texelFetch(alturas,i0+ivec2(0,1),0).r,d=texelFetch(alturas,i0+ivec2(1,1),0).r;
      float h=fr.x+fr.y<=1.?a+fr.x*(b-a)+fr.y*(c-a):d+(1.-fr.x)*(c-d)+(1.-fr.y)*(b-d);
      vec4 suelo=textureLod(mapaColor,w/${LADO.toFixed(1)}+.5,0.);float dl=length(rel);
-     float e=(.62+.75*sw)*smoothstep(.12,.6,suelo.a)*step(fract(sw*7.3+.13),suelo.a*1.25)*(1.-smoothstep(.72*R,.98*R,dl))*(1.-smoothstep(8.,15.,alto))*(dato.y>.5?step(.55,suelo.a):1.);
+     float e=(.62+.75*sw)*smoothstep(.12,.6,suelo.a)*step(fract(sw*7.3+.13),suelo.a*1.25)*(1.-smoothstep(.72*R,.98*R,dl))*(1.-smoothstep(8.,15.,alto))*(dato.y>.5?step(.55,suelo.a):1.);${MAPA.pastoAlto?'\n     float alta=smoothstep(.6,.95,suelo.a);e*=mix(1.,2.3,alta);':''}
      e*=smoothstep(.35,1.4,length(vec3(w.x,h+.15+modelMatrix[3].y,w.y)-cameraPosition));   // que no tape la cámara
-     float t=dato.x,co=cos(semilla.z*6.283),si=sin(semilla.z*6.283);vec3 q=position;q.xz=mat2(co,si,-si,co)*q.xz;q*=vec3(1.15,1.,1.15)*e;
+     float t=dato.x,co=cos(semilla.z*6.283),si=sin(semilla.z*6.283);vec3 q=position;q.xz=mat2(co,si,-si,co)*q.xz;q*=vec3(1.15,1.,1.15)*e;${MAPA.pastoAlto?'q.xz*=mix(1.,.5,alta);':''}
      float ola=(sin(hora*1.3+w.x*.35+w.y*.22)*.5+.5)*(.45+1.5*racha);
      q.xz+=t*t*e*(vec2(.05,.03)*ola*1.6+vec2(sin(hora*4.1+w.x*3.+sw*9.),cos(hora*3.7+w.y*3.))*.012);
      // se aparta y se aplasta al pasar

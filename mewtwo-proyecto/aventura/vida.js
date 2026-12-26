@@ -31,7 +31,7 @@ const vida=(()=>{
  const brillo={value:0},aspecto={value:1};
  const halo=mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,uniforms:{brillo,aspecto,sol:{value:SOL}},
   vertexShader:'uniform vec3 sol;uniform float aspecto;varying vec2 k;void main(){k=position.xy;vec4 c=projectionMatrix*vec4(mat3(viewMatrix)*sol*100.,1.);gl_Position=vec4(c.xy/c.w+position.xy*vec2(1.25/aspecto,1.25),0.,1.);}',
-  fragmentShader:'varying vec2 k;uniform float brillo;void main(){float r=length(k),q=max(0.,1.-r);gl_FragColor=vec4((vec3(1.,.80,.50)*q*q*.30+vec3(1.,.93,.78)*pow(q,9.)*.55)*brillo,1.);}'}),scene);
+  fragmentShader:'varying vec2 k;uniform float brillo;void main(){float r=length(k),q=max(0.,1.-r);gl_FragColor=vec4(('+(NOCHE?'vec3(.16,.24,.36)*q*q*.2':'vec3(1.,.80,.50)*q*q*.30+vec3(1.,.93,.78)*pow(q,9.)*.55')+')*brillo,1.);}'}),scene);
  halo.frustumCulled=false;halo.renderOrder=20;halo.visible=false;
  let veSol=0,turno=0,ve=0;const mira=vec();
  // ¿se ve el sol desde la cámara? Se anda hacia él comprobando el suelo, las copas (dejan pasar algo) y las nubes
@@ -56,7 +56,7 @@ const vida=(()=>{
  let espera=9,vuelan=-1;
  function pajaros(dt){
   if(vuelan>=0){batir.value=vuelan+=dt;if(vuelan>5){vuelan=-1;bandada.visible=false}}
-  espera-=dt;if(espera>0||mundo.cine||vuelan>=0||vel.length()<1.9||pos.y>2)return;espera=.8;
+  espera-=dt;if(espera>0||NOCHE||mundo.cine||vuelan>=0||vel.length()<1.9||pos.y>2)return;espera=.8;
   const v=vel.length(),x=pos.x+vel.x/v*9+(Math.random()-.5)*7,z=pos.z+vel.z/v*9+(Math.random()-.5)*7,y=altura(x,z);
   if(terreno.hondo(x,z)>-.1||terreno.limite({x,z})||luz.cielo(x,z,y)<.45||Math.abs(y-base.value)>3)return;
   espera=28+Math.random()*45;vuelan=0;batir.value=0;bandada.position.set(x,y,z);bandada.rotation.y=Math.atan2(vel.x,vel.z)+(Math.random()-.5)*.9;bandada.visible=true;espacio.asusta(x,y,z)
@@ -82,12 +82,12 @@ const vida=(()=>{
  if(DENTRO)hojas.visible=bichos.visible=halo.visible=false;
  function actualiza(dt,b){
   if(DENTRO)return;
-  if(revolotean)revolotean.visible=!mundo.cine&&!mundo.simula&&pos.y<20;
+  if(revolotean)revolotean.visible=!NOCHE&&!mundo.cine&&!mundo.simula&&pos.y<20;
   base.value=b;alto.value=canvas.height;const r=luz.racha,m=dt<1?dt:0;
   viaje.value.x+=m*(.35+4.6*r*r);viaje.value.z+=m*(.12+1.7*r*r);
   const bajoArbol=1-luz.cielo(cam.position.x,cam.position.z,b+cam.position.y);
-  cuantas.value=terreno.enCueva&&luz.aqui<.1?0:clamp(.06+bajoArbol*.35+r*.6)*clamp(1-(pos.y-6)/8);luzHoja.value=(.55+.75*(1-bajoArbol))*luz.suSol;hojas.visible=cuantas.value>.02&&!mundo.cine;
-  brillan.value=lerp(brillan.value,mundo.cine?0:Math.max(paisaje.peso.media,.5*ramp(luz.aqui,.45,.15))*(terreno.enCueva&&luz.aqui<.1?0:1),1-Math.exp(-m*1.2));bichos.visible=brillan.value>.02;
+  cuantas.value=terreno.enCueva&&luz.aqui<.1?0:clamp(.06+bajoArbol*.35+r*.6)*clamp(1-(pos.y-6)/8);luzHoja.value=(.55+.75*(1-bajoArbol))*luz.suSol*(NOCHE?.2:1);hojas.visible=cuantas.value>.02&&!mundo.cine;
+  brillan.value=lerp(brillan.value,mundo.cine?0:Math.max(paisaje.peso.media,NOCHE?.8:.5*ramp(luz.aqui,.45,.15))*(terreno.enCueva&&luz.aqui<.1?0:1),1-Math.exp(-m*1.2));bichos.visible=brillan.value>.02;
   resplandor(m);pajaros(m)
  }
  return {actualiza,get asustados(){return vuelan},pajaros:()=>{espera=0}}

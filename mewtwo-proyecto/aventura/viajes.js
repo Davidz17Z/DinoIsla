@@ -15,6 +15,10 @@ const VIAJES=(()=>{
   else{d.donde=id;d.cueva={lugares:partida.dentro?.lugares||[]}}
   oscurece(()=>partida.muda(luego||id,d))
  }
+ // Pasar de día a noche o al revés: el juego vuelve a cargar en el mismo sitio, con otra luz
+ const NOTA_NOCHE='aventura-noche-va';let yaCambio=false;try{yaCambio=!!sessionStorage.getItem(NOTA_NOCHE);sessionStorage.removeItem(NOTA_NOCHE);sessionStorage.removeItem('aventura-noche')}catch{}
+ function hora(noche,como='sigue'){partida.anota('noche',noche?true:undefined);if(!DENTRO&&noche!==NOCHE&&!yendo)recarga(como)}
+ const recarga=como=>oscurece(()=>{const d=partida.foto();try{sessionStorage.setItem(NOTA_NOCHE,'1');sessionStorage.setItem('aventura-noche',d.historia.noche?'1':'0')}catch{}partida.muda(MAPA.id,d,como)});
  // Empezar otra partida desde dentro: vuelve al bosque y allí empieza la escena
  function deCero(){oscurece(()=>{const v=partida.foto(),C=MAPAS[MAPA.dentro].CRATER;partida.aparta(v);partida.muda(MAPA.dentro,{...v,id:Date.now().toString(36)+'-n',creada:Date.now(),tiempo:0,x:C.x,z:C.z,cara:-.5,camara:{giro:-.5+PI,alza:.27,lejos:4.14},lugares:[],historia:{},donde:undefined,cueva:undefined,personaje:'astreo',forma:null,energia:100},'escena')})}
 
@@ -40,8 +44,9 @@ const VIAJES=(()=>{
  }
  let mal=false;const dibuja=santuario.actualiza;santuario.actualiza=dt=>{
   dibuja(dt);if(paused)return;
+  if(!DENTRO&&!yaCambio&&libre()&&NOCHE!==!!partida.recuerda('noche')){recarga('sigue');return}   // se ha cargado otra partida, con otra hora
   for(const p of puertas){const si=!p.vale||!!p.vale(),d=Math.hypot(pos.x-p.x,pos.z-p.z);if(p.malla)p.malla.visible=si&&d<40;if(!libre()||mal)continue;if(d>p.r+.9)p.lejos=true;else if(si&&p.lejos&&d<p.r&&Math.abs(bosque.base+pos.y-terreno.altura(p.x,p.z))<2.6){p.lejos=false;va(p.a)}}
   if(DENTRO&&!mundo.cine)cueva(Math.min(dt,.1))
  };
- return {va,deCero,llega,puertas,get yendo(){return yendo}}
+ return {va,hora,recarga,deCero,llega,puertas,get yendo(){return yendo}}
 })();

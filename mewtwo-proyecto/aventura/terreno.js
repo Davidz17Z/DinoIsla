@@ -1,6 +1,8 @@
 // Terreno del mapa elegido: alturas, agua, colores y por dónde se puede andar. Alturas en metros. La forma de cada mapa está en aventura/mapas/.
-const MAPA=(()=>{let id='';try{id=localStorage.getItem(GUARDA_MAPA)}catch{}return MAPAS[id]||MAPAS['bosque-inicial']})();
+const MAPA=(()=>{let id='';try{id=localStorage.getItem(GUARDA_MAPA)}catch{}return MAPAS[id]?.forma?MAPAS[id]:MAPAS['bosque-inicial']})();
 const DENTRO=!!MAPA.dentro;   // un sitio cerrado (la cueva): sin cielo ni sol, con su techo y su propia luz calculada
+// De noche: lo dice la partida (nota «noche») y se decide al cargar, así no cuesta nada mientras se juega. La luna ocupa el sitio del sol y sus sombras valen
+const NOCHE=!DENTRO&&(()=>{try{const q=sessionStorage.getItem('aventura-noche');return q?q==='1':!!JSON.parse(localStorage.getItem('aventura-partida'+(MAPA.id==='bosque-prueba'?'':'-'+MAPA.id)))?.historia?.noche}catch{return false}})();
 const vegetacionSol={value:vec(0,1,0)};   // hacia dónde está el sol: lo comparten suelo y plantas (lo pone ambiente.js)
 const terreno=(()=>{
  const {LADO,N,LUGARES,CAMINOS,CRATER}=MAPA,PASO=LADO/N,V=N+1,SUBE=.34,PENDIENTE=1.02;
@@ -134,7 +136,7 @@ const terreno=(()=>{
   for(let j=0;j<M;j++)for(let i=0;i<M;i++){
    const x=(i+.5)/e-LADO/2,z=(j+.5)/e-LADO/2,k=(j*M+i)*4,h=-hondo(x,z),g=gradiente(x,z,.8),m=Math.hypot(g.x,g.z);
    const n1=fbm(x/13+7,z/13,3),n2=fbm(x/3.1,z/3.1+50,2),o=oscuro[j*M+i];
-   if(forma.pinta){forma.pinta(x,z,n2,k,color,mezcla);continue}
+   if(forma.pinta){forma.pinta(x,z,n2,k,color,mezcla,{n1,sombra:o,cuesta:m,seco:h});continue}
    let c=mix3(C.hierba,C.clara,ramp(n1,.45,.75));c=mix3(c,C.musgo,ramp(n1,.52,.27)*.85);
    c=mix3(c,C.hojarasca,clamp((1-o)*1.5)*ramp(n2,.3,.7));
    const camino=1-ramp(dCamino(x,z)+(n2-.5)*1.15+(n1-.5)*(forma.talla?1.5:0),.42,1.05),claro=forma.pelado(x,z,n2);
@@ -198,7 +200,7 @@ const terreno=(()=>{
      vec2 pg=mat2(.8,.6,-.6,.8)*p/(ea*4.3)+.31;float gr=vd>16.?1.:capaC(float(a),pg).g;
      dib=mix(vec3(dot(ca.rgb,vec3(.3,.5,.2))),ca.rgb,.8)*mix(1.,gr,.45*smoothstep(16.,11.,vd));`}
      dib=mix(dib,vec3(1.),le);na*=cerN*(a==3?1.:a==2?.55:.85);nSuelo=normalize(deLado?(deX?aN+vec3(0.,-na.y,na.x):aN+vec3(na.x,-na.y,0.)):aN+vec3(na.x,0.,na.y));}}
-    float k=.5;vec4 d1=texture2D(detalle,mp*.34);float capas=.5;if(m.g>.02)capas=mix(texture2D(detalle,vec2(vP.x*.045,vP.y*.3)).b,texture2D(detalle,vec2(vP.z*.045,vP.y*.3)).b,lados.x);
+    float k=.5;vec4 d1=texture2D(detalle,mp*.34);float capas=.5;if(m.g>.02)capas=mix(texture2D(detalle,vec2(vP.x*.045,vP.y*.3)).b,texture2D(detalle,vec2(vP.z*.045,vP.y*.3)).b,lados.x)${MAPA.grande?';float lj=smoothstep(22.,60.,vd);if(lj>.01){capas=mix(capas,.5,lj);d1=mix(d1,texture2D(detalle,vP.xz*.013+vP.y*.004)*.6+.2,lj);}':''};
     if(emp>.03){d2=mix(d2,mix(texture2D(detalle,vP.xy*.061+.37),texture2D(detalle,vP.zy*.061+.37),lados.x),emp);}`:`    // roca: grano y capas horizontales; musgo donde hay repisas
     float r=.5,capas=.5;if(m.g>.02){r=mix(texture2D(detalle,vP.xy*.19).b,texture2D(detalle,vP.zy*.19).b,lados.x);
     capas=mix(texture2D(detalle,vec2(vP.x*.045,vP.y*.3)).b,texture2D(detalle,vec2(vP.z*.045,vP.y*.3)).b,lados.x);
@@ -226,11 +228,11 @@ const terreno=(()=>{
      sue=mix(sue,sue*vec3(.5,.66,.42)+vec3(.0,.012,.0),mata*lej*.75);sue=mix(sue,sue*vec3(1.12,1.1,.8),(1.-mata)*lej*(1.-tie)*(1.-m.g)*.6);
     }
     diffuseColor.rgb=sue*(.5+1.*max(k,0.))*mix(.8+.4*d2.a,1.,m.g*.8);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.86,1.,.9),vec3(1.1,1.02,.86),d2.r),(1.-tie)*(1.-m.g));
-    ${capas?`float claro=clamp(dot(diffuseColor.rgb,vec3(.3,.6,.1))*7.,.35,1.);diffuseColor.rgb*=dib;{float mu=${DENTRO?'m.a*':''}m.g*smoothstep(.46,.74,d1.a*.5+texture2D(detalle,mp*.11+.3).a*.22+capas*.14+vN.y*.35);if(mu>.02){vec4 c=capaC(5.,mp);float t=smoothstep(.22,.8,mu+.9*(c.a-.62));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.165,.045)*claro*c.rgb,t*.88);${mobile?'':`vec2 n=capaN(5.,mp);nSuelo=normalize(mix(nSuelo,normalize(vN)+(!pared?vec3(n.x,0.,n.y):deX?vec3(0.,-n.y,n.x):vec3(n.x,-n.y,0.)),t));`}}}`
+    ${capas?`float claro=clamp(dot(diffuseColor.rgb,vec3(.3,.6,.1))*7.,.35,1.);diffuseColor.rgb*=dib;{float mu=${DENTRO?'m.a*':''}m.g*smoothstep(.46,.74,d1.a*.5+texture2D(detalle,mp*${MAPA.grande?'.023':'.11'}+.3).a*.22+capas*.14+vN.y*.35);if(mu>.02){vec4 c=capaC(5.,mp);float t=smoothstep(.22,.8,mu+.9*(c.a-.62));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.165,.045)*claro*c.rgb,t*.88);${mobile?'':`vec2 n=capaN(5.,mp);nSuelo=normalize(mix(nSuelo,normalize(vN)+(!pared?vec3(n.x,0.,n.y):deX?vec3(0.,-n.y,n.x):vec3(n.x,-n.y,0.)),t));`}}}`
      :'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.05)*(.6+.8*d1.r),m.g*smoothstep(.5,.72,d1.a*.45+capas*.35+vN.y*.35)*.75);'}`)
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+(capas?'normal=normalize((viewMatrix*vec4(nSuelo,0.)).xyz);':''))
   };
-  const tr=mobile?40:20;   // en el móvil, menos trozos: cada uno es una orden más para el procesador
+  const tr=MAPA.grande?mobile?56:40:mobile?40:20;   // en el móvil, menos trozos: cada uno es una orden más para el procesador
   for(let cj=0;cj<N;cj+=tr)for(let ci=0;ci<N;ci+=tr){
    const p=new Float32Array((tr+1)**2*3),n=new Float32Array(p.length),ix=[];
    for(let j=0;j<=tr;j++)for(let i=0;i<=tr;i++){

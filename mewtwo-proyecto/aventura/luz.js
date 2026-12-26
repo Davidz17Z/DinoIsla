@@ -4,6 +4,7 @@
 // de los hongos y las sombras de las nubes que pasan. Se calcula una vez al cargar y se lee por vértice. Y el ojo: tarda un momento en hacerse
 // a la oscuridad de la cueva, y al salir deslumbra.
 const luz=(()=>{
+ const [Y0,Y1]=MAPA.alto||[-8,40],ALTO_=(Y1-Y0).toFixed(1)+(Y0<0?'-':'+')+Math.abs(Y0).toFixed(1);   // entre qué alturas va el mapa: la carta las guarda de 0 a 1
  const S=vec(...(MAPA.sol||[-.5,.6,-.64])).normalize(),n=x=>x.toFixed(4),C=T.ShaderChunk;
  renderer.toneMapping=T.CustomToneMapping;renderer.toneMappingExposure=1;
  // Lo que comparten todos los materiales. three copia los valores de cada material; aquí se meten sin copiar, para cambiarlos una vez para todos
@@ -19,7 +20,7 @@ const luz=(()=>{
    vec3 u=c*(q/p),v=mix(c,.55+(c-.55)/(1.+(c-.55)*.85),step(.55,c));      // por brillo (guarda el tono) y por canal (aclara lo muy brillante)
    return clamp(mix(u,v,.45),0.,1.);
   }`;
- const HACIA_SOL=DENTRO?'vec3(1.)':'mix(vec3(.88,.97,1.06),vec3(1.38,1.14,.82),smoothstep(.0,.95,fs))';   // la niebla, más dorada hacia el sol
+ const HACIA_SOL=DENTRO?'vec3(1.)':NOCHE?'mix(vec3(.94,.98,1.04),vec3(1.5,1.62,1.8),smoothstep(.35,1.,fs))':'mix(vec3(.88,.97,1.06),vec3(1.38,1.14,.82),smoothstep(.0,.95,fs))';   // la niebla, más dorada hacia el sol
  const ULTRA=!mobile&&gfx.preset==='ultra',LEJOS=mobile?'8.,15.':ULTRA?'20.,32.':'14.,24.';   // dónde acaban las sombras dibujadas
  const antes=C.tonemapping_pars_fragment;C.tonemapping_pars_fragment=antes.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{\s*return color;\s*\}/,CURVA);
  if(C.tonemapping_pars_fragment===antes)console.error('luz.js: no encuentra dónde poner el ajuste de color');
@@ -35,7 +36,7 @@ const luz=(()=>{
  // vAire: cuánto cielo se ve, cuánto sol dejan las nubes y cuánta luz llega de los hongos
  C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogVista;varying float vPiel;\n'+CON_LUZ+'varying vec3 vAire;uniform sampler2D luzCarta,luzManchas;uniform float luzBase,luzHora,luzNubes;\n'+NUBES+'\n#if defined(USE_FOG)\n'+OJOS+'\n#endif\n#endif\n#endif';
  C.fog_vertex='#ifdef USE_FOG\nvFogVista=mvPosition.xyz;\n#ifdef USE_SKINNING\nvPiel=1.;\n#else\nvPiel=0.;\n#endif\n'+CON_LUZ+`{vec3 lm=mvPosition.xyz*mat3(viewMatrix)+cameraPosition;float ly=lm.y+luzBase;vec4 lc=textureLod(luzCarta,lm.xz/${LADO}+.5,0.);
-   ${DENTRO?'vAire=lc.rgb*lc.rgb*4.;}':''}${DENTRO?'//':''}vAire=vec3(mix(1.,lc.r,smoothstep(-.6,4.2,lc.g*48.-8.-ly)),solNube(lm.xz,ly),lc.b*exp(-max(0.,ly-lc.a*48.+8.)*.42));}\n#endif\n#endif`;
+   ${DENTRO?'vAire=lc.rgb*lc.rgb*4.;}':''}${DENTRO?'//':''}vAire=vec3(mix(1.,lc.r,smoothstep(-.6,4.2,lc.g*${ALTO_}-ly)),solNube(lm.xz,ly),lc.b*exp(-max(0.,ly-(lc.a*${ALTO_}))*.42));}\n#endif\n#endif`;
  C.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFogVista;varying float vPiel;\n'+CON_LUZ+'varying vec3 vAire;\n'+OJOS+'#endif\n#ifdef FOG_EXP2\nuniform float fogDensity;\n#else\nuniform float fogNear;uniform float fogFar;\n#endif\n#endif';
  C.fog_fragment='';C.tonemapping_fragment='';
  // El sol: lo tapan las nubes y, donde ya no llegan las sombras dibujadas, también las copas. El cielo: llega menos bajo los árboles, y más verde
@@ -75,7 +76,7 @@ const luz=(()=>{
   #if defined(USE_FOG)&&defined(FOG_EXP2)
   {float fd=length(vFogVista);vec3 fv=vFogVista/fd,fl=(viewMatrix*vec4(${n(S.x)},${n(S.y)},${n(S.z)},0.)).xyz;
    #if defined(LAMBERT)||defined(STANDARD)
-   if(vPiel>.5){float rb=pow(clamp(1.-abs(dot(fv,normal)),0.,1.),3.);gl_FragColor.rgb+=(gl_FragColor.rgb*1.4+.03)*rb*${DENTRO?'(vec3(.16,.20,.26)+min(vAire,vec3(1.)))*(.5+.5*dot(normal,viewMatrix[1].xyz))':'(.2+.8*vAire.x)*(vec3(.30,.40,.50)*(.5+.5*dot(normal,viewMatrix[1].xyz))+vec3(1.5,1.15,.72)*vAire.y*max(dot(normal,fl)+.25,0.))'};}   // borde de luz de los personajes
+   if(vPiel>.5){float rb=pow(clamp(1.-abs(dot(fv,normal)),0.,1.),3.);gl_FragColor.rgb+=(gl_FragColor.rgb*1.4+.03)*rb*${DENTRO?'(vec3(.16,.20,.26)+min(vAire,vec3(1.)))*(.5+.5*dot(normal,viewMatrix[1].xyz))':'(.2+.8*vAire.x)*('+(NOCHE?'vec3(.10,.15,.23)':'vec3(.30,.40,.50)')+'*(.5+.5*dot(normal,viewMatrix[1].xyz))+'+(NOCHE?'vec3(.5,.7,1.05)':'vec3(1.5,1.15,.72)')+'*vAire.y*max(dot(normal,fl)+.25,0.))'};}   // borde de luz de los personajes
    #endif
    float fs=max(dot(fv,fl),0.),fy=dot(viewMatrix[1].xyz,vFogVista)+cameraPosition.y;
    vec3 fc=fogColor;
@@ -171,7 +172,7 @@ ${['opaque_fragment','tonemapping_fragment','colorspace_fragment'].map(k=>'#incl
  terreno.cesped.value=cesped;
 
  // ---- la carta: R, cuánto cielo se ve; G, hasta qué altura cuenta; B, brillo de los hongos; A, altura del suelo (G y A: de −8 a 40 m) ----
- const Q=256,E=Q/terreno.LADO,{altura}=terreno;let carta=null;
+ const Q=MAPA.grande?512:256,E=Q/terreno.LADO,{altura}=terreno;let carta=null;
  // copas: [{x,z,r,alto}] de los árboles
  function traza(copas){
   if(DENTRO){const t=new T.DataTexture(carta=MAPA.luzDentro,Q,Q);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;L.luzCarta.value=t;return carta}
@@ -190,18 +191,18 @@ ${['opaque_fragment','tonemapping_fragment','colorspace_fragment'].map(k=>'#incl
   // difuminado: la luz no tiene bordes
   const suaviza=a=>{const b=new Float32Array(a.length);for(const [p,o] of [[1,Q],[Q,1]]){for(let j=0;j<Q;j++)for(let i=0;i<Q;i++){const k=j*o+i*p;let s=0;for(let d=-2;d<=2;d++)s+=a[j*o+clamp(i+d,0,Q-1)*p]*[.12,.24,.28,.24,.12][d+2];b[k]=s}a.set(b)}};
   suaviza(cielo);suaviza(tope);
-  const px=new Uint8Array(Q*Q*4),m=y=>255*clamp((y+8)/48);for(let k=0;k<Q*Q;k++){px[k*4]=255*clamp(cielo[k]);px[k*4+1]=m(tope[k]);px[k*4+2]=255*brillo[k];px[k*4+3]=m(suelo[k])}
+  const px=new Uint8Array(Q*Q*4),m=y=>255*clamp((y-Y0)/(Y1-Y0));for(let k=0;k<Q*Q;k++){px[k*4]=255*clamp(cielo[k]);px[k*4+1]=m(tope[k]);px[k*4+2]=255*brillo[k];px[k*4+3]=m(suelo[k])}
   const t=new T.DataTexture(px,Q,Q);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;L.luzCarta.value=t;carta=px;return px
  }
  // ---- lo mismo, para preguntarlo desde el juego ----
  const lee=(x,z)=>(clamp(Math.floor((z+terreno.LADO/2)*E),0,Q-1)*Q+clamp(Math.floor((x+terreno.LADO/2)*E),0,Q-1))*4;
  const deDentro=vec(),luzEn=(x,z)=>{const k=lee(x,z);return deDentro.set(carta[k]/255,carta[k+1]/255,carta[k+2]/255).multiply(deDentro).multiplyScalar(4)};
- const cielo=(x,z,y)=>{if(!carta)return 1;if(DENTRO)return 0;const k=lee(x,z);return lerp(1,carta[k]/255,ramp(carta[k+1]/255*48-8-y,-.6,4.2))},brillo=(x,z)=>carta&&!DENTRO?carta[lee(x,z)+2]/255:0;
+ const cielo=(x,z,y)=>{if(!carta)return 1;if(DENTRO)return 0;const k=lee(x,z);return lerp(1,carta[k]/255,ramp(lerp(Y0,Y1,carta[k+1]/255)-y,-.6,4.2))},brillo=(x,z)=>carta&&!DENTRO?carta[lee(x,z)+2]/255:0;
  const det=terreno.detalle.image,mancha=(u,v)=>{const w=det.width,x=(u-Math.floor(u))*w-.5,y=(v-Math.floor(v))*w-.5,i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,g=(p,q)=>det.data[(((q%w+w)%w)*w+(p%w+w)%w)*4+3]/255;return lerp(lerp(g(i,j),g(i+1,j),a),lerp(g(i,j+1),g(i+1,j+1),a),b)};
  function sol(x,z,y){const h=L.luzHora.value,a=x-S.x/S.y*y-1.9*h,b=z-S.z/S.y*y-.7*h;return 1-L.luzNubes.value*.62*ramp(mancha(a*.0052,b*.0052)*.72+mancha(a*.017+.3,b*.017+.3)*.28,.57,.72)}
 
  // ---- los personajes con su propia manera de pintarse (todos menos Astreo) no saben nada de las luces del bosque: se les da hecha la del sitio donde están ----
- const vestidos=new WeakMap(),UNO={value:vec(1,1,1)},BLANCO=vec(1,1,1);
+ const CINE_NOCHE=vec(.46,.56,.80),vestidos=new WeakMap(),UNO={value:vec(1,1,1)},BLANCO=vec(1,1,1);
  // La paleta del juego, igual para todos: blancos crema, negros de tinta, verdes musgo, amarillos ocre y rojos granate, con un grano como de pincel
  // y el color del suelo subiendo por los pies. fuerza: 0 nada, 1 del todo (el protagonista ya nació con esta paleta y lleva menos)
  const PALETA=`uniform vec3 luzActor,medidaActor;uniform float paletaActor;varying vec3 vActor;
@@ -244,12 +245,12 @@ vec3 pintaActor(vec3 c){
   vestidos.set(raiz,u);return u
  }
  // y: altura en el mapa. Se llama en cada fotograma con cada personaje que se ve
- const tono=vec();
+ const tono=vec(),DE_NOCHE=vec(.46,.56,.80);
  function alumbra(raiz,x,y,z,dt){
-  const nuevo=!vestidos.has(raiz),u=vestidos.get(raiz)||viste(raiz);if(mundo.cine){u.value.copy(BLANCO);return}
+  const nuevo=!vestidos.has(raiz),u=vestidos.get(raiz)||viste(raiz);if(mundo.cine){u.value.copy(NOCHE?CINE_NOCHE:BLANCO);if(NOCHE)raiz.userData.noche=.8;return}
   if(DENTRO){const q=luzEn(x,z),l=f=>clamp(f,0,1)**.55;raiz.userData.noche=1-ramp(q.y,.05,.45);const o=L.luzOjos.value,d=raiz===actorJugador()?.raiz?0:Math.hypot(o.x-x,o.z-z),e=d?o.w*.08*clamp(1-d/11)**2/(1+.04*d*d):0;tono.set(.17+.72*l(q.x)+e,.20+.72*l(q.y)+e*.7,.26+.7*l(q.z)+e*.4);u.value.lerp(tono,nuevo||snapCamera?1:1-Math.exp(-dt*3));return}
   const c=cielo(x,z,y+.6),d=(horno.listo?lerp(horno.sol(x,z),ramp(c,.35,.85),ramp(y-altura(x,z),1,4)):ramp(c,.35,.85))*ramp(sol(x,z,y),.38,1),b=brillo(x,z)*Math.exp(-Math.max(0,y-altura(x,z))*.42);
-  tono.set(lerp(.15,.5,c)+.5*d+.05*b,lerp(.2,.56,c)+.44*d+.3*b,lerp(.23,.62,c)+.37*d+.4*b);if(mundo.simula)tono.lerp(BLANCO,.3);u.value.lerp(tono,nuevo||snapCamera?1:1-Math.exp(-dt*5))
+  tono.set(lerp(.15,.5,c)+.5*d+.05*b,lerp(.2,.56,c)+.44*d+.3*b,lerp(.23,.62,c)+.37*d+.4*b);if(mundo.simula)tono.lerp(BLANCO,.3);if(NOCHE){tono.multiply(DE_NOCHE);raiz.userData.noche=.8}u.value.lerp(tono,nuevo||snapCamera?1:1-Math.exp(-dt*5))
  }
 
  // ---- el viento: un solo valor (0 a 1) para los árboles, la hierba, las hojas que vuelan y el sonido. A ratos viene una racha ----

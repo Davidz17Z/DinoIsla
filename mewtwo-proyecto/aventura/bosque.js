@@ -8,10 +8,10 @@ const bosque=(()=>{
  const grupo=new T.Group();scene.add(grupo);
  terreno.construye(grupo);grupo.add(vegetacion.grupo,ambiente.grupo);
  scene.background=ambiente.COL.niebla.clone();scene.fog=new T.FogExp2(ambiente.COL.niebla,ambiente.DENSIDAD);
- cam.near=.07;cam.far=420;cam.updateProjectionMatrix();
+ cam.near=.07;cam.far=MAPA.grande?1500:420;cam.updateProjectionMatrix();
  // Luz: sol de la mañana, muy inclinado, y la del cielo
  for(const o of scene.children)if(o.isDirectionalLight&&o!==keyLight)o.visible=false;else if(o.isHemisphereLight){o.color.set(0xcfe4ee);o.groundColor.set(0x6d7a45);o.intensity=1.82;if(DENTRO){o.color.set(0xffffff);o.groundColor.set(0xd8d8d8);o.intensity=1}}
- keyLight.color.set(DENTRO?0xffffff:0xffe6c2);keyLight.intensity=DENTRO?3.4:4.75;   // dentro, la luz de cada sitio viene calculada (luz.js)
+ keyLight.color.set(DENTRO?0xffffff:0xffe6c2);keyLight.intensity=DENTRO?3.4:4.75;if(NOCHE){keyLight.color.set(0x9cbcff);keyLight.intensity=2.3;for(const o of scene.children)if(o.isHemisphereLight){o.color.set(0x7096e0);o.groundColor.set(0x33445c);o.intensity=.95}}   // dentro, la luz de cada sitio viene calculada (luz.js)
  const SOL=ambiente.SOL,LEJOS=45;
  if(gfx.shadows>0){
   const s=keyLight.shadow,r=vegetacion.LADO_SOMBRA;s.mapSize.setScalar(mobile?1024:gfx.shadows>2?gfx.preset==='ultra'&&renderer.capabilities.maxTextureSize>=8192?6144:4096:2048);

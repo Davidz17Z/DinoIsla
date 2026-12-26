@@ -180,7 +180,7 @@ const espacio=(()=>{
   fondo('vuelo',!quieto?0:(fichaJugador().capacidades.levita||fichaJugador().capacidades.vuela&&aire>.4)&&v>2?ramp(v,2,13)*.3*clamp(aire/3):ramp(-vy,8,20)*.26,320+45*Math.min(v+Math.max(0,-vy),14),.85+.02*Math.min(v,14));
   fondo('cueva',.34*dentro);
   // el bosque de verdad, a lo lejos: pájaros que cantan a la vez por todas partes. Se callan con los de cerca; en la niebla, casi nada
-  {const c=(calma?.25:1)*(1-dentro)*clamp(1-aire/30);fondo('aves-bosque',.5*Math.max(0,1-.9*media-alta)*c,1200+9000*clamp(1.2-.5*r));fondo('aves-altura',.42*alta*c,9000)}
+  {const c=(calma?.25:1)*(1-dentro)*clamp(1-aire/30);fondo('aves-bosque',(NOCHE?0:.5)*Math.max(0,1-.9*media-alta)*c,1200+9000*clamp(1.2-.5*r));fondo('aves-altura',(NOCHE?0:.42)*alta*c,9000)}
   // arriba, en lo abierto, el viento es otra cosa. En las peleas no suena el viento: tapaba la música. Solo la lluvia, flojita
   const E=mundo.simula&&typeof PELEA!=='undefined'&&PELEA.b?.entorno.climaId,W=TIEMPO[E]||{};
   fondo('vendaval',quieto*alta*ramp(r,.3,.95)*.34*(1-bosqueCerca*.6)*(1-dentro),500+2600*r,.85+.25*r);fondo('lluvia',W.lluvia||0,9000+7000*luz.cielo(aqui.x,aqui.z,aqui.y));
@@ -189,18 +189,18 @@ const espacio=(()=>{
   const d=dAgua(aqui.x,aqui.z);if(d<26){orillaCerca(d);const rio=terreno.dRio?1-ramp(terreno.dRio(rx,rz)-(terreno.dRio.punto??2.3),.6,4):1,y=terreno.nivel(rx,rz);fuente('arroyo','arroyo',rx,y,rz,.95,24,rio);fuente('orilla','orilla',rx,y,rz,.75,14,1-rio)}else{fuente('arroyo','arroyo',0,1e4,0,.42,24);fuente('orilla','orilla',0,1e4,0,.2,14)}
   setas.forEach(([x,y,z],i)=>fuente('hongo'+i,'hongo',x,y,z,.13,13,1,[1,.75,1.125,.5,1.5][i%5]));
   // grillos: en lo oscuro, entre la hierba; se callan si uno se acerca
-  for(let i=0;i<2;i++){const n=nota['g'+i]??={x:1e5,z:0};if(Math.hypot(n.x-aqui.x,n.z-aqui.z)>22){const a=random()*TAU;n.x=aqui.x+cos(a)*rnd(8,17);n.z=aqui.z+sin(a)*rnd(8,17)}const c=Math.hypot(n.x-aqui.x,n.z-aqui.z);fuente('grillo'+i,'grillo',n.x,altura(n.x,n.z)+.2,n.z,.06,20,Math.max(media,.25*bosqueCerca)*ramp(c,2.5,5)*(1-dentro),1-.07*i)}
+  for(let i=0;i<2;i++){const n=nota['g'+i]??={x:1e5,z:0};if(Math.hypot(n.x-aqui.x,n.z-aqui.z)>22){const a=random()*TAU;n.x=aqui.x+cos(a)*rnd(8,17);n.z=aqui.z+sin(a)*rnd(8,17)}const c=Math.hypot(n.x-aqui.x,n.z-aqui.z);fuente('grillo'+i,'grillo',n.x,altura(n.x,n.z)+.2,n.z,NOCHE?.1:.06,20,Math.max(NOCHE?1:media,.25*bosqueCerca)*ramp(c,2.5,5)*(1-dentro),1-.07*i)}
   if(ambiente.volumen<.4||aire>26)return;
   // pájaros: abajo y arriba muchos, en la niebla pocos. Uno canta y a veces otro le contesta desde otro lado
   pajaro-=dt*(calma?.12:1);if(pajaro<=0){
-   pajaro=rnd(1.2,5.5)*(1+2.6*media+.5*alta)+2*dentro;const p=dentro<.5&&rama(7,30);if(p){const quien=random()<.05?'cuco':random()<.07?'carpintero':media>.5?uno(['mirlo','petirrojo','petirrojo']):alta>.5?uno(['carbonero','mosquitero','pajaro','petirrojo']):uno(['mirlo','pajaro','pajaro','carbonero','petirrojo','mosquitero']),lejos=quien==='cuco'||quien==='carpintero',al=lejos?70:44,vol=lejos?.6:.5;
+   pajaro=rnd(1.2,5.5)*(1+2.6*media+.5*alta)+2*dentro;const p=dentro<.5&&!NOCHE&&rama(7,30);if(p){const quien=random()<.05?'cuco':random()<.07?'carpintero':media>.5?uno(['mirlo','petirrojo','petirrojo']):alta>.5?uno(['carbonero','mosquitero','pajaro','petirrojo']):uno(['mirlo','pajaro','pajaro','carbonero','petirrojo','mosquitero']),lejos=quien==='cuco'||quien==='carpintero',al=lejos?70:44,vol=lejos?.6:.5;
     if(suena(quien,{x:p[0],y:p[1],z:p[2],vol,ritmo:rnd(.94,1.07),alcance:al})&&!lejos&&random()<.45){const q=rama(10,30);if(q)suena(quien,{x:q[0],y:q[1],z:q[2],vol:vol*.8,ritmo:rnd(.9,1.1),alcance:al,espera:rnd(1.4,2.6)})}}
   }
   // y lo que solo pasa a veces: búho y ranas en la niebla, crujidos con el viento, algo que se mueve entre las matas
   otro-=dt;if(otro<=0){
    otro=rnd(5,14);const pan=MAPA.id==='bosque-inicial'?terreno.LUGARES.find(l=>l.id==='pantano'):null,cerca=pan&&Math.hypot(pan.x-aqui.x,pan.z-aqui.z)<34;
    if(cerca&&random()<.75){otro=rnd(1.5,5);const n=1+random()*3|0;for(let i=0;i<n;i++)suena('rana',{x:pan.x+rnd(-13,13),y:7.1,z:pan.z+rnd(-7,7),vol:.3,ritmo:rnd(.82,1.2),alcance:42,espera:i*rnd(.4,.9)})}
-   else if(dentro<.5){const p=rama(8,24);if(p){if(media>.5&&random()<.4)suena('buho',{x:p[0],y:p[1],z:p[2],vol:.34,ritmo:rnd(.94,1.04),alcance:60});else if(r>.42||random()<.3)suena('cruje',{x:p[0],y:p[1]-2,z:p[2],vol:.2+.2*r,ritmo:rnd(.8,1.15),alcance:32});else suena('brinco',{x:p[0],y:altura(p[0],p[2])+.2,z:p[2],vol:.17,ritmo:rnd(.85,1.2),alcance:24})}}
+   else if(dentro<.5){const p=rama(8,24);if(p){if((media>.5||NOCHE)&&random()<.4)suena('buho',{x:p[0],y:p[1],z:p[2],vol:.34,ritmo:rnd(.94,1.04),alcance:60});else if(r>.42||random()<.3)suena('cruje',{x:p[0],y:p[1]-2,z:p[2],vol:.2+.2*r,ritmo:rnd(.8,1.15),alcance:32});else suena('brinco',{x:p[0],y:altura(p[0],p[2])+.2,z:p[2],vol:.17,ritmo:rnd(.85,1.2),alcance:24})}}
   }
   gota-=dt;if(gota<=0&&DENTRO){   // gotas aquí y allá, sin compás: muchas donde el agua se filtra, casi ninguna en lo seco
    const q=[.5,1.9,1.2,.75,.8,.22,.35,1.4,.4][MAPA.zonaDe(aqui.x,aqui.z)];gota=rnd(.25,1)**2*7/q;for(let i=0;i<6;i++){const a=random()*TAU,d=rnd(2.5,15),x=aqui.x+cos(a)*d,z=aqui.z+sin(a)*d;if(MAPA.dPared(x,z)<.2)continue;const y=altura(x,z),agua_=terreno.nivel(x,z)>y;suena(agua_&&random()<.4?'plop':'gota',{x,y:Math.max(y,agua_?terreno.nivel(x,z):y)+.1,z,vol:rnd(.2,.5),ritmo:rnd(.7,1.35),alcance:24,moja:3.4});if(agua_)agua.golpe(x,z,.1,.5);break}

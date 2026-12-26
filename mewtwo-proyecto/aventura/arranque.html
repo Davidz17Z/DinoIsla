@@ -31,7 +31,7 @@ if(__MOVIL__){let q='';try{q=JSON.parse(localStorage.getItem('mewtwoGraficos'))?
  await sonidos;
  // La forma de los sitios cerrados: solo la del mapa en el que se está
  const mapa=localStorage.getItem('aventura-mapa');window.DATOS_AVENTURA=new Map();window.SITIOS_AVENTURA=new Set([...document.querySelectorAll('script[data-datos]')].map(s=>s.dataset.datos));
- for(const s of document.querySelectorAll('script[data-datos]')){if(s.dataset.datos===mapa)try{DATOS_AVENTURA.set(mapa,new Uint8Array(await (await fetch(s.dataset.de||'data:application/octet-stream;base64,'+s.textContent)).arrayBuffer()))}catch(e){console.warn('No se abre el sitio '+mapa,e)}s.remove()}
+ for(const s of document.querySelectorAll('script[data-datos]')){if(s.dataset.datos===mapa||s.dataset.datos==='mapa-'+mapa)try{DATOS_AVENTURA.set(s.dataset.datos,new Uint8Array(await (await fetch(s.dataset.de||'data:application/octet-stream;base64,'+s.textContent)).arrayBuffer()))}catch(e){console.warn('No se abre el sitio '+mapa,e)}s.remove()}
  for(const s of document.querySelectorAll('script[data-juego]')){await respira();const n=document.createElement('script');if(s.dataset.de){n.src=s.dataset.de;const ya=new Promise((si,no)=>{n.onload=si;n.onerror=()=>no(Error('No se abre '+n.src))});s.remove();document.body.append(n);await ya}else{n.textContent=s.textContent;s.remove();document.body.append(n)}n.remove()}   // «data-de»: en la app, lo mismo en un archivo aparte (herramientas/app.mjs)
  hechas.clear();for(const n in listas)delete listas[n];   // ya están en la tarjeta gráfica
  window.juegoPuesto=true

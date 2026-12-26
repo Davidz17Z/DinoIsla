@@ -32,8 +32,9 @@ const MENU=(()=>{
   {const s=$('verMenus');s.value=String(GUI.cfg.vol);s.onchange=()=>GUI.pon('vol',s.value)}
   camara.after(otros.previousElementSibling,otros);$('verSonido').onchange=e=>{if((e.target.value==='0')!==muted){sound();audio?.suspend().catch(()=>{})}};
   // Modo prueba: todos los personajes y lo que en el guion es de prueba. Con él se puede cambiar el nombre a mano
-  otros.insertAdjacentHTML('afterend','<h3>Pruebas</h3><div class="rows"><label>Modo prueba (todos los personajes)<select id="verPrueba"><option value="0">No</option><option value="1">Sí</option></select></label><label id="filaNombre">Nombre del protagonista<select id="verNombre"><option value="">Sin nombre</option><option>Lumo</option><option>Astreo</option></select></label><label>Mapa<select id="verMapa"></select></label></div>');
+  otros.insertAdjacentHTML('afterend','<h3>Pruebas</h3><div class="rows"><label>Modo prueba (todos los personajes)<select id="verPrueba"><option value="0">No</option><option value="1">Sí</option></select></label><label id="filaNombre">Nombre del protagonista<select id="verNombre"><option value="">Sin nombre</option><option>Lumo</option><option>Astreo</option></select></label><label>Mapa<select id="verMapa"></select></label>'+(DENTRO?'':'<label>Hora<select id="verHora"><option value="0">Día</option><option value="1">Noche</option></select></label>')+'</div>');
   for(const m of Object.values(MAPAS).reverse())if(!m.dentro||m===MAPA)$('verMapa').add(new Option(m.nombre,m.id,false,m===MAPA));$('verMapa').value=MAPA.id;$('verMapa').onchange=e=>{if(DENTRO)VIAJES.va(MAPA.dentro,{luego:e.target.value});else{partida.guarda();cambiaMapa(e.target.value)}};
+  if(!DENTRO){const s=$('verHora');s.value=NOCHE?'1':'0';s.onchange=()=>VIAJES.hora(s.value==='1')}
   $('verPrueba').onchange=e=>{prota.ponPrueba(e.target.value==='1');pintaPrueba()};$('verNombre').onchange=e=>prota.bautiza(e.target.value);
   $('diagCopia').className=$('mideEquipo').className='texto';$('diagCopia').before($('gfxGpu'))
  }

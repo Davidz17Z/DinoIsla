@@ -26,7 +26,7 @@
  const juega=()=>{caja.hidden=true;togglePause(false)},cierra=()=>{caja.hidden=true};
  // ---- al abrir el juego ----
  // La escena de la caída. Preparar sus dibujos tarda un momento: antes se pone la pantalla en negro
- const escena=o=>{const d=o?.vuelve?partida.foto():null;partida.espera(true);unlock();caja.hidden=true;cine.velo.negro=1;cine.alPintar?.();togglePause(false);setTimeout(()=>caida.empieza({vuelve:d}),60)};
+ const escena=o=>{if(NOCHE&&!o?.vuelve){VIAJES.recarga('escena');return}const d=o?.vuelve?partida.foto():null;partida.espera(true);unlock();caja.hidden=true;cine.velo.negro=1;cine.alPintar?.();togglePause(false);setTimeout(()=>caida.empieza({vuelve:d}),60)};
  // Seguir la partida. Si se cerró a mitad de una escena de la historia, por el plano en el que iba (punto.js)
  const continua=()=>{partida.continua();if(!PUNTO.hay)return juega();unlock();caja.hidden=true;cine.velo.negro=1;cine.alPintar?.();togglePause(false);setTimeout(()=>{if(!PUNTO.sigue()){cine.velo.negro=0;cine.alPintar?.()}},60)};
  const salida=()=>window.APP_AVENTURA?.sal?[['Salir del juego',()=>window.APP_AVENTURA.sal()]]:[];   // en el programa de PC
@@ -43,7 +43,7 @@
  function menu(){
   const v=partida.anterior;partida.guarda();
   pantalla('Partida',partida.fallo?'Este navegador no deja guardar aquí. Copia el código antes de salir y cárgalo al volver.':resumen(partida.foto())+'. Se guarda sola.',
-   [['Volver',cierra,'si'],['Guardar ahora',()=>aviso(partida.guarda()?'Partida guardada.':'No se ha podido guardar en este navegador.')],['Llevar a otro sitio',llevar],['Nueva partida',()=>nueva(menu)],!DENTRO&&['Ver la escena del principio',()=>escena({vuelve:true})],v&&['Recuperar la anterior ('+dura(v.tiempo)+')',()=>{if(!partida.cambia(v))return;marcador();juega()}]])
+   [['Volver',cierra,'si'],['Guardar ahora',()=>aviso(partida.guarda()?'Partida guardada.':'No se ha podido guardar en este navegador.')],['Llevar a otro sitio',llevar],['Nueva partida',()=>nueva(menu)],!DENTRO&&!NOCHE&&['Ver la escena del principio',()=>escena({vuelve:true})],v&&['Recuperar la anterior ('+dura(v.tiempo)+')',()=>{if(!partida.cambia(v))return;marcador();juega()}]])
  }
  // Cada navegador guarda lo suyo: para pasar la partida del PC al móvil, o a otra versión del juego, va como texto o como archivo
  function llevar(){

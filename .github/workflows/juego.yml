@@ -55,6 +55,8 @@ jobs:
         run: node herramientas/probar-fisica.mjs
       - name: Combate (reglas, choques, IA y repetición exacta, sin navegador)
         run: node herramientas/probar-combate.mjs
+      - name: Mapas dibujados fuera (importador, sin navegador)
+        run: node herramientas/probar-importa.mjs
       - name: Ida y vuelta (separar devuelve los mismos archivos)
         run: |
           node herramientas/separar.mjs dist/Charmander-PC.html dist/Charmander-Movil.html --destino "$RUNNER_TEMP/rt"

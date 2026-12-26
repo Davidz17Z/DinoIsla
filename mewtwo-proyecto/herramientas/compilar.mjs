@@ -98,13 +98,15 @@ for (const s of SALIDAS) {
     const hay = fs.readdirSync(dir).filter(f => !viva(f) || suenan.has(viva(f)));
     // «-movil.mp3»: la misma pieza con menos peso, para el móvil
     const vale = f => f.endsWith('.webp') ? !f.endsWith(otra) : s.movil ? f.endsWith('-movil.mp3') || !hay.includes(f.replace('.mp3', '-movil.mp3')) : !f.endsWith('-movil.mp3');
-    // «.bin»: la forma de un sitio cerrado (modelado/cueva), comprimida. Solo se abre si se entra en él
-    const etiquetas = hay.filter(f => /\.(webp|mp3)$/.test(f) && vale(f) || f.endsWith(s.movil ? '-movil.bin' : '-pc.bin') || s.movil && f.endsWith('.astc')).sort().map(f => {
+    // «.bin»: la forma de un sitio cerrado (modelado/cueva) o de un mapa dibujado fuera («mapa-…», herramientas/importa-mapa.mjs), comprimida. Solo se abre si se entra en él
+    const deMapa = f => /^mapa-[a-z0-9-]+\.bin$/.test(f), apretado = f => { const b = fs.readFileSync(f); return (b[0] === 31 && b[1] === 139 ? b : zlib.gzipSync(b, {level: 9})).toString('base64'); };
+    const suyosR = privado && fs.existsSync(path.join(privado, 'recursos')) ? fs.readdirSync(path.join(privado, 'recursos')).sort() : [];
+    const etiquetas = hay.filter(f => /\.(webp|mp3)$/.test(f) && vale(f) || f.endsWith(s.movil ? '-movil.bin' : '-pc.bin') || deMapa(f) || s.movil && f.endsWith('.astc')).sort().map(f => {
       const n = f.replace(/(-pc|-movil)?\.\w+$/, ''), t = fs.readFileSync(path.join(dir, f)).toString('base64');
       if (f.endsWith('.astc')) return `<script type="text/plain" data-textura="${n}">${t}</script>`;
-      if (f.endsWith('.bin')) return `<script type="text/plain" data-datos="${n}">${zlib.gzipSync(fs.readFileSync(path.join(dir, f)), {level: 9}).toString('base64')}</script>`;
+      if (f.endsWith('.bin')) return `<script type="text/plain" data-datos="${n}">${apretado(path.join(dir, f))}</script>`;
       return f.endsWith('.webp') ? `<script type="text/plain" data-imagen="${n}">${t}</script>` : `<script type="text/plain" id="archivo-${n}">${t}</script>`;
-    }).concat(privado && fs.existsSync(path.join(privado, 'recursos')) ? fs.readdirSync(path.join(privado, 'recursos')).filter(f => f.endsWith('.webp')).sort().map(f => `<script type="text/plain" data-imagen="${f.slice(0, -5)}">${fs.readFileSync(path.join(privado, 'recursos', f)).toString('base64')}</script>`) : []).join('\n');
+    }).concat(suyosR.filter(f => f.endsWith('.webp')).map(f => `<script type="text/plain" data-imagen="${f.slice(0, -5)}">${fs.readFileSync(path.join(privado, 'recursos', f)).toString('base64')}</script>`), suyosR.filter(deMapa).map(f => `<script type="text/plain" data-datos="${f.slice(0, -4)}">${apretado(path.join(privado, 'recursos', f))}</script>`)).join('\n');
     base = pon(base, '</main><script>', '</main>' + etiquetas + '<script>');
     base = pon(pon(base, '<script>\n{{juego}}', '<script type="text/plain" data-juego>\n{{juego}}'), '<script>\n{{selector}}', '<script type="text/plain" data-juego>\n{{selector}}');
     base = pon(base, '</body>', pon(lee('aventura/arranque.html'), '__MOVIL__', String(s.movil)) + '</body>');
