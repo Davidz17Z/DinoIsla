@@ -14,14 +14,14 @@ const RENDIMIENTO=(()=>{
  // la escalera casi abajo (LIMITE: sin perder mucha nitidez); si así no sube, quien frena es el teléfono y no el dibujo: se devuelve la calidad y no se insiste
  const LIMITE=PASOS.findIndex(p=>p[1]>=.8),rapido=()=>!gfx.fps&&(gfx.preset==='baja'||mobile&&gfx.preset==='media'),TRAMOS=[10,14,19.5,28,1e9],reparto={paseo:[0,0,0,0,0],pelea:[0,0,0,0,0]};
  function pon(p){
-  E.paso=clamp(p,0,PASOS.length-1);LIGERAS.justo=E.paso>=MEDIO;while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
+  E.paso=clamp(p,0,PASOS.length-1);LIGERAS.justo=E.paso>=MEDIO;LIGERAS.paso=E.paso;LIGERAS.limites();while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
   const e=escala(E.paso);if(Math.abs(e-renderScale)>.004){renderScale=e;resize()}
   try{localStorage.setItem(E.pelea?GUARDA+'-pelea':GUARDA,JSON.stringify({preset:gfx.preset,paso:E.paso}))}catch{}
  }
  // Pelear y pasear cuestan distinto: cada cosa recuerda su escalón. Así la pelea ya empieza con el que le va bien, en vez de empezar a tirones, y al acabar vuelve la calidad
  // La primera vez, un equipo que ya va justo paseando empieza la pelea dos escalones más abajo. Lo que se aprende peleando se guarda para otro día
  let paseo=0,lucha=null;try{const g=JSON.parse(localStorage.getItem(GUARDA+'-pelea'));if(g?.preset===gfx.preset)lucha=g.paso|0}catch{}
- function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=LIGERAS.pelea=si;busca=null;vegetacion.poda(si&&LIGERO?.55:1);if(si){paseo=p;pon(lucha===null?p+(p||LIGERO||FLOJA?2:0):Math.max(p,lucha))}else{lucha=p;pon(paseo)}l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
+ function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=LIGERAS.pelea=si;busca=null;vegetacion.poda(si&&(LIGERO||FLOJA)?.55:1);if(si){paseo=p;pon(lucha===null?p+(p||LIGERO||FLOJA?2:0):Math.max(p,lucha))}else{lucha=p;pon(paseo)}l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
  // Cada cuadro que da la pantalla: ms desde el anterior
  function regula(ms,now){
   if(E.mide){E.mide(ms);return}

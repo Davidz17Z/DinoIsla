@@ -3,77 +3,15 @@ const GUION=leeGuion(/*GUION*/__GUION__/*FIN-GUION*/,Object.keys(DATOS.pokemon))
 // ¿Se cumple «si nota», «si no nota», «si nota = valor», «si nota >= 2» o «si nota < 2»? Las notas se guardan con la partida.
 const cumple=si=>{if(!si)return true;const v=partida.recuerda(si.clave);if(si.al)return si.al==='<'?(Number(v)||0)<si.valor:(Number(v)||0)>=si.valor;return (si.valor===null?!!v:String(v)===si.valor)!==si.no};
 const sale=d=>cumple(d.aparece)&&(prota.prueba||!d.id.startsWith('prueba-'));   // lo de prueba solo sale en el modo prueba
-// Versiones ligeras de una malla: junta los vértices que caen en la misma celda. Usan los mismos vértices; solo cambia qué triángulos se dibujan.
-// Los colores y las dos caras de una tela no se mezclan. Los ojos y la boca son piezas pequeñas, una encima de otra y a milímetros:
-// ellas y lo que las rodea se quedan enteras, salvo que se pida «todo».
-// Devuelve una función: (celdas a lo alto del cuerpo, todo) → triángulos.
-function aligera(pos,nor,col,indice,uv){
- const n=pos.length/3,min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9];for(let i=0;i<n*3;i++){const v=pos[i],k=i%3;if(v<min[k])min[k]=v;if(v>max[k])max[k]=v}
- const total=indice?indice.length:n,de=indice||Uint32Array.from({length:n},(_,i)=>i),talla=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2]),pc=col?col.length/n:0,lado=new Uint8Array(n);
- if(nor)for(let i=0;i<n;i++)lado[i]=(nor[i*3]>0?1:0)+(nor[i*3+1]>0?2:0)+(nor[i*3+2]>0?4:0);
- const color=new Uint8Array(n);if(col){const t=v=>v<=0?0:v>=1?3:Math.floor(Math.sqrt(v)*3.99);for(let i=0;i<n;i++){const c=i*pc;color[i]=t(col[c])+4*t(col[c+1])+16*t(col[c+2])}}
- // piezas sueltas: vértices unidos por triángulos, o repetidos en el mismo sitio con el mismo color
- const jefe=new Uint32Array(n),raiz=i=>{while(jefe[i]!==i)i=jefe[i]=jefe[jefe[i]];return i},sitio=new Map(),F=2e4/talla;
- for(let i=0;i<n;i++){const a=i*3,k=((Math.round((pos[a]-min[0])*F)*20001+Math.round((pos[a+1]-min[1])*F))*20001+Math.round((pos[a+2]-min[2])*F))*64+color[i],ya=sitio.get(k);if(ya===undefined){sitio.set(k,i);jefe[i]=i}else jefe[i]=ya}
- for(let i=0;i<total;i+=3){const a=raiz(de[i]);let b=raiz(de[i+1]);if(a!==b)jefe[b]=a;b=raiz(de[i+2]);if(a!==b)jefe[b]=a}
- const cajas=new Map();for(let i=0;i<n;i++){const r=raiz(i);let c=cajas.get(r);if(!c)cajas.set(r,c=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);for(let k=0;k<3;k++){const v=pos[i*3+k];if(v<c[k])c[k]=v;if(v>c[k+3])c[k+3]=v}}
- const menudas=[],cara=new Uint8Array(n);for(const c of cajas.values()){const t=Math.max(c[3]-c[0],c[4]-c[1],c[5]-c[2]);if(t<talla*.075&&t>talla*.002)menudas.push(c.map((v,k)=>v+(k<3?-1:1)*t*.1))}
- if(menudas.length)for(let i=0;i<n;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];for(const c of menudas)if(x>c[0]&&x<c[3]&&y>c[1]&&y<c[4]&&z>c[2]&&z<c[5]){cara[i]=1;break}}
- // Con textura: la piel está recortada en trozos sobre la imagen. Dos vértices de trozos distintos no se juntan (el dibujo saldría roto) y,
- // de cerca, los de la costura se quedan donde están, para que no se abra
- const trozo=new Uint32Array(uv?n:0),costura=new Uint8Array(uv?n:0);
- if(uv){
-  for(let i=0;i<n;i++)jefe[i]=i;for(let i=0;i<total;i+=3){const a=raiz(de[i]);let b=raiz(de[i+1]);if(a!==b)jefe[b]=a;b=raiz(de[i+2]);if(a!==b)jefe[b]=a}
-  const num=new Map(),punto=new Map();for(let i=0;i<n;i++){const r=raiz(i);if(!num.has(r))num.set(r,num.size);trozo[i]=num.get(r)%4000}
-  for(let i=0;i<n;i++){const a=i*3,k=(Math.round((pos[a]-min[0])*F)*20001+Math.round((pos[a+1]-min[1])*F))*20001+Math.round((pos[a+2]-min[2])*F),ya=punto.get(k);if(ya===undefined)punto.set(k,i);else if(Math.abs(uv[i*2]-uv[ya*2])+Math.abs(uv[i*2+1]-uv[ya*2+1])>.002)costura[i]=costura[ya]=1}
- }
- return (partes,todo)=>{
-  const vistos=new Map(),es=new Uint32Array(n),f=partes/talla,q=v=>Math.min(511,Math.floor(v*f));
-  for(let i=0;i<n;i++){
-   if(!todo&&(cara[i]||uv&&partes>50&&costura[i])){es[i]=i;continue}
-   const a=i*3,k=((q(pos[a]-min[0])+512*(q(pos[a+1]-min[1])+512*q(pos[a+2]-min[2])))*8+lado[i])*64+color[i]+(uv&&!todo?trozo[i]*68719476736:0),ya=vistos.get(k);if(ya===undefined){vistos.set(k,i);es[i]=i}else es[i]=ya
-  }
-  const sale=new Uint32Array(total);let m=0;for(let i=0;i<total;i+=3){const a=es[de[i]],b=es[de[i+1]],c=es[de[i+2]];if(a!==b&&b!==c&&a!==c){sale[m++]=a;sale[m++]=b;sale[m++]=c}}
-  return sale.slice(0,m)
- }
-}
 const gente=(()=>{
  const PASEO=3;   // hasta dónde se aleja de su sitio, en metros, si el guion no lo dice
  const CREA=55,VE=62;   // metros: a menos de CREA se prepara su modelo; a más de VE no se dibuja
  const anguloDe=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
- // De cerca, la malla entera; más lejos, otras cada vez más ligeras. Detrás de los triángulos de cada una van los de su sombra, que es
- // siempre sencilla: a la hora de calcular sombras solo se dibuja ese trozo. Las comparten los de la misma especie.
- const PARTES=[0,170,60,28,34,110],HASTA=[3.4,5,11,20],SOMBRA=45,hechas=new Map();
- function version(geo,clave,k){
-  if(geo.groups.length)return geo;
-  let h=hechas.get(clave);
-  if(!h){
-   const lee=n=>{const a=geo.attributes[n];if(!a)return null;if(!a.isInterleavedBufferAttribute&&a.array instanceof Float32Array)return a.array;const s=a.itemSize,r=new Float32Array(a.count*s);for(let i=0;i<a.count;i++)for(let j=0;j<s;j++)r[i*s+j]=a.getComponent(i,j);return r};
-   const junta=aligera(lee('position'),lee('normal'),lee('color'),geo.index?.array,lee('uv'));hechas.set(clave,h={junta,sombra:junta(SOMBRA,true),v:[]})
-  }
-  if(!h.v[k]){
-   const t=k?h.junta(PARTES[k],k===4):geo.index?.array??Uint32Array.from({length:geo.attributes.position.count},(_,i)=>i),ix=new Uint32Array(t.length+h.sombra.length);ix.set(t);ix.set(h.sombra,t.length);h.v[k]={ix:new T.BufferAttribute(ix,1),n:t.length}
-  }
-  const {ix,n}=h.v[k],g=new T.BufferGeometry();for(const a in geo.attributes)g.setAttribute(a,geo.attributes[a]);
-  g.setIndex(ix);g.setDrawRange(0,n);g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;g.userData.sombra=[n,h.sombra.length];return g
- }
- const mallasDe=x=>{const l=[];x.raiz.traverse(o=>{if(o.isMesh&&(o.geometry.index?.count??o.geometry.attributes.position.count)>9000)l.push(o)});return l},cuenta=g=>g.attributes.position.count+'/'+g.index?.count;
- function conSuSombra(m){
-  m.onBeforeShadow=(r,o,c,s,g)=>{const q=g.userData.sombra;if(q)g.setDrawRange(...q)};m.onAfterShadow=(r,o,c,s,g)=>{const q=g.userData.sombra;if(q)g.setDrawRange(0,q[0])}
- }
- function detalle(v,habla){
-  const justo=vegetacion.nivel>0,d=(v.lejos-v.radio)*(justo?2.2:1),n=HASTA.findIndex(h=>d<h),k=habla?0:n<0?4:n;
-  if(k!==v.nivel&&(v.nivel===undefined||k<v.nivel||d>HASTA[k-1]+.3)){v.nivel=k;for(const {m,geos} of v.mallas)m.geometry=geos[k]}
-  const contorno=!v.nivel&&!justo;if(contorno!==v.contorno){v.contorno=contorno;for(const {m} of v.mallas)if(m.material.side===T.BackSide)m.visible=contorno}   // a más de unos pasos no llega a un píxel
+ // Con cuántos triángulos se dibuja cada uno lo decide ligeras.js, por lo grande que se ve. Aquí, el contorno (a más de unos pasos no llega a un punto) y la sombra
+ const mallasDe=x=>{const l=[];x.raiz.traverse(o=>{if(o.isMesh&&(o.geometry.index?.count??o.geometry.attributes.position.count)>9000)l.push(o)});return l};
+ function detalle(v){
+  const contorno=!vegetacion.nivel&&v.lejos-v.radio<3.4;if(contorno!==v.contorno){v.contorno=contorno;for(const {m} of v.mallas)if(m.material.side===T.BackSide)m.visible=contorno}
   const sombra=v.lejos<12;if(sombra!==v.sombra){v.sombra=sombra;for(const {m,da} of v.mallas)m.castShadow=da&&sombra}
- }
- // El protagonista y los que pelean se ven enteros, pero su sombra también es sencilla. En «Baja» y en el móvil, además, su malla va algo más ligera:
- // llevan decenas de miles de vértices cada uno, y a unos metros la mitad caen en el mismo punto de la pantalla
- const MEDIDA=LIGERO?5:0,PELEA_=LIGERO?2:mobile?5:0;
- function aligeraActor(x,clave,k){for(const m of mallasDe(x))if(m.castShadow&&!m.geometry.userData.sombra){conSuSombra(m);m.geometry=version(m.geometry,clave+'/'+cuenta(m.geometry),k)}}
- let conSombraHecha=null;
- function sombraDelJugador(){
-  const x=actorJugador();if(x===conSombraHecha||!x)return;conSombraHecha=x;if(gfx.shadows||MEDIDA)aligeraActor(x,'jugador/'+idJugador(),MEDIDA)
  }
  const sinPelea={hitSphere:()=>false,damage:()=>false,ray:()=>1e9,beamTick(){},ringHit:()=>false,target:()=>null};
  function crea(v){
@@ -81,9 +19,9 @@ const gente=(()=>{
   // Va como el rival (con su propio esqueleto), pero colgado de «sitio»: así pisa el suelo a la altura que tenga el bosque ahí
   const x=v.actor=creaPersonaje(id,forma,{dueño:'rival',alPaso(){const c=v.cuerpo;if(v.sitio.visible&&c&&!(v.alza>.05))PISADAS.en(v.x,v.y,v.z,clamp(v.va/6,.1,1),Math.sin(v.cara)*v.va,Math.cos(v.cara)*v.va,clamp((v.ficha.altura/.7)**.6,.7,2))},fuego:id==='charmander'?{pos:()=>v.sitio.position.clone().setY(v.y-bosque.base),fwd:()=>v.cuerpo.adelante,aim:()=>null,melee(){},ataque:k=>v.ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
   x.setForma(forma);v.sitio.add(x.raiz);x.raiz.visible=true;
-  v.mallas=mallasDe(x).map(m=>{const geo=m.geometry,clave=id+'/'+forma+'/'+cuenta(geo);conSuSombra(m);return {m,da:m.castShadow,geos:HASTA.concat(0).map((_,k)=>version(geo,clave,k))}});
+  v.mallas=mallasDe(x).map(m=>({m,da:m.castShadow}));
   if(!gfx.shadows){const o=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:.4,map:glowTex,depthWrite:false}));o.rotation.x=-PI/2;o.position.y=.025;o.scale.setScalar(v.radio*2.1);v.sitio.add(o)}
-  detalle(v,false);anima(v,1/60)
+  detalle(v);anima(v,1/60)
  }
  // El sitio del guion o, si ahí hay una roca, un tronco o agua, el hueco más cercano (el bosque no es igual en PC y en móvil)
  const puestos=[];
@@ -173,7 +111,7 @@ const gente=(()=>{
  }
  // «habla»: con quién se está hablando ahora (o null)
  function actualiza(dt,habla){
-  let creado=false;sombraDelJugador();
+  let creado=false;
   for(const v of lista){
    const dx=pos.x-v.x,dz=pos.z-v.z,toca=v.forzado||sale(v.d);v.lejos=Math.hypot(dx,dz);
    if(toca!==v.esta){v.esta=toca;v.choca.r=toca?v.radio:-9}
@@ -187,7 +125,7 @@ const gente=(()=>{
    if(!se)continue;
    v.sitio.scale.setScalar(Math.max(.001,v.talla*v.talla*(3-2*v.talla)));
    if(!v.actor)continue;luz.alumbra(v.actor.raiz,v.x,v.y,v.z,dt);
-   if(v.mando){v.mando(v,dt);coloca(v);detalle(v,true);anima(v,Math.min(dt,.05));continue}
+   if(v.mando){v.mando(v,dt);coloca(v);detalle(v);anima(v,Math.min(dt,.05));continue}
    // Mira a quien le habla y a quien se le acerca; cuando se va, vuelve a como estaba
    const cerca=habla===v||v.lejos<3.4+v.radio&&pos.y<3;v.espera=cerca?2.5:Math.max(0,v.espera-dt);
    if(v.pasea)pasea(v,dt,cerca||v.espera>0);
@@ -195,10 +133,10 @@ const gente=(()=>{
    v.gira=Math.abs(falta)>holgura||v.gira&&Math.abs(falta)>.04;
    const quiere=v.gira?clamp(falta*5,-3.4,3.4):0;v.giro+=clamp(quiere-v.giro,-14*dt,14*dt);v.cara+=Math.abs(v.giro*dt)>Math.abs(falta)&&v.giro*falta>0?falta:v.giro*dt;
    v.pendiente+=dt;if(!v.sitio.visible)continue;
-   detalle(v,habla===v);if(v.lejos>32&&v.pendiente<.075||v.lejos>16&&v.pendiente<.03)continue;   // de lejos no hace falta moverlo en cada cuadro
+   detalle(v);if(v.lejos>32&&v.pendiente<.075||v.lejos>16&&v.pendiente<.03)continue;   // de lejos no hace falta moverlo en cada cuadro
    anima(v,Math.min(v.pendiente,.1));v.pendiente=0
   }
  }
  for(const v of lista){v.lejos=Math.hypot(pos.x-v.x,pos.z-v.z);if(sale(v.d)){v.talla=1;if(v.ficha&&v.lejos<CREA)crea(v)}}   // los de cerca, durante la carga
- return {lista,actualiza,guia,salta,pisable,luchador:(x,id,forma)=>aligeraActor(x,id+'/'+forma,PELEA_),crea:v=>{if(!v.actor)crea(v)},coloca,busca:nombre=>lista.find(v=>v.nombre===nombre)}
+ return {lista,actualiza,guia,salta,pisable,crea:v=>{if(!v.actor)crea(v)},coloca,busca:nombre=>lista.find(v=>v.nombre===nombre)}
 })();

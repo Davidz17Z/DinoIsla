@@ -20,16 +20,25 @@
  // Contador de FPS: cuadros dibujados en el último medio segundo y, en pequeño, el peor momento (para ver los tirones)
  {
   const GUARDA='aventura-ver-fps',caja=document.createElement('div'),peor=document.createElement('small'),num=document.createTextNode('– FPS');caja.id='fps';caja.append(num,peor);$('hud').append(caja);
-  $('gfxInfo').insertAdjacentHTML('beforebegin','<div class="rows"><label>Contador de FPS<select id="verFps"><option value="1">Sí</option><option value="0">No</option></select></label></div>');
-  const ver=v=>{caja.hidden=!v;$('verFps').value=v?'1':'0';try{localStorage.setItem(GUARDA,v?'1':'0')}catch{}};
-  let v='0';try{v=localStorage.getItem(GUARDA)??'0'}catch{}ver(v==='1');
-  $('verFps').onchange=e=>ver(e.target.value==='1');
-  addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)ver(caja.hidden)});
+  $('gfxInfo').insertAdjacentHTML('beforebegin','<div class="rows"><label>Contador de FPS<select id="verFps"><option value="0">No</option><option value="1">Sí</option><option value="2">Detallado</option></select></label></div>');
+  let modo=0,usado=1;const ver=v=>{modo=v;usado=v||usado;caja.hidden=!v;caja.classList.toggle('detalle',v===2);renderer.info.autoReset=v!==2;$('verFps').value=String(v);try{localStorage.setItem(GUARDA,String(v))}catch{}};
+  let v='0';try{v=localStorage.getItem(GUARDA)??'0'}catch{}ver(+v||0);
+  $('verFps').onchange=e=>ver(+e.target.value);
+  addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)ver(caja.hidden?usado:0)});
+  // El detallado: todo se mide aquí, y lo que no se puede medir se dice. La gráfica solo se cronometra en PC; en móvil se deduce por lo que sobra
+  const T5=new Float32Array(300);let i5=0,n5=0,suma=[0,0],r5=0;const ms=x=>x.toFixed(1).replace('.',',')+' ms',miles=x=>x>=1e4?Math.round(x/1e3)+' mil':String(Math.round(x));
+  function detalla(f){
+   const l=T5.slice(0,n5).sort(),q=k=>l[Math.min(n5-1,Math.floor(n5*k))]||0,R=RENDIMIENTO,m=renderer.info.memory,h=performance.memory,b=mundo.simula&&PELEA.b,g=R.grafica,p=R.procesador,c=q(.5);
+   const manda=g?g>p?'la gráfica':'el procesador':p>c*.7?'el procesador':c>1000/45&&p<c*.5?'la gráfica (deducido)':'nada, va sobrado';
+   return f+' FPS · cuadro '+ms(c)+'\n5 % peor '+ms(q(.95))+' · 1 % peor '+ms(q(.99))+' · tirones '+R.tirones+'\nprocesador '+ms(p)+' · gráfica '+(g?ms(g):'no se puede medir aquí')+'\nlimita: '+manda+'\ndibujos '+Math.round(suma[0]/r5)+' · triángulos '+miles(suma[1]/r5)+' (con sombras)\nimagen '+canvas.width+' × '+canvas.height+' · '+gfx.preset+' · escalón '+R.paso+'/'+(R.PASOS.length-1)+'\ntexturas '+m.textures+' · mallas '+m.geometries+' · programas '+renderer.info.programs.length+'\n'+(b?'en pelea '+b.luchadores.length+' · ataques en marcha '+b.ataques.length:'personajes '+gente.lista.filter(v=>v.esta).length)+(h?' · memoria '+Math.round(h.usedJSHeapSize/1048576)+' MB':'')
+  }
   let antes=-1e9,desde=0,n=0,max=0;const dibuja=santuario.actualiza;
   santuario.actualiza=dt=>{   // bucle.js lo llama una vez por cuadro dibujado
-   dibuja(dt);const t=performance.now(),d=t-antes;antes=t;if(d>1000){desde=t;n=max=0;return}   // volvía de una pausa
+   dibuja(dt);const t=performance.now(),d=t-antes;antes=t;if(modo===2){const r=renderer.info.render;suma[0]+=r.calls;suma[1]+=r.triangles;r5++;renderer.info.reset()}if(d>1000){desde=t;n=max=0;return}   // volvía de una pausa
+   if(modo===2){T5[i5]=d;i5=(i5+1)%300;n5=Math.min(300,n5+1)}
    n++;max=Math.max(max,d);if(t-desde<500)return;
-   const f=Math.round(n*1000/(t-desde));num.data=f+' FPS';peor.textContent=', mín '+Math.min(f,Math.round(1000/max))+(RENDIMIENTO.grafica?' · gráfica '+Math.round(RENDIMIENTO.grafica)+' ms':'')+' · procesador '+Math.round(RENDIMIENTO.procesador)+' ms'+(RENDIMIENTO.libre?' · tope del aparato '+Math.round(RENDIMIENTO.libre):'');
+   const f=Math.round(n*1000/(t-desde));if(modo===2){num.data=detalla(f);peor.textContent='';suma=[0,0];r5=0;caja.className='detalle';desde=t;n=max=0;return}
+   num.data=f+' FPS';peor.textContent=', mín '+Math.min(f,Math.round(1000/max))+(RENDIMIENTO.grafica?' · gráfica '+Math.round(RENDIMIENTO.grafica)+' ms':'')+' · procesador '+Math.round(RENDIMIENTO.procesador)+' ms'+(RENDIMIENTO.libre?' · tope del aparato '+Math.round(RENDIMIENTO.libre):'');
    caja.className=f<28?'bajo':f<50?'medio':'';desde=t;n=max=0
   }
  }

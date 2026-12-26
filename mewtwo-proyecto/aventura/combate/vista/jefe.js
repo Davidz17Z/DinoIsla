@@ -1,7 +1,19 @@
 // Las peleas contra un jefe, por fuera: la música que manda, la luz que sigue a la música, el paso de una fase a otra y el botón que las abre.
 // Las reglas están en combate/nucleo/jefe.js y los números en datos/jefes.json. Hoy solo hay una y es de PRUEBA: no pertenece a la historia.
 const JEFE=(()=>{
- const D=COMBATE.DATOS.jefes||{},V=COMBATE.V,ARRIBA=V.de(0,1,0),{suelta}=EFECTOS;let f=.5,t=0,sube=0,mal=false,calor=0,paso=0,abre=0;
+ const D=COMBATE.DATOS.jefes||{},V=COMBATE.V,ARRIBA=V.de(0,1,0),{suelta}=EFECTOS;let f=.5,t=0,sube=0,mal=false,calor=0,paso=0,abre=0,linea=-1;
+ const oidos=new Set(),ENTRA=20/3,CORTA=10/3;   // lo que tarda en romper la música desde que empieza, y si ya se le oyó hablar
+ document.head.insertAdjacentHTML('beforeend',`<style>#jefeDice{position:absolute;z-index:5;left:50%;bottom:clamp(20px,9vh,90px);transform:translateX(-50%);width:min(760px,46%);margin:0;padding:0;border:0;background:none;text-align:center;color:var(--crema);font:500 calc(clamp(18px,3.8vh,29px)*var(--k))/1.25 var(--relato);text-shadow:0 0 2px #0b1226,0 2px 14px #0b1226,0 0 34px #0b1226cc;text-wrap:balance;touch-action:manipulation}#jefeDice[hidden]{display:none}#jefeDice b{display:block;color:var(--oro);font:400 .84em/1.2 var(--titulo)}#jefeDice small{display:block;margin-top:8px;opacity:.6;font:400 .62em/1.2 var(--texto)}#jefeDice.ya{animation:diceC .45s}@media(orientation:portrait){#jefeDice{width:88%;bottom:36%}}</style>`);
+ const letra=document.createElement('button');letra.id='jefeDice';letra.type='button';letra.hidden=true;$('stage').insertBefore(letra,$('overlay'));
+ const saltaLo=()=>{const J=PELEA.b?.jefe;if(letra.hidden||!J)return false;if(J.callada)J.salta(CORTA);return true};
+ letra.onclick=()=>saltaLo();addEventListener('keydown',e=>{if(e.code==='Enter'&&!paused&&saltaLo()){e.preventDefault();e.stopImmediatePropagation()}},true);
+ // Lo que dice al llegar, frase a frase. La música empieza sola a la vez que acaba la última, para que rompa justo con el primer ataque
+ function habla(J){
+  const D=J.D.dice,l=J.l,si=!!D&&J.posa>0;if(!si){if(D&&J.posa<=0)oidos.add(J.id);if(!letra.hidden)letra.hidden=true;if(J.callada&&!J.llega){J.callada=false;musica.pone(J.D.musica,2)}return}
+  if(J.callada&&J.posa<=ENTRA+.12){J.callada=false;musica.pone(J.D.musica,J.posa<=CORTA+.12?1:0)}
+  let q=D.reduce((n,x)=>n+x.s,0)-J.posa,i=0;while(i<D.length-1&&q>=D[i].s)q-=D[i++].s;const calla=oidos.has(J.id)||i===D.length-1&&q>D[i].s-CORTA-.05;letra.hidden=calla;if(calla||i===linea)return;linea=i;
+  const n=document.createElement('b'),s=document.createElement('small');n.textContent=FICHERO.nombre(l.especie);s.textContent=mobile?'Toca para seguir':'Intro para seguir';letra.replaceChildren(n,D[i].t,s);letra.classList.remove('ya');void letra.offsetWidth;letra.classList.add('ya');PELEA.actor(l)?.x.playVoice('habla',.8)
+ }
  const hay=id=>!!D[id]&&PELEA.especies().includes(D[id].rival)&&PELEA.especies().includes(D[id].yo);
  // Cuánto aprieta la música en este momento, de 0 a 1. Si no suena (quitada o sin sonido), la pelea lleva la cuenta igual
  function pulso(J,b){const c=J.D.curva,s=musica.suena===J.D.musica?musica.segundo:b.t,x=((s%(c.length*4))+c.length*4)%(c.length*4)/4,i=Math.floor(x);return lerp(c[i],c[(i+1)%c.length],x-i)/10}
@@ -12,11 +24,11 @@ const JEFE=(()=>{
  async function empieza(id,op){await Promise.race([musica.prepara(D[id].musica),new Promise(r=>setTimeout(r,6000))]).catch(()=>{});PANTALLA_PELEA.arranca(opciones(id,op))}
  const color=J=>J.i===2?{color:'#8fa6ff',claro:'#fff3cf',estilo:'astral'}:{color:'#ffd98a',claro:'#ffffff',estilo:'luz'};
  {const antes=PELEA.alEmpezar;PELEA.alEmpezar=b=>{
-  const id=PELEA.o.jefe,J=D[id]&&PELEA.rival.especie===D[id].rival?COMBATE.jefe(b,PELEA.b.luchadores[1],D[id]):null;antes(b);if(!J)return;f=.3;t=sube=0;mal=false;calor=paso=abre=0;musica.pone(J.D.musica);
+  const id=PELEA.o.jefe,J=D[id]&&PELEA.rival.especie===D[id].rival?COMBATE.jefe(b,PELEA.b.luchadores[1],D[id]):null;antes(b);if(!J)return;f=.3;t=sube=0;mal=false;calor=paso=abre=0;linea=-1;letra.hidden=true;J.id=id;J.callada=!!J.D.dice;if(J.callada)musica.calla(1.2);else musica.pone(J.D.musica);
   // Lo que calienta la pelea: cada golpe que entra, de cualquiera de los dos, y más cuanto más fuerte
   b.avisos.oye('impacto',({clase=0})=>{calor=Math.min(1,calor+.05+.05*clase)});
   // Baja del cielo en silencio, se posa y abre las alas
-  b.avisos.oye('jefeLlega',({l})=>{const x=PELEA.actor(l)?.x;abre=1.9;for(let i=0;i<2;i++)suelta('anillo',V.de(l.p.x,l.p.y+.08,l.p.z),l.radio*(1+i*.8),color(J).color,'#ffffff',{vida:.8+.3*i,crece:4,alfa:.5,plano:ARRIBA});CAMARA_PELEA.sacude(.25);SONIDO_PELEA.toca('tierra',l.p,.5,.5);x?.playVoice('grito',.8)});
+  b.avisos.oye('jefeLlega',({l})=>{const x=PELEA.actor(l)?.x;abre=1.9;for(let i=0;i<2;i++)suelta('anillo',V.de(l.p.x,l.p.y+.08,l.p.z),l.radio*(1+i*.8),color(J).color,'#ffffff',{vida:.8+.3*i,crece:4,alfa:.5,plano:ARRIBA});CAMARA_PELEA.sacude(.25);SONIDO_PELEA.toca('tierra',l.p,.5,.5);x?.playVoice('grito',.8);if(J.D.dice&&oidos.has(id))J.salta(CORTA)});
   // Al caer uno de los dos: si cae él, remata; si caes tú, la música se va apagando
   b.avisos.oye('ko',({l})=>{musica.calla(l===J.l?.8:3.5);if(l===J.l)musica.victoria()});
   b.avisos.oye('jefeFase',({l,f:q})=>{
@@ -26,8 +38,9 @@ const JEFE=(()=>{
   });
   b.avisos.oye('jefeListo',({l})=>{musica.rompe();CAMARA_PELEA.sacude(.5);PELEA.destello(COMBATE.centro(l),color(J).claro,5)})
  }}
+ {const antes=PELEA.alSalir;PELEA.alSalir=()=>{antes?.();letra.hidden=true}}
  PELEA.alDibujar=(b,dt)=>{
-  const J=b.jefe;if(!J)return;const l=J.l;f=lerp(f,pulso(J,b),1-Math.exp(-dt*1.5));J.fuerza=f;t+=dt;{const x=PELEA.actor(l)?.x;if(x?.capa&&(abre>0||x.capa.abre)){abre=Math.max(0,abre-dt);x.capa.abre=clamp((1.9-abre)*3)*clamp(abre*2.2)}}if(l.ko)return;
+  const J=b.jefe;if(!J){letra.hidden=true;return}habla(J);const l=J.l;f=lerp(f,pulso(J,b),1-Math.exp(-dt*1.5));J.fuerza=f;t+=dt;{const x=PELEA.actor(l)?.x;if(x?.capa&&(abre>0||x.capa.abre)){abre=Math.max(0,abre-dt);x.capa.abre=clamp((1.9-abre)*3)*clamp(abre*2.2)}}if(l.ko)return;
   // Qué toca la música: a él le queda poco → el final, a todo; te queda poco a ti → peligro; si no, la lucha. Y a qué velocidad: la que lleve la pelea.
   // Se acelera cuando se cruzan golpes, en cada fase y cuando a alguien le queda poco; si los dos se separan y descansan, vuelve a su paso
   {const y=b.luchadores[0],v=y.rec.vida/y.max.vida,w=l.rec.vida/l.max.vida;mal=mal?v<.42:v<.3;const fin=J.i>1||w<.33;calor*=Math.exp(-dt/7);

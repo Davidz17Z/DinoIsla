@@ -8,6 +8,7 @@ import zlib from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {archivosDe, leeDatos, textoIncrustado} from './datos.mjs';
 import {datosCombate} from './combate.mjs';
+import {presupuesto} from './presupuesto.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -92,7 +93,9 @@ for (const s of SALIDAS) {
   let base = plantilla;
   if (s.aventura) {
     const dir = path.join(raiz, 'aventura/recursos'), otra = s.movil ? '-pc.webp' : '-movil.webp';
-    const hay = fs.readdirSync(dir);
+    // La música por trozos (musica-viva.js) pesa: solo entra la de los jefes que hay
+    const suenan = new Set(Object.values(datosCombate(raiz, privado).jefes || {}).map(j => j.musica)), viva = f => /^musica-(\w+)-(\w+)-\d(-movil)?\.mp3$/.exec(f)?.[1];
+    const hay = fs.readdirSync(dir).filter(f => !viva(f) || suenan.has(viva(f)));
     // «-movil.mp3»: la misma pieza con menos peso, para el móvil
     const vale = f => f.endsWith('.webp') ? !f.endsWith(otra) : s.movil ? f.endsWith('-movil.mp3') || !hay.includes(f.replace('.mp3', '-movil.mp3')) : !f.endsWith('-movil.mp3');
     // «.bin»: la forma de un sitio cerrado (modelado/cueva), comprimida. Solo se abre si se entra en él
@@ -130,3 +133,6 @@ for (const s of SALIDAS) {
   fs.writeFileSync(path.join(salida, 'Editor-Datos.html'), html);
   console.log(`Editor-Datos.html: ${(Buffer.byteLength(html) / 1048576).toFixed(2)} MB`);
 }
+
+// Lo que pasa de su presupuesto no impide compilar, pero se dice
+{ const {mal} = presupuesto(raiz); if (mal.length) console.warn('Aviso, pasan de su presupuesto:\n- ' + mal.join('\n- ')); }

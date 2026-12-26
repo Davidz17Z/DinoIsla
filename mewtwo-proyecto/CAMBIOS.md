@@ -2,6 +2,22 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Menos trabajo por cuadro, sobre todo en las peleas (v63)
+
+Medido antes y después con el mismo guion, en un navegador sin tarjeta gráfica (cuenta lo que se dibuja y lo que tarda el procesador; los FPS de un equipo de verdad no se pueden medir así).
+
+- **Problema principal**: los personajes grandes se dibujaban con casi todos sus triángulos aunque ocuparan poco en pantalla, y otra vez entera para la sombra. En las gráficas integradas y en los teléfonos medios eso es lo que manda.
+- **`ligeras.js`, rehecho**: cada cuerpo tiene tres versiones ligeras y se elige por lo que ocupa en pantalla, según la calidad y el escalón, con margen para que no salte de una a otra. La sombra y las estelas usan las más ligeras. Se calculan en segundo plano (Web Worker), sin parar el juego. Sustituye a los dos sistemas anteriores (`gente.js` y `actores.js`), que lo hacían en el hilo principal.
+- **Pelea del jefe**, triángulos por cuadro con sombras: PC en Baja 111.600 → 62.800; móvil en Ultra (escalón 6) 117.600 → 62.100 y 68 → 58 dibujos. **Paseando con él**: PC en Baja 137.500 → 89.600; móvil en Media 137.800 → 92.900.
+- **Parones**: elegir al personaje más pesado paraba el juego 376 ms y ahora 58; empezar la pelea, 217 → 187. Los sonidos de los ataques se fabrican en segundo plano desde que se abre el juego, y `huesos.js` lee los modelos de una vez.
+- **Por cuadro**: la hierba de la pelea ya no obliga a cambiar de programa dos veces, y la interfaz no vuelve a medir la pantalla en cada cuadro.
+- **Contador de FPS «Detallado»** (Ajustes → Sonido y rendimiento): tiempo de cuadro, 5 % y 1 % peores, procesador, gráfica (o que no se puede medir), qué limita, dibujos, triángulos, texturas, memoria. La tecla P lo enseña o lo quita.
+- **`herramientas/presupuesto.mjs`**: revisa modelos, imágenes y sonidos, y avisa al compilar si algo pasa de su presupuesto. Los números, en `PARA-IA.md` → «Rendimiento».
+- **Música**: pieza nueva del autor para el jefe de prueba (`cielo`), por trozos y a cuatro velocidades. `entra`: una introducción que suena una sola vez. `funde`: partes que se funden despacio. Solo se empaqueta la música de los jefes que hay.
+- **Jefes con `dice`**: hablan al llegar, y mientras no pegan ni se les pega; se puede saltar. La música rompe justo antes del primer ataque.
+- **Fichas con `pokedex`** (`categoria`, `textos`): se leen en la Pokédex.
+- No cambian ni las reglas del combate, ni la IA, ni las zonas de golpe, ni la imagen de cerca.
+
 ## Un jefe nuevo que vuela, y la música corre al paso de la pelea (v62)
 
 - **Personaje nuevo del autor** (en `privado/`, no va en el repositorio): un ave enorme con sus animaciones y ataques propios. Es el rival de «Combate final (prueba)». `privado/combate/jefes.json` cambia lo que haga falta de cada jefe sin tocar los de aquí.

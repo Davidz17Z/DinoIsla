@@ -48,12 +48,20 @@ const SONIDO_PELEA=(()=>{
  // Los sonidos se hacen por trozos (yield): de una vez si hacen falta ya, o a ratos mientras se pasea, para que al pelear estén todos hechos
  const entero=g=>{let r;do r=g.next();while(!r.done);return r.value},espera=ms=>new Promise(f=>setTimeout(f,ms));
  async function aRatos(g){for(;;){const t=performance.now();do{const r=g.next();if(r.done)return r.value}while(performance.now()-t<1.5);await espera(24)}}
- function* fabrica(n,bucle){
+ function* muestras(n,bucle){
   const [dura,f]=bucle?[1,B[n]]:R[n],mezcla=bucle?.12:0,N=Math.floor(dura*HZ),X=Math.floor(mezcla*HZ),k=herramientas(),d=new Float32Array(N+X);let pico=0;
   for(let i=0;i<N+X;i++){if(i%400===399)yield;d[i]=f(i/HZ,k)*(bucle?1:Math.min(1,(N-i)/(HZ*.02)));pico=Math.max(pico,Math.abs(d[i]))}
   for(let i=0;i<X;i++)d[i]=d[i]*(i/X)+d[N+i]*(1-i/X);
-  const b=audio.createBuffer(1,N,HZ),s=b.getChannelData(0),q=pico>.95?.95/pico:1;for(let i=0;i<N;i++)s[i]=d[i]*q;return b
+  const q=pico>.95?.95/pico:1,s=d.slice(0,N);for(let i=0;i<N;i++)s[i]*=q;return s
  }
+ // Los fabrica otro hilo desde que se abre el juego: hacerlos aquí paraba el principio de la primera pelea. Si no se puede, aquí, a ratos, como siempre
+ const crudos=new Map();
+ const guarda=(c,d)=>{const b=audio.createBuffer(1,d.length,HZ);b.getChannelData(0).set(d);crudos.delete(c);hechos.set(c,b);return b};
+ try{
+  const lista=(o,f)=>'{'+Object.entries(o).map(([n,x])=>JSON.stringify(n)+':'+f(x)).join(',')+'}';
+  const w=new Worker(URL.createObjectURL(new Blob(['const HZ='+HZ+',PI=Math.PI,TAU=PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),R='+lista(R,([d,f])=>'['+d+','+f+']')+',B='+lista(B,f=>''+f)+';'+herramientas+muestras+'for(const [l,q] of [[R,false],[B,true]])for(const n in l){const g=muestras(n,q);let r;do r=g.next();while(!r.done);postMessage([(q?"~":"")+n,r.value],[r.value.buffer])}postMessage(null)'],{type:'text/javascript'})));
+  w.onmessage=({data})=>{if(!data){w.terminate();return}if(!hechos.has(data[0]))crudos.set(...data)};w.onerror=e=>{e.preventDefault?.();w.terminate()}
+ }catch{}
  // Grabaciones de verdad (aventura/recursos/pelea-*.mp3): varias tomas de cada golpe en un archivo, una por casilla (segundos). Se mezclan con lo que se
  // fabrica aquí, que pone el grave y el color; así ningún golpe suena dos veces igual y no cuesta ni una voz más. GRABA: casilla, tomas, cuánto de cada parte
  const GRABA={leve:[.45,8,1,.4],media:[.7,8,1,.4],fuerte:[1.3,8,1,.45],aire:[.4,8,1,.35],aireGrande:[.65,6,1,.4],esquiva:[.45,6,.9,.5],guardia:[.5,8,1,.35],guardiaPerfecta:[1.1,5,.7,.8],rota:[1.3,5,1,.35],explosion:[2.6,6,1,.5],choque:[1.5,5,.9,.55],
@@ -78,7 +86,7 @@ const SONIDO_PELEA=(()=>{
   }catch(e){console.warn('No se abre el chorro '+n,e)}
  }
  function abre(){if(!audio||!master||audio.state!=='running')return false;if(!sale){sale=audio.createGain();sale.gain.value=1.5;filtro=audio.createBiquadFilter();filtro.type='lowpass';filtro.frequency.value=19000;sale.connect(filtro);filtro.connect(master)}return true}
- const dame=(n,bucle,solo)=>{const c=(bucle?'~':'')+n,l=!solo&&tomas.get(c);if(l){let i=l.length>1?Math.random()*(l.length-1)|0:0;if(l.length>1&&i>=(dado.get(c)??l.length))i++;dado.set(c,i);return l[i]}let b=hechos.get(c);if(!b)hechos.set(c,b=entero(fabrica(n,bucle)));return b};
+ const dame=(n,bucle,solo)=>{const c=(bucle?'~':'')+n,l=!solo&&tomas.get(c);if(l){let i=l.length>1?Math.random()*(l.length-1)|0:0;if(l.length>1&&i>=(dado.get(c)??l.length))i++;dado.set(c,i);return l[i]}let b=hechos.get(c);return b||guarda(c,crudos.get(c)||entero(muestras(n,bucle)))};
  // Dónde queda en la pantalla: lado (−1 a 1), volumen y cuánto se apaga
  function sitio(p){if(!p)return {lado:0,k:1,hz:18000};const x=p.x-cam.position.x,y=p.y-bosque.base-cam.position.y,z=p.z-cam.position.z,d=Math.hypot(x,y,z);return {lado:clamp((x*Math.cos(camYaw)-z*Math.sin(camYaw))/Math.max(2.5,d))*.8,k:1/(1+Math.pow(d/8,1.7)),hz:clamp(20000*Math.exp(-d/16),900,18000)}}
  function toca(n,p,vol=1,ritmo=1,espera=0){
@@ -101,7 +109,8 @@ const SONIDO_PELEA=(()=>{
  function prepara(que){if(!audio||!master)return;for(const n of que||Object.keys(R))dame(n,false,true);for(const n in B)dame(n,true,true);voz();graba??=abreGrabaciones()}
  (async()=>{
   while(!audio||!master||audio.state!=='running')await espera(1500);await espera(4000);
-  for(const [l,q] of [[R,false],[B,true]])for(const n in l){const c=(q?'~':'')+n;if(hechos.has(c))continue;const b=await aRatos(fabrica(n,q));if(!hechos.has(c))hechos.set(c,b);await espera(60)}
+  for(const [l,q] of [[R,false],[B,true]])for(const n in l){const c=(q?'~':'')+n;if(hechos.has(c))continue;const d=crudos.get(c)||await aRatos(muestras(n,q));if(!hechos.has(c))guarda(c,d);await espera(20)}
+  for(const k in MEW_VOZ){mewVoiceSample(k);await espera(40)}
   graba??=abreGrabaciones()
  })();
  const DE={fuego:'fuego',agua:'agua',rayo:'rayo',hielo:'hielo',mente:'mente',sombra:'sombra',astral:'astral',tierra:'tierra',hoja:'hoja',viento:'viento',luz:'luz'};

@@ -17,7 +17,7 @@ const ACTORES=(()=>{
  function crea(l){
   const ficha=l.ficha,id=l.especie,forma=l.forma??Object.keys(DATOS.pokemon[id].formas||{})[0]??null,sitio=new T.Group(),inclina=new T.Group(),c=cuerpoNuevo();sitio.add(inclina);
   const x=creaPersonaje(id,forma,{dueño:'rival',alPaso(){if(l.suelo&&!l.flota)PISADAS.en(P.x,P.y,P.z,clamp(c.rapidez/6,.1,1.2),l.v.x,l.v.z,clamp((l.alto/.7)**.6,.7,2.4))},fuego:id==='charmander'?{pos:()=>sitio.position.clone(),fwd:()=>c.adelante,aim:()=>null,melee(){},ataque:k=>ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
-  x.setForma(forma);inclina.add(x.raiz);x.raiz.visible=true;bosque.grupo.add(sitio);if(!vecinos.parent)scene.add(vecinos);gente.luchador(x,id,forma);
+  x.setForma(forma);inclina.add(x.raiz);x.raiz.visible=true;bosque.grupo.add(sitio);if(!vecinos.parent)scene.add(vecinos);
   const mallas=[],huesos={};x.raiz.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry.index?.count>150)mallas.push(o);if(o.isBone||o.isObject3D){const n=(o.name||'').replace(/_\d+$/,'');for(const p in PARTES)if(!huesos[p]&&PARTES[p].test(n))huesos[p]=o}});
   if(huesos.pecho===huesos.torso)delete huesos.pecho;if(!huesos.brazoI){const b=n=>x.raiz.getObjectByName(n);huesos.brazoI=b('LShoulder');huesos.brazoD=b('RShoulder');huesos.anteI=huesos.manoI;huesos.anteD=huesos.manoD}   // un ave: el ala es hombro y mano
   // Un cuerpo que se anima él solo durante la pelea (los cuadrúpedos): aquí se le dice qué giros se suman y qué postura toca, y él la pone antes de apoyar las patas
@@ -203,15 +203,9 @@ const ACTORES=(()=>{
 
   // ---- copias: las ilusiones de Doble Equipo (iguales al original) y las sombras que deja una carrera ----
   // Comparten esqueleto con el cuerpo de verdad: no cuestan animación, solo dibujo
-  // Para las copias, la misma malla con menos triángulos: junta los vértices que caen en la misma casilla y no cruza costuras de la textura
-  function ligera(g){
-   if(g.userData.ligera)return g.userData.ligera;const total=g.userData.sombra?.[0]??g.index.count,p=g.attributes.position,u=g.attributes.uv,h=g.attributes.skinIndex,ix=g.index,a=g.attributes.normal,m=new Map(),r=new Uint32Array(p.count),out=[];g.boundingBox||g.computeBoundingBox();const s=g.boundingBox.getSize(vec()),k=(mobile?46:64)/Math.max(s.x,s.y,s.z);
-   for(let i=0;i<p.count;i++){const c=[p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k,u?u.getX(i)*40:0,u?u.getY(i)*40:0,a?a.getX(i)*1.4:0,a?a.getY(i)*1.4:0,a?a.getZ(i)*1.4:0].map(Math.round).join()+','+(h?h.getX(i):0);if(!m.has(c))m.set(c,i);r[i]=m.get(c)}
-   for(let i=0;i<total;i+=3){const x=r[ix.getX(i)],y=r[ix.getX(i+1)],z=r[ix.getX(i+2)];if(x!==y&&y!==z&&x!==z)out.push(x,y,z)}
-   if(out.length>total*.8||g.groups.length>1)return g.userData.ligera=g;const n=new T.BufferGeometry();for(const q in g.attributes)n.setAttribute(q,g.attributes[q]);n.morphAttributes=g.morphAttributes;n.morphTargetsRelative=g.morphTargetsRelative;n.setIndex(out);n.boundingBox=g.boundingBox;n.boundingSphere=g.boundingSphere;return g.userData.ligera=n
-  }
+  // La malla ligera la pone ligeras.js al dibujar: a una sombra de carrera (borrosa y de un cuarto de segundo), la más sencilla
   function copia(material){
-   const g=[];for(const o of mallas){const ge=ligera(o.geometry),m=o.isSkinnedMesh?new T.SkinnedMesh(ge,material||o.material):new T.Mesh(ge,material||o.material);if(o.isSkinnedMesh){m.bind(o.skeleton,o.bindMatrix);m.bindMode='detached'}m.morphTargetInfluences=o.morphTargetInfluences;m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false;m.frustumCulled=false;m.visible=false;m.userData.de=o;m.userData.luzActor=1;vecinos.add(m);g.push(m)}return g
+   const g=[];for(const o of mallas){const ge=o.geometry,m=o.isSkinnedMesh?new T.SkinnedMesh(ge,material||o.material):new T.Mesh(ge,material||o.material);if(o.isSkinnedMesh){m.bind(o.skeleton,o.bindMatrix);m.bindMode='detached'}m.morphTargetInfluences=o.morphTargetInfluences;m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false;m.frustumCulled=false;m.visible=false;m.userData.de=o;m.userData.borrosa=!!material;m.userData.luzActor=1;vecinos.add(m);g.push(m)}return g
   }
   function pon(g,p,cara){
    const b=bosque.base;M.compose(A.set(p.x,p.y-b,p.z),Q.setFromAxisAngle(UP,cara-P.cara),UNO);M.multiply(M2.makeTranslation(-P.x,-(P.y-b),-P.z));

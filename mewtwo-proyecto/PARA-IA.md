@@ -110,6 +110,28 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
 7. Entrega un `.zip` con **solo los archivos cambiados o nuevos**, con sus mismas rutas (por ejemplo `src/combate/rival.js`,
    `datos/pokemon/mewtwo.json`, `CAMBIOS.md`).
 
+## Rendimiento
+
+El juego tiene que ir fluido en una gráfica integrada antigua y en un teléfono medio. Importa más que cada cuadro tarde lo mismo que un pico de FPS. Vale para todo lo que se añada.
+
+**Presupuesto por cuadro** (con sombras, en la peor escena):
+
+| | PC en Baja | Móvil | PC en Alta y Ultra |
+|---|---|---|---|
+| Triángulos | 100 mil | 100 mil | 400 mil |
+| Dibujos | 90 | 80 | 200 |
+| Procesador | 6 ms | 6 ms | 5 ms |
+
+**Presupuesto de cada recurso** (`node herramientas/presupuesto.mjs --todo`; al compilar avisa solo de lo que se pasa): personaje, 40 mil triángulos en móvil y 80 mil en PC, 5 materiales, 90 huesos, texturas de 2048 px (el móvil las encoge a 1024 al abrirlas); sonido, 2,5 MB.
+
+- **Mide antes y después**, con lo mismo delante. Contador «Detallado», «Medir mi equipo» y «Copiar diagnóstico» en Ajustes. No des por hecha una mejora que no se haya medido, ni digas FPS de un aparato que no has probado.
+- **Nada pesado en el hilo principal mientras se juega**: ni mallas, ni sonidos, ni texturas. Web Worker (`ligeras.js`, `combate/vista/sonido.js`) o detrás de la pantalla de carga.
+- **Ningún material nuevo a mitad de una pelea**: compilar su programa para el juego. Se hacen al cargar y se guardan.
+- **En el cuadro no se crean objetos** (vectores, listas, textos): se reutilizan. Nada de `innerWidth`, `getBoundingClientRect` ni cambios en la página si el valor es el mismo.
+- **Lo que se repite va en copias** (`InstancedMesh`) o de una reserva. Un material compartido entre copias con y sin color, o con y sin sombra, cambia de programa en cada cuadro.
+- **La calidad baja por escalones** (`rendimiento.js`): primero distancia, sombra y detalle; al final, nitidez. Nunca la IA, las reglas, las zonas de golpe, los avisos de los ataques ni los mandos. La simulación del combate va a paso fijo y no depende de los FPS.
+- **Baja sigue siendo ligera**; lo nuevo y vistoso, para Alta y Ultra.
+
 ## Si solo puedes editar el HTML terminado
 
 Se puede recuperar, pero hay que cumplir esto:

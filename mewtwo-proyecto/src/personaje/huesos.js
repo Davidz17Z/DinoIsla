@@ -41,7 +41,8 @@ function patronHueso(modelo){
  const lee=i=>{
   const a=g.accessors[i],v=g.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type],C={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType];
   const b=n*C.BYTES_PER_ELEMENT,paso=v.byteStride||b,ini=bin+(v.byteOffset||0)+(a.byteOffset||0),r=new C(a.count*n);
-  for(let k=0;k<a.count;k++)r.set(new C(u.buffer.slice(ini+k*paso,ini+k*paso+b)),k*n);return r
+  if(paso===b)return new C(u.buffer.slice(ini,ini+a.count*b));   // de una vez: punto por punto paraba el juego dos décimas con un cuerpo grande
+  const de=new Uint8Array(u.buffer,ini),va=new Uint8Array(r.buffer);for(let k=0;k<a.count;k++)for(let j=0;j<b;j++)va[k*b+j]=de[k*paso+j];return r
  };
  // Hasta que están todas las texturas no se dibuja nada: si no, se vería negro o a trozos un instante
  const falta={n:(g.textures||[]).length,lista:[]};

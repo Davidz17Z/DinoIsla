@@ -1,4 +1,4 @@
-/* meshoptimizer 1.3 (https://github.com/zeux/meshoptimizer), la parte que quita triángulos sin cambiar la forma. Sin tocar.
+/* meshoptimizer 1.3 (https://github.com/zeux/meshoptimizer), la parte que quita triángulos sin cambiar la forma. Sin tocar, salvo la primera línea y la última.
 MIT License
 
 Copyright (c) 2016-2026 Arseny Kapoulkine
@@ -23,7 +23,7 @@ SOFTWARE.
 */
 // This file is part of meshoptimizer library and is distributed under the terms of MIT License.
 // Copyright (C) 2016-2026, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
-var MeshoptSimplifier = (function () {
+const MESHOPT_ = function () {
 	// Built with clang version 22.1.0-wasi-sdk
 	// Built from meshoptimizer 1.3
 	var wasm =
@@ -694,4 +694,6 @@ var MeshoptSimplifier = (function () {
 			return remesh(instance.exports.meshopt_remesh, indices32, vertex_positions, vertex_positions_stride * 4, resolution, options);
 		},
 	};
-})();
+};
+// Se guarda como función para poder llevarla también a otro hilo (ligeras.js)
+const MeshoptSimplifier = MESHOPT_();
