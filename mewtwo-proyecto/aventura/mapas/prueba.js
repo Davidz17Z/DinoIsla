@@ -66,7 +66,7 @@
    for(let i=0;i<(mobile?900:1900);i++){const x=entre(-80,80),z=entre(-80,80),h=altura(x,z);if(h<.35||dCamino(x,z)<1.1||Math.hypot(x,z)<5||fbm(x/7+80,z/7,2)<.5)continue;const g=gradiente(x,z);helechos.pon(x,h-.03,z,azar()*TAU,entre(.6,1.35),hue(.8,1.1),clamp(g.z,-.7,.7)*.7,clamp(-g.x,-.7,.7)*.7)}
    // Rocas: sueltas por el bosque, en la orilla, en el vado y en las cuestas
    function unaRoca(x,z,e,hunde=.12){
-    const h=altura(x,z);rocas[azar()*3|0].pon(x,h-hunde*e,z,azar()*TAU,e,new T.Color().setScalar(entre(.85,1.15)));sombras.push({x,z,r:1.5*e,f:.4});
+    const q=.62*e,h=Math.max(altura(x,z)-.42*e,Math.min(altura(x,z),altura(x+q,z),altura(x-q,z),altura(x,z+q),altura(x,z-q)));rocas[azar()*3|0].pon(x,h-hunde*e,z,azar()*TAU,e,new T.Color().setScalar(entre(.85,1.15)));sombras.push({x,z,r:1.45*e,f:.58});
     if(e>.3)solido({x,z,r:.82*e,alto:h-hunde*e+.6*e})
    }
    for(let i=0;i<330;i++){

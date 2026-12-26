@@ -79,3 +79,18 @@ nivel (×1). Los exponentes y los topes están en `estadisticas.json` → `deriv
 - `node herramientas/probar-combate.mjs`: las reglas, sin navegador (unos segundos).
 - `node herramientas/probar-mandos.mjs [pc|movil]`: dedos, teclado y mando simulados; formas de pantalla; ajustes.
 - `node herramientas/probar-pelea.mjs [pc|movil]`: en navegador, con teclas y botones. `FOTOS=carpeta` guarda capturas.
+
+## Dónde se ajusta lo que se siente (v65)
+
+| Qué | Dónde |
+|---|---|
+| Perseguir con el segundo salto (alcance, velocidad, cuánto corrige, aguante) | `datos/reglas.json` → `persigue` |
+| Bloqueo perfecto, pausa de los golpes, memoria de los botones, recuperación, choque con paredes | `datos/reglas.json` |
+| Aviso, cuándo fija la dirección, cuánto se queda vendido, empujón y daño de cada ataque | `datos/movimientos.json` |
+| Altura, zonas de golpe y peso de cada tipo de cuerpo | `datos/anatomias.json` |
+| Cuándo ataca, sube, rodea, se cubre o descansa el rival | `datos/ia.json` y `datos/jefes.json` |
+| Lo que se ve, se oye y tiembla según la fuerza | `datos/intensidad.json` y `vista/reacciones.js` |
+| Encuadre, rodeo de obstáculos y cruce | `vista/camara.js` |
+| Marcas de peligro en el suelo | `vista/suelo.js` (`vias`) |
+
+Las pruebas de `herramientas/probar-combate.mjs` comprueban estas reglas sin navegador, en segundos.

@@ -2,6 +2,22 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Combate: leer, esquivar, perseguir y rematar (v65)
+
+Mapa, personajes, ataques y partidas guardadas siguen igual. Las reglas nuevas van en `aventura/combate/nucleo` y sus números en `datos/`.
+
+- **Arreglado**: después de caer al suelo una vez, el jugador peleaba agachado el resto del combate. Y un jefe volador casi nunca llegaba a volar.
+- **Cámara**: el jugador ocupa un 38 % del alto de la pantalla (antes, un 22 %). Si una roca o un tronco estorba, prueba a mirar desde más arriba y rodeándolo, en vez de pegarse a la nuca. El follaje que tapa la acción se vuelve transparente. Al cruzarse con el rival espera, y gira despacio; la palanca conserva su dirección hasta que se mueve otra vez. Si el rival sale de la pantalla, una flecha dice por dónde está.
+- **Perseguir**: un segundo toque de salto en el aire lleva hasta el rival si está a tiro. El botón cambia a «Perseguir» solo cuando se puede. Una vez por salto; gasta aguante; un obstáculo lo corta; si el rival se aparta, falla. El tutorial lo enseña.
+- **Golpes con peso**: empujón y daño van por separado, el cuerpo recula hacia donde le dan, hay polvo, escombros y hojas según la fuerza, y chocar contra una roca hace daño una sola vez. El que sale lanzado puede recuperarse antes de caer.
+- **Vuelo Rasante**: pliega las alas y se inclina, corrige la dirección mientras se prepara y la fija 0,2 s antes. El suelo enseña por dónde va a pasar: ámbar y, al fijarse, rojo. Si falla, se queda vendido casi un segundo.
+- **Plumas Doradas**: en grupos con hueco para pasar entre medias, y marcadas en el suelo antes de caer. **Batir de Alas**: aparta a quien se queda debajo.
+- **El jefe** usa la altura, planea, rodea, elige por distancia, altura y energía, y se cubre si se le repite lo mismo. No lee los botones.
+- **Interfaz**: barras más gruesas sobre fondo oscuro, con el daño reciente bajando despacio; marca del rival pequeña y con color según lo que pasó; nombre del ataque y qué hacer, sobre fondo oscuro y sin taparse; «Cerrar» en el propio botón de Poder; tiempos de espera más grandes; lo que dice el jefe, a un lado.
+- **Andar de lado y hacia atrás**: los pies siguen la dirección en que se mueve, sin patinar.
+- **Bosque**: rocas hundidas en las cuestas en vez de apoyadas por un lado, árboles con más variedad de verde, altura e inclinación, sombras de contacto y más diferencia entre sol y sombra. La onda de un golpe fuerte sacude la hierba y las hojas.
+- **Coste por cuadro** (navegador sin tarjeta gráfica, pelea del jefe en Baja): PC 71,5 → 72,1 mil triángulos y 67 → 63 dibujos; móvil 42,3 → 42,0 mil y 50 → 48.
+
 ## Más calidades, ajustes sueltos y una prueba de esfuerzo (v64)
 
 Medido en un navegador sin tarjeta gráfica: vale para memoria, parones y lo que se dibuja, no para los FPS de un aparato de verdad.

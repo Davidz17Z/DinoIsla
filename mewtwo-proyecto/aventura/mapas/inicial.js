@@ -147,15 +147,16 @@
    const tumbados=capa(arrancado(),null,follaje,{corte:F}),juncos=capa(junco(),null,follaje,{corte:mobile?26:46,sombra:false}),penas=[1,2].map(i=>capa(piedra(mobile?2:3,i*5.7+40,1,.8,.9,9),null,roca,{corte:F})),columnas=[1,2].map(i=>capa(columna(i*4.4),null,roca,{corte:F})),sillares=capa(sillar,null,roca,{corte:F}),setas=capa(seta,null,SETA,{corte:F,sombra:false});juncos.nombre='juncos';columnas[0].nombre='columna1';columnas[1].nombre='columna2';sillares.nombre='sillares';penas[0].nombre='pena1';penas[1].nombre='pena2';
 
    // ---- árboles: abajo, de todo; en la niebla, pinos altos y sombríos; arriba, claros y copas al sol ----
-   const FRIO=new T.Color(.66,.88,.96);
+   const FRIO=new T.Color(.66,.88,.96),dado=(x,z,n)=>{const s=Math.sin(x*12.9898+z*78.233+n*37.719)*43758.5453;return s-Math.floor(s)};
    for(let gx=-112;gx<112;gx+=4.7)for(let gz=-110;gz<110;gz+=4.7){
     const x=gx+azar()*4,z=gz+azar()*4,d=fbm(x/22+9,z/22,2),q=azar(),k=zona(x,z),borde=Math.max(Math.abs(x)-86,z-64,-z-66);
     if(!libre(x,z,.9)||q>(borde>0?.95:lerp([.42,.3,.12][k],[.98,.95,.8][k],ramp(d,.3,.6))))continue;
     const h=altura(x,z),g=gradiente(x,z),m=Math.hypot(g.x,g.z);if(h<.5||m>(borde>4?3:1.05))continue;
     const mezcla=fbm(x/30+60,z/30+8,2)+[0,.17,-.05][k]+(azar()-.5)*.2;let tipo,esc;
     if(mezcla>.55){tipo=pinos[azar()*2|0];esc=entre(.78,1.32)*(k===1?1.14:1)}else if(mezcla<.38){tipo=abedules[azar()*2|0];esc=entre(.85,1.25)}else{tipo=robles[azar()*3|0];esc=entre(.82,1.4)}
-    const c=hue(.8,1.12);if(k===1)c.multiply(FRIO);else if(k===2)c.multiplyScalar(1.08);
-    tipo.pon(x,h-.05,z,azar()*TAU,esc,c,entre(-.04,.04),entre(-.04,.04),esc*entre(.92,1.12));
+    // Cada árbol con su verde, su altura y su inclinación. Sale del sitio donde está y no de «azar», para que el resto del mapa no cambie
+    const c=hue(.8,1.12),w=dado(x,z,1),v=dado(x,z,2)-.5;c.r*=1+.34*(w-.45);c.g*=1+.1*(w-.5);c.b*=1-.3*(w-.5);c.multiplyScalar(1+.26*v);if(k===1)c.multiply(FRIO);else if(k===2)c.multiplyScalar(1.08);
+    tipo.pon(x,h-.05,z,azar()*TAU,esc,c,entre(-.04,.04)+.13*(dado(x,z,3)-.5),entre(-.04,.04)+.13*(dado(x,z,4)-.5),esc*entre(.92,1.12)*(.84+.34*dado(x,z,5)));
     if(borde<14)solido({x,z,r:.36*esc,tope:h+(pinos.includes(tipo)?9.5:abedules.includes(tipo)?6.5:4.6)*esc});
     sombras.push({x:x-.35,z:z-.3,r:(pinos.includes(tipo)?2.7:3.5)*esc,f:.5})
    }
@@ -163,7 +164,8 @@
    for(let i=0;i<(mobile?1300:2700);i++){const x=entre(-94,94),z=entre(-74,72),k=zona(x,z);if(dCamino(x,z)<1.1||dAgua(x,z)<.7||dCrater(x,z)<10||dSurco(x,z)<3||enCueva(x,z)<1.4||enPared(x,z,.4,2.8)||fbm(x/7+80,z/7,2)<[.5,.42,.6][k])continue;const g=gradiente(x,z),c=hue(.8,1.1);if(k===1)c.multiply(FRIO);helechos.pon(x,altura(x,z)-.03,z,azar()*TAU,entre(.6,1.35)*(k===1?1.15:1),c,clamp(g.z,-.7,.7)*.7,clamp(-g.x,-.7,.7)*.7)}
 
    // ---- piedra: sueltas, y peñas grandes al pie y en el filo de las paredes ----
-   function unaRoca(x,z,e,hunde=.12){const h=altura(x,z);rocas[azar()*3|0].pon(x,h-hunde*e,z,azar()*TAU,e,new T.Color().setScalar(entre(.85,1.15)));sombras.push({x,z,r:1.5*e,f:.4});if(e>.3)solido({x,z,r:.82*e,alto:h-hunde*e+.6*e})}
+   // En una cuesta se apoya en lo más bajo de lo que pisa: si no, por ese lado se queda en el aire
+   function unaRoca(x,z,e,hunde=.12){const q=.62*e,h=Math.max(altura(x,z)-.42*e,Math.min(altura(x,z),altura(x+q,z),altura(x-q,z),altura(x,z+q),altura(x,z-q)));rocas[azar()*3|0].pon(x,h-hunde*e,z,azar()*TAU,e,new T.Color().setScalar(entre(.85,1.15)));sombras.push({x,z,r:1.45*e,f:.58});if(e>.3)solido({x,z,r:.82*e,alto:h-hunde*e+.6*e})}
    for(let i=0;i<520;i++){
     const x=entre(-94,94),z=entre(-74,72),g=gradiente(x,z),m=Math.hypot(g.x,g.z),w=dAgua(x,z);
     if(dCamino(x,z)<1.8||dCrater(x,z)<5||enCueva(x,z)<1.6||w<-.6||!(w<1.2||m>.6&&!enPared(x,z)||azar()<.2))continue;

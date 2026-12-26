@@ -87,7 +87,7 @@ const paisaje=(()=>{
  // ---- la luz y el aire de cada altura: abajo, la mañana; en medio, niebla fría; arriba, sol y cielo limpio ----
  const hemi=scene.children.find(o=>o.isHemisphereLight),C=h=>new T.Color(h),tres=(a,b,c)=>[C(a),C(b),C(c)],AIRE={
   niebla:tres(COL.niebla,0x8fabb0,0xc4dbe8),horizonte:tres(COL.horizonte,0xaec4c6,0xf4f4ea),cenit:tres(COL.cenit,0x6c93a3,0x2c82d0),hemi:tres(0xc4def2,0x9cc4d8,0xd0e6fa),llave:tres(0xffe0b4,0xd6e4e6,0xffe8c2),
-  densidad:[1,2.7,.5],cielo:[2.05,1.8,2.25],sol:[4.3,1.7,4.4]};
+  densidad:[1,2.7,.5],cielo:[1.82,1.72,1.92],sol:[4.75,1.95,4.85]};
  const peso={media:0,alta:0};let listo=false,densidad=1,enCine=false;
  const color=(o,l)=>o.copy(l[0]).lerp(l[1],peso.media).lerp(l[2],peso.alta),num=l=>lerp(lerp(l[0],l[1],peso.media),l[2],peso.alta);
  function aire(dt,x,z,y){

@@ -17,6 +17,7 @@ const TUTORIAL=(()=>{
   {id:'salta',texto:()=>'Va a golpear el suelo: '+toca('salta'),botones:'salta',pide:'salta',rival:{cerca:2.4,lejos:4,ataca:'terremoto',cada:1.8}},
   {id:'fuerte',texto:()=>may(directo()&&!tactil()?toca('fuerte'):manten('ligero'))+': un golpe fuerte que lo levanta',botones:'ligero',rival:{},vale:()=>!(directo()&&tactil())},
   {id:'aire',texto:()=>may(toca('salta'))+' y, en el aire, '+toca('ligero'),botones:'ligero salta',rival:{}},
+  {id:'persigue',texto:()=>'De lejos, '+toca('salta')+' y, en el aire, '+(tactil()?'<b>Perseguir</b>':como('salta')+' otra vez')+': vas hacia él',botones:'salta',rival:{cerca:3.2,lejos:4.8}},
   {fin:2.6,texto:()=>'Ya sabes pelear. ¡A por él!'}
  ],
  // La primera pelea en la que ya se tiene un ataque: lanzarlo, cargarlo y saber que gasta. PELEA.empieza({…,tutorial:'ataque'})
@@ -76,6 +77,7 @@ const TUTORIAL=(()=>{
   });
   O('lanza',({l,mov},id)=>{if(l!==yo()||mov.id!==yo().movs[0])return;if(id==='lanza'||id==='carga'&&l.accion?.carga>.35)listo();else if(id==='carga')PELEA.di('Mantén pulsado un poco más')});
   for(const q of ['guardia','guardiaPerfecta'])O(q,({l},id)=>{if(l===yo()&&id==='bloquea')listo()});
+  O('persigueFin',({l,llega},id)=>{if(l===yo()&&id==='persigue'&&(llega||++casi>1))listo()});
   O('esquiva',({l})=>{if(l===yo()&&intento&&!intento.hecho){intento.hecho=true;intento.a.persigue=false}})
  }
  // Lo que viene se ve despacio la primera vez, para que dé tiempo a leerlo y a hacerlo
