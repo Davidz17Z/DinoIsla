@@ -19,6 +19,7 @@ Lo añadido al integrarlo en la aventura:
 
 - `c.quieto` y `c.defensa` (los pone `aventura/combate/vista/actores.js`): la guardia solo sale cuando el cuerpo no está en otra cosa, para que no se sume a la postura de un ataque o de una esquiva.
 - `pisaAstral`: el punto del ciclo en que se posa cada pata, medido en los clips. De ahí salen el sonido y el polvo de las pisadas. Si cambian los ciclos, hay que volver a medirlo.
+- `acerca`: cambia de una postura a otra poco a poco desde el cuadro anterior, para que ningún hueso dé la vuelta de golpe.
 - `inclinarAstral`: el cuerpo sigue la cuesta y se tumba en las curvas.
 
 Si llega otro modelo: mismos 26 huesos y nombres, mismo orden de zonas de color y los datos de los ojos en `extras`.

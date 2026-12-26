@@ -5,7 +5,7 @@ Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada
 ## Astraver nuevo, de Astra (v66)
 
 - **Cuerpo y animaciones de Astraver** hechos por Astra («Pantera 03»): forma más de felino, aleta en la espalda y patas nuevas. Explorando va a cuatro patas (camina, trota, corre y galopa); en las peleas se pone de pie, con guardia propia, defensa propia y dos directos. Guía en `modelado/astraver/LEEME.md`.
-- **Al integrarlo**: las pisadas suenan cuando se posa cada pata, el cuerpo se inclina en cuestas y curvas, y la guardia no se mezcla con las posturas de los demás ataques.
+- **Al integrarlo**: las pisadas suenan cuando se posa cada pata, el cuerpo se inclina en cuestas y curvas, y la guardia no se mezcla con las posturas de los demás ataques. Al saltar en pleno galope el antebrazo daba un latigazo de 138° en un cuadro; ahora, 38° como mucho.
 - **Arreglado**: la luz calculada del bosque no valía para los árboles y rocas de la v65, y el juego volvía a la de antes. Está recalculada.
 - **Coste**: mismo número de triángulos (PC 33.546; móvil 14.526). El juego pesa 0,25 MB más.
 

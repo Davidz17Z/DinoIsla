@@ -227,9 +227,9 @@ function creaAstro(ficha,opc={}){
  const pisaAstral=[[.98,.48,.73,.23],[.94,.44,.44,.94],[.92,.04,.42,.54],[.92,.04,.42,.54]];
  let cuestaAstral=0,curvaAstral=0;
  const copiaPose=()=>huesos.map(()=>({p:vec(),q:Q(),s:vec()}));
- const previa=copiaPose(),inicio=copiaPose(),procedural=copiaPose();
+ const previa=copiaPose(),procedural=copiaPose();
  const destinoP=vec(),destinoQ=Q(),otraQ=Q();
- let estadoAstral='',faseAstral=0,tiempoAstral=0,duracionAstral=0,puente='',restaurar=false;
+ let estadoAstral='',faseAstral=0,tiempoAstral=0,duracionAstral=0,puente='',restaurar=false,llevado=0;
  function guardarPose(lista){
   huesos.forEach((b,i)=>{
    lista[i].p.copy(b.position);
@@ -244,6 +244,9 @@ function creaAstro(ficha,opc={}){
    b.scale.lerp(lista[i].s,peso);
   });
  }
+ // Cambia de postura desde la del cuadro anterior, un trozo cada vez. Mezclando con una foto fija del principio, si el destino se mueve y queda
+ // justo al otro lado, el giro más corto cambia de sentido de golpe y el brazo da un latigazo (al saltar en pleno galope)
+ function acerca(k){const w=k<1?clamp((k-llevado)/Math.max(1e-4,1-llevado)):1;llevado=Math.max(llevado,k);if(w<1)mezclarPose(previa,1-w)}
  function aplicarClip(nombre,fase,peso){
   const pistas=clipsAstrales[nombre];
   for(let i=0;i<huesos.length;i++){
@@ -288,11 +291,7 @@ function creaAstro(ficha,opc={}){
   }
   const nivel=ciclosAstrales.indexOf(modo);
   if(modo!==estadoAstral){
-   for(let i=0;i<huesos.length;i++){
-    inicio[i].p.copy(previa[i].p);
-    inicio[i].q.copy(previa[i].q);
-    inicio[i].s.copy(previa[i].s);
-   }
+   llevado=0;
    puente='';
    if(libre && !c.accion && estadoAstral){
     if(anterior>=0 && nivel<0)puente=anterior<2?'Caminar_Guardia':'Correr_Guardia';
@@ -326,10 +325,10 @@ function creaAstro(ficha,opc={}){
   if(u<1){
    if(puente){
     aplicarClip(puente,u,1-smooth(clamp((u-.62)/.38)));
-    mezclarPose(inicio,1-smooth(clamp(u/.38)));
+    acerca(smooth(clamp(u/.38)));
    }else{
     const progreso=golpe?Math.max(u,clamp(p/Math.max(hit,.01))):u;
-    mezclarPose(inicio,1-smooth(progreso));
+    acerca(smooth(clamp(progreso)));
    }
   }
   guardarPose(previa);

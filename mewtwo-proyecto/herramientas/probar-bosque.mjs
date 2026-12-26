@@ -252,7 +252,7 @@ async function probar(parte) {
       const avanza = +Math.hypot(pos.x - sale.x, pos.z - sale.z).toFixed(1); keys.KeyW = false; __step(50); const depie = [manos(), espalda()].map(v => +v.toFixed(2));
       return {soy: idJugador() === quien, alto: +(caja.max.y - caja.min.y).toFixed(3), altura: f.altura, avanza, patina: +(fijo / anda).toFixed(2), corre: [+bajan.toFixed(2), +recta.toFixed(2)], depie};
     }, quien);
-    comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.avanza > r.altura && r.patina < .6 && r.depie[0] > .15 && r.depie[1] > .8 && (quien === 'astreo' ? r.corre[0] < .12 && r.corre[1] < .6 : r.corre[0] > .15), 'protagonista (el pequeño corre a cuatro patas y se pone de pie al parar): ' + JSON.stringify(r));
+    comprueba(r.soy && Math.abs(r.alto - r.altura) < r.altura * .06 && r.avanza > r.altura && r.patina < .6 && r.depie[0] > .15 && r.depie[1] > .8 && r.corre[0] < .12 && r.corre[1] < .6, 'protagonista (corre a cuatro patas y se pone de pie al parar): ' + JSON.stringify(r));
     // Salto: coge impulso, estira, encoge, busca el suelo y amortigua. Sin giros imposibles entre dos cuadros ni pies bajo tierra, parado y corriendo
     for (const corre of [false, true]) {
       const s = await p.evaluate(corre => {
