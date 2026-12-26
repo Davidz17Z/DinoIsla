@@ -19,6 +19,7 @@ html,body{background:#0b1226}
 #carga.cargada{pointer-events:none}#carga.cargada #cargaFondo,#carga.cargada.sola h1{opacity:0}#carga.cargada h1{transition:transform .7s cubic-bezier(.3,.8,.3,1),opacity .5s}#carga.cargada :is(p,small){animation:none;opacity:0;transition:opacity .2s}
 #carga.viaje :is(#cargaVista,h1){display:none}#carga.viaje #cargaFondo{background:radial-gradient(120% 90% at 50% 120%,#2a2f36,#12161d 55%,#080a0f)}#carga.viaje #cargaFondo:after{display:none}
 #carga.mal :is(#cargaCae,#cargaEstrella){display:none}
+#cargaBotones{display:flex;flex-wrap:wrap;gap:12px 26px;margin-top:16px}#carga #cargaBotones button{pointer-events:auto;min-height:48px;padding:0 4px;border:0;border-bottom:2px solid #e3bb63;background:none;color:#efe5cc;font:400 clamp(18px,3.2vh,24px)/1 Almendra,Georgia,serif;cursor:pointer}
 @media(orientation:portrait){#cargaTexto h1{font-size:clamp(50px,17vw,92px)}}
 @media(prefers-reduced-motion:reduce){#carga #cargaEstrella,#carga #cargaVista{animation:none}#cargaCae{display:none}}
 </style>
@@ -31,11 +32,25 @@ html,body{background:#0b1226}
  const caja=document.getElementById('carga');
  // Entrar en la cueva o salir de ella también pasa por aquí: el mismo lienzo, sin noche ni estrella, y dice a dónde se va
  try{const v=sessionStorage.getItem('aventura-viaje'),c=localStorage.getItem('aventura-mapa')==='cueva';if(c)caja.querySelector('span').textContent='Cargando la cueva';if(c||v)caja.classList.add('viaje')}catch{}
- const falla=()=>{if(caja.classList.contains('cargada'))return;caja.classList.add('mal');caja.querySelector('span').textContent='No se ha podido abrir el juego.';const m=caja.querySelector('small');m.textContent='Cierra otras pestañas y vuelve a abrirlo. Si sigue igual, prueba con otro navegador.';m.style.animationDelay='0s'};
- addEventListener('error',falla);
+ // Si algo falla al abrir, no se rinde a la primera: lo normal es que el teléfono acabe de cortar los gráficos y tarde unos segundos en devolverlos. Lo vuelve
+ // a intentar solo, cada vez con más calma (en la app de Android, cerrándola y abriéndola entera), y si no hay manera, lo dice y deja un botón
+ const app=window.AppAndroid,ESPERAS=[1200,3000,8000,15000],pon=(q,m)=>{caja.querySelector('span').textContent=q;const s=caja.querySelector('small');s.textContent=m;s.style.animationDelay='0s'};let mal=false;
+ const falla=window.cargaFalla=que=>{
+  if(mal||caja.classList.contains('cargada'))return;mal=true;let n=0;
+  try{localStorage.setItem('aventura-fallo',JSON.stringify({t:Date.now(),que:'al abrir: '+que}));const g=JSON.parse(localStorage.getItem('aventura-intentos'));if(g&&Date.now()-g.t<18e4)n=g.n;localStorage.setItem('aventura-intentos',JSON.stringify({t:Date.now(),n:n+1}))}catch{n=9}
+  const otra=()=>{try{if(app?.reabre&&app.reabre('al abrir: '+que))return}catch{}location.reload()};
+  if(n<ESPERAS.length){pon('Abriendo otra vez el juego',/webgl|gr[áa]fic/i.test(que)?'Los gráficos se han cortado un momento. Se arregla solo.':'Algo no se abrió a la primera.');setTimeout(()=>{if(!caja.classList.contains('cargada'))otra()},ESPERAS[n]);return}
+  caja.classList.add('mal');pon('No se ha podido abrir el juego.',app?'Cierra otras aplicaciones y vuelve a intentarlo. Tu partida está guardada.':'Cierra otras pestañas y vuelve a intentarlo. Tu partida está guardada.');
+  const d=document.createElement('div'),bot=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>f(b);d.append(b)};d.id='cargaBotones';
+  bot('Volver a intentar',()=>{try{localStorage.removeItem('aventura-intentos')}catch{}otra()});
+  bot('Copiar informe',b=>{let t='Aventura, no se abre: '+que+'\n'+navigator.userAgent;try{t+='\n'+(localStorage.getItem('aventura-caja')||'')+'\n'+(localStorage.getItem('aventura-cortes')||'');if(app?.salidas)t+='\n'+app.salidas()+'\n'+app.memoria()}catch{}if(app?.copia)app.copia(t);else navigator.clipboard?.writeText(t).catch(()=>{});b.textContent='Copiado'});
+  document.getElementById('cargaTexto').append(d)
+ };
+ const oye=e=>{const m=e.message||'';if(m&&!window.juegoPuesto&&!/ResizeObserver/.test(m))falla(m.replace(/^Uncaught (Error: )?/,'').slice(0,200))};
+ addEventListener('error',oye);window.alCortarse=()=>{falla('la gráfica se cortó');return true};   // después lo lleva aventura/cortes.js
  // El título acaba justo donde lo pone la portada
  window.cargaLista=()=>{
-  removeEventListener('error',falla);if(caja.classList.contains('cargada'))return;
+  removeEventListener('error',oye);try{localStorage.removeItem('aventura-intentos')}catch{}if(caja.classList.contains('cargada'))return;
   document.getElementById('partida')?.classList.add('recien');   // la portada ya está en su sitio debajo: se descubre, no entra otra vez
   const t=caja.querySelector('h1'),d=document.getElementById('partidaTitulo'),letras=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},p=letras(t),q=d&&letras(d);
   caja.classList.add('cargada');const mismo=q?.height&&d.textContent===t.textContent;

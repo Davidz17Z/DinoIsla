@@ -2,6 +2,13 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Si se cortan los gráficos, el juego se recupera solo; y el viento deja oír la música (v60)
+
+- **Fallo grave**: cuando el teléfono le quitaba la tarjeta gráfica al juego, este se recargaba y, si aún no se la habían devuelto, se rendía al primer intento («No se ha podido abrir el juego»). Ahora guarda, avisa, se vuelve a abrir solo (varios intentos, cada vez con más calma) y sigue donde se estaba. En la app de Android, si recargar no basta, se cierra y se abre entera. Al final hay un botón «Volver a intentar» y otro «Copiar informe».
+- **`aventura/cortes.js`** (`CORTES`): lleva los cortes y una «caja negra» con lo que se estaba haciendo (cada 4 s). Con dos cortes en 20 minutos baja la calidad un punto y lo dice. Todo sale en «Copiar diagnóstico», con la memoria del teléfono y los últimos cierres que apuntó Android. `src/escena/render.js` pregunta a `window.alCortarse` y `window.alVolverGrafica`; en la arena no existen y todo sigue igual.
+- **Lo que no se sabe todavía**: por qué el teléfono corta los gráficos. En la emulación no hay errores ni crece la memoria, ni volando ni con los ataques del jefe. Hace falta el diagnóstico de un teléfono de verdad.
+- **Sonido**: la música de las peleas y sobre todo la del jefe, más fuerte; la lluvia y el vendaval de las peleas, la mitad o menos; el viento de pasear, algo más bajo. En la pelea, todo el ambiente se aparta un poco si hay música.
+
 ## La cueva, viajes entre mapas y pelea de prueba contra un jefe (v59)
 
 - **Mapa `cueva`** (`aventura/mapas/cueva.js`, `aventura/cueva.js`, `modelado/cueva/`): diez salas y doce pasos, con techo, puente, agua, hongos, luz calculada y un atajo que se abre desde dentro. Es oscura: alumbran la luna, los hongos y los ojos del protagonista. Guía y ficha en `CAVE_DESIGN_GUIDELINES.md`.

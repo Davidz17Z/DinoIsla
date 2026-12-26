@@ -170,12 +170,12 @@ const espacio=(()=>{
  function orillaCerca(d){   // hacia dónde queda el agua más próxima
   const e=.6,gx=dAgua(aqui.x+e,aqui.z)-dAgua(aqui.x-e,aqui.z),gz=dAgua(aqui.x,aqui.z+e)-dAgua(aqui.x,aqui.z-e),l=Math.hypot(gx,gz)||1,q=Math.max(0,d);rx=aqui.x-gx/l*q;rz=aqui.z-gz/l*q
  }
- const TIEMPO={lluvia:{lluvia:.55},tormenta:{lluvia:.8,vendaval:.4},nieve:{ventisca:.7},arena:{vendaval:.6},viento:{vendaval:.8}};
+ const TIEMPO={lluvia:{lluvia:.4},tormenta:{lluvia:.42,vendaval:.16},nieve:{ventisca:.4},arena:{vendaval:.34},viento:{vendaval:.42}};
  function lugar(dt){
   const {media,alta}=paisaje.peso,r=luz.racha,dentro=cueva,fuera=1-.86*dentro,bosqueCerca=1-luz.cielo(aqui.x,aqui.z,aqui.y),v=vel.length(),aire=Math.max(0,pos.y-1.5);
   calma=Math.max(0,calma-dt);
   // viento: grave siempre, y las hojas cuando sopla y hay árboles
-  fondo('viento',(.16+.5*r)*(.75+.55*alta-.25*media)*fuera*lerp(1,.6,dentro),260+900*r+500*alta,.8+.35*r);
+  fondo('viento',(.13+.34*r)*(.75+.55*alta-.25*media)*fuera*lerp(1,.6,dentro),260+900*r+500*alta,.8+.35*r);
   fondo('hojas',(.012+.17*r**1.6)*lerp(.45,1.15,clamp(bosqueCerca*1.4))*clamp(1-aire/16)*(1-dentro),3200+7000*r,.82+.3*r);
   fondo('vuelo',(fichaJugador().capacidades.levita||fichaJugador().capacidades.vuela&&aire>.4)&&v>2?ramp(v,2,13)*.3*clamp(aire/3):ramp(-vy,8,20)*.26,320+45*Math.min(v+Math.max(0,-vy),14),.85+.02*Math.min(v,14));
   fondo('cueva',.34*dentro);
@@ -183,7 +183,7 @@ const espacio=(()=>{
   {const c=(calma?.25:1)*(1-dentro)*clamp(1-aire/30);fondo('aves-bosque',.5*Math.max(0,1-.9*media-alta)*c,1200+9000*clamp(1.2-.5*r));fondo('aves-altura',.42*alta*c,9000)}
   // arriba, en lo abierto, el viento es otra cosa. Y en las peleas, el tiempo que hace
   const E=mundo.simula&&typeof PELEA!=='undefined'&&PELEA.b?.entorno.climaId,W=TIEMPO[E]||{};
-  fondo('vendaval',Math.max(alta*ramp(r,.3,.95)*.5*(1-bosqueCerca*.6)*(1-dentro),W.vendaval||0),500+2600*Math.max(r,W.vendaval||0),.85+.25*r);fondo('lluvia',W.lluvia||0,9000+7000*luz.cielo(aqui.x,aqui.z,aqui.y));fondo('ventisca',W.ventisca||0,7000);
+  fondo('vendaval',Math.max(alta*ramp(r,.3,.95)*.34*(1-bosqueCerca*.6)*(1-dentro),W.vendaval||0),500+2600*Math.max(r,W.vendaval||0),.85+.25*r);fondo('lluvia',W.lluvia||0,9000+7000*luz.cielo(aqui.x,aqui.z,aqui.y));fondo('ventisca',W.ventisca||0,7000);
   // agua
   cascadas.forEach((s,i)=>{fuente('salto'+i,'salto',s.x,s.a+1,s.z+2,.8,58)});
   const d=dAgua(aqui.x,aqui.z);if(d<26){orillaCerca(d);const rio=terreno.dRio?1-ramp(terreno.dRio(rx,rz)-(terreno.dRio.punto??2.3),.6,4):1,y=terreno.nivel(rx,rz);fuente('arroyo','arroyo',rx,y,rz,.95,24,rio);fuente('orilla','orilla',rx,y,rz,.75,14,1-rio)}else{fuente('arroyo','arroyo',0,1e4,0,.42,24);fuente('orilla','orilla',0,1e4,0,.2,14)}
@@ -236,7 +236,7 @@ const espacio=(()=>{
   turno+=dt;if(turno<.085)return;const t=turno;turno=0;
   const c=DENTRO?+!mundo.cine:terreno.enCueva&&aqui.y<12&&!mundo.cine?1-ramp(terreno.enCueva(aqui.x,aqui.z),.55,1.3):0;cueva=lerp(cueva,c,1-exp(-t*5));
   if(DENTRO)sala_=lerp(sala_,lerp(.32,1.25,ramp(MAPA.techoEn(aqui.x,aqui.z)-altura(aqui.x,aqui.z),2.2,11)),.12);   // el eco, según lo grande que sea la sala
-  bus.gain.setTargetAtTime(muted?0:(mobile?.95:.85)*ambiente.volumen*(typeof dialogo!=='undefined'&&dialogo.con?.55:1),audio.currentTime,ambiente.volumen?.25:.05);
+  bus.gain.setTargetAtTime(muted?0:(mobile?.95:.85)*ambiente.volumen*(typeof dialogo!=='undefined'&&dialogo.con?.55:1)*(mundo.simula&&musica.si?.6:1),audio.currentTime,ambiente.volumen?.25:.05);
   for(const [k,v] of [['bosque',1-cueva],['cueva',cueva]]){const e=ecos[k],hay=v>.02&&!muted;if(hay!==e.puesto){e.puesto=hay;hay?e.f.connect(e.c):e.f.disconnect()}e.g.gain.setTargetAtTime(hay?e.vol*v*(DENTRO?sala_:.35+.65*(1-luz.aqui)):0,audio.currentTime,.2)}
   lugar(t);if(!mundo.cine)campanas()
  }

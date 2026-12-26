@@ -24,7 +24,7 @@ document.addEventListener('fullscreenchange',settleViewport);document.addEventLi
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){viewportDirty=true;scheduleResize()}});
 canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault();lost=true;anotaCorteGPU();clearControls();
- $('recover').hidden=false
+ if(!window.alCortarse?.())$('recover').hidden=false   // en la aventura: aventura/cortes.js
 });
-canvas.addEventListener('webglcontextrestored',()=>location.reload());
+canvas.addEventListener('webglcontextrestored',()=>{if(!window.alVolverGrafica?.())location.reload()});
 $('recover').onclick=()=>location.reload();

@@ -1,6 +1,10 @@
 package com.aventura.juego;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
+import android.content.ComponentName;
+import android.app.ApplicationExitInfo;
+import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -247,9 +251,36 @@ public class MainActivity extends Activity {
         }
         // Android puede cerrar la parte que dibuja si falta memoria: se vuelve a abrir el juego, con la partida guardada
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-            if (v == web && !isFinishing()) { v.destroy(); abre(); }
+            if (v != web || isFinishing()) return true;
+            String que = d.didCrash() ? "la página del juego se cayó" : "Android cerró la página del juego para tener memoria";
+            if (hasWindowFocus() && reinicia(que)) return true;
+            apunta(que, !hasWindowFocus());
+            v.destroy();
+            abre();
             return true;
         }
+    }
+
+    private SharedPreferences cortes() { return getSharedPreferences("cortes", MODE_PRIVATE); }
+
+    // Se escribe en el momento: justo después la app se cierra
+    private void apunta(String que, boolean fondo) {
+        cortes().edit().putLong("t", System.currentTimeMillis()).putString("que", que).putBoolean("fondo", fondo).commit();
+    }
+
+    // Cierra la app entera y la abre otra vez: es la única manera segura de recuperar los gráficos y la memoria. false: ya van varias seguidas, no insiste
+    private boolean reinicia(String que) {
+        long ahora = System.currentTimeMillis();
+        boolean seguido = ahora - cortes().getLong("desde", 0) < 240_000;
+        int n = seguido ? cortes().getInt("n", 0) + 1 : 1;
+        if (n > 4) return false;
+        SharedPreferences.Editor e = cortes().edit().putInt("n", n);
+        if (!seguido) e.putLong("desde", ahora);
+        e.commit();
+        apunta(que, false);
+        startActivity(Intent.makeRestartActivityTask(new ComponentName(this, MainActivity.class)));
+        Runtime.getRuntime().exit(0);
+        return true;
     }
 
     private class Ventana extends WebChromeClient {
@@ -279,6 +310,33 @@ public class MainActivity extends Activity {
             PowerManager e = getSystemService(PowerManager.class);
             return Math.round(d.getRefreshRate()) + " Hz ahora, máximo " + Math.round(hz()) + " Hz · la app va a " + vigila.cuenta() + " · Android " + Build.VERSION.RELEASE + " · ahorro de batería " + (e.isPowerSaveMode() ? "sí" : "no")
                 + (Build.VERSION.SDK_INT >= 29 ? " · calor " + e.getCurrentThermalStatus() + " de 6" : "");
+        }
+        // Lo pide la página si se corta la gráfica (aventura/cortes.js) o si no puede abrirse (aventura/carga.html)
+        @JavascriptInterface public boolean reabre(String que) { return hasWindowFocus() && reinicia(que); }
+        // Por qué se cerró la última vez, si no lo cuenta la propia página. Solo se dice una vez
+        @JavascriptInterface public String corte() {
+            SharedPreferences p = cortes();
+            String que = p.getString("que", null);
+            if (que == null) return "";
+            String r = "{\"t\":" + p.getLong("t", 0) + ",\"que\":" + org.json.JSONObject.quote(que) + ",\"fondo\":" + p.getBoolean("fondo", false) + "}";
+            p.edit().remove("que").apply();
+            return r;
+        }
+        @JavascriptInterface public String memoria() {
+            ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+            getSystemService(ActivityManager.class).getMemoryInfo(m);
+            return "teléfono: " + (m.availMem >> 20) + " MB libres de " + (m.totalMem >> 20) + (m.lowMemory ? " (justo de memoria)" : "");
+        }
+        // Lo que Android apuntó de los últimos cierres de la app: motivo y memoria que ocupaba
+        @JavascriptInterface public String salidas() {
+            if (Build.VERSION.SDK_INT < 30) return "";
+            StringBuilder s = new StringBuilder();
+            try {
+                for (ApplicationExitInfo i : getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(getPackageName(), 0, 5))
+                    s.append(s.length() > 0 ? " | " : "").append(new java.text.SimpleDateFormat("d/M HH:mm", java.util.Locale.ROOT).format(new java.util.Date(i.getTimestamp())))
+                        .append(" motivo ").append(i.getReason()).append(" (").append(i.getDescription()).append("), ").append(i.getRss() >> 10).append(" MB");
+            } catch (RuntimeException e) { /* este teléfono no lo da */ }
+            return s.toString();
         }
         @JavascriptInterface public void copia(String t) {
             runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Aventura", t)));

@@ -3,7 +3,7 @@
 // el derrumbe que cierra el atajo y el sonido que llega desde el fondo.
 //   VIAJES.va('mapa') · VIAJES.llega: qué hacer al arrancar ('', 'sigue', 'escena' o 'portada')
 const VIAJES=(()=>{
- let llega='';try{llega=sessionStorage.getItem('aventura-viaje')||'';sessionStorage.removeItem('aventura-viaje')}catch{}
+ let llega='';try{llega=sessionStorage.getItem('aventura-viaje')||'';sessionStorage.removeItem('aventura-viaje')}catch{}if(!llega&&CORTES.vuelve)llega='sigue';
  document.head.insertAdjacentHTML('beforeend','<style>#pasoOscuro{position:fixed;inset:0;z-index:60;background:#07090d;opacity:0;pointer-events:none;transition:opacity .55s ease-in}#pasoOscuro.ve{opacity:1;pointer-events:auto}</style>');
  const velo=document.createElement('div');velo.id='pasoOscuro';document.body.append(velo);
  let yendo=false;const libre=()=>partida.activa&&!yendo&&!paused&&!mundo.cine&&!mundo.simula&&!dialogo.con;
