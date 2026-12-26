@@ -165,7 +165,7 @@
 
    // ---- piedra: sueltas, y peñas grandes al pie y en el filo de las paredes ----
    // En una cuesta se apoya en lo más bajo de lo que pisa: si no, por ese lado se queda en el aire
-   function unaRoca(x,z,e,hunde=.12){const q=.62*e,h=Math.max(altura(x,z)-.42*e,Math.min(altura(x,z),altura(x+q,z),altura(x-q,z),altura(x,z+q),altura(x,z-q)));rocas[azar()*3|0].pon(x,h-hunde*e,z,azar()*TAU,e,new T.Color().setScalar(entre(.85,1.15)));sombras.push({x,z,r:1.45*e,f:.58});if(e>.3)solido({x,z,r:.82*e,alto:h-hunde*e+.6*e})}
+   function unaRoca(x,z,e,hunde=.12){const q=.62*e,h=Math.max(altura(x,z)-Math.max(0,.5-hunde)*e,Math.min(altura(x,z),altura(x+q,z),altura(x-q,z),altura(x,z+q),altura(x,z-q)));rocas[azar()*3|0].pon(x,h-hunde*e,z,azar()*TAU,e,new T.Color().setScalar(entre(.85,1.15)));sombras.push({x,z,r:1.45*e,f:.58});if(e>.3)solido({x,z,r:.82*e,alto:h-hunde*e+.6*e})}
    for(let i=0;i<520;i++){
     const x=entre(-94,94),z=entre(-74,72),g=gradiente(x,z),m=Math.hypot(g.x,g.z),w=dAgua(x,z);
     if(dCamino(x,z)<1.8||dCrater(x,z)<5||enCueva(x,z)<1.6||w<-.6||!(w<1.2||m>.6&&!enPared(x,z)||azar()<.2))continue;

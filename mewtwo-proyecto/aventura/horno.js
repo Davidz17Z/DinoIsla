@@ -3,7 +3,7 @@
 // dentro del color del suelo y no cuesta nada; en las demás sigue donde acaban las sombras dibujadas, para que de lejos el bosque también las tenga.
 const horno=(()=>{
  // Las plantas con las que se calculó: cuántas son y la suma de sus sitios. Si el mapa cambia no coincide, y la luz se hace como antes
- const HECHO={'bosque-inicial':mobile?[2123,14548.3,25808.5,18521.3]:[2314,12922.5,26993.3,18906.2]}[MAPA.id];
+ const HECHO={'bosque-inicial':mobile?[2123,14548.3,25810.3,18521.3]:[2314,12922.5,26994.4,18906.2]}[MAPA.id];
  const cuenta=capas=>{let n=0,x=0,y=0,z=0;for(const k of capas)if(k.sombra)for(const o of k.items){n++;x+=o.x;y+=o.m.elements[13];z+=o.z}return [n,x,y,z].map(v=>+v.toFixed(1))};
  const O={listo:false,censo:null,suelo:null,cuenta,aplica,sol:null,soltar(){s=c=null}};let s=null,c=null,Q=0;
  // Luz del cielo y del sol en el suelo, en rojo, verde y azul (las de bosque.js, ya con la inclinación del sol)
