@@ -260,9 +260,9 @@ vec3 pintaActor(vec3 c){
  let desfase=null;const despeja=()=>{const [x,z]=MAPA.inicio||[0,0],y=altura(x,z);let mejor=-1;for(let k=0;k<40;k++){let s=0;for(let i=0;i<8;i++){L.luzHora.value=k*37+i*14;s+=sol(x,z,y)}if(s>mejor){mejor=s;desfase=k*37}}};
  // Los de Astreo y Astraver son ámbar y alumbran más; con otro personaje, una claridad tenue para no ir a ciegas. En una pelea alcanza más, para ver al rival
  const mira=vec();function ojos(dt,base){
-  const a=actorJugador(),u=a?.raiz.userData,d=u?.ojos,o=L.luzOjos.value,k=1-Math.exp(-dt*(snapCamera?1e3:9)),pelea=typeof PELEA!=='undefined'&&PELEA.activa,noche=u?.noche??1,quiere=mundo.cine?0:(d?5.2*(1-.9*(d.cierre||0)):2.8)*(.35+.65*noche)*(pelea?1.6:1);
+  const a=actorJugador(),u=a?.raiz.userData,d=u?.ojos,o=L.luzOjos.value,k=1-Math.exp(-dt*(snapCamera?1e3:9)),pelea=typeof PELEA!=='undefined'&&PELEA.activa,noche=u?.noche??1,EC=mundo.cine?mundo.ojosEnCine:null,quiere=EC?EC.fuerza:mundo.cine?0:(d?5.2*(1-.9*(d.cierre||0)):2.8)*(.35+.65*noche)*(pelea?1.6:1);
   if(d)o.set(d.p.x,d.p.y,d.p.z,lerp(o.w,quiere,k));else o.set(pos.x,pos.y+(fichaJugador()?.altura||1)*.85,pos.z,lerp(o.w,quiere,k));
-  mira.set(d?d.v.x:Math.sin(face),(d?d.v.y:0)-.16,d?d.v.z:Math.cos(face)).normalize();const h=L.luzOjosHacia.value;h.lerp(mira,k);if(h.lengthSq()<.01)h.copy(mira);h.normalize();if(d)L.luzOjosColor.value.set(1,.62,.24);else L.luzOjosColor.value.set(.72,.80,.92)
+  mira.set(d?d.v.x:Math.sin(face),(d?d.v.y:0)-.16,d?d.v.z:Math.cos(face)).normalize();if(EC?.hacia)mira.copy(EC.hacia);const h=L.luzOjosHacia.value;h.lerp(mira,k);if(h.lengthSq()<.01)h.copy(mira);h.normalize();if(d)L.luzOjosColor.value.set(1,.62,.24);else L.luzOjosColor.value.set(.72,.80,.92)
  }
  function actualiza(dt,base){
   if(desfase===null)DENTRO?desfase=0:despeja();const t=simTime;L.luzBase.value=base;L.luzHora.value=(t+desfase)%5400;

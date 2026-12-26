@@ -39,6 +39,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
   - **Mapas** (`aventura/mapas/`): `inicial.js` es el bosque inicial y `prueba.js` el de pruebas. Cada uno es una ficha en `MAPAS` con sus medidas, caminos, lugares,
     forma del terreno (`forma`), lo que crece (`siembra`), las tomas de la caída y la portada. El mapa se elige al cargar (`MAPA`, guardado en `aventura-mapa`), y
     `cambiaMapa(id)` guarda y recarga. Cada mapa tiene su partida. No escribas coordenadas de un mapa fuera de su ficha.
+  - **Mapas dibujados fuera** (`mapas/archivo.js`): se dibujan en `altura.png`, `zonas.png` y `mapa.json`, se revisan con `python modelado/mapa/revisa.py carpeta` y se pasan a `mapa-<id>.bin` con `node herramientas/importa-mapa.mjs carpeta [destino]`. Un `.bin` en `aventura/recursos/` o `privado/recursos/` ya es un mapa del juego. Prueba: `node herramientas/probar-importa.mjs`.
+  - **Noche**: `NOCHE` (`terreno.js`) se decide al cargar. Los colores de noche están junto a los de día en `ambiente.js`, `paisaje.js`, `luz.js`, `agua.js`, `vegetacion.js` y `vida.js`. La luna está donde el sol, para que valga la luz calculada. `VIAJES.hora(true)` cambia la hora.
   - **Ir de un mapa a otro**: `viajes.js` y `MAPA.puertas`. La cueva (`mapas/cueva.js`) es un mapa con `dentro`: su roca sale de `modelado/cueva/` y sus reglas están en `CAVE_DESIGN_GUIDELINES.md`.
     Dentro, usa `DENTRO`, `MAPA.dPared(x, z)` y `CUEVA_.techo(x, z)`; nada de hierba, sol ni cielo.
   - **Jefes**: `combate/datos/jefes.json` (fases, vida, curva de la música). `PELEA.o.jefe` es su nombre en ese archivo. `privado/combate/jefes.json` cambia lo que nombre de cada uno (el rival, las fases). `entrada` (segundos): si vuela, llega bajando del cielo.

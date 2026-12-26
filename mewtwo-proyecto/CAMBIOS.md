@@ -2,6 +2,15 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Mapas grandes y noche (v67)
+
+- **Mapas dibujados fuera del juego**: `herramientas/importa-mapa.mjs` convierte tres archivos (`altura.png`, `zonas.png`, `mapa.json`) en un `mapa-<id>.bin` que lee `aventura/mapas/archivo.js`. `modelado/mapa/revisa.py` dice qué falla antes de importarlo. Caben 640 × 640 m, casi tres veces más de lado que el bosque.
+- **«Llanura de prueba»**: un mapa hecho con números, no es un lugar del juego. Está en Ajustes → Pruebas → Mapa, para medir y probar.
+- **Terreno**: en los mapas grandes, de lejos, el dibujo del suelo se ensancha. Antes se veían rayas en las lomas.
+- **Noche**: luna, estrellas, nubes, rayos de luna, luciérnagas, búhos y grillos. El agua, la cascada y las hojas tienen su color de noche. Se elige en Ajustes → Pruebas → Hora, o con `VIAJES.hora(true)`; el juego vuelve a cargar en el mismo sitio.
+- **Escenas**: `mundo.ojosEnCine={fuerza,hacia}` deja que los ojos del protagonista alumbren durante una escena en la cueva.
+- **Prueba nueva**: `herramientas/probar-importa.mjs`, sin navegador, también en GitHub Actions.
+
 ## Astraver nuevo, de Astra (v66)
 
 - **Cuerpo y animaciones de Astraver** hechos por Astra («Pantera 03»): forma más de felino, aleta en la espalda y patas nuevas. Explorando va a cuatro patas (camina, trota, corre y galopa); en las peleas se pone de pie, con guardia propia, defensa propia y dos directos. Guía en `modelado/astraver/LEEME.md`.
