@@ -2,6 +2,15 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## La música del jefe cambia con la pelea, y se oye (v61)
+
+- **Por qué no se oía**: la pieza empezaba con 32 s suaves, casi todo graves que un teléfono no da, y además pasaba por el compresor de los golpes. En la banda que da un teléfono, el ambiente sonaba tan fuerte como ella.
+- **`modelado/musica/jefe.py`**: saca de la pieza cinco trozos en bucle justo (72 pulsos por minuto), los deja parejos y fuertes, cuenta los graves con sus armónicos y hace los tambores y el redoble. La introducción suave ya no suena en la pelea.
+- **`aventura/musica-viva.js`** (`musicaViva`): pasa de un trozo a otro al empezar un compás. Momentos: `lucha` (empieza por el tema, a todo), `fuerte` (segunda fase, con tambores), `peligro` (te queda menos del 30 % de vida) y `final` (al jefe le queda menos de un tercio). En los cambios de fase, un redoble crece y el trozo nuevo entra justo al romper.
+- **Corazón**: con menos del 30 % de vida se oyen latidos al compás de la pieza, en cualquier pelea.
+- **Salida propia**: la música ya no pasa por el compresor de los golpes; todo se junta en un tope final que solo actúa en los picos. Medido en el juego: unos 17 dB más en la pelea del jefe. Las demás piezas de pelea también suben, y los golpes un poco.
+- **Peleas sin viento**: ni viento, ni hojas, ni vendaval, ni ventisca. La lluvia queda flojita.
+
 ## Si se cortan los gráficos, el juego se recupera solo; y el viento deja oír la música (v60)
 
 - **Fallo grave**: cuando el teléfono le quitaba la tarjeta gráfica al juego, este se recargaba y, si aún no se la habían devuelto, se rendía al primer intento («No se ha podido abrir el juego»). Ahora guarda, avisa, se vuelve a abrir solo (varios intentos, cada vez con más calma) y sigue donde se estaba. En la app de Android, si recargar no basta, se cierra y se abre entera. Al final hay un botón «Volver a intentar» y otro «Copiar informe».
