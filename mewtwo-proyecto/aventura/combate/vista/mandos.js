@@ -3,7 +3,7 @@
 // Aquí también están Poder y Defensa, y se decide a quién se apunta (TargetingSystem).
 const MANDOS_PELEA=(()=>{
  const V=COMBATE.V,{cfg}=ENTRADAS,P=new Map(),ACC=['mov0','mov1','mov2','mov3'];
- let tPega=9,quieto=0,cubre=false,ultimo=-1,elegido=null,tFijo=0,fijo=false,rueda=null,menu=null,reposo=1.6,trabado=new Set(),marca=null,retardo=0,rumboYaw=null,rumboA=0;
+ let tPega=9,quieto=0,cubre=false,ultimo=-1,elegido=null,tFijo=0,fijo=false,rueda=null,menu=null,reposo=1.6,trabado=new Set(),marca=null,retardo=0,rumboYaw=null,rumboA=0,cruzaba=false;
  const b=id=>{for(const v of P.values())if(v===id)return true;return trabado.has(id)};
  const suelta=()=>{P.clear();trabado.clear();cubre=false;ultimo=-1;rueda=menu=null};
  const vivo=()=>PELEA.activa&&!paused&&!PELEA.b.quieta&&PELEA.yo&&PELEA.b.fase==='lucha',orden=()=>PELEA.yo.orden;
@@ -82,7 +82,7 @@ const MANDOS_PELEA=(()=>{
   let x=k('derecha')-k('izquierda')+stick.x,z=k('adelante')-k('atras')+stick.z;
   const m=Math.hypot(x,z);if(m>1){x/=m;z/=m}
   // Al cruzarse con el rival la cámara da media vuelta ella sola: mientras no se cambie la palanca, se sigue yendo hacia el mismo sitio del mapa
-  {const g=Math.atan2(x,z);if(m<.2||!PELEA.sigue||performance.now()-lastManual<200)rumboYaw=null;else if(rumboYaw===null){if(CAMARA_PELEA.cruza){rumboYaw=camYaw;rumboA=g}}else if(Math.abs(Math.atan2(Math.sin(g-rumboA),Math.cos(g-rumboA)))>.42)rumboYaw=null}
+  {const g=Math.atan2(x,z);if(m<.2||!PELEA.sigue||performance.now()-lastManual<200)rumboYaw=null;else if(rumboYaw===null){if(CAMARA_PELEA.cruza&&!cruzaba){rumboYaw=camYaw;rumboA=g}}else if(Math.abs(Math.atan2(Math.sin(g-rumboA),Math.cos(g-rumboA)))>.42)rumboYaw=null;cruzaba=CAMARA_PELEA.cruza}   // solo lo que ya se estaba empujando al cruzarse: si se suelta y se vuelve a empujar, manda lo que se ve
   const w=mundoDe(x,z,rumboYaw??camYaw);o.mx=w.x;o.mz=w.z;l.sinAyuda=!cfg.acerca;
   if(PELEA.b.fase!=='lucha'){Object.assign(o,{mx:0,mz:0,corre:false,guardia:false,manten:false,respira:false,concentra:false});rueda=menu=null;return}
   if(rueda)rueda.t+=dt;if(menu&&!ACC.some(b)&&(menu.t+=dt)>6)menu=null;reposo=clamp(reposo+(eligiendo()?-dt:dt*.5),0,1.6);

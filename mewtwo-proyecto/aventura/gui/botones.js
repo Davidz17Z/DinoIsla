@@ -25,10 +25,14 @@ const BOTONES=(()=>{
  // Un cuerno: de (x0,y0) a (x1,y1) con algo de curva; «punta»: 'der' o 'izq', el lado que acaba fino
  let n=0;
  function cuerno({ancho=300,grueso=16,comba=8,invierte=false,clase=''}){
-  const id='cu'+(++n),y=grueso/2+3,pts=[[grueso/2,y+comba*.2],[ancho*.3,y+comba],[ancho*.68,y+comba*.72],[ancho-2,y-comba*.12]],P=invierte?pts.map(([x,v])=>[ancho-x,v]):pts,d=TRAZO.pincel(P,grueso,'c',10),l=TRAZO.curva(P,false,10),eje='M'+l.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L'),h=Math.ceil(grueso+comba+6);
+  const id='cu'+(++n),y=grueso/2+3,pts=[[grueso/2,y+comba*.2],[ancho*.3,y+comba],[ancho*.68,y+comba*.72],[ancho-2,y-comba*.12]],P=invierte?pts.map(([x,v])=>[ancho-x,v]):pts,d=TRAZO.pincel(P,grueso,'c',10),l=TRAZO.curva(P,false,10),eje='M'+[[invierte?ancho-6:6,l[0][1]],...l].map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L'),h=Math.ceil(grueso+comba+6);
   return `<svg class="cuerno ${clase}" viewBox="0 0 ${ancho} ${h}" preserveAspectRatio="none" aria-hidden="true"><clipPath id="${id}"><path d="${d}"/></clipPath><path class="hueco" d="${d}"/><g clip-path="url(#${id})"><path class="pierde" pathLength="1" d="${eje}"/><path class="lleva" pathLength="1" d="${eje}"/></g><path class="filo" d="${d}"/></svg>`
  }
+ // El cuerno acaba en aguja: si se vaciara por largo, perder un 10 % borraría un 1 % del dibujo y no se vería. Aquí, por dónde se corta para que lo
+ // que falta se note: a medio camino entre lo largo y lo que ocupa. [valor, corte]
+ const CORTE=[[0,0],[.107,.1],[.32,.25],[.5,.375],[.666,.5],[.8,.62],[.91,.75],[.988,.9],[1,1]];
+ const corta=v=>{let i=1;while(i<CORTE.length-1&&v>CORTE[i][0])i++;const [a,x]=CORTE[i-1],[b,y]=CORTE[i];return v*.4+.6*(x+(y-x)*clamp((v-a)/(b-a)))};
  // Cambia el valor (0..1) y avisa si sube, para que se vea distinto que cuando baja
- function valor(o,v){const a=+(o.dataset.v??1);if(Math.abs(a-v)<.0015)return;o.dataset.v=v;o.classList.toggle('crece',v>a+.012);o.style.setProperty('--v',v.toFixed(3))}
+ function valor(o,v){const a=+(o.dataset.v??1);if(Math.abs(a-v)<.0015)return;o.dataset.v=v;o.classList.toggle('crece',v>a+.012);o.style.setProperty('--v',corta(v).toFixed(3))}
  return {viste,ataque,cuerno,valor,cuerpo}
 })();
