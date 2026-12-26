@@ -23,7 +23,7 @@ const ACTORES=(()=>{
   // Un cuerpo que se anima él solo durante la pelea (los cuadrúpedos): aquí se le dice qué giros se suman y qué postura toca, y él la pone antes de apoyar las patas
   const CAPA=x.capa||null;if(CAPA){for(const p in huesos)delete huesos[p];Object.assign(huesos,{torso:CAPA.torso,pecho:CAPA.pecho,cabeza:CAPA.cabeza})}
   const LARGO=/^astr/.test(id);   // el protagonista flexiona las piernas con los pies clavados en el suelo; los demás, con el gesto de antes de saltar
-  let sombra=null;if(!gfx.shadows){sombra=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:.42,map:glowTex,depthWrite:false}));sombra.rotation.x=-PI/2;sombra.scale.setScalar(l.radio*2.3);bosque.grupo.add(sombra)}
+  let sombra=null;const LEVE=gfx.shadows?.62:1;{sombra=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:.42,map:glowTex,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}));sombra.rotation.x=-PI/2;bosque.grupo.add(sombra)}
   const E={flota:l.flota,ang:0,meta:0,ex:1,ez:0,vuelta:0,lado:0,lx:0,lz:0,aplasta:0,cae:0,guardia:0,mira:0,miraP:0,p0:0,pf:0,fase:-1,accion:null,golpe:null,parte:null,copias:[],espera:0,giraY:0,tocado:0,roto:0,fatiga:0,soplo:0,paso:0},P={x:l.p.x,y:l.p.y,z:l.p.z,cara:l.cara};
   const estela=[creaEstela(),creaEstela(),...(LARGO?[creaEstela(),creaEstela()]:[])],guardados=[],poseV=creaPose(huesos,gira,apuntaA),deC=(m)=>POSES.de(m,l.especie,l.perfil.anatomia);
   const yo={astral:LARGO,l,x,sitio,inclina,c,E,P,mallas,huesos,muestra,punto,centro,sale,suelta:quita,lanzaCopias,limpia,get accion(){return E.accion}};
@@ -82,14 +82,15 @@ const ACTORES=(()=>{
    if(a){
     const po=mia(a.mov.id),T=a.mov.tiempos,T01=T[0]+T[1];
     if(po){const o={u:a.fase<2?clamp(a.total/T01/a.alarga):clamp(a.t/Math.max(.01,a.dura)),t:a.t,carga:a.carga||0},v=x=>typeof x==='function'?x(o):x;
-     if(a.fase<2){q=v(po.pre);w=clamp(5.2/T01/a.alarga,9,30);z=.9}else if(a.fase===2){q=v(po.da);w=a.mov.forma==='golpe'?46:36;z=.6}else if(a.t<a.dura*.45){q=v(po.fin||po.da);w=15;z=.8}else w=8;
+     if(a.fase<2){q=v(po.pre);w=clamp(5.2/T01/a.alarga,9,30);z=.9}else if(a.fase===2){q=v(po.da);w=a.mov.forma==='golpe'?46:36;z=.6}else if(a.vendido&&a.t<a.dura*.8){q=v(deC('vendido')?.pre||po.fin||po.da);w=9;z=.6}else if(a.t<a.dura*.45){q=v(po.fin||po.da);w=15;z=.8}else w=8;
      // en el aire las piernas siguen saltando, si el ataque no las usa
      if(aire&&salto&&a.mov.anim!=='kick'&&!po.vuelta){q=q?{...q}:{};if(!q.N&&!q.M){q.N=salto.N;q.M=salto.M}}
      if((po.vuelta||po.giro)&&a.fase>=1&&a.fase<3&&!CALMA){const g=onda(clamp((a.fase===1?a.t:T[1]+a.t)/(T[1]+Math.min(T[2],.24))));if(po.vuelta)E.vuelo=TAU*g;else E.gira2=TAU*g}
     }
    }else if(b.fase==='fin'&&!l.ko&&b.ganador===l.equipo){const p=deC('gana').pre({t:b.t-b.tFin});q=p;w=11}
    else if(l.pose!=='pie'||l.ko)w=16;
-   else if(l.esquiva){q=CAPA?APARTA4:APARTA;w=26}else if(salto){q=salto;w=E.volt?24:l.aire<.1?26:13;z=.82}
+   else if(l.esquiva){q=CAPA?APARTA4:APARTA;w=26}else if(salto&&!l.impulso){q=salto;w=E.volt?24:l.aire<.1?26:13;z=.82}
+   else if(l.impulso){const d=l.impulso.d;q={...(S.persigue||S.sube)({t:l.impulso.t}),g:[clamp(.95-1.1*(d?.y||0),-.2,1.1),0,0]};w=30;z=.8}
    else if(E.ater>0){q=S.cae({t:E.ater});f=E.aterK;w=E.ater>.12?30:13;z=.8}
    else if(!l.guardia&&!l.respirando){q=POSES.ESPERA[l.perfil.anatomia]?.(c.tiempo)||null;f=(1-.92*clamp(c.rapidez/1.1))*(1-.55*clamp(E.fatiga*1.3))}
    poseV.avanza(q,f,w,z,dt)
@@ -110,7 +111,10 @@ const ACTORES=(()=>{
    else if(E.ang){const v=Math.round(E.ang/TAU)*TAU;E.ang=suave(E.ang,E.ang>PI?v:0,p==='levanta'?7.5:12,dt);if(Math.abs(E.ang-v)<.02)E.ang=0}
    E.pose=p;if(E.volt&&((E.volt.t+=dt*(l.accion?2:1))>.46||p!=='pie'||l.suelo))E.volt=null;
    // al esquivar se echa hacia ese lado; al correr y frenar, el peso va detrás
-   const q=l.esquiva,k=q?Math.sin(PI*clamp(q.t/.42))*.5:0;E.lx=suave(E.lx,q?q.x*k:0,18,dt);E.lz=suave(E.lz,q?q.z*k:0,18,dt);
+   const q=l.esquiva,k=q?Math.sin(PI*clamp(q.t/.42))*.5:0,rc=E.recula;let gx=q?q.x*k:0,gz=q?q.z*k:0,gk=18;
+   // un golpe echa el cuerpo entero hacia donde va: rápido al recibirlo, más despacio al rehacerse
+   if(rc){rc.t+=dt;const u=rc.t/.42;if(u>=1||p==='volando')E.recula=null;else{const w=rc.k*(CALMA?.5:1)*(1-u)*(1-u);gx+=rc.x*w;gz+=rc.z*w;gk=rc.t<.09?46:14}}
+   E.lx=suave(E.lx,gx,gk,dt);E.lz=suave(E.lz,gz,gk,dt);
    inclina.position.set(0,0,0);inclina.quaternion.identity();
    const h=l.alto*.46;
    if(E.volt){Q.setFromAxisAngle(EJE.set(E.volt.z,0,-E.volt.x),TAU*onda(clamp(E.volt.t/.46)));C.set(0,l.alto*.5,0);A.copy(C).applyQuaternion(Q);inclina.position.add(C).sub(A);inclina.quaternion.copy(Q)}
@@ -178,17 +182,18 @@ const ACTORES=(()=>{
    c.vuelo=l.flota?suave(c.vuelo,1,6,d):suave(c.vuelo,l.volando?1:aire&&pie?clamp((l.p.y-suelo())*2.8):0,12,d);
    c.impactoAterrizaje=0;if(E.cayo){c.impactoAterrizaje=E.cayo;if(E.cayo>1.8&&pie){E.ater=.16+.02*Math.min(9,E.cayo);E.aterK=clamp(E.cayo/6.5,.35,1)}E.cae=clamp(E.cayo/6,.35,1);E.cayo=0}E.cae=Math.max(0,E.cae-d*4.2);c.aterrizaje=.8*E.cae;c.velocidadVertical=pie?l.v.y:0;
    c.prepara=suave(c.prepara,l.pose==='levanta'?.8:0,10,d);if(c.prepara<.01)c.prepara=0;   // a cero de verdad: con un resto diminuto, el protagonista seguía agachado el resto de la pelea
+   if(LARGO){const M=c.marcha||(c.marcha={x:0,z:1});if(ve>.12){const sn=Math.sin(P.cara),cs=Math.cos(P.cara),k=1-Math.exp(-d*11);M.x+=((l.v.x*cs-l.v.z*sn)/rv-M.x)*k;M.z+=((l.v.x*sn+l.v.z*cs)/rv-M.z)*k}}   // hacia dónde anda, visto desde su cuerpo: de lado y hacia atrás los pies van con el suelo
    const cad=x.cadence?x.cadence(c.rapidez,c.giro):6;c.cadencia=cad;if(!aire||l.flota)c.fasePaso+=d*cad;
    const ob=l.orden.apunta,ac=l.accion;let inc=0,bajo=0;c.objetivo=null;if(ac&&ob){const dy=ob.y-(P.y+l.pecho),dp=Math.max(.3,Math.hypot(ob.x-P.x,ob.z-P.z));inc=clamp(Math.atan2(dy,dp),-.9,.9);if(ac.mov.forma==='golpe'&&dp<4){bajo=clamp((l.alto*.55-(ob.y-P.y))/(l.alto*.35));c.objetivo=W.set(ob.x-sitio.position.x,ob.y-sitio.position.y,ob.z-sitio.position.z)}}
    c.inclinacion=suave(c.inclinacion,inc,10,d);c.bajo=suave(c.bajo,bajo,12,d);
    const g=l.golpeDir,s=g?PELEA.b.t-g.t:9;c.aturdido=l.ko?.75:l.pose==='volando'||l.pose==='suelo'?.6:l.pose==='roto'?.5:s<.5?({leve:.3,media:.6,fuerte:1}[g.clase]||.4)*(1-s/.5):0;
    c.carga=suave(c.carga,Math.max(l.respirando*.75,PELEA.b.concentrado===l?.35:0),7,d);c.vozNivel=x.vozNivel();
    acciona(d);posa(d);{const p=clamp(poseV.C.p.x[0]);if(LARGO)c.carga=Math.max(c.carga,p*.75);else c.prepara=Math.max(c.prepara,p*.75)}c.accion=LARGO&&E.suya?null:E.accion;tumba(d);
-   if(CAPA){encima(d);const po=ac&&mia(ac.mov.id);CAPA.C=poseV.C;CAPA.L=poseV.L;CAPA.anatomia=l.perfil.anatomia;CAPA.gana=PELEA.b.fase==='fin'&&!l.ko&&PELEA.b.ganador===l.equipo;CAPA.mov=ac?{id:ac.mov.id,fase:ac.fase,u:clamp(ac.t/Math.max(.01,ac.dura)),u01:clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1]))}:null;CAPA.guardia=E.guardia*(1-.22*E.tocado);CAPA.caido=!pie||l.ko;CAPA.ko=l.ko;CAPA.pose=p0(l);CAPA.mano=E.parte?.slice(-1)||'';c.poder=CAPA.poder=Math.max(l.respirando*.5,ac&&!['golpe','carga'].includes(ac.mov.forma)&&ac.fase<3?.35+.65*clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1])):0);
+   if(CAPA){encima(d);const po=ac&&mia(ac.mov.id);CAPA.C=poseV.C;CAPA.L=poseV.L;CAPA.anatomia=l.perfil.anatomia;CAPA.gana=PELEA.b.fase==='fin'&&!l.ko&&PELEA.b.ganador===l.equipo;CAPA.mov=ac?{vendido:!!ac.vendido,id:ac.mov.id,fase:ac.fase,u:clamp(ac.t/Math.max(.01,ac.dura)),u01:clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1]))}:null;CAPA.guardia=E.guardia*(1-.22*E.tocado);CAPA.caido=!pie||l.ko;CAPA.ko=l.ko;CAPA.pose=p0(l);CAPA.mano=E.parte?.slice(-1)||'';c.poder=CAPA.poder=Math.max(l.respirando*.5,ac&&!['golpe','carga'].includes(ac.mov.forma)&&ac.fase<3?.35+.65*clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1])):0);
     CAPA.punta=ac&&ac.fase===2&&ac.mov.forma==='golpe'&&ac.punta&&!po?.pre?.call&&ac.mov.anim!=='upper'?W3.set(ac.punta.x,ac.punta.y-bosque.base,ac.punta.z):null;const ap=l.orden.apunta;CAPA.blanco=ap?(CAPA.blanco||vec()).set(ap.x,ap.y-bosque.base,ap.z):null;if(CAPA.punta)CAPA.punta.k=.75*Math.min(1,ac.t/.05)}
    if(!CAPA)c.poder=ac&&!['golpe','carga'].includes(ac.mov.forma)&&ac.fase<3?.35+.65*clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1])):0;x.animate(c,Math.max(d,1e-4));if(!CAPA)encima(d);
    sitio.updateMatrixWorld(true);puntos=x.getAttachments();x.updateAttack(d,c);luz.alumbra(x.raiz,P.x,P.y,P.z,dt);
-   if(sombra){const h=suelo();sombra.position.set(P.x,h+.04,P.z);sombra.material.opacity=.42*clamp(1-(P.y-h)/4);sombra.visible=!l.ko||E.ang<1}
+   if(sombra){const h=suelo(),y=Math.max(0,P.y-E.flota-h);sombra.position.set(P.x,h+.045,P.z);sombra.scale.setScalar(l.radio*lerp(2.5,3.6,clamp(y/6)));sombra.material.opacity=lerp(.62*LEVE,.3,clamp(y/5));sombra.visible=!l.ko||E.ang<1}   // también con sombras de verdad: dice dónde toca el suelo, y dónde va a caer quien está en el aire
    // quien pesa de verdad se nota al andar
    {const PS=INTENSIDAD.D.pasos;if(l.masa>=PS.masa&&l.suelo&&!l.flota&&pie&&rv>.5&&!l.ko&&(E.paso+=rv*d)>PS.zancada*l.alto*.5){E.paso=0;const p=V.de(P.x,P.y+.05,P.z);SONIDO_PELEA.toca('suelo',p,.5,.62);PELEA.tiembla(PS.temblor*(l.corre?1.5:1),p);echa('Tierra',p,V.de(0,1,0),1.4,.35,l.radio*.7)}}
    // estelas del golpe y del cuerpo lanzado
@@ -224,7 +229,7 @@ const ACTORES=(()=>{
   function limpia(){for(const m of manchas)m.visible=false;for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)m.visible=false;for(const r of rastro)r.t=0;for(const e of estela)e.limpia()}
   function quita(){for(let i=0;i<guardados.length;i+=2)guardados[i].quaternion.copy(guardados[i+1]);guardados.length=0;limpia();for(const g of [...ilus,...rastro.map(r=>r.g)])for(const m of g)vecinos.remove(m);for(const m of manchas)m.removeFromParent();manchas.length=0;for(const r of rastro)r.m.dispose();ilus.length=rastro.length=0;sitio.removeFromParent();sombra?.removeFromParent();x.stopEffects?.();x.reset?.();sitio.visible=false}
   // Vuelve a empezar con el mismo cuerpo
-  yo.nuevo=n=>{yo.l=l=n;limpia();poseV.cero();Object.assign(E,{flota:l.flota,ang:0,meta:0,vuelta:0,lx:0,lz:0,aplasta:0,cae:0,cayo:0,guardia:0,fase:-1,accion:null,de:null,parte:null,giraY:0,tocado:0,roto:0,pose:'pie',rastro:null,volt:null,ater:0});c.accion=null;sitio.visible=true;bosque.grupo.add(sitio);if(sombra)bosque.grupo.add(sombra);if(!rastro.length&&!CALMA)otraSombra()};   // la primera sombra de la carrera, ya hecha: a mitad de pelea daba un tirón
+  yo.nuevo=n=>{yo.l=l=n;limpia();poseV.cero();Object.assign(E,{flota:l.flota,ang:0,meta:0,vuelta:0,lx:0,lz:0,aplasta:0,cae:0,cayo:0,guardia:0,fase:-1,accion:null,de:null,parte:null,giraY:0,tocado:0,roto:0,pose:'pie',rastro:null,volt:null,recula:null,ater:0});c.accion=null;sitio.visible=true;bosque.grupo.add(sitio);if(sombra)bosque.grupo.add(sombra);if(!rastro.length&&!CALMA)otraSombra()};   // la primera sombra de la carrera, ya hecha: a mitad de pelea daba un tirón
   return yo
  }
  return {crea,HIT}

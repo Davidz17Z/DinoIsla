@@ -12,7 +12,7 @@
   'poder-solar':{estadistica:(b,l,k)=>k==='ate'&&clima(b)==='sol'?H['poder-solar'].ate:1,pasa(b,l,dt){if(clima(b)==='sol')b.desgasta(l,H['poder-solar'].pierde*dt,'Poder Solar')}},
   'clorofila':{estadistica:(b,l,k)=>k==='vel'&&clima(b)==='sol'?H.clorofila.vel:1},
   'cura-lluvia':{pasa(b,l,dt){if(['lluvia','tormenta'].includes(clima(b)))l.rec.vida=Math.min(l.max.vida,l.rec.vida+H['cura-lluvia'].cura*dt*l.max.vida/100)}},
-  'sincronia':{estado(b,l,id,quien){if(quien&&quien!==l&&!quien.ko&&H.sincronia.estados.includes(id)&&!quien.estados[id]?.activa)COMBATE.estados.llena(b,quien,id,1,null)}}
+  'sincronia':{estado(b,l,id,quien){if(quien?.llenan&&quien!==l&&!quien.ko&&H.sincronia.estados.includes(id)&&!quien.estados[id]?.activa)COMBATE.estados.llena(b,quien,id,1,null)}}
  };
  function tiempo(b,l){const h=dato(l);l.pusoClima=h.dura;l.climaAntes=b.entorno.climaId;b.entorno.ponClima(h.clima);b.avisos.di('habilidad',{l,id:l.habilidad})}
  COMBATE.habilidades={

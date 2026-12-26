@@ -6,11 +6,11 @@ const SUELO=(()=>{
  const M=40,LADO=M,N=mobile||LIGERO?48:80,datos=new Uint8Array(M*M*4),datos2=new Uint8Array(M*M*4);
  const tex=d=>{const t=new T.DataTexture(d,M,M);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t},mapa=tex(datos),mapa2=tex(datos2);
  const geo=new T.PlaneGeometry(LADO,LADO,N,N).rotateX(-PI/2);
- const U={ruidoT,mapa:{value:mapa},mapa2:{value:mapa2},centro:{value:new T.Vector2()},hora:{value:0},ondas:{value:[0,1,2].map(()=>new T.Vector4(0,0,-1,0))},tonoOnda:{value:[0,1,2].map(()=>new T.Color())},aviso:{value:new T.Vector4(0,0,-1,0)},borde:{value:new T.Vector4(0,0,17,0)},apunta:{value:new T.Vector4(0,0,-1,0)}};
+ const U={ruidoT,mapa:{value:mapa},mapa2:{value:mapa2},centro:{value:new T.Vector2()},hora:{value:0},ondas:{value:[0,1,2].map(()=>new T.Vector4(0,0,-1,0))},tonoOnda:{value:[0,1,2].map(()=>new T.Color())},aviso:{value:new T.Vector4(0,0,-1,0)},borde:{value:new T.Vector4(0,0,17,0)},apunta:{value:new T.Vector4(0,0,-1,0)},via:{value:[0,1,2,3].map(()=>new T.Vector4())},viaK:{value:[0,1,2,3].map(()=>new T.Vector4())}};
  const mat=new T.ShaderMaterial({...MEZCLA,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,uniforms:U,vertexShader:`varying vec3 w;varying vec3 v;uniform vec4 ondas[3];
 void main(){vec3 p=position;w=(modelMatrix*vec4(p,1.)).xyz;for(int i=0;i<3;i++)if(ondas[i].z>0.){float d=distance(p.xz+modelMatrix[3].xz,ondas[i].xy)-ondas[i].z;p.y+=.22*ondas[i].w*exp(-d*d*5.);}
  vec4 m=modelViewMatrix*vec4(p,1.);v=-m.xyz;w=vec3(p.x+modelMatrix[3].x,p.y,p.z+modelMatrix[3].z);gl_Position=projectionMatrix*m;}`,
- fragmentShader:`varying vec3 w,v;uniform sampler2D mapa,mapa2;uniform vec2 centro;uniform float hora;uniform vec4 ondas[3],aviso,borde,apunta;uniform vec3 tonoOnda[3];\n${RUIDO}
+ fragmentShader:`varying vec3 w,v;uniform sampler2D mapa,mapa2;uniform vec2 centro;uniform float hora;uniform vec4 ondas[3],aviso,borde,apunta,via[4],viaK[4];uniform vec3 tonoOnda[3];\n${RUIDO}
 void tapa(inout vec4 o,vec3 c,float a){o.rgb=mix(o.rgb,c,a);o.a=a+o.a*(1.-a);}
 vec2 pto(vec2 c){return .5+.42*sin(6.283*vec2(az(c),az(c+17.3)));}
 // Lo lejos que está el borde de la placa de tierra más cercana: así una grieta corre recta, se quiebra y se junta con otras
@@ -25,6 +25,8 @@ void main(){vec2 p=w.xz,u=(p-centro)/${LADO}.+.5;if(u.x<.01||u.y<.01||u.x>.99||u
  if(e.a>.02){float k=floor(hora*24.),l=0.;for(int i=0;i<2;i++){float q=abs(fb(p*(1.7+float(i))+vec2(k*1.7,k*.9)+float(i)*5.)-.5);l+=smoothstep(.035,.0,q);}luz+=vec3(1.5,1.25,.45)*l*e.a*2.2+vec3(.32,.3,.12)*e.a;}
  for(int i=0;i<3;i++)if(ondas[i].z>0.){float d=distance(p,ondas[i].xy)-ondas[i].z,k=exp(-d*d*(d>0.?16.:2.4))*ondas[i].w;tapa(o,tonoOnda[i]*(.25+.35*n2),k*.62);luz+=tonoOnda[i]*exp(-d*d*42.)*ondas[i].w*.7;}
  if(aviso.z>0.){float d=distance(p,aviso.xy),r=aviso.z;float l=smoothstep(.07,.0,abs(d-r))+smoothstep(.05,0.,abs(d-r*aviso.w))+.13*step(d,r);luz+=vec3(1.5,1.15,.25)*l*(.65+.35*sin(hora*22.));}
+ // por dónde va a pasar algo: una calle con flechas que corren hacia donde va y que se llena según se acerca el momento. x medio ancho, y fuerza, z cuánto falta, w rumbo ya fijo
+ for(int i=0;i<4;i++)if(viaK[i].y>0.){vec2 ba=via[i].zw-via[i].xy,pa=p-via[i].xy;float L=length(ba);ba/=L;float s=dot(pa,ba),q=abs(dot(pa,vec2(-ba.y,ba.x))),h=viaK[i].x,F=viaK[i].w;if(s>0.&&s<L&&q<h+.12){float punta=smoothstep(0.,.7,s)*smoothstep(L,L-1.6,s)*viaK[i].y,fl=fract((s+q*.7)*.55-hora*(1.1+1.6*F)),l=smoothstep(.1,.02,abs(q-h))*1.1+smoothstep(.0,.05,fl)*smoothstep(.34,.2,fl)*step(q,h*.72)*.55+(.1+.2*step(s,L*viaK[i].z))*step(q,h);tapa(o,vec3(.07,.02,.005),.34*step(q,h)*punta);luz+=mix(vec3(1.05,.68,.2),vec3(1.5,.32,.08),F)*l*punta;}}
  if(borde.w>0.){float d=distance(p,borde.xy);float l=smoothstep(.06,.0,abs(d-borde.z))+.22*smoothstep(1.,0.,abs(d-borde.z));l*=smoothstep(.25,.75,ru(vec2(atan(p.x-borde.x,p.y-borde.y)*26.,1.)));luz+=vec3(1.1,.72,.22)*l*borde.w;}
  if(apunta.z>0.){float d=distance(p,apunta.xy),an=atan(p.x-apunta.x,p.y-apunta.y)+hora*.6;float l=smoothstep(.035,.0,abs(d-apunta.z))*step(.18,abs(fract(an*.6366)-.5));luz+=vec3(1.05,.72,.28)*l*apunta.w;}
  vec3 c=o.rgb*o.a+luz;float a=max(o.a,0.);if(a+luz.r+luz.g+luz.b<.004)discard;gl_FragColor=vec4(c,1.);
@@ -38,15 +40,15 @@ void main(){vec2 p=w.xz,u=(p-centro)/${LADO}.+.5;if(u.x<.01||u.y<.01||u.x>.99||u
   hay.fill(0);let algo=false;
   for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=(j*M+i)*4;if(datos[k]>3||datos[k+1]>3||datos[k+2]>3||datos[k+3]>3||datos2[k]>3||datos2[k+1]>3){algo=true;for(let b=Math.max(0,j-1);b<=Math.min(M-1,j+1);b++)for(let a=Math.max(0,i-1);a<=Math.min(M-1,i+1);a++)hay[b*M+a]=1}}
   const aros=[];for(const o of U.ondas.value)if(o.z>0)aros.push([o.x,o.y,o.z-2.4,o.z+2.4]);   // se ensanchan entre una cuenta y la siguiente
-  const v=U.aviso.value,b=U.borde.value,p=U.apunta.value;if(v.z>0)aros.push([v.x,v.y,-1,v.z+.6]);if(b.w>0)aros.push([b.x,b.y,b.z-1.6,b.z+1.6]);if(p.z>0)aros.push([p.x,p.y,-1,p.z+1]);
-  let n=0;if(algo||aros.length)for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-   const x=(i+.5)*PASO,z=(j+.5)*PASO;let si=hay[Math.min(M-1,z|0)*M+Math.min(M-1,x|0)];if(!si)for(const q of aros){const d=Math.hypot(x-LADO/2+cx-q[0],z-LADO/2+cz-q[1]);if(d>q[2]&&d<q[3]){si=1;break}}
+  const v=U.aviso.value,b=U.borde.value,p=U.apunta.value;if(v.z>0)aros.push([v.x,v.y,-1,v.z+.6]);if(b.w>0)aros.push([b.x,b.y,b.z-1.6,b.z+1.6]);if(p.z>0)aros.push([p.x,p.y,-1,p.z+1]);const tiras=[];U.viaK.value.forEach((k,i)=>{if(k.y>0){const q=U.via.value[i],L=Math.hypot(q.z-q.x,q.w-q.y)||1;tiras.push([q.x,q.y,(q.z-q.x)/L,(q.w-q.y)/L,L,k.x+1])}});
+  let n=0;if(algo||aros.length||tiras.length)for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+   const x=(i+.5)*PASO,z=(j+.5)*PASO;let si=hay[Math.min(M-1,z|0)*M+Math.min(M-1,x|0)];if(!si)for(const q of aros){const d=Math.hypot(x-LADO/2+cx-q[0],z-LADO/2+cz-q[1]);if(d>q[2]&&d<q[3]){si=1;break}}if(!si)for(const q of tiras){const a=x-LADO/2+cx-q[0],b=z-LADO/2+cz-q[1],s=a*q[2]+b*q[3];if(s>-1&&s<q[4]+1&&Math.abs(b*q[2]-a*q[3])<q[5]){si=1;break}}
    if(si){const a=j*(N+1)+i,c=a+N+1;IX[n++]=a;IX[n++]=c;IX[n++]=a+1;IX[n++]=c;IX[n++]=c+1;IX[n++]=a+1}
   }
   malla.visible=n>0;geo.setDrawRange(0,n);if(n){trozos.clearUpdateRanges?.();trozos.addUpdateRange?.(0,n);trozos.needsUpdate=true}
  }
  function pega(x,z){
-  cx=Math.round(x);cz=Math.round(z);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const a=cx+p.getX(i),b=cz+p.getZ(i);p.setY(i,Math.max(terreno.altura(a,b),Math.min(terreno.nivel(a,b),terreno.altura(a,b)+3))+.035)}p.needsUpdate=true;malla.position.set(cx,0,cz);U.centro.value.set(cx,cz);datos.fill(0);datos2.fill(0);mapa.needsUpdate=mapa2.needsUpdate=true;ondas=[];for(const o of U.ondas.value)o.z=-1;U.aviso.value.z=U.apunta.value.z=-1;U.borde.value.w=0;malla.visible=false
+  cx=Math.round(x);cz=Math.round(z);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const a=cx+p.getX(i),b=cz+p.getZ(i);p.setY(i,Math.max(terreno.altura(a,b),Math.min(terreno.nivel(a,b),terreno.altura(a,b)+3))+.035)}p.needsUpdate=true;malla.position.set(cx,0,cz);U.centro.value.set(cx,cz);datos.fill(0);datos2.fill(0);mapa.needsUpdate=mapa2.needsUpdate=true;ondas=[];for(const o of U.ondas.value)o.z=-1;U.aviso.value.z=U.apunta.value.z=-1;U.borde.value.w=0;for(const k of U.viaK.value)k.y=0;malla.visible=false
  }
  const ARDE={hierba:1,hojarasca:1.3,tierra:.12};
  function lee(E){
@@ -61,9 +63,11 @@ void main(){vec2 p=w.xz,u=(p-centro)/${LADO}.+.5;if(u.x<.01||u.y<.01||u.x>.99||u
  const palo=(()=>{const g=new T.CylinderGeometry(.5,.55,1,mobile?9:14,4).rotateZ(PI/2),p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const y=p.getY(i),z=p.getZ(i),x=p.getX(i),r=Math.hypot(y,z),k=1+.09*Math.sin(Math.atan2(y,z)*5+x*7);p.setY(i,y*k);p.setZ(i,z*k);const punta=Math.abs(x)>.49&&r<.49,q=punta?[.42,.29,.16]:[.12+.05*Math.sin(x*31+y*40),.075,.045];c.push(...q)}g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return cuanto(g,new T.MeshLambertMaterial({vertexColors:true}),16)})();
  const mata=cuanto(vegetacion.mata,vegetacion.follaje,16);for(let i=0;i<16;i++)mata.setColorAt(i,new T.Color(1,1,1));mata.receiveShadow=!mobile;   // como los árboles, que usan el mismo material: si no, el motor cambia de programa dos veces por cuadro
  const hueso=(()=>{const P=[];const g=new T.CapsuleGeometry(.05,.34,4,10).rotateZ(PI/2);const une=[g,...[[.2,.055],[.2,-.055],[-.2,.055],[-.2,-.055]].map(([x,y])=>new T.SphereGeometry(.068,10,8).translate(x,y,0))];const n=[],ix=[];for(const q of une){const b=P.length/3;P.push(...q.attributes.position.array);n.push(...q.attributes.normal.array);for(const i of q.index.array)ix.push(i+b)}const r=new T.BufferGeometry();r.setAttribute('position',new T.Float32BufferAttribute(P,3));r.setAttribute('normal',new T.Float32BufferAttribute(n,3));r.setIndex(ix);return cuanto(r,new T.MeshLambertMaterial({color:0xe8dcc0}),4)})();
+ // La sombra pegada al pie de cada cosa: sin ella parecen flotar
+ const mancha=(()=>{const o=cuanto(new T.CircleGeometry(1,18).rotateX(-PI/2),basic(0x0a0c12,{transparent:true,opacity:.6,map:glowTex,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}),40);o.castShadow=o.receiveShadow=false;o.renderOrder=1;return o})();
  const pon=(m,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0)=>{if(m.count>=m.instanceMatrix.count)return;PO.position.set(x,y,z);PO.rotation.set(rx,ry,rz,'YXZ');PO.scale.set(sx,sy,sz);PO.updateMatrix();m.setMatrixAt(m.count++,PO.matrix)};
  function cosas(b,dt){
-  roca.count=palo.count=mata.count=hueso.count=0;const h=EFECTOS.hora;
+  roca.count=palo.count=mata.count=hueso.count=mancha.count=0;const h=EFECTOS.hora;
   for(const o of b.entorno.objetos){
    let {x,y,z}=o.p,rx=0;const sale=o.sale?clamp(o.t/o.sale):1;
    if(o.vuela){const a=b.ataques.find(q=>q.objeto===o);if(a){x=a.p.x;y=a.p.y-o.alto/2;z=a.p.z;rx=h*9}}
@@ -72,12 +76,13 @@ void main(){vec2 p=w.xz,u=(p-centro)/${LADO}.+.5;if(u.x<.01||u.y<.01||u.x>.99||u
    else if(o.tipo==='arbusto')pon(mata,x,y-.04,z,o.r*1.2,o.alto*1.12,o.r*1.2,o.gira,.05*Math.sin(h*2+x));
    else if(o.tipo==='losa')pon(roca,x,y+o.alto*(.42*sale-.5*(1-sale)),z,o.r*1.02,o.alto*.62,o.r*.66,o.gira);
    else if(o.tipo==='monolito'){const q=1-o.vida/o.max,c=Math.cos(o.gira),n=Math.sin(o.gira);pon(roca,x,y+o.alto*.3,z,o.r*1.02,o.alto*.44,o.r*.94,o.gira);pon(roca,x+c*o.r*.12,y+o.alto*.62,z+n*o.r*.12,o.r*.8,o.alto*.42,o.r*.72,o.gira+1.1,.05+.1*q,.06);pon(roca,x-c*o.r*.6,y+o.alto*.2,z-n*o.r*.6,o.r*.55,o.alto*.27,o.r*.5,o.gira+2.3,.1)}
-   else pon(roca,x,y+o.alto*.42,z,o.r*1.06,o.alto*.6,o.r*1.02,o.gira,rx);
+   else pon(roca,x,y+o.alto*(o.vuela?.42:.35),z,o.r*1.06,o.alto*.66,o.r*1.02,o.gira,rx);
+   if(!o.vuela&&o.tipo!=='arbusto'&&sale>.6)pon(mancha,x,terreno.altura(x,z)+.03,z,o.r*(o.tipo==='tronco'?3.4:2.3),1,o.r*(o.tipo==='tronco'?1.7:2.3),o.gira);
    if(o.lleva&&Math.random()<dt*26)EFECTOS.echa('Psíquico',V.de(x+az()*o.r,y+o.alto*Math.random(),z+az()*o.r),V.de(0,1,0),.5,.35,o.r*.5);
    if(o.fuego>.05)llamas(x,y+o.alto*.45,z,o.r*.9,o.fuego,o.gira*7)
   }
   for(const a of b.ataques)if(a.forma==='proyectil'&&!a.objeto&&a.giro){const k=a.t*13+a.id;if(a.mov.id==='huesomerang')pon(hueso,a.p.x,a.p.y,a.p.z,1.15,1.15,1.15,a.t*24,PI/2-.25);else pon(roca,a.p.x,a.p.y,a.p.z,a.r*1.1,a.r,a.r*1.05,k,k*.7)}
-  for(const m of [roca,palo,mata,hueso]){m.visible=m.count>0;if(m.visible)m.instanceMatrix.needsUpdate=true}
+  for(const m of [roca,palo,mata,hueso,mancha]){m.visible=m.count>0;if(m.visible)m.instanceMatrix.needsUpdate=true}
  }
  // Fuego que se queda en un sitio: dos lenguas que suben sin parar
  function llamas(x,y,z,r,f,sem){const h=EFECTOS.hora;for(let i=0;i<2;i++){const u=(h*1.25+sem*.37+i*.5)%1;una('llama',x+Math.sin(sem*3+i*2.4)*r*.4,y+r*(.35+u*.9)*(.5+.5*f),z+Math.cos(sem*5+i*2)*r*.4,r*(1.05-.35*u)*(.45+.6*f),0xff6a19,0xffe08a,Math.min(1,u*5)*.95,.8,u*.75,(sem+i*.31)%1)}
@@ -103,6 +108,17 @@ void main(){vec3 L=vec3(20.,12.,20.),p=az.xyz*L+vel*hora*(.8+.4*az.w);p.xz+=redo
   if(mezclaT>0)scene.fog.density*=lerp(1,q.niebla||1,mezclaT);renderer.toneMappingExposure*=lerp(1,q.luz||1,mezclaT)*(1+(CALMA?.15:.9)*truena)
  }
 
+ // Lo que preparan los demás y se puede esquivar andando: por dónde pasará una embestida (se fija un instante antes) y dónde irá a dar cada puñado de proyectiles
+ function vias(b){
+  let i=0;const yo=PELEA.yo,pon=(x,z,X,Z,h,f,u,fijo)=>{if(i<4){U.via.value[i].set(x,z,X,Z);U.viaK.value[i++].set(h,f,u,fijo)}};
+  if(b.fase==='lucha'&&yo)for(const l of b.luchadores){
+   const a=l.accion,m=a?.mov;if(!m||l.equipo===yo.equipo||l.ko||a.fase>2||!(m.forma==='carga'&&m.alcance>4||m.grupos))continue;const T01=(m.tiempos[0]+m.tiempos[1])*a.alarga,u=a.fase<2?clamp(a.total/T01):1,q=a.meta||l.orden.apunta||PELEA.yo.p,dx=q.x-l.p.x,dz=q.z-l.p.z,D=Math.hypot(dx,dz)||1,x=dx/D,z=dz/D,k=smooth(clamp(u*5));
+   if(m.forma==='carga'){if(a.fase===2){const d=a.dir;if(d)pon(l.p.x,l.p.z,l.p.x+d.x*3.4,l.p.z+d.z*3.4,l.radio+m.radio,.5*(1-clamp(a.t/a.dura)),1,1);continue}pon(l.p.x+x*l.radio*.6,l.p.z+z*l.radio*.6,l.p.x+x*(m.alcance+l.radio),l.p.z+z*(m.alcance+l.radio),l.radio+m.radio,k,u,a.meta?1:0)}
+   else{const G=m.grupos,h=m.cantidad/G;for(let j=0;j<G;j++){if(a.fase===2&&a.salen>=(j+1)*h)continue;const g=(j===G-1?0:j%2?1:-1)*m.abertura*(1+Math.floor(j/2)*.8),c=Math.cos(g),s=Math.sin(g),X=x*c+z*s,Z=z*c-x*s,de=Math.max(l.radio,D-3.4);pon(l.p.x+X*de,l.p.z+Z*de,l.p.x+X*(D+2.6),l.p.z+Z*(D+2.6),.2+.1*D,k*(a.fase===2?.9:.75),clamp((u-.25*j)/(1-.25*j)),a.fase===2&&a.salen>=j*h?1:0)}}
+  }
+  for(;i<4;i++)U.viaK.value[i].y=0
+ }
+
  // ---- cada cuadro ----
  function actualiza(b,dt){
   const E=b.entorno,h=EFECTOS.hora;U.hora.value=h;const cuenta=(latido+=dt)>.066;if(cuenta){latido=0;lee(E)}
@@ -114,7 +130,7 @@ void main(){vec3 L=vec3(20.,12.,20.),p=az.xyz*L+vel*hora*(.8+.4*az.w);p.xz+=redo
   const l=PELEA.yo;if(l){const d=Math.hypot(l.p.x-E.centro.x,l.p.z-E.centro.z);U.borde.value.set(E.centro.x,E.centro.z,E.radio+.4,clamp((d-E.radio+4)/3.5)*.9)}
   // el campo que se está a punto de poner enseña dónde va a caer
   const ac=l?.accion,ap=ac&&ac.fase<2&&ac.mov.forma==='campo'&&l.orden.apunta;if(ap){const d=clamp(V.plano(l.p,ap),1.5,ac.mov.alcance),u=V.norm(V.de(ap.x-l.p.x,0,ap.z-l.p.z));U.apunta.value.set(l.p.x+u.x*d,l.p.z+u.z*d,ac.mov.radio,.8)}else U.apunta.value.z=-1;
-  if(cuenta)recorta();
+  vias(b);if(cuenta)recorta();
   cosas(b,dt);
   for(const c of E.casillas.values()){
    if(c.fuego>.14)llamas(c.x+Math.sin(c.k)*.2,Math.max(c.y,c.nivel)-.05,c.z+Math.cos(c.k)*.2,.3,c.fuego,c.k%97);
@@ -125,5 +141,5 @@ void main(){vec3 L=vec3(20.,12.,20.),p=az.xyz*L+vel*hora*(.8+.4*az.w);p.xz+=redo
   if(quiere===TIEMPO.lluvia||quiere===TIEMPO.tormenta)for(let k=cant(dt*(mobile?14:40));k--;){const a=Math.random()*TAU,r=8*Math.sqrt(Math.random()),x=cam.position.x-Math.sin(camYaw)*4+Math.sin(a)*r,z=cam.position.z-Math.cos(camYaw)*4+Math.cos(a)*r,yy=Math.max(terreno.altura(x,z),terreno.nivel(x,z))+.03;suelta('anillo',V.de(x,yy,z),.03,0xcfe2ee,0xffffff,{vida:.32,crece:5,alfa:.45,plano:V.de(0,1,0)})}
  }
  return {pega,actualiza,luz,tiempo,truena:k=>{truena=Math.max(truena,k)},get obstaculos(){return roca.count+palo.count+mata.count},
-  limpia(){for(const m of [roca,palo,mata,hueso])m.count=0;gotas.visible=false;quiere=TIEMPO.despejado;datos.fill(0);datos2.fill(0);malla.visible=false;mapa.needsUpdate=mapa2.needsUpdate=true}}
+  limpia(){for(const m of [roca,palo,mata,hueso,mancha])m.count=0;gotas.visible=false;quiere=TIEMPO.despejado;datos.fill(0);datos2.fill(0);malla.visible=false;mapa.needsUpdate=mapa2.needsUpdate=true}}
 })();

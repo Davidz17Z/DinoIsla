@@ -59,7 +59,8 @@ const PELEA=(()=>{
  function pinta(dt){
   const d=b.quieta?0:dt*b.lento*b.velocidad;luces.k*=Math.exp(-dt*11);EFECTOS.empieza(d);
   for(const a of actores)a.muestra(d,b.alfa);situa();ATAQUES.dibuja(b,d);REACCIONES.pasa(b,d);SUELO.actualiza(b,d);api.alDibujar?.(b,d);EFECTOS.acaba(d);SONIDO_PELEA.sigue(b,dt);tension=Math.max(b.luchadores.some(l=>l.rec.vida<l.max.vida*.3)?.65:.25,tension-dt*.05);
-  flash.position.set(luces.p.x,luces.p.y-base0,luces.p.z);flash.color.copy(luces.c);flash.distance=11;flash.intensity=luces.k*3;api.alPintar?.(dt)
+  flash.position.set(luces.p.x,luces.p.y-base0,luces.p.z);flash.color.copy(luces.c);flash.distance=11;flash.intensity=Math.min(7.5,luces.k*3);   // más que esto borra del todo a quien recibe el golpe
+  api.alPintar?.(dt)
  }
  const api={
   empieza,repite,cambia,acaba,lugares,especies,get activa(){return !!b},get b(){return b},get o(){return o},get yo(){return b?.luchadores[0]},get rival(){return b?.luchadores.find(l=>l.equipo!==0&&!l.ko)||b?.luchadores[1]},actor:l=>actores.find(a=>a.l===l),get actores(){return actores},

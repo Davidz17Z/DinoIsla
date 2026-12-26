@@ -235,16 +235,18 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   const fase=c.fasePaso/TAU+S.des;let sw=0;
   for(const g of LADO){g.u=((fase+(g.s<0?.5:0))%1+1)%1;g.apoyaAntes=g.apoya;g.apoya=g.u<z.d;g.v=g.apoya?0:(g.u-z.d)/(1-z.d);g.ba=-Math.sin(TAU*(g.u-z.d/2));sw+=g.s*g.ba*.5}
   const medio=4*PI*(LADO[0].u-z.d/2),marcha=paseo*gw;
+  // hacia dónde anda respecto a su cuerpo (solo lo dice la pelea; si no, siempre de frente): el camino del pie se gira hacia ahí
+  const MX=c.marcha?c.marcha.x*(1-C4.k):0,MZ=c.marcha?lerp(c.marcha.z,1,C4.k):1,LAT=Math.abs(MX)*marcha,ygira=.5*MX*clamp(MZ*3+.7,-1,1)*marcha;
   const rebota=(lerp(.016*Math.cos(medio),-(grande?.05:.085)*Math.cos(medio),cor)*L+(grande?.035:.06)*L*cor)*marcha;
   const guiña=-lerp(.17,.27,cor)*sw*marcha-S.guia*aire*(.3*cr*(1-.3*busca)+.07*parado),rueda=-.075*Math.cos(TAU*(LADO[0].u-z.d/2))*marcha*(1-.4*cor),vaiven=.045*L*Math.cos(TAU*(LADO[0].u-z.d/2))*marcha*(1-cor);
   const agacha=L*(.022+.05*cor*marcha+.1*carga+.05*fuerza+.16*frena+.12*arma*(gancho?1.7:1)-.06*pega*(gancho?1:0)+.06*pega*(puño?1:0)+.2*junta*(onda?1:.35)-.05*abre+.22*corre+.3*bajo+.012*resp*quieto+.022*Math.abs(apoyo)+.5*ko);
   // ---- tronco ----
-  const inc=.05*paseo+(grande?.36:.24)*cor*marcha+1.05*pesa+.34*VI.cuesta*paseo,mete=1-Math.exp(-dt*(a?34:S.vuela||prep||S.tG<.35?28:18)),tr=dobla(S.vuela?0:clamp(comp,0,1.3),dt);
+  const inc=(.05*paseo+(grande?.36:.24)*cor*marcha)*MZ+1.05*pesa*MZ+.34*VI.cuesta*paseo,mete=1-Math.exp(-dt*(a?34:S.vuela||prep||S.tG<.35?28:18)),tr=dobla(S.vuela?0:clamp(comp,0,1.3),dt);
   const gira=(b,x,y,zz)=>{q1.setFromEuler(e.set(x,y,zz));fresco?b.quaternion.copy(q1):b.quaternion.slerp(q1,mete)};
   const cuerpoY=puño?lado*(.52*arma-.78*pega):gancho?(.38*arma-.45*pega):patada?-.35*arma+.5*pega:orbe?-.62*junta+.24*lanza:0;
-  gira(h.Cadera,.45*inc+.46*tr+.42*duro+.12*carga+.35*corre+(gancho?.3*arma-.18*pega:patada?-.34*pega-.08*arma:.1*pega)-.1*lanza+.13*retro*0-.16*fuerza+(onda?.2*junta-.2*abre:0)+empuja*lerp(-.13,.1,cr)+recoge*S.cuanto*lerp(.2,.02,cr)+busca*lerp(.06,-.1,cr)+.12*larga+.35*bajo,guiña+.38*cuerpoY,banda*.55+rueda+.05*apoyo+tiembla+.05*S.lado*parado*recoge);
-  gira(h.Torso,.3*inc+.36*tr+.24*duro+.05*resp*quieto*.3+.1*VI.jadeo*quieto+.12*curiosea-.14*bosteza+.13*seInclina+.05*miraMano+(gancho?.22*arma-.2*pega:puño?.07*arma+.12*pega:patada?-.1*pega:0)+.1*junta-.12*abre-.12*fuerza-empuja*lerp(.1,.02,cr)+recoge*S.cuanto*lerp(.16,.08,cr)+.04*busca+.15*corre+.02*Math.cos(medio-.7)*marcha,-.62*guiña+.3*cuerpoY,-.5*rueda-.055*apoyo+.22*banda+.1*mece*Math.sin(t*4.2)-.09*rasca);
-  gira(h.Pecho,.25*inc+.26*tr+.1*duro+.028*resp*(1-cor)+.1*carga+(gancho?.2*arma-.3*pega:puño?.1*pega:patada?.24*pega:0)+.1*junta+.1*lanza-.26*retro-.32*abre-.26*fuerza-empuja*lerp(.14,.08,cr)+recoge*S.cuanto*lerp(.12,.08,cr)-.04*busca-.1*larga+.12*corre+.035*Math.cos(medio-1.1)*marcha-.24*bosteza,-1.02*guiña+.42*cuerpoY+.1*c.viraje,-.75*rueda-.03*apoyo+.2*banda+tiembla*1.4);
+  gira(h.Cadera,.45*inc+.46*tr+.42*duro+.12*carga+.35*corre+(gancho?.3*arma-.18*pega:patada?-.34*pega-.08*arma:.1*pega)-.1*lanza+.13*retro*0-.16*fuerza+(onda?.2*junta-.2*abre:0)+empuja*lerp(-.13,.1,cr)+recoge*S.cuanto*lerp(.2,.02,cr)+busca*lerp(.06,-.1,cr)+.12*larga+.35*bajo,guiña+ygira+.38*cuerpoY,banda*.55+rueda+.05*apoyo+tiembla+.05*S.lado*parado*recoge);
+  gira(h.Torso,.3*inc+.36*tr+.24*duro+.05*resp*quieto*.3+.1*VI.jadeo*quieto+.12*curiosea-.14*bosteza+.13*seInclina+.05*miraMano+(gancho?.22*arma-.2*pega:puño?.07*arma+.12*pega:patada?-.1*pega:0)+.1*junta-.12*abre-.12*fuerza-empuja*lerp(.1,.02,cr)+recoge*S.cuanto*lerp(.16,.08,cr)+.04*busca+.15*corre+.02*Math.cos(medio-.7)*marcha,-.62*guiña-.5*ygira+.3*cuerpoY,-.5*rueda-.055*apoyo+.22*banda+.1*mece*Math.sin(t*4.2)-.09*rasca);
+  gira(h.Pecho,.25*inc+.26*tr+.1*duro+.028*resp*(1-cor)+.1*carga+(gancho?.2*arma-.3*pega:puño?.1*pega:patada?.24*pega:0)+.1*junta+.1*lanza-.26*retro-.32*abre-.26*fuerza-empuja*lerp(.14,.08,cr)+recoge*S.cuanto*lerp(.12,.08,cr)-.04*busca-.1*larga+.12*corre+.035*Math.cos(medio-1.1)*marcha-.24*bosteza,-1.02*guiña-.5*ygira+.42*cuerpoY+.1*c.viraje,-.75*rueda-.03*apoyo+.2*banda+tiembla*1.4);
   const ancho=1+.013*resp*(1+1.2*cor)+.03*junta;h.Pecho.scale.set(ancho,1,ancho*1.006);
   // salto: gira un poco sobre sí mismo y, en la patada giratoria, da la vuelta entera
   const vueltaY=vuelta?TAU*smooth((p-.1)/.72)-.28*pulse(p,0,.09,.12,.26):0;giro.rotation.y=vueltaY;
@@ -256,19 +258,19 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   const estrecha=lerp(lerp(grande?.72:.9,grande?.5:.72,paseo),grande?.28:.55,cor),puntaA=(.42+.42*cor)*paseo,talonA=(.27-.2*cor)*paseo,salto=(grande?lerp(.1,.3,cor):lerp(.12,.3,cor))*L;
   raiz.updateWorldMatrix(true,false);
   for(const g of LADO){
-   const s=g.s,x0=g.pie.x*estrecha,z0=sitio.Cadera.z+(grande?.0:.02)*L-.05*L*cor;let zz,y=0;
+   const s=g.s,ancha=g.pie.x*lerp(estrecha,1,.8*LAT),z0=sitio.Cadera.z+(grande?.0:.02)*L-.05*L*cor;let zz,y=0;
    // camino del pie: en el suelo retrocede con el mundo; al aire sale con la velocidad que llevaba y ya vuelve hacia atrás al posarse
    const amp=z.amp*clamp(pasea/.25)*(v>.05?1:0),sale=Math.min(2*amp*(1-z.d)/z.d,3*amp);
    if(g.apoya)zz=amp*(1-2*g.u/z.d);else{const w=g.v,q=w*w,cc=q*w;zz=amp*(-4*cc+6*q-1)-sale*(2*cc-3*q+w);y=salto*Math.sin(PI*w**lerp(.85,.66,cor))*clamp(pasea/.3)}
-   const st=g.u/z.d,rueda=g.apoya?-talonA*(1-smooth(st/.22))+puntaA*smooth((st-.46)/.54):lerp(puntaA+(.35+.35*cor)*pulse(g.v,0,.2,.3,.62)*paseo,-talonA,smooth(g.v/.82));
-   if(S.toca){g.apoya?raiz.worldToLocal(v2.copy(g.ult)):v2.copy(g.pose);g.dx=v2.x-x0;g.dy=g.apoya?0:v2.y-y;g.dz=v2.z-z0-zz;g.dg=g.gira-rueda;g.fijo=false;g.apoyaAntes=g.apoya}   // cae: el pie se queda donde ha tocado
-   v1.set(x0+g.dx,y+g.dy,z0+zz+g.dz).applyMatrix4(raiz.matrixWorld);
+   const x0=ancha+zz*MX,zq=z0+zz*MZ-s*.1*L*LAT,st=g.u/z.d,rueda=MZ*(g.apoya?-talonA*(1-smooth(st/.22))+puntaA*smooth((st-.46)/.54):lerp(puntaA+(.35+.35*cor)*pulse(g.v,0,.2,.3,.62)*paseo,-talonA,smooth(g.v/.82)));
+   if(S.toca){g.apoya?raiz.worldToLocal(v2.copy(g.ult)):v2.copy(g.pose);g.dx=v2.x-x0;g.dy=g.apoya?0:v2.y-y;g.dz=v2.z-zq;g.dg=g.gira-rueda;g.fijo=false;g.apoyaAntes=g.apoya}   // cae: el pie se queda donde ha tocado
+   v1.set(x0+g.dx,y+g.dy,zq+g.dz).applyMatrix4(raiz.matrixWorld);
    if(g.apoya&&pisa>.55){
-    if(!g.fijo||!g.apoyaAntes){if(!g.apoyaAntes){g.dx=g.dz=0;v1.set(x0,0,z0+zz).applyMatrix4(raiz.matrixWorld);if(pasea>.25&&C4.k<.5)opc.alPaso?.((grande?.2:.13)+.1*cor,s<0?1:0)}g.planta.copy(v1);g.fijo=true}
+    if(!g.fijo||!g.apoyaAntes){if(!g.apoyaAntes){g.dx=g.dz=0;v1.set(x0,0,zq).applyMatrix4(raiz.matrixWorld);if(pasea>.25&&C4.k<.5)opc.alPaso?.((grande?.2:.13)+.1*cor,s<0?1:0)}g.planta.copy(v1);g.fijo=true}
     if(g.planta.distanceTo(v1)>.13*PIERNA)g.planta.lerp(v1,1-Math.exp(-dt*10));
     g.meta.copy(g.planta)
    }else{
-    if(g.fijo){g.fijo=false;raiz.worldToLocal(v2.copy(g.planta));g.dx=v2.x-x0;g.dz=v2.z-z0-zz}
+    if(g.fijo){g.fijo=false;raiz.worldToLocal(v2.copy(g.planta));g.dx=v2.x-x0;g.dz=v2.z-zq}
     const k=Math.exp(-dt*11);g.dx*=k;g.dz*=k;g.meta.copy(v1)
    }
    {const k=Math.exp(-dt*13);g.dy*=k;g.dg*=k}
@@ -285,7 +287,7 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
     if(parado>0){   // salto en el sitio: las dos piernas a la vez, una un poco más recogida
      deCadera(.2,-1.05,-.1,empuja*parado,1.1);
      deCadera(grande?.2:.3,lerp(-.95,guia?(grande?-.5:-.4):grande?-.62:-.5,q),guia?.24:.02,recoge*parado,guia?.3:.62);
-     if(busca>0){px=lerp(px,x0,busca*parado);py=lerp(py,P.c.y-1*L-g.pie.y,busca*parado);pz=lerp(pz,z0+.03*L,busca*parado);pg=lerp(pg,.42,busca*parado)}
+     if(busca>0){px=lerp(px,ancha,busca*parado);py=lerp(py,P.c.y-1*L-g.pie.y,busca*parado);pz=lerp(pz,z0+.03*L,busca*parado);pg=lerp(pg,.42,busca*parado)}
     }
     if(cr>0){   // salto corriendo: zancada en el aire
      guia?deCadera(.14,-.5,.4,empuja*cr,.25):deCadera(.13,-.93,-.5,empuja*cr,1.15);

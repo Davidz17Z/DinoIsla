@@ -3,7 +3,7 @@
 // Aquí también están Poder y Defensa, y se decide a quién se apunta (TargetingSystem).
 const MANDOS_PELEA=(()=>{
  const V=COMBATE.V,{cfg}=ENTRADAS,P=new Map(),ACC=['mov0','mov1','mov2','mov3'];
- let tPega=9,quieto=0,cubre=false,ultimo=-1,elegido=null,tFijo=0,fijo=false,rueda=null,menu=null,reposo=1.6,trabado=new Set(),marca=null,retardo=0;
+ let tPega=9,quieto=0,cubre=false,ultimo=-1,elegido=null,tFijo=0,fijo=false,rueda=null,menu=null,reposo=1.6,trabado=new Set(),marca=null,retardo=0,rumboYaw=null,rumboA=0;
  const b=id=>{for(const v of P.values())if(v===id)return true;return trabado.has(id)};
  const suelta=()=>{P.clear();trabado.clear();cubre=false;ultimo=-1;rueda=menu=null};
  const vivo=()=>PELEA.activa&&!paused&&!PELEA.b.quieta&&PELEA.yo&&PELEA.b.fase==='lucha',orden=()=>PELEA.yo.orden;
@@ -37,7 +37,7 @@ const MANDOS_PELEA=(()=>{
  function elige(i){if(!rueda||!PELEA.yo.movs[i])return;rueda.ya=true;rueda.i=i;pulsa(i);if(!cfg.alterna)P.set('rueda',ACC[i]);else trabado.add(ACC[i])}
  function cierraRueda(){rueda=null;P.delete('rueda')}
  // ---- Defensa (móvil): mantener bloquea, un toque esquiva, y deslizar esquiva hacia ese lado ----
- const mundoDe=(x,y)=>{const s=Math.sin(camYaw),c=Math.cos(camYaw);return {x:-s*y+c*x,z:-c*y-s*x}};
+ const mundoDe=(x,y,g=camYaw)=>{const s=Math.sin(g),c=Math.cos(g);return {x:-s*y+c*x,z:-c*y-s*x}};
  function esquivaHacia(x,y,fuente){if(!vivo())return;P.delete(fuente);if(!b('guardia'))cubre=false;const m=Math.hypot(x,y)||1;pulsa('esquiva');orden().hacia=mundoDe(x/m,y/m)}
  function toqueDefensa(){if(vivo()&&!(PELEA.yo.contra>.3))pulsa('esquiva')}   // tras un bloqueo perfecto no se tira el contraataque
  function tecla(e){
@@ -80,7 +80,10 @@ const MANDOS_PELEA=(()=>{
  function lee(dt){
   MANDO.pasa();if(gira){const q=gira.h-camYaw;camYaw+=Math.atan2(Math.sin(q),Math.cos(q))*(1-Math.exp(-dt*13));pitch+=(.1-pitch)*(1-Math.exp(-dt*9));if((gira.t-=dt)<=0)gira=null}const l=PELEA.yo;if(!l||l.control!=='jugador')return;const o=l.orden,k=id=>b(id)?1:0;
   let x=k('derecha')-k('izquierda')+stick.x,z=k('adelante')-k('atras')+stick.z;
-  const m=Math.hypot(x,z);if(m>1){x/=m;z/=m}const w=mundoDe(x,z);o.mx=w.x;o.mz=w.z;l.sinAyuda=!cfg.acerca;
+  const m=Math.hypot(x,z);if(m>1){x/=m;z/=m}
+  // Al cruzarse con el rival la cámara da media vuelta ella sola: mientras no se cambie la palanca, se sigue yendo hacia el mismo sitio del mapa
+  {const g=Math.atan2(x,z);if(m<.2||!PELEA.sigue||performance.now()-lastManual<200)rumboYaw=null;else if(rumboYaw===null){if(CAMARA_PELEA.cruza){rumboYaw=camYaw;rumboA=g}}else if(Math.abs(Math.atan2(Math.sin(g-rumboA),Math.cos(g-rumboA)))>.42)rumboYaw=null}
+  const w=mundoDe(x,z,rumboYaw??camYaw);o.mx=w.x;o.mz=w.z;l.sinAyuda=!cfg.acerca;
   if(PELEA.b.fase!=='lucha'){Object.assign(o,{mx:0,mz:0,corre:false,guardia:false,manten:false,respira:false,concentra:false});rueda=menu=null;return}
   if(rueda)rueda.t+=dt;if(menu&&!ACC.some(b)&&(menu.t+=dt)>6)menu=null;reposo=clamp(reposo+(eligiendo()?-dt:dt*.5),0,1.6);
   const a=l.accion,lucha=a?.chorro?.lucha,tm=ultimo>=0&&b(ACC[ultimo]),pega=b('ligero');

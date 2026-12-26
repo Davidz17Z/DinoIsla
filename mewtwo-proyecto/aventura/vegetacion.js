@@ -3,7 +3,7 @@
 // decide cuál se dibuja, de cerca a lejos, y deja fuera lo que la cámara no ve; de una versión a otra se pasa fundiéndolas, sin salto. «alivia» baja el detalle si el equipo no llega.
 const vegetacion=(()=>{
  const {azar,ruido,fbm,altura,gradiente,LADO,N,PASO}=terreno;
- const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},rivalV:{value:new T.Vector4(0,0,0,0)},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26},racha:{value:.3},lejania:terreno.lejania};
+ const U={hora:{value:0},jugador:{value:vec()},talla:{value:.6},rivalV:{value:new T.Vector4(0,0,0,0)},haciaSol:vegetacionSol,soplo:{value:0},detalle:{value:terreno.detalle},pasos:{value:new T.Vector4(1,1,1,1)},sobre:{value:0},corteRoca:{value:26},racha:{value:.3},golpe:{value:new T.Vector4(0,0,0,0)},lejania:terreno.lejania};
  const entre=(a,b)=>a+(b-a)*azar(),tono=h=>new T.Color(h),mezclaC=(a,b,t)=>a.clone().lerp(b,clamp(t));
 
  // ---- calidad: c = hasta dónde llega la malla completa, m = la sencilla; h = matas de hierba por m²; r = radio de la hierba ----
@@ -146,10 +146,11 @@ const vegetacion=(()=>{
  const follaje=new T.MeshLambertMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,alphaTest:.42});follaje.customProgramCacheKey=()=>'follaje'+paso;
  follaje.onBeforeCompile=s=>{
   Object.assign(s.uniforms,U);
-  s.vertexShader='attribute float viento;varying vec3 vMundo;varying float vHoja,vAlto,vPlano;uniform float hora,racha;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  s.vertexShader='attribute float viento;varying vec3 vMundo;varying float vHoja,vAlto,vPlano;uniform float hora,racha;uniform vec4 golpe;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    vHoja=step(.001,viento);vAlto=position.y;vPlano=step(.6,abs(instanceMatrix[1].x)+abs(instanceMatrix[1].z))+step(1.,abs(position.x)*step(position.y,.9));
    {float f=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;
-   transformed.xz+=viento*(vec2(sin(hora*1.1+f),cos(hora*.83+f*1.3))*.07+vec2(sin(hora*2.9+position.y*1.7+position.x*2.+f),cos(hora*2.5+position.z*2.3+f))*(.014+.062*racha))*(.62+1.3*racha);}`)
+   transformed.xz+=viento*(vec2(sin(hora*1.1+f),cos(hora*.83+f*1.3))*.07+vec2(sin(hora*2.9+position.y*1.7+position.x*2.+f),cos(hora*2.5+position.z*2.3+f))*(.014+.062*racha))*(.62+1.3*racha);
+   if(golpe.w>0.){float gd=distance(instanceMatrix[3].xz,golpe.xy)-golpe.z;transformed.xz+=viento*golpe.w*exp(-gd*gd*.1)*vec2(sin(hora*23.+f*9.+position.y*2.),cos(hora*19.+f*7.+position.y*2.4))*.3;}}`)
    .replace('#include <project_vertex>','#include <project_vertex>\nvMundo=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader='varying float vHoja,vAlto,vPlano;uniform sampler2D corteza;\n'+CABEZA+s.fragmentShader
    .replace('#include <map_fragment>',LIGERO?`vec2 gU=dFdx(vMapUv),gV=dFdy(vMapUv);vec4 hj=texture2D(map,vMapUv),kor=texture2D(corteza,vMapUv);   // las dos lecturas sueltas cuestan menos que una con derivadas a mano
@@ -560,7 +561,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   const m=new T.MeshLambertMaterial({side:T.DoubleSide});
   m.onBeforeCompile=q=>{
    Object.assign(q.uniforms,U,{centro,alto,alturas:{value:terreno.alturas},mapaColor:{value:terreno.mapaColor},mapaHorno:{value:horno.suelo}});
-   const HO=horno.suelo?'#define HORNO\nvarying vec2 luzHorno;\n':'';q.vertexShader=HO+(HO&&'uniform sampler2D mapaHorno;\n')+`attribute vec2 dato,casilla;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla,alto,soplo,racha;uniform vec3 haciaSol;varying vec3 vCol;\n`+q.vertexShader
+   const HO=horno.suelo?'#define HORNO\nvarying vec2 luzHorno;\n':'';q.vertexShader=HO+(HO&&'uniform sampler2D mapaHorno;\n')+`attribute vec2 dato,casilla;attribute vec4 semilla;uniform vec2 centro;uniform sampler2D alturas,mapaColor;uniform float hora,talla,alto,soplo,racha;uniform vec4 golpe;uniform vec3 haciaSol;varying vec3 vCol;\n`+q.vertexShader
     .replace('#include <beginnormal_vertex>',`
      const float R=${R.toFixed(2)};float az=fract(sin(dot(casilla,vec2(12.9898,78.233)))*43758.5453),gz=floor(az*4.)*1.570796,sw=fract(semilla.w+az*7.);
      vec2 w=(casilla+.5+mat2(cos(gz),sin(gz),-sin(gz),cos(gz))*(semilla.xy-.5))*${C.toFixed(1)},rel=w-centro,g=clamp((w/${LADO.toFixed(1)}+.5)*${N.toFixed(1)},0.,${(N-.01).toFixed(2)}),fr=fract(g);
@@ -576,6 +577,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
      float pisa=(1.-smoothstep(.12,.62*max(.7,talla),dl))*(1.-smoothstep(.5,1.5,alto));q.xz+=normalize(rel+.0001)*pisa*.13*t;q.y*=1.-.62*pisa;
      // aire de quien pasa volando bajo: círculos que se abren
      q.xz+=normalize(rel+.0001)*soplo*exp(-dl*dl*.3)*(1.-smoothstep(.8,4.,alto))*(.13+.05*sin(hora*11.-dl*5.))*t;
+     if(golpe.w>0.){vec2 gq=w-golpe.xy;float gd=length(gq)-golpe.z;q.xz+=normalize(gq+.001)*golpe.w*exp(-gd*gd*.8)*.34*t;q.y*=1.-.35*min(1.,golpe.w)*exp(-gd*gd*.8);}
      vec3 objectNormal=normalize(vec3(a-b,${PASO.toFixed(3)},a-c)+vec3(q.x,0.,q.z)*.9);
      ${horno.suelo?`luzHorno=textureLod(mapaHorno,w/${LADO.toFixed(1)}+.5,1.).rg;`:''}
      vCol=suelo.rgb*mix(.5,1.62,t)*(.86+.3*fract(sw*13.7));
@@ -602,12 +604,14 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   try{localStorage.setItem(GUARDA,JSON.stringify({preset:gfx.preset,nivel}))}catch{}
   return true
  }
+ // Un golpe fuerte (0 a 1,2) manda una onda por la hierba y las copas de alrededor
+ let tG=9,kG=0;function sacude(x,z,k){if(k<kG*Math.exp(-tG*3))return;tG=0;kG=Math.min(1.2,k);U.golpe.value.set(x,z,0,kG)}
  function actualiza(){
   U.hora.value=simTime%3600;U.racha.value=luz.racha;U.talla.value=Math.max(.6,fichaJugador().altura*.62);U.jugador.value.copy(pos);U.jugador.value.y+=fichaJugador().altura*.6;U.rivalV.value.w=0;if(PELEA.activa){const a=PELEA.yo,r=PELEA.rival;U.talla.value=Math.max(.75,a.alto*.75);U.jugador.value.set(a.p.x,a.p.y+a.alto*.5-bosque.base,a.p.z);U.rivalV.value.set(r.p.x,r.p.y+r.alto*.5-bosque.base,r.p.z,Math.max(.6,r.alto*.6))}
   U.soplo.value=fichaJugador().capacidades.levita?.35+clamp(vel.length()/6)*.9:0;
   hierba.centro.value.set(pos.x,pos.z);hierba.alto.value=pos.y;
-  const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);
+  const dt=clamp(simTime-relojSuave,0,.1);relojSuave=simTime;suave+=clamp(nivel-suave,-dt*.8,dt*.8);if(tG<1.6){tG+=dt;U.golpe.value.z=tG*11;U.golpe.value.w=tG<1.6?kG*Math.exp(-tG*2.6):0}
   const f=entreNiveles(0),{C,M,bC,bM,sobre}=mide(f,pos.y);U.pasos.value.set(C,M,bC,bM);U.sobre.value=sobre;U.corteRoca.value=26*f;terreno.lejania.value=(1+(mobile?.2:.75)*suave)*(menos<1?1.7:1);refresca(Math.abs(suave-suaveLista)>.04)
  }
- return {grupo,U,poda,piedra,mata:arbustos.cerca,follaje,actualiza,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
+ return {grupo,U,poda,piedra,mata:arbustos.cerca,follaje,actualiza,sacude,refresca,alivia,capas,hierba,enVista,seVe,tapado,LADO_SOMBRA,get nivel(){return nivel}}
 })();
