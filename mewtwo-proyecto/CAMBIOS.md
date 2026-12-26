@@ -14,6 +14,7 @@ Medido en un navegador sin tarjeta gráfica: vale para memoria, parones y lo que
 - **Si quien no llega es el procesador** y no el dibujo, los personajes del fondo se mueven menos veces por segundo desde más cerca. El jugador y los rivales, nunca.
 - **Contador «Detallado»**: gráfica de los últimos 300 cuadros con los tirones marcados, personajes a la vista, partículas, trozos de suelo y calor.
 - **Empezar la pelea del jefe**: de 143–160 ms a 121–139. La voz que solo usa un personaje se prepara cuando él pelea, y los botones táctiles ya no miden la pantalla uno por uno.
+- **Arreglado**: al acabar cualquier escena, el juego dejaba de medir el procesador y la gráfica (`cine.js` quitaba el dibujo de `rendimiento.js`), así que el contador, el diagnóstico y «Medir mi equipo» daban datos viejos. Quien tenga guardado un diagnóstico anterior no debe fiarse de esas dos cifras.
 - **Memoria**: ocho peleas seguidas, ocho contra el jefe, 17 personajes cambiados tres veces, menús y paseo. Mallas, texturas, programas y objetos de la página no crecen. No había fugas.
 
 ## Menos trabajo por cuadro, sobre todo en las peleas (v63)

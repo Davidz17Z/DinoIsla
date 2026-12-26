@@ -43,7 +43,7 @@ const ESFUERZO=(()=>{
  b.onclick=async()=>{
   togglePause(false);if(paused)return;const nota=$('midiendo');nota.hidden=false;let mal='';
   try{await corre((i,n,q)=>{nota.textContent='Prueba '+(i+1)+' de '+n+': '+q+'. No toques nada'})}catch(e){mal=e.message}finally{nota.hidden=true}
-  if(!paused)togglePause(true,'GRÁFICOS');for(const c of document.querySelectorAll('.capitulos button'))if(c.textContent==='Pruebas')c.click();pinta(mal&&'No se hizo la prueba. '+mal+'.');b.scrollIntoView({block:'start'})
+  if(!paused)togglePause(true,'GRÁFICOS');for(const c of document.querySelectorAll('.capitulos button'))if(c.textContent==='Pruebas')c.click();pinta(mal&&'No se hizo la prueba. '+mal+'.');setTimeout(()=>sale.scrollIntoView({block:'start'}),300)
  };
  pinta();
  return {corre,texto,lista,ESCENAS,get marcha(){return marcha}}
