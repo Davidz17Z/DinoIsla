@@ -194,7 +194,7 @@ function creaAstro(ficha,opc={}){
   m.recoge=m.vuela?(1-m.empuja)*(1-m.busca)*(1-m.larga):0;                                            // arriba: encoge las piernas
   m.cuanto=lerp(.3,1,clamp((m.t+m.falta-.26)/.28));                                                   // un saltito apenas las encoge
   m.prep=smooth(prep*1.5);m.trote=trote;
-  if(prep>0)hundeBote(-lerp(grande?.42:.36,.14,trote),grande?30:38,.9,dt);
+  if(prep>.03)hundeBote(-lerp(grande?.42:.36,.14,trote),grande?30:38,.9,dt);
   else if(m.vuela)hundeBote(.05*m.empuja-.03*m.recoge,grande?15:19,.9,dt);
   else hundeBote(0,rebote,.68,dt);
   m.comp=clamp(-bote.x/.36,-.25,1.5);m.duro=m.vuela?0:smooth((m.golpe-1.12)/.3)*(1-m.corre)*clamp(m.comp)*(m.tG<1.2?1:0)

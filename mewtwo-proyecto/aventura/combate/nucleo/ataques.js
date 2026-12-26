@@ -28,7 +28,8 @@
      if(v){a.fijo=Math.atan2(v.p.x-l.p.x,v.p.z-l.p.z);const g=ang(a.fijo,l.cara);l.cara=ang(l.cara+lim(g,-.45,.45),0);a.fijo=l.cara}l.avanza=true;if(m.pica&&!l.suelo)l.pica=m.pica;break}
     case 'carga':{
      const o=l.orden,libre=Math.hypot(o.mx,o.mz)>.35,q=o.apunta;let d=m.guiaPorMovimiento&&libre&&l.control==='jugador'?V.norm(V.de(o.mx,0,o.mz)):q?V.norm(V.resta(V.de(q.x,l.suelo?l.p.y:q.y-l.pecho,q.z),l.p)):f;if(l.suelo)d=V.norm(V.de(d.x,0,d.z));else d=V.norm(V.de(d.x,lim(d.y,-.7,.45),d.z));
-     a.dir=d;a.hecho=0;a.persigue=!libre||l.control!=='jugador';l.avanza=true;l.cara=a.fijo=Math.atan2(d.x,d.z);if(m.limpia){for(const c of A)if(c.forma==='campo'&&c.equipo!==l.equipo&&V.dist(c.p,l.p)<c.r)quita(c,'barrido')}break}
+     if(a.meta){const y=l.suelo?0:lim((a.meta.y-l.pecho*.55-l.p.y)/Math.max(1,V.plano(a.meta,l.p)),-.7,.45);d=V.norm(V.de(a.meta.x-l.p.x,0,a.meta.z-l.p.z));if(!l.suelo){d=V.norm(V.de(d.x,y,d.z));if(y<-.1)l.volando=false}}
+     a.dir=d;a.hecho=0;a.persigue=!a.meta&&(!libre||l.control!=='jugador');l.avanza=true;l.cara=a.fijo=Math.atan2(d.x,d.z);if(m.limpia){for(const c of A)if(c.forma==='campo'&&c.equipo!==l.equipo&&V.dist(c.p,l.p)<c.r)quita(c,'barrido')}break}
     case 'proyectil':a.salen=0;break;
     case 'flujo':a.chorro=nuevo('flujo',l,a,{o:de,d:rumbo(l,a,de),largo:.2,cola:0,sale:true,tic:0,potencia:poder(l,a),suelta(){this.sale=false}});a.sostiene=!!m.maximo;break;
     case 'onda':nuevo('onda',l,a,{p:V.copia(l.p),radio:l.radio,antes:l.radio,fuerza:poder(l,a)});E.toca(elemento(a.tipo),l.p,10,1.2,l);l.congela=.05;break;
@@ -55,7 +56,7 @@
     else if(a.hecho>=m.alcance)a.t=a.dura;
     else if(E.camino(p0,V.suma(p0,a.dir,l.radio+.3),l.radio*.6)?.que!=null){const c=E.camino(p0,V.suma(p0,a.dir,l.radio+.35),l.radio*.6);if(c.que!=='suelo'){if(c.objeto)E.daña(c.objeto,poder(l,a)*obra()*1.6*Math.min(2,l.masa/40+.5),a.dir,elemento(a.tipo),{tipo:a.tipo});b.avisos.di('chocaMuro',{l,p:c.p});l.v.x*=-.2;l.v.z*=-.2;a.frenado=true;a.t=a.dura}}
    }else if(m.forma==='proyectil'){
-    const n=m.cantidad||1;while(a.salen<n&&a.t>=a.dura*(a.salen/n)*.9){dispara(l,a,a.salen,n);a.salen++}
+    const n=m.cantidad||1;while(a.salen<n&&a.t>=a.dura*(m.grupos?(Math.floor(a.salen*m.grupos/n)+(a.salen%(n/m.grupos))*.1)/m.grupos:a.salen/n)*.9){dispara(l,a,a.salen,n);a.salen++}
    }else if(m.forma==='flujo'){
     const c=a.chorro;if(!c||c.fin){a.sostiene=false;a.t=a.dura;return}
     if(m.maximo){const quiere=l.orden.manten||a.t<m.tiempos[2],lucha=!!c.lucha;if(!l.sinCoste)l.rec.energia-=dt*(m.gasto||0)*(lucha?.7:1)/l.at.sostiene;if(quiere&&l.rec.energia>0&&(a.t<m.maximo||lucha)){a.dura=a.t+dt*2;return}if(l.rec.energia<0)l.rec.energia=0;a.dura=Math.min(a.dura,a.t)}
@@ -68,7 +69,7 @@
    const m=a.mov,g=m.golpe,n=g.length-1,q=lim(u)*n,i=Math.min(n-1,Math.floor(q)),w=q-i,c=[0,1,2].map(k=>mez(g[i][k],g[i+1][k],w)),f=adelante(l),s=V.de(f.z,0,-f.x),R=l.radio+a.alcance*.9;
    const p=V.de(l.p.x+f.x*(l.radio*.4+c[2]*a.alcance)+s.x*c[0]*a.alcance,l.p.y+c[1]*l.alto+(a.dy||0)*lim(u*1.7),l.p.z+f.z*(l.radio*.4+c[2]*a.alcance)+s.z*c[0]*a.alcance),p0=a.antes||V.de(l.p.x+f.x*l.radio*.5,p.y,l.p.z+f.z*l.radio*.5);a.antes=p;a.punta=p;
    golpea(l,a,p0,p,m.radio,f);if(u>.25)golpea(l,a,V.de(l.p.x,p.y,l.p.z),p,m.radio*.8,f);   // también cuenta el brazo, no solo el puño: a quien está pegado se le da
-   const v=a.presa;if(v&&u>.35&&!v.ko){const x=v.p.x-l.p.x,z=v.p.z-l.p.z,d=Math.hypot(x,z);if(d<(l.radio+v.radio)*1.22&&(x*f.x+z*f.z)>d*.5){const k=Math.max(0,d-v.radio*.3)/(d||1);golpea(l,a,V.de(l.p.x,p.y,l.p.z),V.de(l.p.x+x*k,p.y,l.p.z+z*k),m.radio*.8,f)}}   // y cuerpo a cuerpo con uno enorme, aunque el brazo sea cortísimo
+   const v=a.presa;if(v&&u>.35&&!v.ko){const x=v.p.x-l.p.x,z=v.p.z-l.p.z,d=Math.hypot(x,z);if(d<COMBATE.hueco(l,v)+(l.radio+v.radio)*.1&&(x*f.x+z*f.z)>d*.5){const k=Math.max(0,d-v.radio*.3)/(d||1);golpea(l,a,V.de(l.p.x,p.y,l.p.z),V.de(l.p.x+x*k,p.y,l.p.z+z*k),m.radio*.8,f)}}   // y cuerpo a cuerpo con uno enorme, aunque el brazo sea cortísimo
    if(m.tiembla&&u>=1&&!a.temblo){a.temblo=true;nuevo('onda',l,{...a,vivo:null,mov:{...m,potencia:m.potencia*.45,velocidad:8,alcance:m.tiembla,ancho:.5,altoMax:.35,elevacion:0,empuje:2,rompe:14,interrumpe:1}},{p:V.copia(p),radio:.2,antes:.2,emite:l.at.fuerza,fuerza:m.potencia*.45*l.at.fuerza})}
    if(!a.suelo&&p.y<E.suelo(p.x,p.z)+.12&&u>.6){a.suelo=true;b.avisos.di('golpeSuelo',{l,p,fuerza:m.potencia})}
   }
@@ -82,12 +83,14 @@
    }
    for(const v of otros(l)){
     if(a.dados.has(v.id))continue;let mejor=null;for(const c of cajas(v)){const s=segmentos(p0,p1,c.a,c.b);if(s.d<r+c.r&&(!mejor||s.d-c.r<mejor.d))mejor={d:s.d-c.r,parte:c.parte,p:V.suma(s.q,V.norm(V.resta(s.p,s.q)),c.r)}}
-    if(!mejor)continue;a.dados.add(v.id);if(E.camino(centro(l),centro(v),.04)?.que==='solido')continue;
+    if(!mejor)continue;a.dados.add(v.id);a.acierto=true;if(E.camino(centro(l),centro(v),.04)?.que==='solido')continue;
     // Los dos pegan a la vez: se frenan el uno al otro
     const w=v.accion;if(w&&w.fase===2&&(w.mov.forma==='golpe'||w.mov.forma==='carga')&&!w.dados.has(l.id)&&Math.abs(ang(v.cara,Math.atan2(l.p.x-v.p.x,l.p.z-v.p.z)))<.9){
      w.dados.add(l.id);const x=pot*Math.sqrt(l.masa),y=poder(v,w)*Math.sqrt(v.masa),k=x/(x+y);for(const [q,o2,z] of [[l,v,1-k],[v,l,k]]){q.rec.estabilidad-=(o2.accion?.mov.rompe||10)*z*1.3*COMBATE.habilidades.cruce(q);q.congela=.09;const d=V.norm(V.resta(q.p,o2.p));q.avanza=null;q.v.x=d.x*(2+6*z);q.v.z=d.z*(2+6*z)}
      b.avisos.di('cruce',{l,v,p:mejor.p,fuerza:pot+poder(v,w)});for(const [q,z] of [[l,1-k],[v,k]])if(q.rec.estabilidad<=0||z>.68){b.corta(q);q.rec.estabilidad=Math.max(q.rec.estabilidad,20);b.pose(q,'tocado',.3)}else if(q.accion){q.accion.frenado=true;q.accion.t=q.accion.dura}continue}
     const d=m.golpe&&m.golpe.length>2?V.norm(V.suma(V.norm(V.de(v.p.x-l.p.x,0,v.p.z-l.p.z)),dir,.4)):V.norm(V.de(v.p.x-l.p.x+dir.x*.6,0,v.p.z-l.p.z+dir.z*.6));
+    // el remate se puede dirigir: con la palanca hacia un lado, el rival sale hacia allí (hasta unos 60°)
+    if(l.control==='jugador'&&m.empuje>4){const o=l.orden,k=Math.hypot(o.mx,o.mz);if(k>.4){const q=V.hacia(d,V.de(o.mx/k,0,o.mz/k),1.05);d.x=q.x;d.y=0;d.z=q.z}}
     b.hiere(v,{de:l,mov:m,tipo:a.tipo,potencia:pot,emite:emite(l,m),fisico:m.fisico,dir:d,punto:mejor.p,parte:mejor.parte,empuje:m.empuje,elevacion:m.elevacion,rompe:m.rompe,interrumpe:m.interrumpe,estado:m.estado,cuerpo:true});v.ultimoDe=l
    }
    for(const s of b.ilusiones)if(s.de.equipo!==l.equipo&&!s.fin&&segmentos(p0,p1,s.p,V.de(s.p.x,s.p.y+s.de.alto,s.p.z)).d<r+s.de.radio)b.borraIlusion(s,l);
@@ -96,7 +99,8 @@
   // ---- proyectiles ----
   function dispara(l,a,i,n){
    const m=a.mov,de=boca(l),q=l.orden.apunta||V.suma(de,adelante(l),8);let d=rumbo(l,a,de);const v=m.velocidad*(1+.15*a.carga);
-   if(n>1&&m.abertura){const g=((i+.5)/n-.5)*m.abertura*2*(i%2?1:-1)*(m.guia?1:.6),c=Math.cos(g),s=Math.sin(g);d=V.norm(V.de(d.x*c+d.z*s,d.y+(m.guia?.12*Math.abs(g):.05*b.azar.campana()),d.z*c-d.x*s))}
+   if(m.grupos){const G=m.grupos,j=Math.floor(i*G/n),h=n/G,k=i-j*h-(h-1)/2,g=(j===G-1?0:j%2?1:-1)*m.abertura*(1+Math.floor(j/2)*.8)+k*.085,c=Math.cos(g),s=Math.sin(g);d=V.norm(V.de(d.x*c+d.z*s,d.y,d.z*c-d.x*s))}
+   else if(n>1&&m.abertura){const g=((i+.5)/n-.5)*m.abertura*2*(i%2?1:-1)*(m.guia?1:.6),c=Math.cos(g),s=Math.sin(g);d=V.norm(V.de(d.x*c+d.z*s,d.y+(m.guia?.12*Math.abs(g):.05*b.azar.campana()),d.z*c-d.x*s))}
    const vel=V.esc(d,v);if(m.gravedad>0)vel.y+=m.gravedad*Math.min(1.4,V.dist(de,q)/v)*.5;if(m.sube)vel.y+=m.sube*v*.3;
    if(m.ras){de.y=E.suelo(de.x,de.z)+.1;vel.y=0}
    // «cielo»: cae desde esa altura sobre donde se apuntó (la primera, justo ahí; las demás, alrededor a «abertura» metros). «destino» es donde va a dar, para avisarlo en el suelo

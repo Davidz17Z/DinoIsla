@@ -99,10 +99,11 @@ const vegetacion=(()=>{
 
  // ---- materiales ----
  // Lo que se interpone entre la cámara y el personaje se deshace en puntos, para no perderlo de vista.
+ // El hueco es un cono, no un tubo: justo lo que tapa y nada más, algo más abierto junto a la cámara, y con el borde limpio (el punteado, solo en el filo)
  const DESPEJA=`
-  {vec3 rj=jugador-cameraPosition,ap=vMundo-cameraPosition;float lj=length(rj),lim=(rivalV.w>0.?max(lj,length(rivalV.xyz-cameraPosition)):lj)+talla+1.;if(dot(ap,ap)<lim*lim){rj/=lj;float tj=dot(ap,rj);
-  float an=talla*clamp((lj-tj)*.6,0.,1.),tapa=an>.12*talla?1.-smoothstep(.6*an,1.25*an,length(ap-rj*tj)):0.;tapa=max(tapa,1.-smoothstep(.3,.8,length(ap)));
-  if(rivalV.w>0.){vec3 r2=rivalV.xyz-cameraPosition;float l2=length(r2);r2/=l2;float t2=dot(ap,r2);if(l2-t2>.5)tapa=max(tapa,1.-smoothstep(.7*rivalV.w,1.5*rivalV.w,length(ap-r2*t2)));tapa=max(tapa,1.02*(1.-smoothstep(1.4,2.6,length(ap))));}   // en una pelea, tampoco se pierde de vista al rival
+  {vec3 rj=jugador-cameraPosition,ap=vMundo-cameraPosition;float lj=length(rj),lim=(rivalV.w>0.?max(lj,length(rivalV.xyz-cameraPosition)):lj)+talla+1.,la=dot(ap,ap);if(la<lim*lim){rj/=lj;la=sqrt(la);float tj=dot(ap,rj),kj=tj/lj;
+  float an=talla*(rivalV.w>0.?1.05*kj+.5*(1.-kj):1.)*clamp((lj-tj)*(rivalV.w>0.?1.6:.6),0.,1.),tapa=an>.12*talla?1.-smoothstep(.84*an,1.1*an,length(ap-rj*tj)):0.;tapa=max(tapa,1.-smoothstep(.45,.8,la));
+  if(rivalV.w>0.){vec3 r2=rivalV.xyz-cameraPosition;float l2=length(r2);r2/=l2;float t2=dot(ap,r2),k2=t2/l2,r3=rivalV.w*k2+.55*(1.-k2);if(l2-t2>.5)tapa=max(tapa,1.-smoothstep(.9*r3,1.12*r3,length(ap-r2*t2)));tapa=max(tapa,1.02*(1.-smoothstep(1.7,2.1,la)));}   // en una pelea, tampoco se pierde de vista al rival
   if(tapa>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.004)discard;}}`;   // lo que queda detrás de los dos no puede taparlos: ahí no se calcula
  // Corteza en el árbol: los tubos llevan coordenadas mayores que 2, y el corte de la madera, mayores que 200 (radio en la segunda)
  const MADERA=`

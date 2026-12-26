@@ -177,7 +177,7 @@ const ACTORES=(()=>{
    const ve=pie&&!l.esquiva?rv:0;c.rapidez=suave(c.rapidez,ve,18,d);c.correr=suave(c.correr,clamp(ve/ficha.velocidad,0,1.2)*(l.avanza?.25:1),12,d);c.enSuelo=l.flota?false:!aire;
    c.vuelo=l.flota?suave(c.vuelo,1,6,d):suave(c.vuelo,l.volando?1:aire&&pie?clamp((l.p.y-suelo())*2.8):0,12,d);
    c.impactoAterrizaje=0;if(E.cayo){c.impactoAterrizaje=E.cayo;if(E.cayo>1.8&&pie){E.ater=.16+.02*Math.min(9,E.cayo);E.aterK=clamp(E.cayo/6.5,.35,1)}E.cae=clamp(E.cayo/6,.35,1);E.cayo=0}E.cae=Math.max(0,E.cae-d*4.2);c.aterrizaje=.8*E.cae;c.velocidadVertical=pie?l.v.y:0;
-   c.prepara=suave(c.prepara,l.pose==='levanta'?.8:0,10,d);
+   c.prepara=suave(c.prepara,l.pose==='levanta'?.8:0,10,d);if(c.prepara<.01)c.prepara=0;   // a cero de verdad: con un resto diminuto, el protagonista seguía agachado el resto de la pelea
    const cad=x.cadence?x.cadence(c.rapidez,c.giro):6;c.cadencia=cad;if(!aire||l.flota)c.fasePaso+=d*cad;
    const ob=l.orden.apunta,ac=l.accion;let inc=0,bajo=0;c.objetivo=null;if(ac&&ob){const dy=ob.y-(P.y+l.pecho),dp=Math.max(.3,Math.hypot(ob.x-P.x,ob.z-P.z));inc=clamp(Math.atan2(dy,dp),-.9,.9);if(ac.mov.forma==='golpe'&&dp<4){bajo=clamp((l.alto*.55-(ob.y-P.y))/(l.alto*.35));c.objetivo=W.set(ob.x-sitio.position.x,ob.y-sitio.position.y,ob.z-sitio.position.z)}}
    c.inclinacion=suave(c.inclinacion,inc,10,d);c.bajo=suave(c.bajo,bajo,12,d);

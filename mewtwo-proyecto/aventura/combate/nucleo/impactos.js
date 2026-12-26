@@ -4,7 +4,7 @@
  COMBATE.impactos=b=>{
   const D=REGLAS.daño,Q=REGLAS.reaccion;
   // Corta lo que esté haciendo
-  function corta(l,motivo='golpe'){const a=l.accion;l.esquiva=null;l.avanza=null;l.acerca=false;l.pica=0;if(!a)return;a.fin=true;l.accion=null;a.vivo?.forEach?.(x=>x.suelta?.(motivo));if(a.objeto&&!a.objeto.fuera&&a.objeto.lleva){a.objeto.lleva=null;a.objeto.vuela=false}b.avisos.di('corta',{l,mov:a.mov,motivo})}
+  function corta(l,motivo='golpe'){const a=l.accion;l.esquiva=l.impulso=null;l.cuelga=0;l.avanza=null;l.acerca=false;l.pica=0;if(!a)return;a.fin=true;l.accion=null;a.vivo?.forEach?.(x=>x.suelta?.(motivo));if(a.objeto&&!a.objeto.fuera&&a.objeto.lleva){a.objeto.lleva=null;a.objeto.vuela=false}b.avisos.di('corta',{l,mov:a.mov,motivo})}
   function pose(l,que,t=0){l.pose=que;l.tPose=t}
   function vence(l,de){l.rec.vida=0;l.ko=true;l.guardia=null;corta(l,'ko');l.v.y=Math.max(l.v.y,2.4);l.suelo=false;pose(l,'ko');b.avisos.di('ko',{l,de});b.revisaFin()}
   // El daño de un impacto: la fórmula oficial sin redondear, con el ritmo de este combate. Cuenta quien lo lanzó de verdad (h.autor), aunque luego se lo
@@ -70,7 +70,7 @@
    }else if(rota&&!templado){corta(l);l.guardia=null;l.temple=Q.temple;l.v.x=dir.x*2*k;l.v.z=dir.z*2*k;pose(l,'roto',Q.rota);clase=3;b.avisos.di('equilibrio',{l,de})}
    else if(clase>=2){corta(l);l.guardia=null;l.v.x=dir.x*(h.empuje||1.5)*k;l.v.z=dir.z*(h.empuje||1.5)*k;pose(l,'tocado',clase>=3?Q.fuerte:Q.media)}
    else{const s=h.continuo?h.parteTiempo*3:1;l.v.x+=dir.x*(h.empuje||0)*k*.7*s;l.v.z+=dir.z*(h.empuje||0)*k*.7*s;if(clase===1&&!h.continuo&&!templado){if(a&&a.fase===0)corta(l);if(!l.accion)pose(l,'tocado',Q.leve)}}
-   if(!h.continuo){const c=(REGLAS.congela[h.mov?.rango]||.04)*lim(Math.pow(R||1,.3),.8,1.5);l.congela=Math.max(l.congela,c);if(de&&h.cuerpo)de.congela=Math.max(de.congela,c*.85)}
+   if(!h.continuo){const G=REGLAS.congela,c=Math.min(G.tope,(G[h.mov?.rango]||.04)*lim(Math.pow(R||1,.3),.8,1.5)),junta=!h.cuerpo&&b.t-(l.tCongela??-9)<G.junta;if(!junta){l.congela=Math.max(l.congela,c);l.tCongela=b.t}if(de&&h.cuerpo)de.congela=Math.max(de.congela,c*.85)}
    l.golpeDir={x:dir.x,z:dir.z,t:b.t,clase,fuerza:n};b.avisos.di('impacto',{l,de,h,daño:n,ef,clase,contra,crit,R,nada});return {daño:n,clase,ef,crit}
   }
   // Choca volando contra una roca o un árbol
@@ -85,7 +85,7 @@
   // Las posturas pasan solas de una a otra
   function pasaPose(l,dt){
    if(l.tPose>0)l.tPose-=dt;const o=l.orden;
-   if(l.pose==='volando'){l.tVuelo=(l.tVuelo||0)+dt;if(o.esquiva){o.esquiva=false;l.tecnica=b.t+.22}if(o.salta&&l.tVuelo>.42&&l.rec.aguante>14){o.salta=false;cansa(l,14);l.v.x*=.3;l.v.z*=.3;l.v.y=Math.max(l.v.y,2.5);l.temple=1;l.seguidos=0;l.boto=false;pose(l,'pie');b.avisos.di('recuperaAire',{l})}return}
+   if(l.pose==='volando'){l.tVuelo=(l.tVuelo||0)+dt;if(o.esquiva){o.esquiva=false;l.tecnica=b.t+.22}if(o.salta){o.salta=false;l.pideAire=b.t+.15}if(l.pideAire>b.t&&!l.rehecho&&l.tVuelo>(l.control==='jugador'?REGLAS.aire.recupera:REGLAS.aire.recuperaIa)&&l.rec.aguante>14){l.pideAire=0;l.rehecho=true;cansa(l,14);l.v.x*=.3;l.v.z*=.3;l.v.y=Math.max(l.v.y,2.5);l.temple=1;l.seguidos=0;l.boto=false;pose(l,'pie');b.avisos.di('recuperaAire',{l})}return}
    l.tVuelo=0;if(l.pose==='pie'||l.pose==='ko'||l.tPose>0)return;
    if(l.pose==='suelo'){l.temple=Q.temple;pose(l,'levanta',Q.levanta);b.avisos.di('levanta',{l})}else pose(l,'pie')
   }

@@ -27,9 +27,11 @@
  "esquiva": {"dura": 0.4, "fina": [0.04, 0.17], "cuerpo": 0.55, "perfecta": 0.17, "roce": 0.45, "ventaja": 0.8, "espera": 0.16, "seguidas": 0.13},
  "forcejeo": {"frontal": 0.55, "empuje": 2.4, "roce": 1.25, "forzar": 1.7, "gastoForzar": 8, "aguanteForzar": 11, "tension": 0.16, "maximo": 7, "explosion": 15, "angulo": 0.5},
  "empujon": {"nota": "Lo que pesa la diferencia entre quien pega y quien recibe (estadisticas.js, pulso: 1 = a la par). exponente y topes del empuje; cede/aguanta/ni: por encima o por debajo de cuánto un golpe corta más, menos o nada.", "exponente": 0.42, "min": 0.3, "max": 1.8, "cede": 2.4, "aguanta": 0.42, "ni": 0.16},
- "congela": {"leve": 0.03, "media": 0.06, "fuerte": 0.1},
+ "congela": {"nota": "La pausa de cada golpe, en segundos. junta: si ya hubo una hace menos de esto, la siguiente no se suma (un puñado de proyectiles no para la pelea).", "leve": 0.03, "media": 0.05, "fuerte": 0.07, "tope": 0.09, "junta": 0.22},
  "tiempo": {"concentrado": 0.22, "entra": 0.12},
- "aire": {"cuelga": 0.75},
+ "aire": {"cuelga": 0.75, "recupera": 0.2, "recuperaIa": 0.42},
+ "persigue": {"nota": "El segundo salto, con un rival a tiro: un impulso corto hacia él. alcance (m hasta su cuerpo), velocidad (m/s), dura (s, como mucho), gira (rad/s: lo que puede corregir; si el rival se aparta, falla), para (m que deja al llegar), cuelga (s que se queda casi parado para poder pegar), cargas (se recuperan al tocar el suelo), arco (s que abre hacia un lado si lo tiene justo encima).", "alcance": 6.5, "minimo": 0.9, "velocidad": 11.5, "dura": 0.62, "gira": 3.2, "para": 0.45, "cuelga": 0.42, "cargas": 1, "aguante": 16, "arco": 0.24},
+ "paso": {"nota": "Con el rival fijado se anda de lado y hacia atrás más despacio que de frente: así los pies van con el suelo.", "lado": 0.9, "atras": 0.76},
  "guardado": {"nota": "Segundos que se recuerda lo que se pulsa antes de tiempo, hasta que se pueda hacer.", "jugador": {"mov": 0.24, "esquiva": 0.2, "salta": 0.15}, "ia": {"mov": 0.34, "esquiva": 0.26, "salta": 0.2}},
  "arena": {"radio": 17, "separacion": 7}
 }

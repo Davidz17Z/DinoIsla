@@ -141,12 +141,27 @@
    if(l.suelo===false&&!l.volando&&['onda','muro'].includes(m.forma))return 0;
    const reserva=en-c<18?.6:1;return n*mez(1,ef===0?.35:ef,.8)*reserva*(m.potencia?P.ataca:1)*(l.ventaja>0||l.contra>0?1.35:1)*(.5+tasa(M.mem.ataques,q,.5))*(l.ultimo?.id===q&&m.forma!=='golpe'?.7:1)
   }
+  // Rondar por el aire («ronda» en anatomias.json): se levanta, planea dando vueltas y acaba en picado o posándose. Se ve venir, y al bajar queda a mano
+  function ronda(o,r,a){
+   const Z=A.ronda;if(!Z||!l.vuela)return false;const alto=l.p.y-l.flota-E.suelo(l.p.x,l.p.z);M.tRonda??=b.t+mez(...Z.cada,az())*.6;let q=M.ronda;
+   if(!q){if(b.t<M.tRonda)return false;if(a?.fase===3){M.plan=null;return 'espera'}if(a||!l.suelo||l.pose!=='pie'||l.rec.aguante<45||M.respuesta)return false;q=M.ronda={desde:b.t,hasta:b.t+mez(...Z.dura,az()),pica:az()<Z.pica};M.giro=az.signo();M.plan=null;o.salta=true;apunta('levanta el vuelo',1)}
+   if(l.pose!=='pie'||l.suelo&&b.t>q.desde+.9||l.agotado){M.ronda=null;M.tRonda=b.t+mez(...Z.cada,az());return false}
+   if(q.baja){o.sube=!!a&&a.fase<2&&a.mov.id===Z.picado&&alto<Z.altura+1.1;o.baja=!a&&b.t>q.baja+.5;return true}
+   if(b.t>q.hasta&&!a){q.baja=b.t;if(q.pica&&l.movs.includes(Z.picado)&&!b.falta(l,Z.picado)&&r.d<(MOVS[Z.picado].alcance||9)+1){o.mov=Z.picado;M.usado={id:Z.picado,t:b.t};M.plan=null;apunta('se lanza en picado',1)}return true}
+   o.sube=alto<Z.altura;o.baja=false;if(!a||a.mov.forma==='proyectil'){const h=V.norm(V.de(r.p.x-l.p.x,0,r.p.z-l.p.z)),d=rumbo(V.norm(V.suma(V.de(h.z*M.giro,0,-h.x*M.giro),h,lim((r.d-Z.radio)/2.5,-1,1))));o.mx=d.x;o.mz=d.z;o.corre=false}
+   return true
+  }
+  // Se le han metido debajo: ni se queda quieto ni pega a ciegas. O bate las alas para apartarlo o levanta el vuelo, y las dos cosas avisan
+  function debajo(o,r,a){
+   const Z=A.debajo;if(!Z)return false;M.debajo=V.plano(l.p,r.p)<l.radio+1.35&&r.pies<l.p.y+l.alto*.35&&l.suelo?(M.debajo||0)+PASO:Math.max(0,(M.debajo||0)-PASO*2);
+   if(M.debajo<Z.espera*(1.5-.5*N.lee)||a||l.pose!=='pie'||M.respuesta)return false;M.debajo=0;if(A.ronda&&az()<Z.sube&&l.rec.aguante>45&&!M.ronda){M.tRonda=b.t;return false}if(b.falta(l,Z.mov))return false;o.mov=Z.mov;M.usado={id:Z.mov,t:b.t};M.plan=null;apunta('lo aparta',1);return true
+  }
   function decide(){
    // tras atacar deja un hueco (más largo cuanto más fácil): así la pelea va por turnos que se entienden, y se puede contestar
    const r=M.rival,calma=b.t<(M.descansa||0)&&!(r&&(r.accion?.fase===3||['roto','suelo'].includes(r.pose))),en=l.rec.energia/l.max.energia,O=[],mete=(que,n,x)=>{if(n>.02)O.push({que,nota:n*(1+(az()-.5)*2*N.azar*P.azar),...x})};
    if(!r)return M.plan={que:'espera',hasta:b.t+.4};
    if(r.ve<.25||M.visto>.5){M.plan={que:'busca',hasta:b.t+.8,meta:V.copia(r.p)};return}
-   if(!calma)if(!l.anatomia.pesado||r.d<alcanceCuerpo+3)for(const g of ['ligero','fuerte'])mete('cuerpo',nota(g)*1,{mov:g});if(!calma)for(const id of l.movs)mete('ataque',nota(id),{mov:id});
+   if(M.contesta>b.t&&r.d<alcanceCuerpo+1.6){M.contesta=0;M.plan={que:'cuerpo',mov:'ligero',hasta:b.t+1.2};apunta('contesta',1);return}if(!calma&&!M.ronda)if(!l.anatomia.pesado||r.d<alcanceCuerpo+3)for(const g of ['ligero','fuerte'])mete('cuerpo',nota(g)*1,{mov:g});if(!calma)for(const id of l.movs)if(!M.ronda||id!==A.ronda.picado)mete('ataque',nota(id)*(M.ronda?1.5:1),{mov:id});
    const S=M.estrategia,d=r.d;mete('acerca',(calma?.2:.55)*lim((d-alcanceCuerpo)/3)*(r.respira||r.accion?.fase===3?1.6:1)*(S==='presiona'||S==='remata'?1.7:S==='distancia'?.3:1)*(A.pesado?1.4:1)*P.presiona);
    if(l.sinGolpe<.6||r.accion&&['golpe','carga'].includes(r.accion.mov.forma))mete('guardia',.62*N.defiende*P.defiende*lim(1-(d-2.2)/2)*lim(l.rec.aguante/45)*(l.sinGolpe<.6?1.3:1));
    mete('aleja',.55*lim((comodo-d)/3)*P.distancia*(S==='evita'?2.4:S==='distancia'||S==='recupera'?1.5:.7));mete('orbita',.36*(S==='estudia'?1.8:1)*P.estudia**.4);
@@ -164,7 +179,7 @@
    M.dir=mejor;return mejor
   }
   function actua(o){
-   const r=M.rival,p=M.plan,a=l.accion;if(!p)return;const hacia=V.norm(V.de(r.p.x-l.p.x,0,r.p.z-l.p.z)),lado=V.de(hacia.z*M.giro,0,-hacia.x*M.giro);let q=null,corre=false;
+   const r=M.rival,p=M.plan,a=l.accion;if(r&&debajo(o,r,a))return;const vuela=r&&ronda(o,r,a);if(!p||vuela==='espera'||vuela&&!(p.que==='ataque'||p.que==='choque'))return;const hacia=V.norm(V.de(r.p.x-l.p.x,0,r.p.z-l.p.z)),lado=V.de(hacia.z*M.giro,0,-hacia.x*M.giro);let q=null,corre=false;
    switch(p.que){
     case 'cuerpo':if(!a||b.enlaza(l)){
      // a veces entra saltando y pega desde arriba
@@ -183,8 +198,9 @@ if(r.d>alcanceCuerpo+.25){q=hacia;corre=r.d>3.2}if(r.d<alcanceCuerpo+(MOVS[b.res
    // «remonta» (anatomias.json): de vez en cuando se levanta un rato y pelea desde ahí, a esa altura
   // Quien vuela no se queda encima de la cabeza del rival: desde ahí ni acierta ni se le ve
    if(l.vuela&&!l.suelo&&!a&&l.p.y-r.pies>r.de.alto*.8&&V.plano(l.p,r.p)<2.6){q=V.norm(V.suma(V.esc(hacia,-1),lado,.7));o.corre=false}
+   if(vuela)return;
    if(q&&(!M.tDir||b.t>=M.tDir)){M.tDir=b.t+.07;M.sigue=rumbo(q,corre)}if(q){o.mx=M.sigue.x;o.mz=M.sigue.z;o.corre=corre&&l.rec.aguante>25}
-   if(l.vuela){const alto=l.p.y-l.flota-E.suelo(l.p.x,l.p.z);if(l.suelo){if(!a&&r.pies-l.p.y>1.4&&az()<.03)o.salta=true;else if(A.remonta&&!a&&b.t>(M.vuela||0)+5&&l.rec.aguante>60&&az()<.012){o.salta=true;M.vuela=b.t+2.5+3*az()}}else if(A.remonta&&b.t<M.vuela&&l.rec.aguante>25){o.sube=alto<A.remonta;o.baja=false}else{o.sube=r.pies-l.p.y>.6||alto<1&&M.estrategia==='distancia'&&l.rec.aguante>35;o.baja=!o.sube&&(alto>2.2||l.rec.aguante<30)}}
+   if(l.vuela&&!vuela){const alto=l.p.y-l.flota-E.suelo(l.p.x,l.p.z);if(l.suelo){if(!a&&r.pies-l.p.y>1.4&&az()<.03)o.salta=true;else if(A.remonta&&!a&&b.t>(M.vuela||0)+5&&l.rec.aguante>60&&az()<.012){o.salta=true;M.vuela=b.t+2.5+3*az()}}else if(A.remonta&&b.t<M.vuela&&l.rec.aguante>25){o.sube=alto<A.remonta;o.baja=false}else{o.sube=r.pies-l.p.y>.6||alto<1&&M.estrategia==='distancia'&&l.rec.aguante>35;o.baja=!o.sube&&(alto>2.2||l.rec.aguante<30)}}
    else if(!l.suelo&&l.saltos===0&&0)o.salta=false
   }
   function pasa(){
@@ -203,7 +219,8 @@ if(r.d>alcanceCuerpo+.25){q=hacia;corre=r.d>3.2}if(r.d<alcanceCuerpo+(MOVS[b.res
    reflejo();if(M.respuesta&&cumple(o))return;
    // Rodeado de copias, o tras dar a una que era humo: se queda un momento buscando cuál es
    if(b.t<(M.duda||0)&&!a){const S=b.ilusiones.filter(s=>s.de===r.de),s=S[Math.floor(b.t*3.2)%(S.length||1)];if(s)o.apunta=V.de(s.p.x,s.p.y+s.pecho,s.p.z);return}
-   if(l.seguidos>1&&l.sinGolpe<.15&&!a&&l.pose!=='volando'&&M.vioSeguido!==l.seguidos){M.vioSeguido=l.seguidos;if(az()<N.defiende*P.defiende*.55&&l.rec.aguante>18){M.plan={que:'guardia',hasta:b.t+.55};M.tPlan=.4;apunta('se cubre del encadenado',l.seguidos)}}
+   if(l.sinGolpe>1.2&&M.serie?.length){const k=M.serie.slice(0,4).join();M.repite=k===M.antes?(M.repite||0)+1:0;M.antes=k;M.serie=[]}
+   if(l.seguidos>(M.repite>1?0:1)&&l.sinGolpe<.15&&!a&&l.pose!=='volando'&&M.vioSeguido!==l.seguidos){M.vioSeguido=l.seguidos;if(az()<N.defiende*P.defiende*(.55+.2*Math.min(3,M.repite||0))&&l.rec.aguante>18){M.contesta=b.t+1.6;M.plan={que:'guardia',hasta:b.t+.55};M.tPlan=.4;apunta('se cubre del encadenado',l.seguidos)}}
    if(E.peligro(l.p.x,l.p.z)&&l.suelo&&!l.flota&&!a){const q=rumbo(V.norm(V.de(l.p.x-r.p.x,0,l.p.z-r.p.z)));o.mx=q.x;o.mz=q.z;o.corre=true;return}
    // Encadena mientras acierte
    if(a&&a.fase===3&&b.enlaza(l)&&b.t-M.toco<.5&&a.mov.forma==='golpe'&&r.d<alcanceCuerpo+1.2&&l.rec.aguante>12&&!M.enlazo){M.enlazo=a.id;if(az()<.55+.35*N.lee){o.mov=az()<.16&&!b.falta(l,l.perfil.fuerte)?'fuerte':'ligero';M.usado={id:b.resuelve(l,o.mov),t:b.t};return}}if(!a)M.enlazo=null;
@@ -213,7 +230,7 @@ if(r.d>alcanceCuerpo+.25){q=hacia;corre=r.d>3.2}if(r.d<alcanceCuerpo+(MOVS[b.res
    if(M.plan&&b.t>M.plan.hasta&&!a)M.plan=null;actua(o)
   }
   const hacia2=r=>V.norm(V.de(l.p.x-r.p.x,0,l.p.z-r.p.z));
-  b.avisos.oye('impacto',e=>{if(e.de===l){M.toco=b.t;M.duele=Math.max(0,(M.duele||0)-e.daño/e.l.max.vida*60)}if(e.l===l)M.duele=(M.duele||0)+e.daño/l.max.vida*100;if(e.l===l&&e.de&&b.ilusiones.some(s=>s.de===e.de)&&az()<N.lee*.4){M.creo=e.de.marca;M.tCreo=.8}});
+  b.avisos.oye('impacto',e=>{if(e.l===l&&e.h?.cuerpo)(M.serie??=[]).push(e.h.mov?.id);if(e.de===l){M.toco=b.t;M.duele=Math.max(0,(M.duele||0)-e.daño/e.l.max.vida*60)}if(e.l===l)M.duele=(M.duele||0)+e.daño/l.max.vida*100;if(e.l===l&&e.de&&b.ilusiones.some(s=>s.de===e.de)&&az()<N.lee*.4){M.creo=e.de.marca;M.tCreo=.8}});
   b.avisos.oye('ilusiones',e=>{if(e.l.equipo===l.equipo)return;M.plan=M.respuesta=null;M.creo=null;M.duda=b.t+.95-.4*N.lee;apunta('no sabe cuál es',1)});b.avisos.oye('ilusionFin',e=>{if(e.por!==l)return;M.creo=null;M.plan=null;M.duda=b.t+.75-.4*N.lee;M.engaños=(M.engaños||0)+1;apunta('era una copia',1)});b.avisos.oye('fin',e=>{if(e.l===l&&N.pausa)M.descansa=b.t+N.pausa*(.7+.6*az())});b.avisos.oye('cargado',e=>{if(e.l===l&&M.plan)M.plan.carga=0});
  N.reaccion/=lim(l.at?.reaccion||1,.7,1.4)*(1/(DATOS.habilidades[l.habilidad]?.reaccion||1));N.lee=Math.min(1,N.lee*(DATOS.habilidades[l.habilidad]?.lee||1));
   return Object.assign(M,{pasa})
