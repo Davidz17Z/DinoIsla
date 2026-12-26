@@ -14,7 +14,7 @@
    const poder=h.potencia/(h.emite||1)*D.poder,at=suyo?(crit?stats.efectiva(b,de,A,{sinBajas:true}):de.efectivas[A]):stats.referencia(n).otra,df=crit?stats.efectiva(b,l,Z,{sinSubidas:true}):l.efectivas[Z],r=stats.referencia(l.nivel);
    const ef=HAB.inmune(l,h.tipo)&&!propio?0:eficacia(h.tipo,l.tipos),tipo=propio?(1-f)*ef+f:ef,stab=!propio&&suyo&&de.tipos.includes(h.tipo)?HAB.stab(de):1;
    const cuenta=((2*n/5+2)*poder*at/df)/50+2*Math.min(1,poder/40),ritmo=D.ritmo*r.ps/stats.base(l.nivel,80,1,1);
-   return {n:cuenta*ritmo*stab*tipo*b.potenciaClima(h.tipo)*(suyo?HAB.ataque(b,de,h.tipo):1)*HAB.recibe(b,l)*(crit?CRIT.multiplica:1)*azar*(de?.nivelDaño||1)*(D.general||1),ef,clase,stab}
+   return {n:cuenta*ritmo*stab*tipo*b.potenciaClima(h.tipo)*(suyo?HAB.ataque(b,de,h.tipo):1)*HAB.recibe(b,l)*(crit?CRIT.multiplica:1)*azar*(de?.nivelDaño||1)*(de?.golpea?.[m?.id]||1)*(D.general||1),ef,clase,stab}
   }
   // Crítico y variación: se echan una vez por golpe. Los escalones se ganan peleando bien
   function tirada(l,h,frente){

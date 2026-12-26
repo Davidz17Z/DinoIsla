@@ -3,7 +3,7 @@
 (()=>{
  const {lim,mez,DATOS}=COMBATE;
  COMBATE.jefe=(b,l,D)=>{
-  l.nivelVida=(l.nivelVida||1)*D.vida;l.max.vida*=D.vida;l.rec.vida=l.max.vida;l.nivelDaño=(l.nivelDaño||1)*(D.daño||1);
+  l.nivelVida=(l.nivelVida||1)*D.vida;l.max.vida*=D.vida;l.rec.vida=l.max.vida;l.nivelDaño=(l.nivelDaño||1)*(D.daño||1);l.golpea=D.golpea;
   const P0={...l.mente?.P},N0={...l.mente?.N},J={D,l,i:0,fuerza:.6,cambia:0,ondeo:true,llega:0,pasa},suyo={x:l.p.x,y:l.p.y,z:l.p.z};
   // La vida no baja de la siguiente fase de un solo golpe: ninguna se salta
   function pon(i){const f=D.fases[i];J.i=i;l.movs=f.movimientos.filter(m=>DATOS.movimientos[m]);l.piso=l.max.vida*(D.fases[i+1]?.desde||0)}
