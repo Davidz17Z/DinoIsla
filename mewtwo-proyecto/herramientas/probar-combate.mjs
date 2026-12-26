@@ -245,6 +245,12 @@ prueba('perseguir: el segundo salto lleva hasta un rival en el aire, deja pegar 
   pide(ofrece, 'no se ofrece'); pide(a.hay('persigue').length === 1 && a.hay('persigueFin')[0]?.d.llega, 'no llega'); pide(a.daño(a.z) > 0, 'llega pero no puede pegar (' + f1(d0) + ' m)'); pide(a.y.suelo || a.y.p.y < 2, 'se queda volando');
   const n = monta(J, Zp, {dist: 5}); n.z.p.y = 2.6; n.z.volando = true; n.z.suelo = false; n.z.metaY = 2.6; let k = 0; n.pasa(1.2, t => { if (t < .01 || t > .25) { n.y.orden.salta = true; } }); pide(n.hay('persigue').length <= 2 && n.hay('persigue').length >= 1, n.hay('persigue').length + ' impulsos en un salto'); return 'llega a ' + f1(d0) + ' m';
 });
+prueba('perseguir a uno enorme: llega venga por donde venga, y al llegar se queda un instante para pegar', () => {
+  let n = 0; for (const alto of [0, 1.6, 2.6]) for (const giro of [0, 1.57, 3.14]) for (const dist of [2.6, 3.5, 5]) {
+    const a = monta(J, Zp, {dist}); a.z.cara += giro; if (alto) { a.z.p.y = alto; a.z.suelo = false; a.z.volando = true; a.z.metaY = alto; } let k = 0; a.pasa(1.3, t => { if (t < .01) a.y.orden.salta = true; a.y.orden.sube = t < .2; if (t > .2 && !k) { k = 1; a.y.orden.salta = true; } if (k === 1 && a.hay('persigueFin').length) { k = 2; a.y.orden.mov = 'ligero'; } });
+    const f = a.hay('persigueFin')[0], donde = `${alto} m de alto, ${giro} rad, ${dist} m`; pide(f?.d.llega, 'no llega: ' + donde); pide(a.daño(a.z) > 0, 'llega y no da: ' + donde); n++;
+  } return n + ' formas de llegar';
+});
 prueba('perseguir desde justo debajo: abre hacia un lado y sube por el costado', () => {
   const a = monta(J, Zp, {dist: .1}); a.z.p.y = 3.2; a.z.suelo = false; a.z.volando = true; a.z.metaY = 3.2; let s = 0, lejos = 0; a.pasa(1.2, t => { if (t < .01) a.y.orden.salta = true; if (t > .15 && !s) { s = 1; a.y.orden.salta = true; } lejos = Math.max(lejos, V.plano(a.y.p, a.z.p)); }); pide(a.hay('persigue')[0]?.d.lado, 'sube a ciegas'); pide(lejos > 1.2, 'no abre: ' + f1(lejos)); return 'abre ' + f1(lejos) + ' m';
 });

@@ -52,7 +52,8 @@
  function sobre(v,p){let m=null;for(const c of cajas(v)){const ab=V.resta(c.b,c.a),n=V.punto(ab,ab),t=n?lim(V.punto(V.resta(p,c.a),ab)/n):0,q=V.suma(c.a,ab,t),d=V.dist(p,q)-c.r;if(!m||d<m.d)m={d,p:q,r:c.r,parte:c.parte}}return m}
  function impulsa(b,l,dt){
   const q=l.impulso,R=REGLAS.persigue,v=q.v,c=centro(l),s=sobre(v,c),fin=(llega,por)=>{l.impulso=null;const k=llega?.14:.35;l.v=V.esc(q.d,R.velocidad*k);if(llega){l.v.y=Math.max(l.v.y,.6);l.cuelga=b.t+R.cuelga}b.avisos.di('persigueFin',{l,v,llega,por})};
-  q.t+=dt;if(v.ko||q.t>=R.dura)return fin(false,'lejos');if(s.d<l.radio+R.para&&!(q.lado&&q.t<R.arco))return fin(true);
+  q.t+=dt;if(v.ko||q.t>=R.dura)return fin(false,'lejos');// llegar es tenerlo al alcance: o cerca de su cuerpo, o ya pegado a él (los cuerpos no se atraviesan, y a uno ancho no se le puede arrimar más)
+  const pega=V.plano(l.p,v.p)<hueco(l,v)+.12&&c.y>v.p.y-.35&&c.y<v.p.y+v.alto+.2;if((pega||s.d<l.radio+R.para)&&!(q.lado&&q.t<R.arco))return fin(true);
   // justo debajo no se sube a ciegas: primero se abre hacia un lado y desde ahí se llega al costado
   const meta=V.copia(s.p),k=q.lado?Math.max(0,1-q.t/R.arco):0;if(k){meta.x+=q.lado.x*(v.radio+1.7)*k;meta.z+=q.lado.z*(v.radio+1.7)*k}
   q.d=V.hacia(q.d,V.norm(V.resta(meta,c)),R.gira*(q.lado&&q.t<R.arco*1.6?2.4:1)*dt);const w=R.velocidad*(1-.35*q.t/R.dura);
