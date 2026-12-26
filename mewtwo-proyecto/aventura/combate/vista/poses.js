@@ -13,6 +13,7 @@ const POSES=(()=>{
   // ---- golpes: la animación es la de su especie; aquí, lo que pone el resto del cuerpo ----
   'golpe-1':{base:1,pre:{t:[.05,.3,0],p:.35,b:[0,0,-.03]},da:{t:[.14,-.34,0],g:[.1,0,0],p:.2,b:[0,0,.06]}},
   'golpe-2':{base:1,pre:{t:[.05,-.3,0],p:.35,b:[0,0,-.02]},da:{t:[.16,.4,0],g:[.12,0,0],p:.2,b:[0,0,.07]}},
+  'golpe-1@astraver':{base:1,pre:{p:.2},da:{g:[.08,0,0],b:[0,0,.07]}},'golpe-2@astraver':{base:1,pre:{p:.2},da:{g:[.1,0,0],b:[0,0,.08]}},   // los dos directos los trae su modelo: aquí solo se echa encima
   'golpe-3':{base:1,pre:{t:[.12,.25,0],p:.5},da:{t:[-.26,-.3,.1],g:[-.12,0,0],b:[0,.04,.04]}},
   'golpe-4':{base:1,pre:{t:[.15,.5,0],p:.7,c:[0,-.4,0]},da:{t:[.05,-.4,.12],b:[0,.07,.05]},fin:{t:[.15,-.3,0],p:.6}},
   alza:{base:1,pre:{t:[.42,.3,0],p:1,b:[0,-.03,0]},da:{t:[-.34,-.3,0],c:[-.3,0,0],b:[0,.17,.05]},fin:{t:[-.2,-.2,0],b:[0,.06,0]}},

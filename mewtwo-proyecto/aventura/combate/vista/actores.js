@@ -92,7 +92,7 @@ const ACTORES=(()=>{
    else if(l.esquiva){q=CAPA?APARTA4:APARTA;w=26}else if(salto&&!l.impulso){q=salto;w=E.volt?24:l.aire<.1?26:13;z=.82}
    else if(l.impulso){const d=l.impulso.d;q={...(S.persigue||S.sube)({t:l.impulso.t}),g:[clamp(.95-1.1*(d?.y||0),-.2,1.1),0,0]};w=30;z=.8}
    else if(E.ater>0){q=S.cae({t:E.ater});f=E.aterK;w=E.ater>.12?30:13;z=.8}
-   else if(!l.guardia&&!l.respirando){q=POSES.ESPERA[l.perfil.anatomia]?.(c.tiempo)||null;f=(1-.92*clamp(c.rapidez/1.1))*(1-.55*clamp(E.fatiga*1.3))}
+   else if(!l.guardia&&!l.respirando&&!x.conClip){q=POSES.ESPERA[l.perfil.anatomia]?.(c.tiempo)||null;f=(1-.92*clamp(c.rapidez/1.1))*(1-.55*clamp(E.fatiga*1.3))}
    poseV.avanza(q,f,w,z,dt)
   }
 
@@ -155,7 +155,7 @@ const ACTORES=(()=>{
    if(g){const s=b.t-g.t;if(s<.7){const f=({leve:.24,media:.46,fuerte:.72}[g.clase]||.3)*(CALMA?.5:1),r=l.cara,lx=g.x*Math.cos(r)-g.z*Math.sin(r),lz=g.x*Math.sin(r)+g.z*Math.cos(r),en=s=>s<=0?0:Math.min(1,s/.045)*Math.exp(-s*6.2)*Math.cos(s*11);
      gira(H.torso,lz,0,-lx,f*en(s)*.75);gira(H.pecho,lz,0,-lx,f*en(s)*.5);gira(H.cabeza,lz,0,-lx,f*en(s-.035)*1.15);gira(H.torso,0,1,0,-lx*f*en(s)*.7);gira(H.brazoI,lz,0,-lx,-f*en(s-.02)*1.1);gira(H.brazoD,lz,0,-lx,-f*en(s-.02)*1.1)}else l.golpeDir=null}
    // guardia: brazos delante, barbilla abajo. Al parar un golpe cede y vuelve
-   E.guardia=suave(E.guardia,l.guardia?1:0,l.guardia?22:12,dt);const G=E.guardia*(1-.22*E.tocado);if(G>.01){for(const [n,s] of [['I',1],['D',-1]]){gira(H['brazo'+n],1,0,0,-.95*G);gira(H['brazo'+n],0,1,0,-.38*s*G);gira(H['ante'+n],1,0,0,-1.15*G);gira(H['ante'+n],0,1,0,-.4*s*G)}gira(H.torso,1,0,0,.16*G);gira(H.cabeza,1,0,0,.12*G)}
+   E.guardia=suave(E.guardia,l.guardia?1:0,l.guardia?22:12,dt);E.clip=suave(E.clip||0,x.conClip&&!l.accion?1:0,14,dt);const G=E.guardia*(1-.22*E.tocado)*(1-E.clip);if(G>.01){for(const [n,s] of [['I',1],['D',-1]]){gira(H['brazo'+n],1,0,0,-.95*G);gira(H['brazo'+n],0,1,0,-.38*s*G);gira(H['ante'+n],1,0,0,-1.15*G);gira(H['ante'+n],0,1,0,-.4*s*G)}gira(H.torso,1,0,0,.16*G);gira(H.cabeza,1,0,0,.12*G)}
    E.tocado=suave(E.tocado,0,8,dt);
    // cansancio: se encorva y respira fuerte. Sin aliento, los brazos cuelgan
    // Y la vida se ve en el cuerpo: por debajo de la mitad resuella; por debajo de un cuarto se encoge y se tambalea. Los mandos responden igual
@@ -189,6 +189,7 @@ const ACTORES=(()=>{
    const g=l.golpeDir,s=g?PELEA.b.t-g.t:9;c.aturdido=l.ko?.75:l.pose==='volando'||l.pose==='suelo'?.6:l.pose==='roto'?.5:s<.5?({leve:.3,media:.6,fuerte:1}[g.clase]||.4)*(1-s/.5):0;
    c.carga=suave(c.carga,Math.max(l.respirando*.75,PELEA.b.concentrado===l?.35:0),7,d);c.vozNivel=x.vozNivel();
    acciona(d);posa(d);{const p=clamp(poseV.C.p.x[0]);if(LARGO)c.carga=Math.max(c.carga,p*.75);else c.prepara=Math.max(c.prepara,p*.75)}c.accion=LARGO&&E.suya?null:E.accion;tumba(d);
+   if(LARGO){c.quieto=l.pose==='pie'&&!l.ko&&!ac&&!l.esquiva&&!l.impulso&&l.suelo&&!(E.ater>0)&&!l.respirando;c.defensa=!!l.guardia}   // Astraver tiene su guardia grabada: aquí se le dice cuándo toca
    if(CAPA){encima(d);const po=ac&&mia(ac.mov.id);CAPA.C=poseV.C;CAPA.L=poseV.L;CAPA.anatomia=l.perfil.anatomia;CAPA.gana=PELEA.b.fase==='fin'&&!l.ko&&PELEA.b.ganador===l.equipo;CAPA.mov=ac?{vendido:!!ac.vendido,id:ac.mov.id,fase:ac.fase,u:clamp(ac.t/Math.max(.01,ac.dura)),u01:clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1]))}:null;CAPA.guardia=E.guardia*(1-.22*E.tocado);CAPA.caido=!pie||l.ko;CAPA.ko=l.ko;CAPA.pose=p0(l);CAPA.mano=E.parte?.slice(-1)||'';c.poder=CAPA.poder=Math.max(l.respirando*.5,ac&&!['golpe','carga'].includes(ac.mov.forma)&&ac.fase<3?.35+.65*clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1])):0);
     CAPA.punta=ac&&ac.fase===2&&ac.mov.forma==='golpe'&&ac.punta&&!po?.pre?.call&&ac.mov.anim!=='upper'?W3.set(ac.punta.x,ac.punta.y-bosque.base,ac.punta.z):null;const ap=l.orden.apunta;CAPA.blanco=ap?(CAPA.blanco||vec()).set(ap.x,ap.y-bosque.base,ap.z):null;if(CAPA.punta)CAPA.punta.k=.75*Math.min(1,ac.t/.05)}
    if(!CAPA)c.poder=ac&&!['golpe','carga'].includes(ac.mov.forma)&&ac.fase<3?.35+.65*clamp((ac.total||0)/(ac.mov.tiempos[0]+ac.mov.tiempos[1])):0;x.animate(c,Math.max(d,1e-4));if(!CAPA)encima(d);

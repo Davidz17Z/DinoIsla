@@ -1,3 +1,4 @@
+// Astraver Pantera 03: el cuerpo, los ciclos a cuatro patas, la guardia y los dos directos de Astraver son de Astra (modelado/astraver/LEEME.md)
 // Astreo y su evolución, Astraver: el protagonista. La forma viene de Meshy; herramientas/arma-astreo.mjs le pone esqueleto y colores.
 // Piel lisa con un acabado suave de terciopelo, ojos dibujados por el material (iris, brillo, párpados, hacia dónde miran) y animación
 // con rodillas y codos: los pies pisan y se quedan donde pisaron.
@@ -22,7 +23,24 @@ function patronAstro(modelo){
   return {idx,atr:Object.fromEntries(Object.entries(r).map(([k,x])=>[k,new T.BufferAttribute(x.v,x.d)]))}
  };
  const arma=(m,geo)=>{geo.setIndex(m.idx);for(const k in m.atr)geo.setAttribute(k,m.atr[k]);return geo};
+ function leerClips(){
+  if(!g.animations?.some(a=>a.name==='Caminar_Guardia'))return null;
+  const clips=Object.create(null);
+  for(const anim of g.animations){
+   const pistas=Array.from({length:g.skins[0].joints.length},()=>({}));
+   pistas.duracion=0;
+   for(const canal of anim.channels){
+    const muestra=anim.samplers[canal.sampler];
+    const tiempos=g.accessors[muestra.input];
+    pistas.duracion=Math.max(pistas.duracion,tiempos.max[0]);
+    pistas[canal.target.node][canal.target.path]=lee(muestra.output);
+   }
+   clips[anim.name]=pistas;
+  }
+  return clips;
+ }
  const patron={
+  clips:leerClips(),
   piel:arma(junta(g.meshes[0]),new T.BufferGeometry()),
   nodos:g.nodes.slice(0,g.skins[0].joints.length),ojo:g.extras.ojo,alto:g.extras.alto};
  patronesAstro.set(clave,patron);return patron
@@ -200,7 +218,125 @@ function creaAstro(ficha,opc={}){
   m.comp=clamp(-bote.x/.36,-.25,1.5);m.duro=m.vuela?0:smooth((m.golpe-1.12)/.3)*(1-m.corre)*clamp(m.comp)*(m.tG<1.2?1:0)
  }
  const miraCab=Q();
+
+ // Las pistas de Astraver se leen una vez por modelo en patronAstro.
+ const clipsAstrales=grande && patron.clips;
+ const ciclosAstrales=['Caminar','Trotar','Correr','CorrerRapido'];
+ const pasosAstrales=[.78,1.21,1.82,2.42];
+ // En qué punto de cada ciclo se posa cada pata (mano izquierda y derecha, pie izquierdo y derecho), medido en los propios clips: para que suene y levante polvo cuando toca
+ const pisaAstral=[[.98,.48,.73,.23],[.94,.44,.44,.94],[.92,.04,.42,.54],[.92,.04,.42,.54]];
+ let cuestaAstral=0,curvaAstral=0;
+ const copiaPose=()=>huesos.map(()=>({p:vec(),q:Q(),s:vec()}));
+ const previa=copiaPose(),inicio=copiaPose(),procedural=copiaPose();
+ const destinoP=vec(),destinoQ=Q(),otraQ=Q();
+ let estadoAstral='',faseAstral=0,tiempoAstral=0,duracionAstral=0,puente='',restaurar=false;
+ function guardarPose(lista){
+  huesos.forEach((b,i)=>{
+   lista[i].p.copy(b.position);
+   lista[i].q.copy(b.quaternion);
+   lista[i].s.copy(b.scale);
+  });
+ }
+ function mezclarPose(lista,peso){
+  huesos.forEach((b,i)=>{
+   b.position.lerp(lista[i].p,peso);
+   b.quaternion.slerp(lista[i].q,peso);
+   b.scale.lerp(lista[i].s,peso);
+  });
+ }
+ function aplicarClip(nombre,fase,peso){
+  const pistas=clipsAstrales[nombre];
+  for(let i=0;i<huesos.length;i++){
+   const b=huesos[i],p=pistas[i].translation,q=pistas[i].rotation;
+   const x=fase*(p.length/3-1),y=fase*(q.length/4-1);
+   const j=Math.floor(x),k=Math.floor(y);
+   destinoP.fromArray(p,j*3);
+   if(x>j)destinoP.lerp(otraPos.fromArray(p,(j+1)*3),x-j);
+   destinoQ.fromArray(q,k*4).normalize();
+   if(y>k)destinoQ.slerp(otraQ.fromArray(q,(k+1)*4).normalize(),y-k);
+   b.position.lerp(destinoP,peso);
+   b.quaternion.slerp(destinoQ,peso);
+   b.scale.lerp(escalaBase,peso);
+  }
+ }
+ const otraPos=vec(),escalaBase=vec().set(1,1,1);
+ // El cuerpo a cuatro patas sigue la cuesta y se tumba en las curvas (los clips son de suelo llano)
+ function inclinarAstral(c,dt,anda){
+  const k=1-Math.exp(-dt*9),v=c.rapidez;
+  cuestaAstral+=((anda?clamp(Math.atan((piso(0,-1.9)-piso(0,1.9))/3.8),-.5,.5):0)-cuestaAstral)*k;
+  curvaAstral+=((anda?clamp(-Math.atan(v*(c.giro||0)/9.8)*.6,-.32,.32):0)-curvaAstral)*k;
+  if(Math.abs(cuestaAstral)<1e-4)cuestaAstral=0;if(Math.abs(curvaAstral)<1e-4)curvaAstral=0;
+  giro.rotation.x=cuestaAstral;giro.rotation.z=curvaAstral;
+ }
+ // c.quieto lo dice la pelea de la aventura: sí, la guardia de reposo; no, el cuerpo está en otra cosa (un ataque con postura propia, una esquiva…)
+ function andarAstraver(c,dt,libre,id,p,hit){
+  if(!clipsAstrales)return;
+  const abierto=!rival && typeof mundo!=='undefined' && mundo.abierto;
+  const anterior=ciclosAstrales.indexOf(estadoAstral);
+  const v=Math.max(0,c.rapidez);
+  const golpe=libre && (id==='jab'||id==='cross');
+  let modo='procedural';
+  if(golpe)modo=id==='jab'?'Golpe1_Puno':'Golpe2_Puno';
+  else if(libre && !c.accion){
+   if(abierto && v>(anterior>=0?.3:.45)){
+    const limites=[1.2,2.15,3.65];
+    let nivel=Math.max(0,anterior);
+    while(nivel<3 && v>limites[nivel]+.08)nivel++;
+    while(nivel>0 && v<limites[nivel-1]-.08)nivel--;
+    modo=ciclosAstrales[nivel];
+   }else if(v<.13 && (c.quieto??!mundo?.abierto))modo=c.defensa?'Guardia_Defensa':'Guardia_Reposo';
+  }
+  const nivel=ciclosAstrales.indexOf(modo);
+  if(modo!==estadoAstral){
+   for(let i=0;i<huesos.length;i++){
+    inicio[i].p.copy(previa[i].p);
+    inicio[i].q.copy(previa[i].q);
+    inicio[i].s.copy(previa[i].s);
+   }
+   puente='';
+   if(libre && !c.accion && estadoAstral){
+    if(anterior>=0 && nivel<0)puente=anterior<2?'Caminar_Guardia':'Correr_Guardia';
+    if(anterior<0 && nivel>=0)puente=nivel<2?'Guardia_Caminar':'Guardia_Correr';
+   }
+   duracionAstral=!estadoAstral?0:puente?clipsAstrales[puente].duracion:golpe?.105:.16;
+   tiempoAstral=0;
+   estadoAstral=modo;
+  }
+  tiempoAstral+=dt;
+  const u=duracionAstral?clamp(tiempoAstral/duracionAstral):1;
+  inclinarAstral(c,dt,nivel>=0);yo.conClip=modo!=='procedural';
+  if(modo==='procedural' && u===1){
+   guardarPose(previa);
+   return;
+  }
+  guardarPose(procedural);
+  restaurar=true;
+  if(nivel>=0){
+   const antesF=faseAstral,avanza=dt*v/pasosAstrales[nivel];
+   faseAstral=(faseAstral+avanza)%1;
+   pisaAstral[nivel].forEach((q,i)=>{if(u>.5&&((q-antesF)%1+1)%1<avanza)opc.alPaso?.((i<2?.13:.17)+.035*nivel,i%2)});
+   aplicarClip(modo,faseAstral,1);
+  }else if(golpe){
+   const impacto=clamp(hit,.01,.99);
+   const fase=p<impacto?.375*p/impacto:.375+.625*(p-impacto)/(1-impacto);
+   aplicarClip(modo,clamp(fase),1);
+  }else if(modo!=='procedural'){
+   aplicarClip(modo,(tiempoAstral/clipsAstrales[modo].duracion)%1,1);
+  }
+  if(u<1){
+   if(puente){
+    aplicarClip(puente,u,1-smooth(clamp((u-.62)/.38)));
+    mezclarPose(inicio,1-smooth(clamp(u/.38)));
+   }else{
+    const progreso=golpe?Math.max(u,clamp(p/Math.max(hit,.01))):u;
+    mezclarPose(inicio,1-smooth(progreso));
+   }
+  }
+  guardarPose(previa);
+ }
+
  function animate(c,dt){
+  if(restaurar){mezclarPose(procedural,1);restaurar=false}
   dt=clamp(dt||1/60,.001,.05);
   if(rival){raiz.position.copy(c.pos);raiz.rotation.set(0,c.cara,0,'YXZ')}
   frente.copy(c.adelante);for(const g of LADO)if(g.omo.z||g.omo.y){g.omo.set(0,0,0);h['Brazo'+g.l].position.copy(g.hombro)}
@@ -266,7 +402,7 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
    if(S.toca){g.apoya?raiz.worldToLocal(v2.copy(g.ult)):v2.copy(g.pose);g.dx=v2.x-x0;g.dy=g.apoya?0:v2.y-y;g.dz=v2.z-zq;g.dg=g.gira-rueda;g.fijo=false;g.apoyaAntes=g.apoya}   // cae: el pie se queda donde ha tocado
    v1.set(x0+g.dx,y+g.dy,zq+g.dz).applyMatrix4(raiz.matrixWorld);
    if(g.apoya&&pisa>.55){
-    if(!g.fijo||!g.apoyaAntes){if(!g.apoyaAntes){g.dx=g.dz=0;v1.set(x0,0,zq).applyMatrix4(raiz.matrixWorld);if(pasea>.25&&C4.k<.5)opc.alPaso?.((grande?.2:.13)+.1*cor,s<0?1:0)}g.planta.copy(v1);g.fijo=true}
+    if(!g.fijo||!g.apoyaAntes){if(!g.apoyaAntes){g.dx=g.dz=0;v1.set(x0,0,zq).applyMatrix4(raiz.matrixWorld);if(pasea>.25&&C4.k<.5&&!ciclosAstrales.includes(estadoAstral))opc.alPaso?.((grande?.2:.13)+.1*cor,s<0?1:0)}g.planta.copy(v1);g.fijo=true}
     if(g.planta.distanceTo(v1)>.13*PIERNA)g.planta.lerp(v1,1-Math.exp(-dt*10));
     g.meta.copy(g.planta)
    }else{
@@ -416,6 +552,7 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   // la cabeza acompaña un poco tarde el bote del cuerpo
   h.Cabeza.position.copy(casa.Cabeza);h.Cabeza.position.y-=caeV(rebota*.35-.07*L*cae,dt)*.5;
   if(grande)braza(c,dt);else cuatroPatas(c,dt,!a&&carga<.05&&saluda<.05&&ko<.05&&fuerza<.1,quieto,ojeo);
+  if(grande)andarAstraver(c,dt,!(c.nado>.01)&&!S.vuela&&carga<(c.quieto?.4:.05)&&saluda<.05&&ko<.05&&fuerza<.1,id,p,hit);
   raiz.updateMatrixWorld(true);cuelga(dt,t,Math.max(carga,2.6*C4.k*smooth(C4.gal-.6),1.8*bosteza,-1.4*curiosea,-.9*(foco?VI.k:0)*(1-cor)));
   U.energia.value=lerp(U.energia.value,Math.max(carga*(.75+.2*Math.sin(t*9)),junta,lanza,abre,.45*pega,.05+.05*Math.sin(t*1.4)),1-Math.exp(-dt*10));
   mirada(c,dt,!!a||c.correr>.8,Math.max(fuerza>.3?.72:0,ko,grande?.0:.0),Math.max(.28*pega,.3*carga,Math.min(.55,.4*cae+.2*larga),.24*lanza,grande?.06:0,gesto*(grande?.25:.5),bosteza*1.2,.55*rasca,.45*bajaMira));
@@ -605,6 +742,7 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
  ap.disparo=()=>ap.manoD().lerp(ap.manoI(),.5);
  const parte={jab:'manoD',cross:'manoI',upper:grande?'manoD':'cabeza',kick:'pieD',tail:'pieD'};
  function reset(){
+  estadoAstral=puente='';faseAstral=tiempoAstral=duracionAstral=0;restaurar=false;cuestaAstral=curvaAstral=0;giro.rotation.x=giro.rotation.z=0;
   for(const b of huesos){b.position.copy(casa[b.name]);b.quaternion.identity();b.scale.setScalar(1)}
   for(const m of muelles)m.x=m.v=0;for(const f of flecos)f.nuevo=true;for(const g of LADO){g.fijo=g.agarra=false;g.dx=g.dy=g.dz=g.dg=0}
   Object.assign(S,{vuela:false,aire:0,espera:0,tG:9,golpe:0,corre:0,des:0,vy:0});bote.x=bote.v=0;giro.scale.setScalar(1);pisa=1;

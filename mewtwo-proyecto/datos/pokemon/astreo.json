@@ -3,6 +3,7 @@
  "tipo": "Normal",
  "orden": 0,
  "nota": "El protagonista. Tipo, ataques y números son provisionales hasta que se decida la historia. Forma inicial.",
+ "credito": "El protagonista: formas base hechas con Meshy (meshy.ai), licencia Creative Commons Reconocimiento 4.0 (creativecommons.org/licenses/by/4.0), adaptadas y animadas para este juego.",
  "altura": 0.7,
  "velocidad": 2.7,
  "vida": 100,
