@@ -1,0 +1,193 @@
+# PERSONAJES Y OBJETOS DE PRUEBA
+# Solo sirven para que las pruebas automáticas comprueben el sistema de diálogos, enigmas y gente. NO van en el juego que se juega: el compilador los
+# mete únicamente si no hay una historia privada (como en GitHub) o si se le pide con CON_PRUEBAS=1. Se ven con el modo prueba encendido.
+
+PERSONAJE prueba-charmander
+  nombre: Charmander
+  pokemon: charmander
+  sitio: -45, 61
+  sitio en bosque-prueba: 3, 6.5
+  pasea: 3
+  mira: 200
+  habla: prueba-saludo
+
+PERSONAJE prueba-gardevoir
+  nombre: Gardevoir
+  pokemon: gardevoir
+  sitio: -40, 66
+  sitio en bosque-prueba: -5.5, 2.5
+  pasea: 2
+  mira: 110
+  habla: prueba-gardevoir
+
+OBJETO prueba-cartel
+  nombre: Cartel
+  accion: Leer
+  aspecto: cartel
+  sitio: -49, 62
+  sitio en bosque-prueba: 0.5, 3.2
+  mira: 208
+  habla: prueba-cartel
+
+# Aparece solo después de haberlo pedido en la conversación con Charmander
+OBJETO prueba-piedra
+  nombre: Piedra
+  accion: Tocar
+  aspecto: piedra
+  sitio: -43, 60.5
+  sitio en bosque-prueba: 5.6, 2.2
+  aparece: si prueba-piedra
+  habla: prueba-piedra
+
+
+# Un puzle de prueba: dos sellos que hay que encender a la vez, uno con la mano y otro de una pedrada
+ENIGMA prueba-luces
+  dura: 30
+  habla: prueba-luces-fin
+
+OBJETO prueba-sello-a
+  nombre: Sello
+  aspecto: sello
+  sitio: -43.5, 64.5
+  enigma: prueba-luces
+  responde: mano
+
+OBJETO prueba-sello-b
+  nombre: Sello
+  aspecto: sello
+  sitio: -40.5, 61
+  alza: 1.6
+  enigma: prueba-luces
+  responde: piedra
+
+OBJETO prueba-monton
+  nombre: Piedras
+  aspecto: monton
+  sitio: -44.5, 62.5
+
+# Otro, con la chispa: al tocar el primero la descubre, y a los otros dos solo se llega disparando
+ENIGMA prueba-chispa
+  dura: 40
+  aprende: prueba-chispa-aprende
+  habla: prueba-chispa-fin
+
+OBJETO prueba-chispa-a
+  nombre: Sello
+  aspecto: sello
+  sitio: -42.5, 67
+  enigma: prueba-chispa
+  responde: mano
+
+OBJETO prueba-chispa-b
+  nombre: Sello
+  aspecto: sello
+  sitio: -39, 64.5
+  alza: 1.8
+  enigma: prueba-chispa
+  responde: chispa
+
+OBJETO prueba-chispa-c
+  nombre: Sello
+  aspecto: sello
+  sitio: -38.6, 66.4
+  alza: 1.8
+  enigma: prueba-chispa
+  responde: chispa
+
+ESCENA prueba-chispa-aprende
+(La luz se te escapa de la mano. Ahora puedes lanzarla.)
+[recuerda sabe-chispa]
+[meta Vuelve con Charmander -> Charmander]
+
+ESCENA prueba-chispa-fin
+(Los tres sellos se quedan encendidos.)
+[sin meta]
+
+PERSONAJE prueba-salvaje
+  nombre: Salvaje
+  pokemon: charmander
+  sitio: -47, 67
+  pasea: no
+  salvaje: 5 m si prueba-reta
+  habla: prueba-salvaje
+
+ESCENA prueba-salvaje
+[si salvaje-prueba-salvaje = gana -> prueba-salvaje-manso]
+(Te corta el paso. Es de prueba.)
+- Pelear. -> prueba-salvaje-pelea
+- Apartarse. -> fin
+
+ESCENA prueba-salvaje-pelea
+[pelea Salvaje nivel 3 -> prueba-salvaje-gana, prueba-salvaje-pierde]
+
+ESCENA prueba-salvaje-gana
+(Has ganado. Ya no te cortará el paso.)
+
+ESCENA prueba-salvaje-pierde
+(Esta vez gana él.)
+
+ESCENA prueba-salvaje-manso
+(Ya no quiere pelear.)
+- Otra vez. -> prueba-salvaje-pelea
+- Nada. -> fin
+
+ESCENA prueba-luces-fin
+(Las dos luces se quedan encendidas.)
+
+ESCENA prueba-saludo
+[si prueba-hablado -> prueba-otra-vez]
+[recuerda prueba-hablado]
+Charmander: Hola, {prota}. Soy un personaje de prueba.
+Charmander: Lo que digo sale del guion. Cuando escribas el tuyo, diré lo que tú quieras.
+[ir a prueba-preguntas]
+
+ESCENA prueba-otra-vez
+Charmander: Hola otra vez. Me acuerdo de ti: eso también se guarda con la partida.
+[ir a prueba-preguntas]
+
+ESCENA prueba-preguntas
+Charmander: ¿Qué quieres probar?
+- ¿Puedo contestar? -> prueba-contestar
+- Haz que aparezca algo. [si no prueba-piedra] -> prueba-aparece
+- Haz que desaparezca la piedra. [si prueba-piedra] -> prueba-desaparece
+- Nada más. -> prueba-adios
+
+ESCENA prueba-contestar
+{prota}: Esto lo digo yo.
+Charmander: Y yo te respondo. Cada respuesta puede llevar a una conversación distinta.
+[ir a prueba-preguntas]
+
+ESCENA prueba-aparece
+[recuerda prueba-piedra]
+(Aparece una piedra cerca del camino.)
+Charmander: Ve a tocarla cuando terminemos.
+[ir a prueba-preguntas]
+
+ESCENA prueba-desaparece
+[olvida prueba-piedra]
+(La piedra ya no está.)
+[ir a prueba-preguntas]
+
+ESCENA prueba-adios
+Charmander: Aquí termina la prueba.
+
+ESCENA prueba-gardevoir
+Gardevoir: Yo también soy de prueba.
+[si prueba-tocada -> prueba-gardevoir-piedra]
+Gardevoir: Si tocas la piedra de Charmander, te diré otra cosa.
+
+ESCENA prueba-gardevoir-piedra
+Gardevoir: Has tocado la piedra. Lo que haces en un sitio puede cambiar lo que te dicen en otro.
+
+ESCENA prueba-cartel
+(Cartel de prueba.)
+(Aquí se puede leer cualquier texto.)
+
+ESCENA prueba-piedra
+(Es una piedra de prueba. Está fría.)
+- Tocarla. -> prueba-tocar
+- Dejarla. -> fin
+
+ESCENA prueba-tocar
+[recuerda prueba-tocada]
+(La tocas. No pasa nada, pero el juego lo recordará.)

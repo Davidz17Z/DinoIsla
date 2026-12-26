@@ -1,4 +1,4 @@
-// La guía hasta la meta: un hilo de chispas a ras de suelo que va por donde se puede andar, una columna de luz en el sitio y una estrella con los metros que
+// La guía hasta la meta: un rastro de motas de luz tumbadas en el suelo que va por donde se puede andar, una columna de luz en el sitio y una estrella con los metros que
 // faltan (si queda fuera de la vista, en el borde, hacia el lado que es). Sirve para cualquier «[meta … en X, Z]» o «[meta … -> Fulano]» del guion.
 // En Ajustes: siempre, solo al perderme (si pasa un rato sin acercarse) o nunca.   GUIA.ruta() → [[x,z]…] desde el jugador hasta la meta
 const GUIA=(()=>{
@@ -27,10 +27,10 @@ const GUIA=(()=>{
  function suaviza(l,x0,z0,x1,z1){l=[[x0,z0],...l.slice(1,-1),[x1,z1]];for(let k=0;k<3;k++)l=l.map((p,i)=>i&&i<l.length-1?[(l[i-1][0]+2*p[0]+l[i+1][0])/4,(l[i-1][1]+2*p[1]+l[i+1][1])/4]:p);const r=[l[0]];let falta=.5;for(let i=1;i<l.length;i++){let [a,b]=l[i-1];const [c,d]=l[i];let L=Math.hypot(c-a,d-b);while(L>=falta){const u=falta/L;a+=(c-a)*u;b+=(d-b)*u;L-=falta;r.push([a,b]);falta=.5}falta-=L}r.push(l.at(-1));
   for(const p of r)for(const s of cerca(p[0],p[1])){if(s.gente||s.r<=0||s.r>1.6)continue;const c=contacto(s,p[0],p[1]),e=s.r+.35-c.d;if(e>0&&c.alto===undefined){p[0]+=c.nx*e;p[1]+=c.nz*e}}return r}
 
- // ---- el hilo de chispas ----
- const N=mobile?34:52,LARGO=mobile?17:24,geo=new T.BufferGeometry(),pp=new Float32Array(N*3),pk=new Float32Array(N*2);geo.setAttribute('position',new T.BufferAttribute(pp,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('k',new T.BufferAttribute(pk,2).setUsage(T.DynamicDrawUsage));
- const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{alto:{value:500},hora:{value:0}},vertexShader:`attribute vec2 k;uniform float alto,hora;varying float a,g;void main(){a=k.x;g=k.y;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=min(64.,alto*(.25+.09*sin(hora*3.+k.y*9.))/max(.5,-m.z));a*=smoothstep(.7,2.,-m.z);if(a<.01)gl_Position=vec4(0.,0.,2.,1.);}`,
-  fragmentShader:`varying float a,g;void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q),e=sqrt(abs(q.x))+sqrt(abs(q.y)),s=smoothstep(1.,.55,e)+.42*pow(max(0.,1.-r),2.4);if(s*a<.01)discard;gl_FragColor=vec4(mix(vec3(1.,.72,.3),vec3(1.,.95,.75),smoothstep(.9,.4,e))*s*a,1.);
+ // ---- el rastro ---- discreto: motas pequeñas y planas, posadas en el suelo; junto al jugador y a la cámara no hay
+ const N=mobile?20:28,LARGO=mobile?15:20,geo=new T.BufferGeometry(),pp=new Float32Array(N*3),pk=new Float32Array(N*2);geo.setAttribute('position',new T.BufferAttribute(pp,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('k',new T.BufferAttribute(pk,2).setUsage(T.DynamicDrawUsage));
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{alto:{value:500},hora:{value:0}},vertexShader:`attribute vec2 k;uniform float alto,hora;varying float a,s;void main(){vec4 m=modelViewMatrix*vec4(position,1.);s=max(.36,abs(normalize((modelMatrix*vec4(position,1.)).xyz-cameraPosition).y));a=k.x*(.72+.28*sin(hora*1.7+k.y*2.4));gl_Position=projectionMatrix*vec4(m.xyz*(1.-.6/max(1.2,length(m.xyz))),1.);gl_PointSize=min(30.,alto*.26/max(.5,-m.z));a*=smoothstep(1.6,3.8,-m.z);if(a<.01)gl_Position=vec4(0.,0.,2.,1.);}`,
+  fragmentShader:`varying float a,s;void main(){vec2 q=gl_PointCoord*2.-1.;q.y/=s;float r=length(q),l=.42*pow(max(0.,1.-r),2.)+.85*smoothstep(.36,.1,r);if(l*a<.01)discard;gl_FragColor=vec4(mix(vec3(1.,.72,.34),vec3(1.,.92,.7),smoothstep(.4,.1,r))*l*a,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
@@ -59,9 +59,9 @@ const GUIA=(()=>{
   // «Al perderme»: si en un rato no se ha acercado
   const queda=camino?(camino.length-n0)*.5:lejos;if(queda<mejor-2){mejor=queda;quieto=0}else if(!dialogo.con)quieto+=dt;const pide=GUI.cfg.guia==='si'||quieto>18;if(GUI.cfg.guia!=='si'&&quieto>42){quieto=0;mejor=queda}
   const si=pide&&!dialogo.con&&GUI.cfg.hud!=='poca';fuerza=clamp(fuerza+(si?dt:-dt)*1.4);marca(s,lejos,si);
-  const f=fuerza*ramp(lejos,3,7);faro.visible=f>.01;if(faro.visible){faro.position.set(s[0],altura(s[0],s[1])-.1,s[1]);faro.scale.set(1.5+lejos*.012,15,1);faro.material.uniforms.f.value=f*(.5+.4*ramp(lejos,10,50));faro.material.uniforms.hora.value=hora}
+  const f=fuerza*ramp(lejos,3,7);faro.visible=f>.01;if(faro.visible){faro.position.set(s[0],altura(s[0],s[1])-.1,s[1]);faro.scale.set(1.5+lejos*.012,15,1);faro.material.uniforms.f.value=f*(.26+.26*ramp(lejos,10,50));faro.material.uniforms.hora.value=hora}
   hilo.visible=f>.01&&!!camino;if(!hilo.visible)return;avanza();mat.uniforms.hora.value=hora;mat.uniforms.alto.value=renderer.domElement.height*.9;
-  const corre=hora*1.5%(LARGO/N),paso=LARGO/N;for(let i=0;i<N;i++){const d=1+i*paso+corre,j=n0+d*2,k=j|0;if(k+1>=camino.length){pk[i*2]=0;continue}const u=j-k,a=camino[k],b=camino[k+1],m=(d-1)/LARGO,o=i-Math.floor(hora*1.5/paso),w=Math.sin(o*2.1)*.16;pp[i*3]=lerp(a[0],b[0],u)+w;pp[i*3+1]=lerp(ys[k],ys[k+1],u)+.22+.09*Math.sin(hora*2.1+o*1.7);pp[i*3+2]=lerp(a[1],b[1],u)+Math.cos(o*2.9)*.16;pk[i*2]=f*Math.min(1,m*7)*Math.pow(1-m,.8);pk[i*2+1]=o%97}
+  const corre=hora*.7%(LARGO/N),paso=LARGO/N;for(let i=0;i<N;i++){const d=1.6+i*paso+corre,j=n0+d*2,k=j|0;if(k+1>=camino.length){pk[i*2]=0;continue}const u=j-k,a=camino[k],b=camino[k+1],m=(d-1.6)/LARGO,o=i-Math.floor(hora*.7/paso),w=Math.sin(o*2.1)*.16;pp[i*3]=lerp(a[0],b[0],u)+w;pp[i*3+1]=lerp(ys[k],ys[k+1],u)+.07;pp[i*3+2]=lerp(a[1],b[1],u)+Math.cos(o*2.9)*.16;pk[i*2]=f*Math.min(1,m*7)*Math.pow(1-m,.8);pk[i*2+1]=o%97}
   geo.attributes.position.needsUpdate=geo.attributes.k.needsUpdate=true
  }
  function marca(s,lejos,si){   // en el móvil se queda en el centro: a los lados están la palanca, los botones y el texto de la meta

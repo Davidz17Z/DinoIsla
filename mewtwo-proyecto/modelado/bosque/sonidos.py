@@ -36,6 +36,8 @@ def mez(*p):
     n=max(len(a) for a,_ in p);o=np.zeros((n,1))
     for a,g in p:o[:len(a)]+=a/10**(db(a[:int(.2*R)])/20)*g
     return o
+# paso-tierra se rehízo después (v57): sonaba al doble que los demás y muy agudo. Ahora: dos golpes blandos (talón y punta, 75-110 Hz), polvo de 180-900 Hz y, muy por debajo,
+# estas mismas tomas de grava y de hierba sin nada por encima de 2,6 kHz. Mismo reparto en casillas de 0,6 s; 50 ms más fuertes a .10 de media cuadrática
 pasos(hi,'paso-hierba',-21);pasos([mez((a,1),(b,.35)) for a,b in zip(ar,gr)],'paso-tierra',-19.5);pasos(ro,'paso-roca',-22)
 # hojarasca: los crujidos de recoger hojas, cortados en trozos, sobre un paso de hierba
 le=[fil(lee(f'fleaves_{i:02d}'),300,16000) for i in range(1,12)];tr=[]

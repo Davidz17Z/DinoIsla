@@ -79,7 +79,7 @@ const gente=(()=>{
  function crea(v){
   const id=v.d.pokemon,forma=v.d.forma??Object.keys(DATOS.pokemon[id].formas||{})[0]??null;
   // Va como el rival (con su propio esqueleto), pero colgado de «sitio»: así pisa el suelo a la altura que tenga el bosque ahí
-  const x=v.actor=creaPersonaje(id,forma,{dueño:'rival',alPaso(){},fuego:id==='charmander'?{pos:()=>v.sitio.position.clone().setY(v.y-bosque.base),fwd:()=>v.cuerpo.adelante,aim:()=>null,melee(){},ataque:k=>v.ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
+  const x=v.actor=creaPersonaje(id,forma,{dueño:'rival',alPaso(){const c=v.cuerpo;if(v.sitio.visible&&c&&!(v.alza>.05))PISADAS.en(v.x,v.y,v.z,clamp(v.va/6,.1,1),Math.sin(v.cara)*v.va,Math.cos(v.cara)*v.va,clamp((v.ficha.altura/.7)**.6,.7,2))},fuego:id==='charmander'?{pos:()=>v.sitio.position.clone().setY(v.y-bosque.base),fwd:()=>v.cuerpo.adelante,aim:()=>null,melee(){},ataque:k=>v.ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
   x.setForma(forma);v.sitio.add(x.raiz);x.raiz.visible=true;
   v.mallas=mallasDe(x).map(m=>{const geo=m.geometry,clave=id+'/'+forma+'/'+cuenta(geo);conSuSombra(m);return {m,da:m.castShadow,geos:HASTA.concat(0).map((_,k)=>version(geo,clave,k))}});
   if(!gfx.shadows){const o=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:.4,map:glowTex,depthWrite:false}));o.rotation.x=-PI/2;o.position.y=.025;o.scale.setScalar(v.radio*2.1);v.sitio.add(o)}

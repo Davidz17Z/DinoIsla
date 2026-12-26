@@ -71,6 +71,8 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
   - Guía hasta la meta: `gui/guia.js` (rejilla de 2 m y camino más corto; el sitio sale de `SABER.sitio`). Escenas a medias: `punto.js`; una escena nueva que dure debe usar `PUNTO.pon` y `PUNTO.registra`. Gráficos: `gui/imagen.js`.
   - Ruinas: `mapas/ruinas.js` hace la piedra y `canales.js` la luz de los sellos. `MAPA.remata` las coloca después de contar las plantas (`horno.censo`): no hay que recalcular la luz.
   - Salvajes: `salvajes.js` (campo `salvaje` y orden `[pelea …]` del guion). Mientras acechan los mueve `v.mando`, como a cualquiera en una escena; para no chocar preguntan a `gente.pisable`.
+  - `pisadas.js`: lo que levantan los pies (`PISADAS.en`, `PISADAS.golpe`; el tipo de suelo, `PISADAS.suelo`). `atencion.js`: a qué mira el protagonista (`mundo.foco()`), que `astreo.js` convierte en gestos. `mundo.miraAlto`: hasta dónde sube la mirada (sin él, el límite de la arena).
+  - Lo de prueba (`prueba-*`) está en `aventura/guion-pruebas.txt`: entra solo si no hay guion privado (GitHub Actions) o con `CON_PRUEBAS=1`.
   - **Personajes, objetos y conversaciones** salen de `aventura/guion.txt` (cómo se escribe: `aventura/COMO-ESCRIBIR-EL-GUION.md`). `guion.js` lo lee,
     `gente.js` los coloca en el mundo y los pasea, `objetos.js` hace los carteles y piedras, `dialogo.js` lleva la conversación y `interfaz-dialogo.js` la dibuja. El guion lo escribe el usuario: no inventes historia.
   - **El protagonista** (`prota.js`): su nombre (`prota.nombre`, vacío al empezar) y el modo prueba (`prota.prueba`). Para enseñar cómo se llama usa siempre

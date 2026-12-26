@@ -4,7 +4,7 @@
 const EFECTOS=(()=>{
  const V=COMBATE.V,grupo=new T.Group();grupo.visible=false;bosque.grupo.add(grupo);
  const TOPE=mobile?460:1150,CALMA=matchMedia('(prefers-reduced-motion:reduce)').matches;
- const FORMA={brillo:0,llama:1,humo:2,gota:3,espuma:4,chispa:5,cristal:6,piedra:7,sombra:8,estrella:9,anillo:10,rayito:11,golpe:12,orbe:13,hoja:14,orbeNegro:15,luna:16,onda:17,burbuja:18,tajo:19,viento:20};
+ const FORMA={brillo:0,llama:1,humo:2,gota:3,espuma:4,chispa:5,cristal:6,piedra:7,sombra:8,estrella:9,anillo:10,rayito:11,golpe:12,orbe:13,hoja:14,orbeNegro:15,luna:16,onda:17,burbuja:18,tajo:19,viento:20,garra:21,estrella5:22,nebulosa:23};
  // El ruido de humos, llamas y suelo sale de una textura pequeña que se repite: el mismo dibujo que calculándolo, pero con una lectura en vez de cuatro
  // cuentas por punto y por capa. En una tarjeta sencilla, unas llamas cerca de la cámara costaban más que el bosque entero
  const RT=64,ruidoT={value:(()=>{const d=new Uint8Array(RT*RT);let s=7919;for(let i=0;i<d.length;i++){s=Math.imul(s^s>>>15,2246822519)+i*374761393|0;d[i]=(s^s>>>13)>>>5&255}const t=new T.DataTexture(d,RT,RT,T.RedFormat);t.unpackAlignment=1;t.magFilter=t.minFilter=T.LinearFilter;t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;return t})()};
@@ -50,7 +50,12 @@ void main(){int f=int(vF.x+.5);float t=vF.y,s=vF.z,r=length(q),a=0.,adit=vC.a;ve
  else if(f==17){float w=.5+.5*sin(r*17.-hora*13.+s*6.);a=smoothstep(1.,.75,r)*(w*w*.75+.12)*(1.-t);c=mix(c,K,w*w*.6);}
  else if(f==18){a=smoothstep(1.,.93,r)*(.16+.8*pow(r,5.));float l=smoothstep(.3,.12,length(q-vec2(-.38,.42)));c=mix(c,K,max(l,pow(r,6.)*.6));a=max(a,l*.9);}
  else if(f==19){float an=atan(q.y,q.x)/3.1416,k=(an+1.)*.5,R=.82,g=.2*smoothstep(0.,.75,k)*(1.-t*.6),d=abs(r-R+g*.35);a=smoothstep(g,g*.2,d)*smoothstep(0.,.55,k)*smoothstep(1.,.9,k)*(1.-t)*step(r,1.);a*=.75+.4*ru(vec2(r*30.,k*3.+s));c=mix(c,K,smoothstep(g*.6,0.,d)*k);}
- else{float d=abs(q.y+.45*(q.x*q.x-.4)+.12*sin(q.x*5.+s*9.));a=smoothstep(.13,0.,d)*(1.-q.x*q.x)*(1.-t)*.75;c=mix(c,K,.6);}
+ else if(f==20){float d=abs(q.y+.45*(q.x*q.x-.4)+.12*sin(q.x*5.+s*9.));a=smoothstep(.13,0.,d)*(1.-q.x*q.x)*(1.-t)*.75;c=mix(c,K,.6);}
+ else if(f==21){float y=q.y+.3*(q.x*q.x-.35),b=0.,h=0.;for(int i=-1;i<2;i++){float o=float(i),l=1.-.16*abs(o),x=q.x/l,w=.115*max(0.,1.-x*x)*(1.1-.2*abs(o)),d=abs(y-o*.37-.07*o*q.x);b=max(b,smoothstep(w,w*.3,d)*step(.004,w));h=max(h,smoothstep(w*3.2+.01,0.,d)*.42);}
+  float ca=-1.25+t*7.;a=max(b,h)*smoothstep(ca,ca-.5,q.x)*(1.-smoothstep(.3,1.,t+.22*(1.-q.x)*.5));c=mix(c,K,smoothstep(.35,1.,b));}
+ else if(f==22){float g=atan(q.x,q.y),m=mod(g+.62832,1.256637)-.62832,sg=sign(m);m=abs(m);vec2 P=r*vec2(cos(m),sin(m))-vec2(.84,0.);float d=(-.5*P.y-.247*P.x)/.5577,b=smoothstep(-.015,.03,d);c=mix(K,mix(c,K,.25+.35*sg+.5*smoothstep(.5,0.,r)),smoothstep(.03,.1,d));float h=.22*pow(max(0.,1.-r),1.7)*(1.-b);a=b+h;adit=mix(1.,.05,b);}
+ else if(f==23){float R=r*1.5,z=sqrt(max(0.,1.-R*R)),b=smoothstep(1.,.93,R),l=length(q*1.5);vec2 u=q*1.5/(z+.6);float w=hora*1.6+2.2*(1.-l),co=cos(w),se=sin(w);u=vec2(u.x*co-u.y*se,u.x*se+u.y*co);float n=fb(u*1.9+s*7.),n2=fb(u*3.4-s*5.+hora*.35);
+  vec3 d=mix(vec3(.015,.025,.13),c*.95,smoothstep(.32,.78,n));d=mix(d,K,smoothstep(.56,.86,n*n2*1.9)*.85);vec2 e=u*6.+s*9.,ce=floor(e);float es=step(.8,az(ce))*smoothstep(.34,.0,length(fract(e)-.5))*(.6+.4*sin(hora*9.+az(ce+3.)*20.));d+=K*es*1.5+mix(c,K,.45)*pow(1.-z,2.6)*1.25;float h=pow(max(0.,1.-r),1.9)*(1.-b);c=mix(mix(c,K,.15)*1.2,d,b);a=b*.98+h*.85;adit=mix(.95,.1,b);}
  a*=vT.a;if(a<.004)discard;c=min(c,vec3(6.));${FIN}}`});
  const malla=new T.Mesh(geo,mat);malla.frustumCulled=false;malla.renderOrder=6;grupo.add(malla);
  let n=0;
@@ -68,6 +73,11 @@ void main(){int f=int(vF.x+.5);float t=vF.y,s=vF.z,r=length(q),a=0.,adit=vC.a;ve
   const q=P[sig];sig=(sig+1)%NP;q.tipo=tipo;V.pon(q.p,p);if(o.v)V.pon(q.d,o.v);else q.d.x=q.d.y=q.d.z=0;q.v=q.vida=o.vida??.5;q.tam=tam;q.crece=o.crece??1;q.col=col;q.claro=claro;q.cae=o.cae??0;q.frena=o.frena??0;q.alfa=(o.alfa??1)*(FLOJO[tipo]||1);q.suma=o.suma??1;q.giro=o.giro??Math.random()*TAU;q.gira=o.gira??0;q.estira=o.estira??0;q.plano=o.plano||null;q.rebota=o.rebota??null;q.revuelve=o.revuelve??0;q.sem=Math.random();q.nace=o.nace??0
  }
  const az=()=>Math.random()-.5,cant=k=>{const x=k*cuanto;return Math.floor(x)+(Math.random()<x%1?1:0)};
+ // Una constelación que se dibuja un momento en el aire: estrellas unidas por hilos de luz. n: cuántas; r: hasta dónde llega; de cara a la cámara
+ function constela(p,r,n,col,claro,vida=.55){
+  const s=Math.sin(camYaw),c=Math.cos(camYaw),g0=Math.random()*TAU,l=[];for(let i=0;i<n;i++){const g=g0+i*TAU/n+az()*.7,q=r*(i%2?.55+.2*Math.random():.85+.3*Math.random()),x=Math.cos(g)*q,y=Math.sin(g)*q;l.push(V.de(p.x+c*x+s*r*.25,p.y+y,p.z-s*x+c*r*.25))}
+  l.forEach((a,i)=>{suelta('estrella',a,r*(i%2?.16:.24),claro,'#ffffff',{vida:vida+.12*Math.random(),crece:.5,nace:i*.018,gira:1.2});const b=l[(i+(i%2?1:2))%n],L=V.dist(a,b);if(L<.02)return;suelta('chispa',V.mez(a,b,.5),r*.028,col,claro,{v:V.esc(V.resta(b,a),.02/L),vida:vida*.9,estira:L*.5/.02,alfa:.8,nace:i*.018+.03})})
+ }
  const lanza=(d,f,abre)=>V.de(d.x*f+az()*abre,d.y*f+az()*abre,d.z*f+az()*abre);
  // Lo que suelta cada elemento. d: hacia dónde; f: con qué rapidez; k: cuánto; r: tamaño
  const MANERA={
@@ -87,7 +97,9 @@ void main(){int f=int(vF.x+.5);float t=vF.y,s=vF.z,r=length(q),a=0.,adit=vC.a;ve
    for(let i=cant(1.6*k);i--;)suelta('humo',p,r,0xcfd8d2,0xffffff,{v:lanza(d,f*.4,1.6),vida:.5,crece:2,alfa:.22,suma:0,frena:2})},
   mente(p,d,f,k,r,e){suelta('onda',p,r*1.6,e.color,e.claro,{v:V.esc(d,f*.15),vida:.34,crece:2.2,alfa:.75*Math.min(1,k)});for(let i=cant(4*k);i--;)suelta('brillo',p,.05+.07*Math.random(),e.color,e.claro,{v:lanza(d,f*.5,2.6),vida:.35+.4*Math.random(),frena:3,revuelve:9})},
   sombra(p,d,f,k,r,e){for(let i=cant(5*k);i--;)suelta('sombra',p,r*(.8+.9*Math.random()),e.color,e.claro,{v:lanza(d,f*.35,1.5),vida:.45+.45*Math.random(),crece:1.8,cae:-.9,frena:2,suma:.12,gira:az()*4});for(let i=cant(3*k);i--;)suelta('brillo',p,.05+.05*Math.random(),e.color,e.claro,{v:lanza(d,f*.5,3),vida:.4,frena:2.5,revuelve:8})},
-  astral(p,d,f,k,r,e){for(let i=cant(6*k);i--;)suelta('estrella',p,.05+.1*Math.random(),i%3?e.color:e.claro,e.claro,{v:lanza(d,f*.55,2.9),vida:.45+.65*Math.random(),frena:3.4,cae:-.4,gira:az()*5,revuelve:4});suelta('anillo',p,r*1.5,e.color,e.claro,{vida:.4,crece:1.9,alfa:.7*Math.min(1,k),plano:V.de(az(),.7,az())})},
+  // polvo de estrellas: unas pocas estrellas de verdad que salen y se quedan flotando, y muchas motas finas que se arremolinan
+  astral(p,d,f,k,r,e){for(let i=cant(3*k);i--;)suelta('estrella5',p,.035+.05*Math.random(),e.claro,'#ffffff',{v:lanza(d,f*.6,3.1),vida:.5+.5*Math.random(),frena:3.2,cae:1.1,gira:az()*12,crece:.35});for(let i=cant(7*k);i--;)suelta('estrella',p,.022+.045*Math.random(),i%3?e.color:e.claro,e.claro,{v:lanza(d,f*.55,2.6),vida:.45+.75*Math.random(),frena:3.4,cae:-.35,gira:az()*5,revuelve:5});
+   if(k>.4)suelta('anillo',p,r*1.2,e.color,e.claro,{vida:.36,crece:2.2,alfa:.6*Math.min(1,k),plano:V.de(az(),.7,az())})},
   luz(p,d,f,k,r,e){for(let i=cant(7*k);i--;)suelta('chispa',p,.024+.022*Math.random(),e.color,e.claro,{v:lanza(d,f*.9,6.5),vida:.16+.26*Math.random(),frena:3,estira:.045,cae:4});if(k>.6)suelta('estrella',p,r*1.5,e.color,e.claro,{vida:.2,crece:1.5})}
  };
  const NADA=V.de();
@@ -153,7 +165,7 @@ void main(){float f=1.-abs(dot(n,v)),a,adit=1.;vec3 c=col,K=claro;
  }
 
  let hora=0;
- return {grupo,V,una,suelta,echa,haz,esfera,creaEstela,tono,CALMA,FORMA,TOPE,MEZCLA,RUIDO,ruidoT,FIN,az,cant,
+ return {grupo,V,una,suelta,echa,haz,esfera,creaEstela,constela,tono,CALMA,FORMA,TOPE,MEZCLA,RUIDO,ruidoT,FIN,az,cant,
   get usadas(){return n},get hora(){return hora},set cuanto(k){cuanto=k},get cuanto(){return cuanto},
   empieza(dt){hora+=dt;n=0;nh=0;ne=0;mat.uniforms.hora.value=hora},
   acaba(dt){mueve(dt);for(let i=nh;i<haces.length;i++)haces[i].visible=false;for(let i=ne;i<esferas.length;i++)esferas[i].visible=false;geo.instanceCount=n;malla.visible=n>0;

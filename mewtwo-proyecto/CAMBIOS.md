@@ -2,6 +2,18 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## El protagonista cobra vida, ataques de estrellas y suelo que responde (v57)
+
+- **`src/personaje/astreo.js`**: gestos propios cuando está tranquilo (ladea la cabeza, bosteza, se mira la mano, se mece, se rasca la oreja), jadea después de correr mucho, se inclina en las cuestas y tiene su propio gesto de lanzar la chispa.
+- **`aventura/atencion.js`**: `mundo.foco()` dice a quién o a qué mira: a quien le habla y, si no, a lo que tiene cerca y delante. En las conversaciones escucha de cinco maneras distintas según la frase.
+- **Ataques del protagonista, dibujados de nuevo** (sin cambiar daño, alcance ni tiempos): Chispa Astral es un trozo de cielo con aros y estrellas en órbita que al chocar deja una constelación; Rapidez lanza estrellas de cinco puntas; Ataque Rápido es un cometa; las zarpas marcan tres garras; el cabezazo suelta estrellas; Doble Equipo brilla en vez de echar humo. Posturas `movimiento@astreo` en `poses.js`. Formas nuevas del dibujante: `garra`, `estrella5` y `nebulosa`; y `EFECTOS.constela`.
+- **Golpe crítico** (todos): la estrella blanca tapaba a los dos; ahora es pequeña y dorada.
+- **`aventura/pisadas.js`**: los pies levantan lo que pisan: polvo, briznas, hojas secas, barro o piedrecitas. Vale para el protagonista, los demás personajes y las peleas. Un solo dibujo y un número fijo de motas.
+- **Pasos en la tierra**: sonido nuevo, suave y grave.
+- **Guía**: pocas motas, pequeñas y tumbadas en el suelo; la columna de luz, más tenue.
+- **Cámara**: se puede mirar hasta arriba del todo (`mundo.miraAlto`; la arena sigue igual).
+- **Lo de prueba, fuera del juego**: los personajes y objetos `prueba-*` están en `aventura/guion-pruebas.txt`. Se compilan solo si no hay guion de la historia o con `CON_PRUEBAS=1`.
+
 ## Guía hasta la meta, puzle con la chispa, ruinas nuevas y gráficos sin recargar (v56)
 
 - **`aventura/gui/guia.js`**: cuando la meta tiene sitio, un hilo de motas de luz va por donde se puede andar (esquiva árboles, rocas y agua honda), una columna de luz marca el sitio y una estrella en pantalla dice los metros. También sale la ruta en el mapa. Ajustes → Interfaz: siempre, solo al perderse o nunca.

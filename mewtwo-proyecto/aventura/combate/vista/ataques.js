@@ -11,17 +11,23 @@ const ATAQUES=(()=>{
  // Una de cada, escondida, desde el principio: preparar su material en mitad de un golpe daba un tirón
  for(const que in SOLIDO){const m=SOLIDO[que]();m.visible=false;m.traverse(o=>{if(o.isMesh)o.castShadow=true});EFECTOS.grupo.add(m);piezas.push({que,m,id:null})}
  const colas=new Map(),libres=[];
- const cola=o=>{let e=colas.get(o.id);if(!e)colas.set(o.id,e=libres.pop()||creaEstela());return e};
+ const colaDe=id=>{let e=colas.get(id);if(!e)colas.set(id,e=libres.pop()||creaEstela());return e},cola=o=>colaDe(o.id);
  // p: dónde; r: radio de verdad (el dibujo se ajusta a lo que golpea); e: elemento
  const DIBUJA={
   orbe(o,p,r,e,h,dt){una('orbe',p.x,p.y,p.z,r*2.1,e.color,e.claro,1,.9,0,o.id%7/7);una('estrella',p.x,p.y,p.z,r*2.7,e.color,e.claro,.5,1,0,0,h*5);cola(o).pon(p,r*2.1,e.color,.24);if(cada(dt,34))suelta('chispa',p,.02,e.color,e.claro,{v:V.de(-o.v.x*.2+az()*3,-o.v.y*.2+az()*3,-o.v.z*.2+az()*3),vida:.25,estira:.04});if(cada(dt,9))suelta('anillo',p,r*1.2,e.color,e.claro,{vida:.26,crece:2.2,alfa:.6,plano:V.norm(o.v)})},
   orbeNegro(o,p,r,e,h,dt){una('orbeNegro',p.x,p.y,p.z,r*2.5,e.color,e.claro,1,0,0,o.id%7/7);if(cada(dt,48))suelta('sombra',p,r*(1+.5*Math.random()),e.color,e.claro,{v:V.de(az(),az(),az()),vida:.34,crece:.5,suma:.1,gira:az()*6});if(cada(dt,12))suelta('rayito',p,r*1.3,e.color,e.claro,{vida:.1})},
   luna(o,p,r,e,h,dt){una('brillo',p.x,p.y,p.z,r*4.4,e.color,e.claro,.55);una('luna',p.x,p.y,p.z,r*2.2,e.color,'#fff6fb',1,.5,0,0,.3);cola(o).pon(p,r*1.4,e.color,.34);if(cada(dt,40))suelta('estrella',V.de(p.x+az()*r*2,p.y+az()*r*2,p.z+az()*r*2),.05+.06*Math.random(),e.color,e.claro,{v:V.de(az(),-.3,az()),vida:.6,frena:2})},
-  estrella(o,p,r,e,h){una('estrella',p.x,p.y,p.z,r*2.6,e.color,e.claro,1,1,0,0,h*13+o.id);una('brillo',p.x,p.y,p.z,r*2,e.color,e.claro,.5);cola(o).pon(p,r*1.1,e.color,.22)},
+  // Una estrella de cinco puntas que va dando volteretas: se inclina a un lado y a otro, pero nunca se pone de canto
+  estrella(o,p,r,e,h,dt){const w=h*9+o.id*1.7,cx=cam.position.x-p.x,cy=cam.position.y+bosque.base-p.y,cz=cam.position.z-p.z,L=Math.hypot(cx,cy,cz)||1,k=.75*Math.sin(w),q=.45*Math.cos(w*.8);una('brillo',p.x,p.y,p.z,r*2,'#ffb52e',e.claro,.1);una('estrella5',p.x,p.y,p.z,r*1.85,'#f0a01c','#ffe9a0',1,1,0,0,h*7+o.id,cx/L+cz/L*k,cy/L+q,cz/L-cx/L*k,-1);cola(o).pon(p,r*.42,'#c98a2a',.2);
+   if(cada(dt,22))suelta('estrella',V.de(p.x+az()*r,p.y+az()*r,p.z+az()*r),.02+.03*Math.random(),'#ffd873','#ffffff',{v:V.de(o.v.x*.08+az(),o.v.y*.08+az(),o.v.z*.08+az()),vida:.45,frena:2,cae:.8,gira:5})},
   llama(o,p,r,e,h,dt){una('llama',p.x,p.y,p.z,r*2.6,e.color,e.claro,1,.8,.1,o.id%9/9);una('llama',p.x-o.v.x*.02,p.y-o.v.y*.02+.03,p.z-o.v.z*.02,r*2.1,e.color,e.claro,.9,.8,.4,o.id%5/5);cola(o).pon(p,r*1.3,e.color,.16);if(cada(dt,22))suelta('chispa',p,.02,e.color,e.claro,{v:V.de(az()*2,1,az()*2),vida:.5,cae:-1,estira:.03,revuelve:6})},
   burbuja(o,p,r,e,h,dt){const k=1+.07*Math.sin(h*9+o.id);una('burbuja',p.x,p.y,p.z,r*1.9*k,e.color,e.claro,1,.35);if(cada(dt,9))suelta('gota',p,.02,e.color,e.claro,{v:V.de(az(),0,az()),cae:9,vida:.5,estira:.02,suma:.1})},
-  astro(o,p,r,e,h,dt){una('orbeNegro',p.x,p.y,p.z,r*1.7,e.color,e.claro,1,0,0,.4);una('anillo',p.x,p.y,p.z,r*2.6,e.claro,e.claro,.8,1,.35,0,0,Math.sin(h*2),1,Math.cos(h*2),-1);
-   for(let i=0;i<3;i++){const a=h*7+i*2.09;una('estrella',p.x+Math.cos(a)*r*2.1,p.y+Math.sin(a*1.3+i)*r*.9,p.z+Math.sin(a)*r*2.1,r*.8,i?e.color:e.claro,e.claro,1,1,0,0,a)}cola(o).pon(p,r*1.5,e.color,.36);if(cada(dt,26))suelta('estrella',p,.05+.05*Math.random(),e.claro,e.claro,{v:V.de(az(),az(),az()),vida:.7,frena:2,gira:4})},
+  // Un trozo de cielo: la esfera con su nebulosa dentro, dos aros cruzados, tres estrellas en órbita y un hilo dorado que se enrosca en la estela azul
+  astro(o,p,r,e,h,dt){const d=V.norm(o.v),lx=-d.z,lz=d.x,w=h*15+o.id,nace=Math.min(1,.55+o.t*4);r*=nace;una('nebulosa',p.x,p.y,p.z,r*2.15,e.color,e.claro,1,1,0,o.id%7/7);
+   for(let i=0;i<2;i++){const a=h*(3.1-i)+i*1.6;una('anillo',p.x,p.y,p.z,r*(2.15+.3*i),i?e.claro:e.color,'#ffffff',.62,1,.62,i*.4,0,Math.sin(a)*.8,i?.45:1,Math.cos(a)*.8,-1)}
+   for(let i=0;i<3;i++){const a=h*7+i*2.094,c=Math.cos(a)*r*2.05,q=Math.sin(a)*r*2.05,y=q*.62;una('estrella',p.x+lx*c+d.x*q*.6,p.y+y,p.z+lz*c+d.z*q*.6,r*(.62+.14*Math.sin(h*20+i*2)),e.claro,'#ffffff',1,1,0,0,a)}
+   cola(o).pon(p,r*1.7,e.color,.34);const u=r*1.05;colaDe(o.id+'b').pon(V.de(p.x+lx*Math.cos(w)*u,p.y+Math.sin(w)*u,p.z+lz*Math.cos(w)*u),r*.42,e.claro,.36);
+   if(cada(dt,30))suelta('estrella',V.de(p.x+az()*r*1.6,p.y+az()*r*1.6,p.z+az()*r*1.6),.025+.045*Math.random(),Math.random()<.5?e.color:e.claro,e.claro,{v:V.de(az()*.8,az()*.8,az()*.8),vida:.8,frena:1.5,gira:4,revuelve:2});if(cada(dt,7))suelta('anillo',p,r*1.1,e.color,e.claro,{vida:.32,crece:2,alfa:.55,plano:d})},
   mente(o,p,r,e,h,dt){una('onda',p.x,p.y,p.z,r*2.8,e.color,e.claro,.8,1,.15,o.id%3/3);if(cada(dt,22))suelta('anillo',p,r*1.2,e.color,e.claro,{vida:.3,crece:2,alfa:.6,plano:V.norm(o.v)})},
   // Lo que cae del cielo: una lanza de luz con estela, y en el suelo el sitio exacto donde va a dar, cada vez más cerrado
   juicio(o,p,r,e,h,dt){const d=V.norm(o.v);una('brillo',p.x,p.y,p.z,r*2.1,e.color,e.color,.34);una('orbe',p.x,p.y,p.z,r*1.15,e.color,e.claro,.95,1,0,o.id%7/7);una('chispa',p.x-d.x*r*2.6,p.y-d.y*r*2.6,p.z-d.z*r*2.6,r*.34,e.color,e.claro,.6,1,0,0,0,d.x*r*2.6,d.y*r*2.6,d.z*r*2.6,1);cola(o).pon(p,r*.8,e.color,.22);
@@ -74,18 +80,31 @@ const ATAQUES=(()=>{
   PELEA.luz(p,x.claro,3+f.tension*1.4+Math.sin(h*50));PELEA.tiembla(.05+.05*f.tension,p)
  }
 
+ // Junta una chispa astral: la esfera nace en la mano, un aro se cierra sobre ella y las motas de alrededor caen dentro dando vueltas
+ function junta(p,k,u,c,e,h,dt,P,al){
+  una('nebulosa',p.x,p.y,p.z,k*(1.1+1.05*u),e.color,e.claro,Math.min(1,u*1.6),1,0,.3);una('anillo',p.x,p.y,p.z,k*(5.2-3*u),e.claro,'#ffffff',.6*u,1,.6,.2,0,Math.sin(h*4),.7,Math.cos(h*4),-1);una('anillo',p.x,p.y,p.z,k*(4-1.7*u),e.color,e.claro,.55*u,1,.6,.5,0,Math.cos(h*5),.5,-Math.sin(h*5),-1);
+  const n=c>=1?5:3;for(let i=0;i<n;i++){const a=h*(6+4*u)+i*TAU/n,q=k*(3.4-1.4*u);una('estrella',p.x+Math.cos(a)*q,p.y+Math.sin(a*1.4+i)*q*.45,p.z+Math.sin(a)*q,k*.62,e.claro,'#ffffff',u,1,0,0,a)}
+  if(cada(dt,mobile?20:44)){const a=Math.random()*TAU,q=k*4+.22,b=(Math.random()-.5)*1.2,s=V.de(p.x+Math.cos(a)*q,p.y+b*q,p.z+Math.sin(a)*q);suelta('estrella',s,.02+.03*Math.random(),Math.random()<.5?e.color:e.claro,e.claro,{v:V.de((p.x-s.x)/.3-Math.sin(a)*1.1,(p.y-s.y)/.3,(p.z-s.z)/.3+Math.cos(a)*1.1),vida:.28,crece:.4,gira:6})}
+  una('anillo',P.x,P.y+.04,P.z,al*(.75-.25*u),e.color,e.claro,.34*u,1,.5,.1,0,0,1,0,-1)
+ }
+ // Las estrellas de Rapidez aparecen una a una en corro alrededor del cuerpo antes de salir
+ function corro(c,R,al,u,n,h,dt){for(let i=0;i<n;i++){const v=clamp(u*n*1.15-i*.8);if(v<=0)continue;const a=h*5.5+i*TAU/n,q=R*1.25+.16*al,x=c.x+Math.cos(a)*q,y=c.y+al*.12*Math.sin(a*2+i),z=c.z+Math.sin(a)*q,s=v*(1+.5*Math.sin(PI*v));una('estrella5',x,y,z,.12*al**.6*s,'#f0a01c','#ffe9a0',v,1,0,0,h*6+i);una('brillo',x,y,z,.16*s,'#ffb52e','#ffe9a0',.1*v);if(cada(dt,5))suelta('estrella',V.de(x,y,z),.025,'#ffd873','#ffffff',{vida:.35,cae:.6,gira:4})}}
+
  // ---- lo que se ve en cada luchador ----
  function luchador(b,l,dt,h){
   const x=PELEA.actor(l),P=x.P,a=l.accion,al=l.alto,R=l.radio,sobre=k=>V.de(P.x+az()*R*2.2,P.y+al*k,P.z+az()*R*2.2);if(l.ko)return;
   if(a&&a.fase<2&&!['golpe','carga'].includes(a.mov.forma)){   // junta energía donde va a salir: se ve venir qué es y cuánto lleva
    const e=COMBATE.elemento(a.tipo),T=a.mov.tiempos,u=clamp((a.total||0)/(T[0]+T[1])),c=a.carga||0,p=a.objeto?V.de(a.objeto.p.x,a.objeto.p.y+a.objeto.alto/2,a.objeto.p.z):['onda','muro'].includes(a.mov.forma)?V.de(P.x,P.y+.15,P.z):x.sale(a.mov),k=(a.mov.forma==='refuerzo'?.05:.1+.034*Math.min(4,a.mov.potencia/8))*(.3+.7*u)*(1+.55*c)*(.62+.24*al)*INTENSIDAD.de(l).haz;
    if(['onda','muro'].includes(a.mov.forma)){if(cada(dt,40*u))echa(a.tipo,V.de(P.x+az()*2.2*R*3,P.y+.05,P.z+az()*2.2*R*3),V.de(0,1,0),2.4,.3,.2)}
-   else{const d=a.mov.dibujo;if(d==='orbeNegro'||d==='astro')una('orbeNegro',p.x,p.y,p.z,k*1.9,e.color,e.claro,u,0,0,.3);else if(d==='luna')una('luna',p.x,p.y,p.z,k*1.7,e.color,'#fff6fb',u,.5,0,0,.3);else una('orbe',p.x,p.y,p.z,k*1.8,e.color,e.claro,u,.9,0,.2);
-    una('brillo',p.x,p.y,p.z,k*(2.6+Math.sin(h*31)*.2),e.color,e.claro,.26*u);if(c>=1)una('estrella',p.x,p.y,p.z,k*4.4,e.claro,'#ffffff',.8,1,0,0,h*4);
-    if(cada(dt,mobile?18:38)){const n=V.norm(V.de(az(),az(),az())),q=V.suma(p,n,k*3.4+.25);suelta('chispa',q,.017,e.color,e.claro,{v:V.esc(n,-(k*3.4+.25)/.22),vida:.2,estira:.05})}
+   else{const d=a.mov.dibujo;if(d==='astro')junta(p,k,u,c,e,h,dt,P,al);else if(d==='estrella')corro(x.centro(),R,al,u,a.mov.cantidad||5,h,dt);else if(d==='orbeNegro')una('orbeNegro',p.x,p.y,p.z,k*1.9,e.color,e.claro,u,0,0,.3);else if(d==='luna')una('luna',p.x,p.y,p.z,k*1.7,e.color,'#fff6fb',u,.5,0,0,.3);else una('orbe',p.x,p.y,p.z,k*1.8,e.color,e.claro,u,.9,0,.2);
+    if(d!=='estrella')una('brillo',p.x,p.y,p.z,k*(2.6+Math.sin(h*31)*.2),e.color,e.claro,.26*u);if(c>=1)una('estrella',p.x,p.y,p.z,k*4.4,e.claro,'#ffffff',.8,1,0,0,h*4);
+    if(d!=='estrella'&&d!=='astro'&&cada(dt,mobile?18:38)){const n=V.norm(V.de(az(),az(),az())),q=V.suma(p,n,k*3.4+.25);suelta('chispa',q,.017,e.color,e.claro,{v:V.esc(n,-(k*3.4+.25)/.22),vida:.2,estira:.05})}
     const I=INTENSIDAD.de(l);if(a.mov.potencia*I.p>20)PELEA.tiembla(.05*u*I.temblor,p);PELEA.luz(p,e.color,(.5+c)*u*1.4*I.luz)}
   }
-  if(a?.fase===2&&a.mov.forma==='carga'){const e=COMBATE.elemento(a.tipo);if(cada(dt,40))suelta('viento',V.de(P.x+az()*R*2,P.y+Math.random()*al,P.z+az()*R*2),.16+.2*al*Math.random(),e.claro,'#ffffff',{vida:.2,alfa:.55,v:V.esc(a.dir||V.de(),-1.5)});if(a.mov.vueltas)una('tajo',P.x,P.y+al*.45,P.z,R*2.5,e.color,e.claro,.9,.6,.1,.3,h*26,0,1,0,-1)}
+  if(a?.fase===2&&a.mov.forma==='carga'&&x.astral){   // Astreo lanzado es un cometa: aros que va dejando atrás, líneas de velocidad y polvo de estrellas
+   const d=a.dir||V.de(Math.sin(P.cara),0,Math.cos(P.cara)),q=x.centro(),na=V.suma(q,d,R+.1*al);una('onda',na.x,na.y,na.z,al*.42,'#8fa6ff','#ffffff',.4,1,.25,.2);if(cada(dt,17))suelta('anillo',q,al*.3,'#7f98ff','#ffffff',{vida:.3,crece:2.1,alfa:.75,plano:d,v:V.esc(d,1.4)});
+   if(cada(dt,46))suelta('chispa',V.de(q.x+az()*al,q.y+az()*al*.9,q.z+az()*al),.012+.012*Math.random(),'#9fb4ff','#ffffff',{v:V.esc(d,-5),vida:.2,estira:.075,alfa:.8});if(cada(dt,38))suelta(Math.random()<.25?'estrella5':'estrella',sobre(.15+.7*Math.random()),.03+.05*Math.random(),'#ffe9a8','#ffffff',{v:V.suma(V.esc(d,2.2),V.de(az(),az(),az()),1),vida:.5,frena:3,gira:8,cae:.5})
+  }else if(a?.fase===2&&a.mov.forma==='carga'){const e=COMBATE.elemento(a.tipo);if(cada(dt,40))suelta('viento',V.de(P.x+az()*R*2,P.y+Math.random()*al,P.z+az()*R*2),.16+.2*al*Math.random(),e.claro,'#ffffff',{vida:.2,alfa:.55,v:V.esc(a.dir||V.de(),-1.5)});if(a.mov.vueltas)una('tajo',P.x,P.y+al*.45,P.z,R*2.5,e.color,e.claro,.9,.6,.1,.3,h*26,0,1,0,-1)}
   if(b.concentrado===l&&cada(dt,26))suelta('brillo',sobre(Math.random()*.9),.03+.03*Math.random(),'#8fb4ff','#ffffff',{v:V.de(0,1.1,0),vida:.8,cae:-.4});
   if(l.respirando>.3&&cada(dt,20)){const n=V.norm(V.de(az(),az()*.4,az())),q=V.suma(x.centro(),n,1.1*al+.3);suelta('brillo',q,.04,'#ffe2a0','#ffffff',{v:V.esc(n,-1.5),vida:.6,alfa:.7})}
   if(l.ventaja>.05&&cada(dt,14))suelta('estrella',sobre(.3+.6*Math.random()),.06,'#bfe0ff','#ffffff',{v:V.de(0,.7,0),vida:.4});
@@ -107,7 +126,7 @@ const ATAQUES=(()=>{
    if(o.fin)continue;
    if(o.forma==='proyectil'){const p=punta(o,k);
     // sale de la mano o de la boca y enseguida se junta con el de verdad
-    if(!o.trozo&&!o.objeto&&!o.mov.ras&&o.t<.5&&!o.cuerpo){o.ofs??=(x=>x?V.resta(x.sale(o.mov),p):V.de())(PELEA.actor(o.de));const q=Math.exp(-o.t*10);p.x+=o.ofs.x*q;p.y+=o.ofs.y*q;p.z+=o.ofs.z*q}vistos.add(o.id);const n=o.mov.vuelve&&!o.trozo?'hueso':o.objeto||o.giro?'roca':o.mental?'mente':o.trozo&&o.e.estilo==='tierra'?'roca':o.mov.dibujo||DE_ELEMENTO[o.e.estilo]||'orbe';if(n==='hueso'){const x=PELEA.actor(o.de)?.x;if(x?.arma){manos.has(x)||manos.set(x,x.arma(true));sin.add(x)}}const I=INTENSIDAD.ataque(o),q=o.parado?Object.assign(Object.create(o),{v:V.esc(o.parado.v,.02)}):o;DIBUJA[n](q,p,o.r*I.tamaño,o.e,h,dt*I.particulas);if(n!=='roca'&&(o.fuerza>6||I.p>.7))PELEA.luz(p,o.e.color,(.5+o.fuerza*.05)*I.luz);
+    if(!o.trozo&&!o.objeto&&!o.mov.ras&&o.t<.5&&!o.cuerpo){o.ofs??=(x=>x?V.resta(x.sale(o.mov),p):V.de())(PELEA.actor(o.de));const q=Math.exp(-o.t*10);p.x+=o.ofs.x*q;p.y+=o.ofs.y*q;p.z+=o.ofs.z*q}vistos.add(o.id);vistos.add(o.id+'b');const n=o.mov.vuelve&&!o.trozo?'hueso':o.objeto||o.giro?'roca':o.mental?'mente':o.trozo&&o.e.estilo==='tierra'?'roca':o.mov.dibujo||DE_ELEMENTO[o.e.estilo]||'orbe';if(n==='hueso'){const x=PELEA.actor(o.de)?.x;if(x?.arma){manos.has(x)||manos.set(x,x.arma(true));sin.add(x)}}const I=INTENSIDAD.ataque(o),q=o.parado?Object.assign(Object.create(o),{v:V.esc(o.parado.v,.02)}):o;DIBUJA[n](q,p,o.r*I.tamaño,o.e,h,dt*I.particulas);if(n!=='roca'&&(o.fuerza>6||I.p>.7))PELEA.luz(p,o.e.color,(.5+o.fuerza*.05)*I.luz);
     if(o.parado)parado(o,p,h,dt);else if(I.p>INTENSIDAD.D.suelo.desde&&!o.trozo)roza(p,I,dt)}
    else if(o.forma==='flujo')chorro(b,o,dt,h);
    else if(o.forma==='campo')campo(o,h,dt);

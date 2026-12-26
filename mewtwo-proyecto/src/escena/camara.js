@@ -23,7 +23,7 @@ function steerCamera(dx,dy,h,v){
  camTouchAt=lastManual=performance.now();camTarget=null;followBudget=0;followUsed=true;
  const sens=clamp(Number(camCfg.sens)||1,.3,2.2);
  camYaw-=dx*h*sens;
- pitch=clamp(pitch+dy*v*sens*(camCfg.invert?-1:1),-.49,1.04)
+ pitch=clamp(pitch+dy*v*sens*(camCfg.invert?-1:1),-(mundo.miraAlto??.49),1.04)   // miraAlto: al aire libre se puede mirar hasta arriba
 }
 function updateCamera(dt){
  const now=performance.now();
@@ -86,7 +86,7 @@ function updateCamera(dt){
  cam.position.set(look.x+s*flat,look.y+dy,look.z+c*flat);
  camFocus.copy(look);
  const arc=camPitch-Math.atan2(dy,flat);
- const extra=arc<0?-.128*Math.tanh(-arc/.16):.083*Math.tanh(arc/.105);
+ const extra=arc<0?mundo.miraAlto?arc:-.128*Math.tanh(-arc/.16):.083*Math.tanh(arc/.105);
  camFocus.y=cam.position.y-flat*Math.tan(Math.atan2(dy,flat)+extra);
  const ko=rival.koView();
  koMix=lerp(koMix,ko?1:0,1-Math.exp(-dt*(ko?2.2:3.5)));

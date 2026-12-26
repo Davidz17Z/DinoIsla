@@ -64,7 +64,9 @@ const esquema = lee('herramientas/esquema-datos.js');
   if (errores.length) { console.error('La base de datos tiene errores:\n  · ' + errores.join('\n  · ')); process.exit(1); }
 }
 // El guion de la aventura también se revisa: con un error no se compila, y se dice en qué línea está
-const guion = lee('aventura/guion.txt') + (privado && fs.existsSync(path.join(privado, 'guion.txt')) ? '\n' + fs.readFileSync(path.join(privado, 'guion.txt'), 'utf8') : '');
+// Los personajes de prueba no van en el juego de verdad: solo donde no hay historia privada (las pruebas de GitHub) o si se piden con CON_PRUEBAS=1
+const guionPrivado = privado && fs.existsSync(path.join(privado, 'guion.txt')) ? fs.readFileSync(path.join(privado, 'guion.txt'), 'utf8') : '';
+const guion = [lee('aventura/guion.txt'), guionPrivado, !guionPrivado || process.env.CON_PRUEBAS === '1' ? lee('aventura/guion-pruebas.txt') : ''].filter(Boolean).join('\n');
 {
   const {errores} = vm.runInNewContext(lee('aventura/guion.js') + ';leeGuion')(guion, Object.keys(DATOS_AVENTURA.pokemon));
   if (errores.length) { console.error('El guion (aventura/guion.txt) tiene errores:\n  · ' + errores.join('\n  · ')); process.exit(1); }

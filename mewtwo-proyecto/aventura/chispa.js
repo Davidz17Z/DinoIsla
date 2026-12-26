@@ -3,7 +3,7 @@
 // mira y se lanza con el clic, con la tecla de hablar o con el botón de hablar del móvil. Si delante hay alguien o algo que tocar, ese botón sigue siendo para eso.
 //   CHISPA.blancos: lista de {x,y,z,r,vale(),da()} en metros del mapa · CHISPA.sabe() · CHISPA.lanza()
 const CHISPA=(()=>{
- const {una,suelta,echa,V}=EFECTOS,VEL=17,CERCA=13,blancos=[],vuelan=[],E_=COMBATE.elemento('Astral'),cruz=$('punteria'),estela=EFECTOS.creaEstela(),p=vec(),a=vec(),ojo=vec(),mira=vec();
+ const {una,suelta,echa,V}=EFECTOS,VEL=17,CERCA=13,blancos=[],vuelan=[],E_=COMBATE.elemento('Astral'),cruz=$('punteria'),estela=EFECTOS.creaEstela(),hilo=EFECTOS.creaEstela(),p=vec(),a=vec(),ojo=vec(),mira=vec();
  // La mano de verdad si se sabe dónde está; si no, un punto delante del pecho
  const mano=o=>{const m=actorJugador().getAttachments?.()?.manoD?.();return m?o.set(m.x,m.y+bosque.base,m.z):LANZA.puño(o)};
  let k=0,meta=null,descansa=0,carga=0,fin=0,sube=null,era='',avisa=true,apuntando=false;
@@ -20,11 +20,11 @@ const CHISPA=(()=>{
  function lanza(){
   if(!apuntando||paused||descansa>0||sube)return false;const q=apunta();descansa=.55;sale(q,a);partida.anota('lanzo-chispa',true);return true
  }
- function sale(q,b){combo=0;face=Math.atan2(b.x-pos.x,b.z-pos.z);attack(0);say(q&&sabe()?'Chispa':'',.5);carga=.13;vuelan.push({q,b:V.de(b.x,b.y,b.z),t:-.13,p:null,d:null});SONIDO_PELEA.toca('astral',null,.5,1.25)}
- function revienta(o,p_,d){echa('Astral',p_,V.esc(d,-1),3.2,1.5,.3);suelta('anillo',p_,.22,E_.color,E_.claro,{vida:.45,crece:3.2,alfa:.9,plano:d});SONIDO_PELEA.toca('astral',p_,.6,1.5)}
+ function sale(q,b){combo=0;face=Math.atan2(b.x-pos.x,b.z-pos.z);attack(0);if(action)action.lanza=true;say(q&&sabe()?'Chispa':'',.5);carga=.13;vuelan.push({q,b:V.de(b.x,b.y,b.z),t:-.13,p:null,d:null});SONIDO_PELEA.toca('astral',null,.5,1.25)}
+ function revienta(o,p_,d){echa('Astral',p_,V.esc(d,-1),3.2,1.5,.3);EFECTOS.constela(p_,.45,6,E_.color,E_.claro,.6);suelta('anillo',p_,.22,E_.color,E_.claro,{vida:.45,crece:3.2,alfa:.9,plano:d});SONIDO_PELEA.toca('astral',p_,.6,1.5)}
  function vuela(dt){
   for(let i=vuelan.length-1;i>=0;i--){
-   const o=vuelan[i];o.t+=dt;if(o.t<0)continue;if(!o.p){const s=mano(p);o.p=de(s);o.d=V.norm(V.resta(o.b,o.p));estela.limpia()}
+   const o=vuelan[i];o.t+=dt;if(o.t<0)continue;if(!o.p){const s=mano(p);o.p=de(s);o.d=V.norm(V.resta(o.b,o.p));estela.limpia();hilo.limpia()}
    const n=Math.max(1,Math.ceil(dt*VEL/.12)),e=dt/n;let cae=false;
    for(let j=0;j<n&&!cae;j++){
     if(o.q&&!o.pasa)o.d=V.norm(V.mez(o.d,V.norm(V.resta(o.b,o.p)),Math.min(1,e*14)));o.p=V.suma(o.p,V.esc(o.d,VEL*e));
@@ -33,7 +33,7 @@ const CHISPA=(()=>{
     if(!cae&&!o.alDar)for(const c of terreno.cerca(o.p.x,o.p.z)){if(c.gente||c.r<=0||o.q&&Math.hypot((c.a?(c.a[0]+c.b[0])/2:c.x)-o.q.x,(c.a?(c.a[1]+c.b[1])/2:c.z)-o.q.z)<.7)continue;const w=terreno.contacto(c,o.p.x,o.p.z),alto=w.alto??c.tope;if(w.d<c.r&&!(alto!==undefined&&o.p.y>alto)&&!(c.bajo>o.p.y)){cae=true;break}}
    }
    if(cae){revienta(o,o.p,o.d);vuelan.splice(i,1);if(o.alDar&&!o.dio)o.alDar();continue}
-   const {x,y,z}=o.p;una('orbe',x,y,z,.17,E_.color,E_.claro,1,.9,0,.3);una('estrella',x,y,z,.3,E_.color,E_.claro,.85,1,0,0,EFECTOS.hora*6);una('brillo',x,y,z,.55,E_.color,E_.claro,.55);estela.pon(o.p,.24,E_.color,.26);if(Math.random()<dt*34)suelta('estrella',o.p,.05,E_.color,E_.claro,{v:V.de((Math.random()-.5)*1.4,(Math.random()-.5)*1.4,(Math.random()-.5)*1.4),vida:.5,frena:2,cae:-.3})
+   const {x,y,z}=o.p,h=EFECTOS.hora,w=h*17;una('nebulosa',x,y,z,.22,E_.color,E_.claro,1,1,0,.3);una('brillo',x,y,z,.5,E_.color,E_.claro,.45);una('anillo',x,y,z,.26,E_.claro,'#ffffff',.6,1,.6,.2,0,Math.sin(h*4),.6,Math.cos(h*4),-1);for(let i=0;i<3;i++){const a=h*8+i*2.094;una('estrella',x-o.d.z*Math.cos(a)*.21,y+Math.sin(a)*.15,z+o.d.x*Math.cos(a)*.21,.075,E_.claro,'#ffffff',1,1,0,0,a)}estela.pon(o.p,.2,E_.color,.28);hilo.pon(V.de(x-o.d.z*Math.cos(w)*.12,y+Math.sin(w)*.12,z+o.d.x*Math.cos(w)*.12),.05,E_.claro,.3);if(Math.random()<dt*34)suelta('estrella',o.p,.05,E_.color,E_.claro,{v:V.de((Math.random()-.5)*1.4,(Math.random()-.5)*1.4,(Math.random()-.5)*1.4),vida:.5,frena:2,cae:-.3})
   }
  }
  // ---- la primera vez ----
@@ -55,21 +55,19 @@ const CHISPA=(()=>{
  }
  ENIGMAS.alEncender=(v,E)=>{if(v.d.responde==='mano')descubre(E,v)};
  // ---- la cámara, los botones y lo que se dibuja ----
- // Con la cámara pegada al suelo no se podía mirar tan arriba como se pide: el punto al que mira sube lo que falte
- let alza=0;const endereza=dt=>{alza=clamp(alza+(-camPitch-Math.asin(clamp(cam.getWorldDirection(mira).y,-1,1)))*camR*dt*6-alza*dt*.6,0,2.2)};
- const otro=mundo.encuadre;mundo.encuadre=v=>{const e=otro(v);if(k<.004){alza=0;return e}const s=k*k*(3-2*k)*.8,t=e.tamaño;return {...e,tamaño:t*(1-.1*s),radio:e.radio*(1-.1*s),mira:e.mira+.14*s*t+alza*s,miraVertical:e.miraVertical+.14*s*t+alza*s,hombro:[.55*s*t,0],hombroVertical:[.3*s*t,0]}};
+ const otro=mundo.encuadre;mundo.encuadre=v=>{const e=otro(v);if(k<.004)return e;const s=k*k*(3-2*k)*.8,t=e.tamaño;return {...e,tamaño:t*(1-.1*s),radio:e.radio*(1-.1*s),mira:e.mira+.14*s*t,miraVertical:e.miraVertical+.14*s*t,hombro:[.55*s*t,0],hombroVertical:[.3*s*t,0]}};
  const boton=mundo.boton;mundo.boton=e=>{if(apuntando&&!paused&&!e.button&&!dialogo.con&&!mundo.cine){unlock();lockMouse();lanza();return true}return boton?.(e)};
  const cambia=si=>{if(si===apuntando)return;apuntando=si;cruz.classList.toggle('ve',si);if(si){mundo.lleva=lleva;if(avisa){avisa=false;if(!partida.recuerda('lanzo-chispa'))say(mobile?'Apunta con la cámara y toca «Chispa»':'Apunta con el ratón y haz clic',3.4)}}else{if(mundo.lleva===lleva)mundo.lleva=null;cruz.classList.remove('da');meta=null}};
  const dibuja=santuario.actualiza;santuario.actualiza=dt=>{
   dibuja(dt);if(paused)return;const id=partida.activa?partida.foto().id:'';
   if(id!==era){era=id;sube=null;vuelan.length=0;avisa=true;if(id&&!sabe()&&Object.values(ENIGMAS.lista).some(E=>partida.recuerda(E.id)&&E.sellos.some(s=>s.d.responde==='chispa')))partida.anota('sabe-chispa',true)}   // una partida de antes que ya lo resolvió con piedras
   descansa=Math.max(0,descansa-dt);
-  const puede=!fuera()&&!sube&&sabe()&&!LANZA.lleva&&mundo.nado<.4&&!levitate&&blancos.some(b=>b.vale()&&Math.hypot(b.x-pos.x,b.z-pos.z)<CERCA+(apuntando?2:0));cambia(puede);k=clamp(k+(puede?dt:-dt)*2.4);if(puede)endereza(dt);
+  const puede=!fuera()&&!sube&&sabe()&&!LANZA.lleva&&mundo.nado<.4&&!levitate&&blancos.some(b=>b.vale()&&Math.hypot(b.x-pos.x,b.z-pos.z)<CERCA+(apuntando?2:0));cambia(puede);k=clamp(k+(puede?dt:-dt)*2.4);
   if(puede){const b=apunta();if(b!==meta){meta=b;cruz.classList.toggle('da',!!b);if(b)tone(760,980,.05,.018)}}
-  if(PELEA.activa)return;if(mundo.cine||mundo.simula){if(fin>0){fin=0;EFECTOS.limpia();estela.limpia();EFECTOS.grupo.visible=false}return}
+  if(PELEA.activa)return;if(mundo.cine||mundo.simula){if(fin>0){fin=0;EFECTOS.limpia();estela.limpia();hilo.limpia();EFECTOS.grupo.visible=false}return}
   const hay=vuelan.length||sube||carga>0;if(hay)fin=1.8;else if(fin<=0)return;fin-=dt;
-  EFECTOS.grupo.visible=true;EFECTOS.empieza(dt);if(sube)crece(dt);if(carga>0){carga-=dt;mano(p);una('estrella',p.x,p.y,p.z,.34,E_.color,E_.claro,.9,1,0,0,EFECTOS.hora*9)}if(vuelan.length)vuela(dt);estela.mueve(dt);EFECTOS.acaba(dt);
-  if(fin<=0&&!hay){EFECTOS.limpia();estela.limpia();EFECTOS.grupo.visible=false}
+  EFECTOS.grupo.visible=true;EFECTOS.empieza(dt);if(sube)crece(dt);if(carga>0){carga-=dt;mano(p);una('estrella',p.x,p.y,p.z,.34,E_.color,E_.claro,.9,1,0,0,EFECTOS.hora*9)}if(vuelan.length)vuela(dt);estela.mueve(dt);hilo.mueve(dt);EFECTOS.acaba(dt);
+  if(fin<=0&&!hay){EFECTOS.limpia();estela.limpia();hilo.limpia();EFECTOS.grupo.visible=false}
  };
  return {blancos,sabe,lanza,apunta,vuelan,get apuntando(){return apuntando},get meta(){return meta},get sube(){return sube}}
 })();

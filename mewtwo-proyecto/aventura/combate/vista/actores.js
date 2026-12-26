@@ -15,7 +15,7 @@ const ACTORES=(()=>{
 
  function crea(l){
   const ficha=l.ficha,id=l.especie,forma=l.forma??Object.keys(DATOS.pokemon[id].formas||{})[0]??null,sitio=new T.Group(),inclina=new T.Group(),c=cuerpoNuevo();sitio.add(inclina);
-  const x=creaPersonaje(id,forma,{dueño:'rival',alPaso(){yo.pisa?.()},fuego:id==='charmander'?{pos:()=>sitio.position.clone(),fwd:()=>c.adelante,aim:()=>null,melee(){},ataque:k=>ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
+  const x=creaPersonaje(id,forma,{dueño:'rival',alPaso(){if(l.suelo&&!l.flota)PISADAS.en(P.x,P.y,P.z,clamp(c.rapidez/6,.1,1.2),l.v.x,l.v.z,clamp((l.alto/.7)**.6,.7,2.4))},fuego:id==='charmander'?{pos:()=>sitio.position.clone(),fwd:()=>c.adelante,aim:()=>null,melee(){},ataque:k=>ficha.ataques[k],voice(){},loop:'fire2',shake:0,light:{position:vec(),intensity:0},foe:sinPelea}:undefined});
   x.setForma(forma);inclina.add(x.raiz);x.raiz.visible=true;bosque.grupo.add(sitio);if(!vecinos.parent)scene.add(vecinos);gente.luchador(x,id,forma);
   const mallas=[],huesos={};x.raiz.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry.index?.count>150)mallas.push(o);if(o.isBone||o.isObject3D){const n=(o.name||'').replace(/_\d+$/,'');for(const p in PARTES)if(!huesos[p]&&PARTES[p].test(n))huesos[p]=o}});
   if(huesos.pecho===huesos.torso)delete huesos.pecho;if(!huesos.brazoI){const b=n=>x.raiz.getObjectByName(n);huesos.brazoI=b('LShoulder');huesos.brazoD=b('RShoulder');huesos.anteI=huesos.manoI;huesos.anteD=huesos.manoD}   // un ave: el ala es hombro y mano
@@ -24,8 +24,8 @@ const ACTORES=(()=>{
   const LARGO=/^astr/.test(id);   // el protagonista flexiona las piernas con los pies clavados en el suelo; los demás, con el gesto de antes de saltar
   let sombra=null;if(!gfx.shadows){sombra=new T.Mesh(new T.CircleGeometry(1,20),basic(0x0a0618,{transparent:true,opacity:.42,map:glowTex,depthWrite:false}));sombra.rotation.x=-PI/2;sombra.scale.setScalar(l.radio*2.3);bosque.grupo.add(sombra)}
   const E={flota:l.flota,ang:0,meta:0,ex:1,ez:0,vuelta:0,lado:0,lx:0,lz:0,aplasta:0,cae:0,guardia:0,mira:0,miraP:0,p0:0,pf:0,fase:-1,accion:null,golpe:null,parte:null,copias:[],espera:0,giraY:0,tocado:0,roto:0,fatiga:0,soplo:0,paso:0},P={x:l.p.x,y:l.p.y,z:l.p.z,cara:l.cara};
-  const estela=[creaEstela(),creaEstela()],guardados=[],poseV=creaPose(huesos,gira,apuntaA),deC=(m)=>POSES.de(m,l.especie,l.perfil.anatomia);
-  const yo={l,x,sitio,inclina,c,E,P,mallas,huesos,muestra,punto,centro,sale,suelta:quita,lanzaCopias,limpia,get accion(){return E.accion}};
+  const estela=[creaEstela(),creaEstela(),...(LARGO?[creaEstela(),creaEstela()]:[])],guardados=[],poseV=creaPose(huesos,gira,apuntaA),deC=(m)=>POSES.de(m,l.especie,l.perfil.anatomia);
+  const yo={astral:LARGO,l,x,sitio,inclina,c,E,P,mallas,huesos,muestra,punto,centro,sale,suelta:quita,lanzaCopias,limpia,get accion(){return E.accion}};
 
   // Punto del cuerpo (mano, boca, pecho…) en el mapa
   let puntos=null;
@@ -190,8 +190,10 @@ const ACTORES=(()=>{
    // quien pesa de verdad se nota al andar
    {const PS=INTENSIDAD.D.pasos;if(l.masa>=PS.masa&&l.suelo&&!l.flota&&pie&&rv>.5&&!l.ko&&(E.paso+=rv*d)>PS.zancada*l.alto*.5){E.paso=0;const p=V.de(P.x,P.y+.05,P.z);SONIDO_PELEA.toca('suelo',p,.5,.62);PELEA.tiembla(PS.temblor*(l.corre?1.5:1),p);echa('Tierra',p,V.de(0,1,0),1.4,.35,l.radio*.7)}}
    // estelas del golpe y del cuerpo lanzado
-   const e=ac&&COMBATE.elemento(ac.tipo),pega=ac&&ac.fase===2&&ac.mov.forma==='golpe'&&E.parte;if(pega)estela[0].pon(punto(E.parte),(.1+.22*l.radio)*INTENSIDAD.de(l,true).tamaño+.05*(ac.mov.interrumpe||1),e.color,.17);
-   if(ac&&ac.fase===2&&ac.mov.forma==='carga')estela[1].pon(centro(),l.radio*1.7,e.color,.3);else if(l.esquiva)estela[1].pon(V.de(P.x,P.y+l.alto*.4,P.z),l.radio*.8,0xdfeaff,.16);else if(l.pose==='volando'&&Math.hypot(rv,l.v.y)>5)estela[1].pon(centro(),l.radio*1.1,0xfff2d8,.24);
+   const e=ac&&COMBATE.elemento(ac.tipo),pega=ac&&ac.fase===2&&ac.mov.forma==='golpe'&&E.parte;if(pega&&LARGO&&/^mano/.test(E.parte)){const p=punto(E.parte),sn=Math.sin(P.cara),cs=Math.cos(P.cara),g=.05*l.alto;[0,2,3].forEach((k,i)=>estela[k].pon(V.de(p.x+cs*g*(i-1)*.4,p.y+g*(i-1),p.z-sn*g*(i-1)*.4),.06+.02*(i===1),i===1?0xfff0c0:0x7f9bff,.19))}   // la zarpa deja tres hilos, uno por garra
+   else if(pega)estela[0].pon(punto(E.parte),((.1+.22*l.radio)*INTENSIDAD.de(l,true).tamaño+.05*(ac.mov.interrumpe||1))*(LARGO?.75:1),LARGO?0x8fa8ff:e.color,.17);
+   if(LARGO&&ac&&ac.fase===2&&ac.mov.forma==='carga'){const q=centro(),sn=Math.sin(P.cara),cs=Math.cos(P.cara),w=c.tiempo*15,g=l.radio*.95;estela[1].pon(q,l.radio*1.15,0x5f7dff,.3);[2,3].forEach((k,i)=>{const a=w+i*PI;estela[k].pon(V.de(q.x+cs*Math.cos(a)*g,q.y+Math.sin(a)*g,q.z-sn*Math.cos(a)*g),.075,0xffe9a8,.34)})}
+   else if(ac&&ac.fase===2&&ac.mov.forma==='carga')estela[1].pon(centro(),l.radio*1.7,e.color,.3);else if(l.esquiva)estela[1].pon(V.de(P.x,P.y+l.alto*.4,P.z),l.radio*.8,0xdfeaff,.16);else if(l.pose==='volando'&&Math.hypot(rv,l.v.y)>5)estela[1].pon(centro(),l.radio*1.1,0xfff2d8,.24);
    for(const q of estela)q.mueve(dt);
    if(helado&&Math.random()<dt*14)echa('Hielo',V.de(P.x+(Math.random()-.5)*l.radio*2,P.y+Math.random()*l.alto,P.z+(Math.random()-.5)*l.radio*2),V.de(0,.5,0),.6,.25,.2);
    copias(dt)

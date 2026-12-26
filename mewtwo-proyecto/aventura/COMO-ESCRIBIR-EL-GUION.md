@@ -176,7 +176,7 @@ Empieza la escena de la evolución en el sitio donde está y, al terminar, la co
 
 ## Lo de prueba
 
-Los personajes y objetos cuyo nombre empieza por `prueba-` solo salen con el modo prueba encendido (Menú, Ajustes, Pruebas).
+Los personajes y objetos cuyo nombre empieza por `prueba-` están en otro archivo, `aventura/guion-pruebas.txt`, y no van en el juego que se entrega. Para tenerlos, se compila con `CON_PRUEBAS=1` y se enciende el modo prueba (Menú, Ajustes, Pruebas).
 
 ## Poner a alguien en el mundo
 

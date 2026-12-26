@@ -147,7 +147,7 @@ function creaAstro(ficha,opc={}){
   const t=c.tiempo;
   if(t<cambioMira-6)cambioMira=siguienteParpadeo=t;
   if(t>cambioMira){cambioMira=t+.7+2.6*azar();const lejos=azar()<.55;veX=lejos?(azar()-.5)*2:0;veY=lejos?(azar()-.5)*1.1:0;if(lejos&&azar()<.4)siguienteParpadeo=Math.min(siguienteParpadeo,t)}
-  const k=1-Math.exp(-dt*26),W=ojo.iris[4]*.42,x=apunta?0:clamp(veX*(1-c.correr*.6)+c.viraje*1.3,-1,1),y=apunta?clamp(c.inclinacion,-1,1):veY*(1-c.correr*.7);
+  const k=1-Math.exp(-dt*26),W=ojo.iris[4]*.42,x=apunta?0:clamp(veX*(1-c.correr*.6)*(1-.8*VI.k)+c.viraje*1.3+VI.fx*.6,-1,1),y=apunta?clamp(c.inclinacion,-1,1):veY*(1-c.correr*.7);
   miraX=lerp(miraX,x*W,k);miraY=lerp(miraY,y*W,k);U.mira.value.set(miraX,miraY);
   if(t>siguienteParpadeo){finParpadeo=t+.17;siguienteParpadeo=t+(azar()<.18?.28:1.9+3.6*azar())}
   const q=clamp(1-(finParpadeo-t)/.17),cierra=finParpadeo>t?(q<.38?smooth(q/.38):1-smooth((q-.5)/.5)):0;
@@ -155,6 +155,8 @@ function creaAstro(ficha,opc={}){
  }
 
  let fresco=true,vAntes=0,snap=0,gwS=1,calma=0,pisa=1;
+ // vida: a qué mira (fx, fy), lo que jadea después de correr mucho, por dónde va la respiración, la cuesta que pisa y cómo escucha en una conversación
+ const VI={fx:0,fy:0,k:0,jadeo:0,aire:0,cuesta:0,frase:null,tF:9,n:0};
  // ---- salto ----
  // Todo sale de la física: cuánto lleva en el aire y cuánto falta para tocar el suelo. Así las posturas caen siempre a tiempo, sea un
  // saltito, un salto entero o una caída larga.
@@ -218,8 +220,17 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   calma=quieto>.9?calma+dt:0;
   gwS=lerp(gwS,suelo*(1-ocupa),1-Math.exp(-dt*(ocupa>.5?26:15)));if(fresco)gwS=1;pisa=S.vuela?0:S.toca||fresco?1-ocupa:lerp(pisa,1-ocupa,1-Math.exp(-dt*(ocupa>.5?26:15)));const gw=gwS,pasea=Math.max(paseo,clamp(Math.abs(c.giro)/2.5)*(1-ocupa))*suelo;
   // reposo: respira, cambia el peso de pierna y mira alrededor
-  const resp=Math.sin(t*(grande?1.75:2.5)+2.6*0),cicloP=Math.sin(t*(grande?.62:.85)),apoyo=quieto*(smooth(cicloP*1.6+.5)*2-1),ojeo=quieto*(smooth(Math.sin(t*.43)*3-1.5)-smooth(-Math.sin(t*.43+.6)*3-1.5));
-  const gesto=pulse(calma%19,9,9.7,11.6,12.5)*quieto;
+  const foco=!rival&&!a?mundo.foco?.():null,oye=foco?.habla;VI.jadeo=clamp(VI.jadeo+(v>ficha.velocidad*.82&&!(c.nado>.3)?dt/11:-dt/5));VI.aire+=dt*(grande?1.75:2.5)*(1+1.5*smooth(VI.jadeo*1.4)*(1-paseo));
+  if(foco){v1.set(foco.x-c.pos.x,foco.y-(mundo.alto?.()||0)-c.pos.y-ficha.altura*.72,foco.z-c.pos.z);const w=Math.atan2(v1.x,v1.z)-Math.atan2(c.adelante.x,c.adelante.z),g=Math.atan2(Math.sin(w),Math.cos(w));VI.mx=clamp(g,-.85,.85);VI.my=clamp(-Math.atan2(v1.y,Math.hypot(v1.x,v1.z)),-.5,.42)}
+  VI.k=lerp(VI.k,foco?1-.45*cor:0,1-Math.exp(-dt*4));VI.fx=lerp(VI.fx,(VI.mx||0)*VI.k,1-Math.exp(-dt*7));VI.fy=lerp(VI.fy,(VI.my||0)*VI.k,1-Math.exp(-dt*7));
+  if(oye){calma=0;if(oye!==VI.frase){VI.frase=oye;VI.tF=0;VI.n=(VI.n*5+oye.texto.length)%7}}else VI.frase=null;VI.tF+=dt;
+  // cada frase la escucha de una manera: asiente, ladea la cabeza, se lleva la mano al pecho, se inclina a oír mejor o baja la mirada un momento
+  const oyeK=n=>oye?pulse(VI.tF,.25,.75,n===0?1.7:3,n===0?2.2:3.8)*quieto:0,asiente=VI.n===0||VI.n===5?oyeK(0)*Math.sin(VI.tF*8.5):0,ladeaO=VI.n===1||VI.n===6?oyeK(1):0,alPecho=VI.n===2?oyeK(1):0,seInclina=VI.n===3?oyeK(1):0,bajaMira=VI.n===4?oyeK(1):0;
+  // y si nadie le habla y está un rato quieto, se entretiene
+  const rato=calma%44,oc=(x,y)=>grande||rato<x||rato>y?0:pulse(rato,x,x+.5,y-.6,y)*quieto,curiosea=oc(4,6.6),bosteza=oc(14.4,17.6),miraMano=oc(24.4,28.4),mece=oc(29.6,32.4),rasca=oc(38,41);
+  VI.cuesta=lerp(VI.cuesta,clamp(piso(0,.8)-piso(0,-.8),-.7,.7)*suelo*(1-C4.k),1-Math.exp(-dt*6));
+  const resp=Math.sin(VI.aire)*(1+1.6*VI.jadeo),cicloP=Math.sin(t*(grande?.62:.85)),apoyo=quieto*(smooth(cicloP*1.6+.5)*2-1),ojeo=quieto*(smooth(Math.sin(t*.43)*3-1.5)-smooth(-Math.sin(t*.43+.6)*3-1.5));
+  const gesto=(grande?pulse(calma%19,9,9.7,11.6,12.5):pulse(rato,9,9.7,11.6,12.5)+pulse(rato,33.6,34.2,36.4,37.2))*quieto;
   // ---- marcha: cada pierna en su punto del paso ----
   const fase=c.fasePaso/TAU+S.des;let sw=0;
   for(const g of LADO){g.u=((fase+(g.s<0?.5:0))%1+1)%1;g.apoyaAntes=g.apoya;g.apoya=g.u<z.d;g.v=g.apoya?0:(g.u-z.d)/(1-z.d);g.ba=-Math.sin(TAU*(g.u-z.d/2));sw+=g.s*g.ba*.5}
@@ -228,18 +239,18 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   const guiña=-lerp(.17,.27,cor)*sw*marcha-S.guia*aire*(.3*cr*(1-.3*busca)+.07*parado),rueda=-.075*Math.cos(TAU*(LADO[0].u-z.d/2))*marcha*(1-.4*cor),vaiven=.045*L*Math.cos(TAU*(LADO[0].u-z.d/2))*marcha*(1-cor);
   const agacha=L*(.022+.05*cor*marcha+.1*carga+.05*fuerza+.16*frena+.12*arma*(gancho?1.7:1)-.06*pega*(gancho?1:0)+.06*pega*(puño?1:0)+.2*junta*(onda?1:.35)-.05*abre+.22*corre+.3*bajo+.012*resp*quieto+.022*Math.abs(apoyo)+.5*ko);
   // ---- tronco ----
-  const inc=.05*paseo+(grande?.36:.24)*cor*marcha+1.05*pesa,mete=1-Math.exp(-dt*(a?34:S.vuela||prep||S.tG<.35?28:18)),tr=dobla(S.vuela?0:clamp(comp,0,1.3),dt);
+  const inc=.05*paseo+(grande?.36:.24)*cor*marcha+1.05*pesa+.34*VI.cuesta*paseo,mete=1-Math.exp(-dt*(a?34:S.vuela||prep||S.tG<.35?28:18)),tr=dobla(S.vuela?0:clamp(comp,0,1.3),dt);
   const gira=(b,x,y,zz)=>{q1.setFromEuler(e.set(x,y,zz));fresco?b.quaternion.copy(q1):b.quaternion.slerp(q1,mete)};
   const cuerpoY=puño?lado*(.52*arma-.78*pega):gancho?(.38*arma-.45*pega):patada?-.35*arma+.5*pega:orbe?-.62*junta+.24*lanza:0;
   gira(h.Cadera,.45*inc+.46*tr+.42*duro+.12*carga+.35*corre+(gancho?.3*arma-.18*pega:patada?-.34*pega-.08*arma:.1*pega)-.1*lanza+.13*retro*0-.16*fuerza+(onda?.2*junta-.2*abre:0)+empuja*lerp(-.13,.1,cr)+recoge*S.cuanto*lerp(.2,.02,cr)+busca*lerp(.06,-.1,cr)+.12*larga+.35*bajo,guiña+.38*cuerpoY,banda*.55+rueda+.05*apoyo+tiembla+.05*S.lado*parado*recoge);
-  gira(h.Torso,.3*inc+.36*tr+.24*duro+.05*resp*quieto*.3+(gancho?.22*arma-.2*pega:puño?.07*arma+.12*pega:patada?-.1*pega:0)+.1*junta-.12*abre-.12*fuerza-empuja*lerp(.1,.02,cr)+recoge*S.cuanto*lerp(.16,.08,cr)+.04*busca+.15*corre+.02*Math.cos(medio-.7)*marcha,-.62*guiña+.3*cuerpoY,-.5*rueda-.055*apoyo+.22*banda);
-  gira(h.Pecho,.25*inc+.26*tr+.1*duro+.028*resp*(1-cor)+.1*carga+(gancho?.2*arma-.3*pega:puño?.1*pega:patada?.24*pega:0)+.1*junta+.1*lanza-.26*retro-.32*abre-.26*fuerza-empuja*lerp(.14,.08,cr)+recoge*S.cuanto*lerp(.12,.08,cr)-.04*busca-.1*larga+.12*corre+.035*Math.cos(medio-1.1)*marcha,-1.02*guiña+.42*cuerpoY+.1*c.viraje,-.75*rueda-.03*apoyo+.2*banda+tiembla*1.4);
+  gira(h.Torso,.3*inc+.36*tr+.24*duro+.05*resp*quieto*.3+.1*VI.jadeo*quieto+.12*curiosea-.14*bosteza+.13*seInclina+.05*miraMano+(gancho?.22*arma-.2*pega:puño?.07*arma+.12*pega:patada?-.1*pega:0)+.1*junta-.12*abre-.12*fuerza-empuja*lerp(.1,.02,cr)+recoge*S.cuanto*lerp(.16,.08,cr)+.04*busca+.15*corre+.02*Math.cos(medio-.7)*marcha,-.62*guiña+.3*cuerpoY,-.5*rueda-.055*apoyo+.22*banda+.1*mece*Math.sin(t*4.2)-.09*rasca);
+  gira(h.Pecho,.25*inc+.26*tr+.1*duro+.028*resp*(1-cor)+.1*carga+(gancho?.2*arma-.3*pega:puño?.1*pega:patada?.24*pega:0)+.1*junta+.1*lanza-.26*retro-.32*abre-.26*fuerza-empuja*lerp(.14,.08,cr)+recoge*S.cuanto*lerp(.12,.08,cr)-.04*busca-.1*larga+.12*corre+.035*Math.cos(medio-1.1)*marcha-.24*bosteza,-1.02*guiña+.42*cuerpoY+.1*c.viraje,-.75*rueda-.03*apoyo+.2*banda+tiembla*1.4);
   const ancho=1+.013*resp*(1+1.2*cor)+.03*junta;h.Pecho.scale.set(ancho,1,ancho*1.006);
   // salto: gira un poco sobre sí mismo y, en la patada giratoria, da la vuelta entera
   const vueltaY=vuelta?TAU*smooth((p-.1)/.72)-.28*pulse(p,0,.09,.12,.26):0;giro.rotation.y=vueltaY;
   if(!grande){const k=.07*empuja+.03*busca-.09*clamp(comp,0,1.2);giro.scale.set(1-k*.5,1+k,1-k*.5)}   // el pequeño es blandito: se estira y se achata un pelín
   // ---- dónde quiere pisar cada pie ----
-  P.c.set((vaiven+.075*L*apoyo)*(1)+tiembla*2,ALTO-hunde(agacha,dt)+rebota,sitio.Cadera.z+(.05*inc*L)*marcha-.1*frena*L+(puño||gancho?.12*pega-.07*arma:patada?-.06*pega:0)*L-.05*retro*L-.13*L*(S.vuela?0:clamp(comp,0,1.2))*lerp(1,.4,cr));
+  P.c.set((vaiven+.075*L*apoyo)*(1)+.1*L*mece*Math.sin(t*4.2)+tiembla*2,ALTO-hunde(agacha,dt)+rebota,sitio.Cadera.z+(.05*inc*L)*marcha-.1*frena*L+(puño||gancho?.12*pega-.07*arma:patada?-.06*pega:0)*L-.05*retro*L-.13*L*(S.vuela?0:clamp(comp,0,1.2))*lerp(1,.4,cr));
   P.c.y+=bote.x*L;
   R.c.copy(h.Cadera.quaternion);
   const estrecha=lerp(lerp(grande?.72:.9,grande?.5:.72,paseo),grande?.28:.55,cor),puntaA=(.42+.42*cor)*paseo,talonA=(.27-.2*cor)*paseo,salto=(grande?lerp(.1,.3,cor):lerp(.12,.3,cor))*L;
@@ -354,7 +365,8 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
    }
    va((grande?.66:.95)+.02*Math.sin(t*31+s)*carga,grande?-.62:-.45,.16,carga*.92,.5,.1,-.9,-.35);
    va(.72,-.12,.22,fuerza*.8,.6,-.5,-.6,.4);
-   if(puño){const mio=s===lado;va(mio?.46:.3,mio?-.2:-.12,mio?-.16:.44,arma,.7,-.2,-.7,mio?-.1:.1);if(mio)va(-.06,.02-.62*bajo,1.06+B,pega,.8,-.55,-.1,.08);else va(.42,-.24,.02,pega,.6,-.3,-.8)}
+   if(puño&&a.lanza){if(s<0){va(.62,.78,-.62,arma,.7,.5,-.6,-.6);va(-.05,.12+.5*Math.sin(-(c.inclinacion||0)),1.1+B,pega,.8,-.4,-.2,-.35)}else{va(.12,.06,1,arma,.6,-.6,-.2,-.2);va(.62,-.4,-.62,pega,.6,-.2,-.8,.2)}}
+   else if(puño){const mio=s===lado;va(mio?.46:.3,mio?-.2:-.12,mio?-.16:.44,arma,.7,-.2,-.7,mio?-.1:.1);if(mio)va(-.06,.02-.62*bajo,1.06+B,pega,.8,-.55,-.1,.08);else va(.42,-.24,.02,pega,.6,-.3,-.8)}
    if(gancho){if(grande){const mio=s<0;va(mio?.3:.34,mio?-.72:-.1,mio?.02:.42,arma,.4,-.4,-.8);if(mio)va(.02,.62-.8*bajo,.7,pega,.5,-.7,.1,.2);else va(.5,-.36,-.3,pega)}else va(.62,-.2,-.66,Math.max(arma*.7,pega),.5,-.2,-.8,.3)}
    if(patada)va(s<0?.62:.42,s<0?-.2:.02,s<0?-.42:.46,Math.max(arma*.8,pega),.6,-.5,-.5);
    if(vuelta)va(.92,.06,-.12*s,todo,.2,-1,-.3);
@@ -363,6 +375,13 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
    if(onda){va(grande?-.14:.12,-.05+.06*s,(grande?.4:1)+.05*s,junta,.8,-.4,-.2,-.2);va(.86,.42,.14,abre,.3,-1,-.4,-.7)}
    va(.44,-.32,-.72,corre,.5,-.2,-.6,.3);
    if(s<0)va(grande?.7:1.3,grande?.72:.5,.24,saluda,.9,-.7,-.1,-.2),saluda>0&&(m.x-=.13*saluda*Math.sin(t*10.5));
+   if(!grande){   // lo que hace con las manos cuando está tranquilo o escuchando
+    if(bosteza>0)va(1.16,.62+.03*Math.sin(t*13+s),.02,bosteza,.5,-.8,-.4,-.3);
+    if(miraMano>0){if(s<0)va(-.02,.05+.02*Math.sin(t*2.3),.86,miraMano,.9,-.6,-.1,-.75+.55*Math.sin(t*1.9));else va(.12,-.32,.62,miraMano*.8,.8,-.5,-.3,-.2)}
+    if(rasca>0&&s<0)va(1.02,.86+.05*Math.sin(t*27),.16+.05*Math.cos(t*27),rasca,.9,-.6,-.2,.3);
+    if(mece>0)va(.8,-.5+.1*s*Math.sin(t*4.2),-.25+.4*Math.sin(t*4.2),mece*.8,.6,-.4,-.7);
+    if(alPecho>0&&s<0)va(-.12,-.32,.6,alPecho,.9,-.5,-.1,.15);if(seInclina>0)va(.42,-.6,-.42,seInclina*.8,.6,-.2,-.8,.2);if(bajaMira>0)va(-.02,-.52,.56,bajaMira*.85,.9,-.4,-.3,.1+.12*Math.sin(t*5+s))
+   }
    if(gesto>0)grande?s<0&&va(.16,-.2,.62,gesto,.8,-.7,-.1,.25+.12*Math.sin(t*2.2)):va(.5,.2+.03*Math.sin(t*9+s),.62,gesto,1,-.4,0,.2);
    va(.4,-.75,.15,ko);
    if(fresco){g.mano.copy(m);g.codo.copy(co);g.muñeca=mu}else{
@@ -387,17 +406,17 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
    h['Mano'+g.l].quaternion.setFromEuler(e.set(g.muñeca,0,-s*.12*cor))
   }
   // ---- cuello y cabeza: van firmes aunque el cuerpo se mueva, y miran ----
-  const cabX=-.62*(c.inclinacion||0)*Math.max(apunta,.25)+.03*Math.sin(t*1.9)*quieto-.12*prep-empuja*lerp(.24,.08,cr)+.22*busca+.32*larga+.16*cae+.04*Math.cos(medio-1.5)*marcha+(gancho?(grande?-.25*pega+.1*arma:.75*pega-.3*arma):0)+.07*junta-.16*abre-.22*carga+.34*fuerza+.12*pesa+.3*bajo+(grande?.32:-.05)*gesto+.5*ko+.03*cor,
-   cabY=.55*ojeo+.42*c.viraje*(1-apunta)+(grande?-.2*gesto:0)+.18*cuerpoY*(fis?1:0),cabZ=-.12*c.viraje+(grande?.05:.12)*Math.sin(t*.7+1)*quieto*.6+.12*saluda+(grande?0:.16*gesto*Math.sin(t*3.1))+tiembla*2;
+  const cabX=-.62*(c.inclinacion||0)*Math.max(apunta,.25)+.03*Math.sin(t*1.9)*quieto-.12*prep-empuja*lerp(.24,.08,cr)+.22*busca+.32*larga+.16*cae+.04*Math.cos(medio-1.5)*marcha+(gancho?(grande?-.25*pega+.1*arma:.75*pega-.3*arma):0)+.07*junta-.16*abre-.22*carga+.34*fuerza+.12*pesa+.3*bajo+(grande?.32:-.05)*gesto+.5*ko+.03*cor+VI.fy+.1*asiente-.42*bosteza+.3*miraMano+.1*curiosea+.3*bajaMira+.05*seInclina-.12*Math.max(0,VI.cuesta)+.03*resp*VI.jadeo*quieto,
+   cabY=.55*ojeo*(1-VI.k)*(1-miraMano)+VI.fx-.2*miraMano+.42*c.viraje*(1-apunta)+(grande?-.2*gesto:0)+.18*cuerpoY*(fis?1:0),cabZ=-.12*c.viraje+(grande?.05:.12)*Math.sin(t*.7+1)*quieto*.6+.12*saluda+(grande?0:.16*gesto*Math.sin(t*3.1))+.3*curiosea*(rato<5.3?1:-1)*Math.min(1,Math.abs(rato-5.3)*3)+.27*ladeaO*(VI.n===1?1:-1)+.08*seInclina+.24*rasca+.02*rasca*Math.sin(t*27)-.13*mece*Math.sin(t*4.2)+tiembla*2;
   miraCab.setFromEuler(e.set(cabX,cabY,cabZ));fresco?R.cab.copy(miraCab):R.cab.slerp(miraCab,1-Math.exp(-dt*(a?24:grande?9:11)));
   const invPecho=invP;q1.copy(invPecho).multiply(R.cab);h.Cuello.quaternion.identity().slerp(q1,.42);
   R.n.copy(R.p).multiply(h.Cuello.quaternion);h.Cabeza.quaternion.copy(R.n).invert().multiply(R.cab);
   // la cabeza acompaña un poco tarde el bote del cuerpo
   h.Cabeza.position.copy(casa.Cabeza);h.Cabeza.position.y-=caeV(rebota*.35-.07*L*cae,dt)*.5;
   if(grande)braza(c,dt);else cuatroPatas(c,dt,!a&&carga<.05&&saluda<.05&&ko<.05&&fuerza<.1,quieto,ojeo);
-  raiz.updateMatrixWorld(true);cuelga(dt,t,carga);
+  raiz.updateMatrixWorld(true);cuelga(dt,t,Math.max(carga,2.6*C4.k*smooth(C4.gal-.6),1.8*bosteza,-1.4*curiosea,-.9*(foco?VI.k:0)*(1-cor)));
   U.energia.value=lerp(U.energia.value,Math.max(carga*(.75+.2*Math.sin(t*9)),junta,lanza,abre,.45*pega,.05+.05*Math.sin(t*1.4)),1-Math.exp(-dt*10));
-  mirada(c,dt,!!a||c.correr>.8,Math.max(fuerza>.3?.72:0,ko,grande?.0:.0),Math.max(.28*pega,.3*carga,Math.min(.55,.4*cae+.2*larga),.24*lanza,grande?.06:0,gesto*(grande?.25:.5)));
+  mirada(c,dt,!!a||c.correr>.8,Math.max(fuerza>.3?.72:0,ko,grande?.0:.0),Math.max(.28*pega,.3*carga,Math.min(.55,.4*cae+.2*larga),.24*lanza,grande?.06:0,gesto*(grande?.25:.5),bosteza*1.2,.55*rasca,.45*bajaMira));
   h.Cabeza.getWorldQuaternion(q1);v1.set(0,0,1).applyQuaternion(q1);
   for(const o of halos){o.getWorldPosition(v2);v3.copy(cam.position).sub(v2).normalize();o.material.opacity=(.1+.6*U.energia.value)*smoothstepA(v3.dot(v1))*(1-U.cierre.value)}
   fresco=false
@@ -465,7 +484,7 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   for(const [m,k] of [[C4.c,'p4'],[C4.h,'d4']]){const n=5,h=dt/n,G=46*on*tierra;for(let i=0;i<n;i++){const a=G*(fuerza4(k,f-avance*(1-(i+.5)/n))-1)-34*m.y-6.4*m.v;m.v+=a*h;m.y=clamp(m.y+m.v*h,-.42,.42)}}
   // la espalda
   const pesa=muelles[0].x*tie,ondula=Math.cos(TAU*(f+.06)),dobla=espina(((1+.4*z.x)*ondula*salta4*on)*tierra+air*(-1.15*empuja-.75*recoge+.55*busca)+.5*prep-1.1*Math.min(0,pesa),dt);
-  const cae=clamp(comp,0,1.2)*tierra,nariz=clamp(c.velocidadVertical*.17,-.5,.62)*air,W=(c.agua||0)/E,rem=Math.sin(TAU*f),respira=Math.sin(c.tiempo*2.5);
+  const cae=clamp(comp,0,1.2)*tierra,nariz=clamp(c.velocidadVertical*.17,-.5,.62)*air,W=(c.agua||0)/E,rem=Math.sin(TAU*f),respira=Math.sin(VI.aire)*(1+VI.jadeo);
   const sc=baja4(piso(0,-1.05)*tie,dt),sh=(C4.sh=fresco?piso(0,.95)*tie:lerp(C4.sh||0,piso(0,.95)*tie,1-Math.exp(-dt*16)));
   let yc=1.08+.1*on*tierra+C4.c.y-.13*cae-.16*prep-.3*nariz+.3*estira+.012*respira+sc-.5*Math.max(0,pesa),yh=1.24+.06*on*tierra+C4.h.y-.42*cae-.1*prep+.75*nariz-.66*estira+.02*respira+sh+.55*Math.max(0,pesa)-.75*Math.max(0,-pesa);
   yc=lerp(yc,W-.92+.04*Math.sin(TAU*2*f)+.1*clamp(v/1.4),nd);yh=lerp(yh,W-.42+.05*Math.sin(TAU*2*f+1.2),nd);
@@ -481,7 +500,7 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   h.Torso.position.multiplyScalar(largo);h.Pecho.position.multiplyScalar(largo);P.c.set(0,yc,-1.08+.1*dobla-.12*prep+.1*estira);h.Cadera.position.copy(P.c);h.Cadera.quaternion.copy(R.c);h.Torso.quaternion.copy(q1.copy(R.c).invert().multiply(A4));h.Pecho.quaternion.copy(q1.copy(A4).invert().multiply(B4));pecho();
   // la cabeza se queda quieta aunque el cuerpo bote: solo asiente un poco cuando pisan las de delante
   const mirar=.05+.075*Math.cos(TAU*(f-.62))*salta4*on*tierra-.04*z.x*on-clamp(c.velocidadVertical*.05,-.2,.22)*air+.16*cae-.34*estira+.08*prep-.2*Math.max(0,-pesa)-.24*nd+.03*Math.sin(TAU*2*f)*nd;
-  H4.setFromEuler(e.set(mirar,.5*vir+.3*ojeo*(1-2*estira)+.12*tiembla(.03),tumba*.35+.5*tiembla(0)));q1.copy(R.p).invert().multiply(H4);h.Cuello.quaternion.identity().slerp(q1,.5);R.n.copy(R.p).multiply(h.Cuello.quaternion);h.Cabeza.quaternion.copy(R.n).invert().multiply(H4);h.Cabeza.position.copy(casa.Cabeza);
+  H4.setFromEuler(e.set(mirar+.6*VI.fy,.8*VI.fx+.5*vir+.3*ojeo*(1-2*estira)+.12*tiembla(.03),tumba*.35+.5*tiembla(0)));q1.copy(R.p).invert().multiply(H4);h.Cuello.quaternion.identity().slerp(q1,.5);R.n.copy(R.p).multiply(h.Cuello.quaternion);h.Cabeza.quaternion.copy(R.n).invert().multiply(H4);h.Cabeza.position.copy(casa.Cabeza);
   v1.set(0,-(C4.h.y-.0)*.5*on,0).applyQuaternion(q1.copy(R.n).invert());h.Cabeza.position.add(v1);
   // al despegar, al caer y al frenar, cada pata va de donde estaba a donde toca sin saltos: y, z y giro, medidos desde la cadera o el hombro
   const suave=S.vuela||S.tG<.3?1-Math.exp(-dt*26*14**(S.vuela?0:clamp(S.tG/.3))):v<2||nd>.02?1-Math.exp(-dt*26*14**(clamp(v/2)*tie)):1,lleva=(m,y,zz,gg)=>{if(!m.length||suave===1||peso<.02){m[0]=y;m[1]=zz;m[2]=gg}else{m[0]=lerp(m[0],y,suave);m[1]=lerp(m[1],zz,suave);m[2]=lerp(m[2],gg,suave)}return m};
@@ -586,7 +605,7 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   for(const b of huesos){b.position.copy(casa[b.name]);b.quaternion.identity();b.scale.setScalar(1)}
   for(const m of muelles)m.x=m.v=0;for(const f of flecos)f.nuevo=true;for(const g of LADO){g.fijo=g.agarra=false;g.dx=g.dy=g.dz=g.dg=0}
   Object.assign(S,{vuela:false,aire:0,espera:0,tG:9,golpe:0,corre:0,des:0,vy:0});bote.x=bote.v=0;giro.scale.setScalar(1);pisa=1;
-  Object.assign(C4,{k:0,va:false,des:0,gal:0,nado:0,mojado:false,sh:0,c:{y:0,v:0},h:{y:0,v:0}});for(const g of LADO)g.p4=g.d4=null;fresco=true;snap=calma=vAntes=0;giro.rotation.y=0;U.energia.value=0
+  Object.assign(C4,{k:0,va:false,des:0,gal:0,nado:0,mojado:false,sh:0,c:{y:0,v:0},h:{y:0,v:0}});for(const g of LADO)g.p4=g.d4=null;fresco=true;snap=calma=vAntes=0;Object.assign(VI,{fx:0,fy:0,k:0,jadeo:0,cuesta:0,frase:null,tF:9});giro.rotation.y=0;U.energia.value=0
  }
  const yo={id:opc.id,raiz,animate:anima,postura:null,medidas:{L,A,casa,sitio},reset,cadence,getMesh:()=>piel,getAttachments:()=>ap,
   getContact(ranura,a){const q=ficha.ataques[ranura]?.origen||parte[ranura];return a&&a.i>=0&&a.i<3&&ap[q]?[{punto:ap[q](),radio:(q==='cabeza'?.9:grande?.42:.4)*E,parte:q}]:[]},
