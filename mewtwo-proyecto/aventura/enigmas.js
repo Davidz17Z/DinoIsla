@@ -41,7 +41,7 @@ const ENIGMAS=(()=>{
    const ya=hecho(E);if(!E.sellos.some(v=>v.lejos<60)&&!E.fin)continue;
    for(const v of E.sellos){
     if(ya)v.queda=1e9;else if(v.queda>1e8&&!E.fin&&E.e.dura)v.queda=0;   // otra partida: vuelve a estar apagado
-    if(v.queda>0&&v.queda<1e8&&!dialogo.con){const antes=v.queda;v.queda=Math.max(0,v.queda-dt);if(v.queda<4&&Math.floor(antes*2)!==Math.floor(v.queda*2))tone(300,280,.05,.02,'triangle');if(!v.queda)tone(330,196,.4,.03,'triangle')}
+    if(v.queda>0&&v.queda<1e8&&!dialogo.con&&!mundo.cine){const antes=v.queda;v.queda=Math.max(0,v.queda-dt);if(v.queda<4&&Math.floor(antes*2)!==Math.floor(v.queda*2))tone(300,280,.05,.02,'triangle');if(!v.queda)tone(330,196,.4,.03,'triangle')}
     const q=v.queda>1e8?1:v.queda<=0?v.lejos<16&&activo(E)?.1+.1*Math.sin(simTime*2.2+v.x):0:.35+.65*clamp(v.queda/(E.e.dura||1))-(v.queda<4?.25*(1+Math.sin(v.queda*12.6)):0);v.k=lerp(v.k,q,1-Math.exp(-dt*9));v.brilla(ya?v.k*(.72+.14*Math.sin(simTime*1.3+v.x)):v.k)
    }
    const n=E.sellos.filter(v=>v.queda>0).length/Math.max(1,E.sellos.length);E.brillo=lerp(E.brillo,ya||E.fin>.7?1:n*.4,1-Math.exp(-dt*2.2));for(const v of E.losas)v.brilla(E.brillo*(ya?.75+.2*Math.sin(simTime*1.3):1));
