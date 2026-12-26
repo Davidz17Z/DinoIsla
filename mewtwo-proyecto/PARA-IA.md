@@ -131,6 +131,17 @@ El juego tiene que ir fluido en una gráfica integrada antigua y en un teléfono
 - **Lo que se repite va en copias** (`InstancedMesh`) o de una reserva. Un material compartido entre copias con y sin color, o con y sin sombra, cambia de programa en cada cuadro.
 - **La calidad baja por escalones** (`rendimiento.js`): primero distancia, sombra y detalle; al final, nitidez. Nunca la IA, las reglas, las zonas de golpe, los avisos de los ataques ni los mandos. La simulación del combate va a paso fijo y no depende de los FPS.
 - **Baja sigue siendo ligera**; lo nuevo y vistoso, para Alta y Ultra.
+- **Lo que sea adorno pasa por `DETALLE`** (`recursos.js`): `lejos`, `hierba`, `cuerpos`, `efectos`, de .25 a 2. `DETALLE.oye(f)` avisa al cambiar.
+- **Antes de dar por buena una mejora grande**, «Prueba de esfuerzo» en Ajustes → Pruebas, antes y después y en el mismo aparato (`ESFUERZO.corre()` desde la consola).
+
+**Texturas ASTC del móvil.** Si cambian las del suelo, las plantas o la corteza, o el código que las monta (`terreno.js`, `vegetacion.js`), hay que rehacerlas, o en el móvil se verán las antiguas:
+
+```
+node herramientas/compilar.mjs
+node modelado/texturas/vuelca.mjs /tmp/crudo
+python3 modelado/texturas/comprime.py /tmp/crudo aventura/recursos
+node herramientas/compilar.mjs
+```
 
 ## Si solo puedes editar el HTML terminado
 

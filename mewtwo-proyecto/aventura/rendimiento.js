@@ -13,8 +13,11 @@ const RENDIMIENTO=(()=>{
  // Lo mínimo son 60. Con «Sin límite», en «Baja» (en el móvil, también en «Media») y con una pantalla más rápida, se busca lo que dé la pantalla (90, 120…): se prueba una vez con
  // la escalera casi abajo (LIMITE: sin perder mucha nitidez); si así no sube, quien frena es el teléfono y no el dibujo: se devuelve la calidad y no se insiste
  const LIMITE=PASOS.findIndex(p=>p[1]>=.8),rapido=()=>!gfx.fps&&(gfx.preset==='baja'||mobile&&gfx.preset==='media'),TRAMOS=[10,14,19.5,28,1e9],reparto={paseo:[0,0,0,0,0],pelea:[0,0,0,0,0]};
+ // Teléfono caliente: Android va frenando el procesador y la gráfica hasta que todo va a tirones. Mejor bajar antes, y poco a poco. 0, normal; 2, tibio; 3, caliente; 4 o más, muy caliente
+ let piso=0;const FRIO=[0,0,1,3,5,6,6];
+ if(window.AppAndroid?.calor)setInterval(()=>{if(document.hidden)return;let c=0;try{c=window.AppAndroid.calor()|0}catch{}E.calor=c;const q=E.cuida===false?0:FRIO[clamp(c,0,6)];if(q!==piso){piso=q;if(E.paso<q)pon(E.paso)}},1e4);
  function pon(p){
-  E.paso=clamp(p,0,PASOS.length-1);LIGERAS.justo=E.paso>=MEDIO;LIGERAS.paso=E.paso;LIGERAS.limites();while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
+  E.paso=clamp(Math.max(p,piso),0,PASOS.length-1);LIGERAS.justo=E.paso>=MEDIO;LIGERAS.paso=E.paso;LIGERAS.limites();while(vegetacion.nivel<PASOS[E.paso][0]&&vegetacion.alivia(1));while(vegetacion.nivel>PASOS[E.paso][0]&&vegetacion.alivia(-1));
   const e=escala(E.paso);if(Math.abs(e-renderScale)>.004){renderScale=e;resize()}
   try{localStorage.setItem(E.pelea?GUARDA+'-pelea':GUARDA,JSON.stringify({preset:gfx.preset,paso:E.paso}))}catch{}
  }
@@ -24,7 +27,7 @@ const RENDIMIENTO=(()=>{
  function pelea(si){if(si===!!E.pelea)return;const p=E.paso;E.pelea=LIGERAS.pelea=si;busca=null;vegetacion.poda(si&&(LIGERO||FLOJA)?.55:1);if(si){paseo=p;pon(lucha===null?p+(p||LIGERO||FLOJA?2:0):Math.max(p,lucha))}else{lucha=p;pon(paseo)}l=[];golpes=bueno=abajo=mejor=0;ensayo=compara=null;desde=performance.now();quieto=desde+600}
  // Cada cuadro que da la pantalla: ms desde el anterior
  function regula(ms,now){
-  if(E.mide){E.mide(ms);return}
+  if(E.mide){E.mide(ms);return}E.oye?.(ms,now);
   kBase=Math.max(1,Math.floor(1/((gfx.fps||1e3)*vsync)+.08));kStep=kBase;   // con límite de FPS, bucle.js puede empezar saltándose cuadros si el arranque fue lento; aquí nunca se saltan: se baja la calidad
   // En pausa no se dibuja nada: lo que tarda entonces un cuadro es lo que deja el aparato. Si ahí tampoco pasa de 60, el tope no lo pone el juego
   if(paused){if(ms<200)ocio.push(ms);if(ocio.length>=70){const o=ocio.slice(10).sort((a,b)=>a-b);ocio=[];E.libre=1000/o[30];E.alMedir?.()}}else ocio=[];

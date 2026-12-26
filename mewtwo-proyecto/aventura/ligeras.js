@@ -6,9 +6,9 @@ const LIGERAS=(()=>{
  const CUERPO=[[.42,.004],[.17,.012],[.07,.03]],SUELO=[[.3,.1]],MENOS=1100;   // [parte de los triángulos, cuánto puede moverse la forma]; ninguna baja de MENOS
  // [puntos de pantalla por triángulo, tope de triángulos de un cuerpo]. Con el equipo justo manda el equipo, no el nombre de la calidad: LIGERAS.limites()
  const NORMAS={baja:[5,12e3],media:[3.5,16e3],alta:[2,34e3],ultra:[1.1,1e9]},preset=gfx.presets[gfx.preset]?gfx.preset:gfx.shadows?gfx.base:'baja';let fino=0,tope=0;
- const limites=()=>{const n=Object.values(NORMAS),i=Object.keys(NORMAS).indexOf(preset);[fino,tope]=n[E.paso>=5?0:E.paso>=2?Math.min(i,1):i]};
+ const limites=()=>{const n=Object.values(NORMAS),i=Object.keys(NORMAS).indexOf(preset);[fino,tope]=n[E.paso>=5?0:E.paso>=2?Math.min(i,1):i];fino/=DETALLE.cuerpos;tope*=DETALLE.cuerpos};
  const E={justo:false,pelea:false,hechas:0,ms:0,hilo:false,paso:0},suelos=new Set(),JUSTO=mobile||LIGERO,cola=[],p=vec(),esperan=new Map();let taller=null,listo=false,marcha=false,num=0;
- limites();
+ DETALLE.oye(limites);
  const visto=g=>Math.min(g.drawRange.count,g.index.count);
  // Esto se ejecuta en otro hilo (o aquí, si no se puede): quita triángulos por pasadas, cada una sobre la anterior. Los bordes abiertos no se tocan,
  // para que no salgan rendijas entre trozos. Con textura cuenta dónde cae cada punto en la imagen, y con colores, el color: si no, el dibujo se deforma

@@ -99,8 +99,9 @@ for (const s of SALIDAS) {
     // «-movil.mp3»: la misma pieza con menos peso, para el móvil
     const vale = f => f.endsWith('.webp') ? !f.endsWith(otra) : s.movil ? f.endsWith('-movil.mp3') || !hay.includes(f.replace('.mp3', '-movil.mp3')) : !f.endsWith('-movil.mp3');
     // «.bin»: la forma de un sitio cerrado (modelado/cueva), comprimida. Solo se abre si se entra en él
-    const etiquetas = hay.filter(f => /\.(webp|mp3)$/.test(f) && vale(f) || f.endsWith(s.movil ? '-movil.bin' : '-pc.bin')).sort().map(f => {
+    const etiquetas = hay.filter(f => /\.(webp|mp3)$/.test(f) && vale(f) || f.endsWith(s.movil ? '-movil.bin' : '-pc.bin') || s.movil && f.endsWith('.astc')).sort().map(f => {
       const n = f.replace(/(-pc|-movil)?\.\w+$/, ''), t = fs.readFileSync(path.join(dir, f)).toString('base64');
+      if (f.endsWith('.astc')) return `<script type="text/plain" data-textura="${n}">${t}</script>`;
       if (f.endsWith('.bin')) return `<script type="text/plain" data-datos="${n}">${zlib.gzipSync(fs.readFileSync(path.join(dir, f)), {level: 9}).toString('base64')}</script>`;
       return f.endsWith('.webp') ? `<script type="text/plain" data-imagen="${n}">${t}</script>` : `<script type="text/plain" id="archivo-${n}">${t}</script>`;
     }).concat(privado && fs.existsSync(path.join(privado, 'recursos')) ? fs.readdirSync(path.join(privado, 'recursos')).filter(f => f.endsWith('.webp')).sort().map(f => `<script type="text/plain" data-imagen="${f.slice(0, -5)}">${fs.readFileSync(path.join(privado, 'recursos', f)).toString('base64')}</script>`) : []).join('\n');

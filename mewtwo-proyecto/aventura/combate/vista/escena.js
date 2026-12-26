@@ -41,7 +41,7 @@ const PELEA=(()=>{
   if(!op.fuerza&&!api.puede)return false;o={lugar:lugares()[0]?.id,yo:'astraver',rival:'mewtwo',nivel:'normal',clima:'despejado',...op};
   if(!b){antes={p:pos.clone(),base:bosque.base,cara:face,giro:camYaw,alza:pitch,lejos:dist,fov:cam.fov};clearControls();partida.guarda?.();RENDIMIENTO.cambia(true)}
   monta();EFECTOS.grupo.visible=true;player.visible=false;mundo.simula=simula;document.body.classList.add('pelea');document.body.classList.toggle('historia',!!o.alAcabar);mundo.pelea=false;
-  if(!lista){lista=true;renderer.compile(scene,cam)}SONIDO_PELEA.prepara();for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b);return true
+  if(!lista){lista=true;renderer.compile(scene,cam)}SONIDO_PELEA.prepara(null,b.luchadores.map(l=>l.especie));for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b);return true
  }
  function cambia(op){if(!b)return;for(const [q,m] of [['yo','movs'],['rival','movsRival']])if(op[q]&&op[q]!==o[q]&&!(m in op))o[m]=null;Object.assign(o,op);repite()}
  const repite=()=>{if(!b)return;monta();for(let i=0;i<2;i++)pinta(1/60);api.alEmpezar?.(b)};

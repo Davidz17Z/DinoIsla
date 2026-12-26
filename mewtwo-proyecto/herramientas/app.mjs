@@ -17,8 +17,8 @@ fs.mkdirSync(path.join(casa, 'recursos'), {recursive: true});
 let html = fs.readFileSync(path.join(raiz, pc ? 'dist/Aventura-PC.html' : 'dist/Aventura-Movil.html'), 'utf8'), n = 0, sueltos = 0;
 const saca = (nombre, datos) => { fs.writeFileSync(path.join(casa, nombre), datos); sueltos++; return nombre; };
 // Dibujos y sonidos: de letras a archivos de verdad
-html = html.replace(/<script type="text\/plain" (data-imagen|data-datos|id)="([\w-]+)">([A-Za-z0-9+/=]+)<\/script>/g, (_, que, id, t) =>
-  `<script type="text/plain" ${que}="${id}" data-de="${saca(`recursos/${id.replace(/^archivo-/, '')}.${{id: 'mp3', 'data-datos': 'bin'}[que] || 'webp'}`, Buffer.from(t, 'base64'))}"></script>`);
+html = html.replace(/<script type="text\/plain" (data-imagen|data-datos|data-textura|id)="([\w-]+)">([A-Za-z0-9+/=]+)<\/script>/g, (_, que, id, t) =>
+  `<script type="text/plain" ${que}="${id}" data-de="${saca(`recursos/${que === 'data-textura' ? 'textura-' : ''}${id.replace(/^archivo-/, '')}.${{id: 'mp3', 'data-datos': 'bin', 'data-textura': 'bin'}[que] || 'webp'}`, Buffer.from(t, 'base64'))}"></script>`);
 // El código del juego
 html = html.replace(/<script type="text\/plain" data-juego>\n([\s\S]*?)<\/script>/g, (_, t) => `<script type="text/plain" data-juego data-de="${saca(`juego-${++n}.js`, t)}"></script>`);
 if (n !== 2 || sueltos < 40) { console.error(`La página no tiene la forma esperada: ${n} partes de código y ${sueltos} archivos`); process.exit(1); }

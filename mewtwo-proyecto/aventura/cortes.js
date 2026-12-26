@@ -18,7 +18,7 @@ const CORTES=(()=>{
  // Dos cortes en poco rato: a este aparato le queda grande esa calidad. Se baja un punto y se dice; se puede volver a subir en Ajustes
  function alivia(){
   if(seguidos(SEGUIDOS)<2)return '';const orden=['ultra','alta','media','baja'],i=orden.indexOf(gfx.preset),q=i<0?'media':orden[i+1];if(!q)return '';
-  pon('mewtwoGraficos',{preset:q,fps:gfx.fps,dyn:1,sinTope:1});return q
+  pon('mewtwoGraficos',{preset:q,fps:gfx.fps,dyn:1,sinTope:1,...(gfx.perfil==='auto'?{perfil:'auto'}:{})});return q
  }
  // ---- al arrancar: ¿se viene de un corte? ----
  const fallo=lee('aventura-fallo');try{localStorage.removeItem('aventura-fallo')}catch{}

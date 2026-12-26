@@ -20,6 +20,7 @@ const vegetacion=(()=>{
   c.lineCap='round';
   // Estos dibujos usan sus propios números al azar; los del bosque se gastan igual que siempre, para que ningún árbol cambie de sitio
   for(let i=0;i<370+3315;i++)azar();
+  {const t=comprimida('plantas');if(t){t.anisotropy=Math.min(gfx.aniso,2);return t}}
   let sa=20117;const az=()=>(sa=sa*16807%2147483647)/2147483647,en=(a,b)=>a+(b-a)*az();
   // hojas: ramitas que salen del centro, con hojas pequeñas a los lados; las de debajo, en sombra
   c.save();c.translate(256,256);
@@ -68,14 +69,15 @@ const vegetacion=(()=>{
    for(let y=0;y<l;y++)for(let x=0;x<l;x++){const a=((q+(y*q/l|0))*n+q+(x*q/l|0))*4,k=((l+y)*N2+l+x)*4;todo[k]=px[a];todo[k+1]=px[a+1];todo[k+2]=px[a+2];todo[k+3]=255}
   }
   const t=new T.DataTexture(todo,N2,N2);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;
-  t.anisotropy=Math.min(gfx.aniso,mobile?2:4);t.needsUpdate=true;return sueltaDatos(t)
+  t.anisotropy=Math.min(gfx.aniso,mobile?2:4);t.needsUpdate=true;return sueltaDatos(t,'plantas')
  })();
 
  // ---- corteza de verdad: placas alargadas con grietas hondas entre ellas, y vetas finas encima. R y G, hacia dónde mira cada punto (relieve);
  // B, altura (1 placa, 0 fondo de la grieta); A, manchas suaves (para el musgo). Se repite sin costuras ----
  const RELIEVE=preset!=='baja';
  const cortezaTex=(()=>{
-  const pone=(px,n)=>{const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,mobile?2:8);t.needsUpdate=true;return sueltaDatos(t)},g=pixelesDe('corteza');
+  {const t=comprimida('corteza');if(t){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(gfx.aniso,2);return t}}
+  const pone=(px,n)=>{const t=new T.DataTexture(px,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(gfx.aniso,mobile?2:8);t.needsUpdate=true;return sueltaDatos(t,'corteza')},g=pixelesDe('corteza');
   const n=mobile?256:512,al=new Float32Array(n*n),man=new Float32Array(n*n),px=new Uint8Array(n*n*4);
   const h=(i,j,k)=>{let t=Math.imul(i*374761393+j*668265263+k*974634533^0x5bf03635,1274126177);t^=t>>>15;t=Math.imul(t,2246822519);return ((t^t>>>13)>>>0)/4294967296};
   const mod=(a,b)=>(a%b+b)%b,val=(x,y,px,py,k)=>{const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j),i0=mod(i,px),i1=mod(i+1,px),j0=mod(j,py),j1=mod(j+1,py);return lerp(lerp(h(i0,j0,k),h(i1,j0,k),u),lerp(h(i0,j1,k),h(i1,j1,k),u),v)};
@@ -478,9 +480,10 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  // El detalle automático no cambia de golpe: «suave» va hacia «nivel» en un segundo o poco más
  const ultima={t:-1,giro:0,x:0,z:0,dg:0,da:0};
  let suave=nivel,suaveLista=nivel,relojSuave=0;
- let menos=1;const entreNiveles=q=>{const i=Math.min(NIVELES.length-2,Math.floor(suave));return lerp(NIVELES[i][q],NIVELES[i+1][q],suave-i)*menos};
+ let menos=1;const entreNiveles=q=>{const i=Math.min(NIVELES.length-2,Math.floor(suave));return lerp(NIVELES[i][q],NIVELES[i+1][q],suave-i)*(q?DETALLE.hierba*Math.min(1,menos*1.4):menos*DETALLE.lejos)};
  // Al pelear hay otro cuerpo más, efectos y cámara abierta: en los equipos justos, el bosque cede parte del sitio. Se cambia con la pantalla en negro
  const poda=k=>{if(k!==menos){menos=k;suaveLista=-9}};
+ DETALLE.oye(()=>{suaveLista=-9});
  // Hasta dónde llega cada versión, volando a esa altura (desde arriba las tarjetas engañan menos si están más lejos), y en cuántos metros se funde
  const mide=(f,alto)=>{const sobre=Math.max(0,alto-4),C=CAL.c*f,M=CAL.m*f+sobre*.6;return {sobre,C,M,bC:Math.min(3.5,C*.25),bM:Math.min(6,M*.2)}};
  function refresca(fuerza=false){
@@ -588,7 +591,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
    if(pos.y<17)for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=(i+.5)*C,z=(j+.5)*C,d=Math.hypot(x-pos.x,z-pos.z);if(d<R+4&&seVe(x,z,3.2))orden[n++]=Math.floor(d*10)*4096+(i-i0)*64+j-j0}
    orden.subarray(0,n).sort();
    for(let k=0;k<n;k++){const v=orden[k]%4096,q=mallas[orden[k]/40960<CERCA?0:1];if(q.n<MAX)q.c.setXY(q.n++,(v>>6)+i0,(v&63)+j0)}
-   for(const q of mallas){q.g.instanceCount=q.n;q.o.visible=q.n>0;q.g.setDrawRange(0,Math.ceil(q.total*parte/3)*3);q.c.needsUpdate=true}
+   for(const q of mallas){q.g.instanceCount=q.n;q.o.visible=q.n>0;q.g.setDrawRange(0,Math.min(q.total,Math.ceil(q.total*parte/3)*3));q.c.needsUpdate=true}
   }
   return {centro,alto,reparte,get matas(){return Math.round((mallas[0].n+mallas[1].n)*porCasilla*entreNiveles(1))}}
  })();

@@ -71,7 +71,7 @@ void main(){int f=int(vF.x+.5);float t=vF.y,s=vF.z,r=length(q),a=0.,adit=vC.a;ve
   const i=n++*4,a=tono(col),b=tono(claro);
   S[i]=x;S[i+1]=y;S[i+2]=z;S[i+3]=tam;J[i]=ex;J[i+1]=ey;J[i+2]=ez;J[i+3]=ew;C[i]=a.r;C[i+1]=a.g;C[i+2]=a.b;C[i+3]=alfa;K[i]=b.r;K[i+1]=b.g;K[i+2]=b.b;K[i+3]=suma;F[i]=FORMA[tipo];F[i+1]=u;F[i+2]=sem;F[i+3]=giro
  }
- const NP=mobile?330:900,P=Array.from({length:NP},()=>({v:0,p:V.de(),d:V.de()}));let sig=0,cuanto=mobile||LIGERO?.55:.75;
+ const NP=mobile?330:900,P=Array.from({length:NP},()=>({v:0,p:V.de(),d:V.de()}));let sig=0,cuanto=1;DETALLE.oye(()=>{cuanto=(mobile||LIGERO?.55:.75)*DETALLE.efectos});
  // Lo que tapa o deslumbra va flojo: en una pelea lo primero es ver a los dos
  const FLOJO={humo:.42,brillo:.55,anillo:.6,viento:.7,espuma:.7};
  // Suelta una partícula que vive sola. o: {v:{x,y,z}, vida, crece, cae, frena, alfa, suma, giro, gira, estira, plano:{x,y,z}, rebota, revuelve}

@@ -2,6 +2,20 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Más calidades, ajustes sueltos y una prueba de esfuerzo (v64)
+
+Medido en un navegador sin tarjeta gráfica: vale para memoria, parones y lo que se dibuja, no para los FPS de un aparato de verdad.
+
+- **Texturas comprimidas en el móvil (ASTC)**: el suelo, las plantas y la corteza ocupan en la tarjeta 5,2 MB en vez de 22,7, y la tarjeta mueve menos datos por punto. Si el aparato no las lee, se usan las de siempre. Los archivos `aventura/recursos/*.astc` se rehacen con `modelado/texturas/` (ver `PARA-IA.md`). La versión móvil pesa 7 MB más.
+- **Calidades «Muy baja» y «Automática»** (`gui/perfiles.js`). «Muy baja» es «Baja» con menos nitidez, bosque, hierba, detalle y adornos. «Automática» elige por la gráfica, mira unos minutos cómo va y corrige para la próxima vez que se abra; nunca cambia a mitad del juego. Quien no ha elegido nada va en automática.
+- **Ajustes sueltos** encima de cualquier calidad: distancia del bosque, hierba, detalle de los personajes, adornos de los ataques y límite de 40 FPS. Se aplican al momento (`DETALLE`, `recursos.js`). Los avisos de los ataques, las zonas de golpe y la IA no dependen de ellos.
+- **Prueba de esfuerzo** (Ajustes → Pruebas, `gui/esfuerzo.js`): siempre las mismas seis escenas, con FPS, cuadros peores y tirones de cada una, y la prueba anterior al lado. Va en «Copiar diagnóstico». Deja la partida donde estaba; si empieza una escena de la historia o se sale del juego, se cancela.
+- **Calor (app de Android)**: si el teléfono avisa de que se calienta, el juego baja la calidad poco a poco antes de que el sistema lo frene. Se puede quitar en Ajustes. Hace falta Android 10.
+- **Si quien no llega es el procesador** y no el dibujo, los personajes del fondo se mueven menos veces por segundo desde más cerca. El jugador y los rivales, nunca.
+- **Contador «Detallado»**: gráfica de los últimos 300 cuadros con los tirones marcados, personajes a la vista, partículas, trozos de suelo y calor.
+- **Empezar la pelea del jefe**: de 143–160 ms a 121–139. La voz que solo usa un personaje se prepara cuando él pelea, y los botones táctiles ya no miden la pantalla uno por uno.
+- **Memoria**: ocho peleas seguidas, ocho contra el jefe, 17 personajes cambiados tres veces, menús y paseo. Mallas, texturas, programas y objetos de la página no crecen. No había fugas.
+
 ## Menos trabajo por cuadro, sobre todo en las peleas (v63)
 
 Medido antes y después con el mismo guion, en un navegador sin tarjeta gráfica (cuenta lo que se dibuja y lo que tarda el procesador; los FPS de un equipo de verdad no se pueden medir así).

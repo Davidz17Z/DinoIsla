@@ -8,7 +8,8 @@ const TACTIL=(()=>{
   todos:{ligero:[76,74,112,112],guardia:[184,50,78,78],salta:[170,138,78,78],esquiva:[262,96,78,78],mov0:[210,214,130,52],mov1:[72,214,130,52],mov2:[210,274,130,52],mov3:[72,274,130,52],concentra:[72,332,112,44]}
  },NOMBRE={ligero:'Golpear',poder:'Poder',guardia:'Defensa',salta:'Saltar',esquiva:'Esquivar',mov0:'Ataque 1',mov1:'Ataque 2',mov2:'Ataque 3',mov3:'Ataque 4',concentra:'Lento',palanca:'Palanca'};
  // Tamaño físico parecido en todas las pantallas: crece poco en las tabletas, y todo queda pegado a la esquina, al alcance del pulgar
- const u=()=>clamp(Math.min(innerWidth,innerHeight)/412,.82,1.3)*cfg.tam*(cfg.modo==='todos'&&innerWidth<innerHeight?.88:1),lado=()=>cfg.mano==='izq'?'left':'right',otro=()=>cfg.mano==='izq'?'right':'left';
+ let AN=innerWidth,AL=innerHeight;addEventListener('resize',()=>{AN=innerWidth;AL=innerHeight},{capture:true});   // preguntarlo por cada botón obligaba a recolocar la página cada vez
+ const u=()=>clamp(Math.min(AN,AL)/412,.82,1.3)*cfg.tam*(cfg.modo==='todos'&&AN<AL?.88:1),lado=()=>cfg.mano==='izq'?'left':'right',otro=()=>cfg.mano==='izq'?'right':'left';
  function sitio(q,modo=cfg.modo){const [x,y,w,h]=SITIOS[modo][q],s=cfg.sitios[modo]?.[q]||{},k=s.k||1;return {x:s.x??x,y:s.y??y,w:w*k,h:h*k}}
  function pon(o,q,modo){const s=sitio(q,modo),k=u();o.style.setProperty('--u',(k*s.h/SITIOS[modo||cfg.modo][q][3]).toFixed(3));Object.assign(o.style,{width:s.w*k+'px',height:s.h*k+'px',left:'auto',right:'auto',bottom:(s.y-s.h/2)*k+'px'});o.style[lado()]=(s.x-s.w/2)*k+'px'}
  // Los de explorar comparten sitio con los de pelear: esquivar siempre está donde la defensa. Van dentro de #hud, así que se dan en píxeles desde arriba

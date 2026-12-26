@@ -311,6 +311,10 @@ public class MainActivity extends Activity {
             return Math.round(d.getRefreshRate()) + " Hz ahora, máximo " + Math.round(hz()) + " Hz · la app va a " + vigila.cuenta() + " · Android " + Build.VERSION.RELEASE + " · ahorro de batería " + (e.isPowerSaveMode() ? "sí" : "no")
                 + (Build.VERSION.SDK_INT >= 29 ? " · calor " + e.getCurrentThermalStatus() + " de 6" : "");
         }
+        // Cuánto se calienta, de 0 a 6 (Android 10 o más; si no lo dice, 0): con calor, el juego baja la calidad antes de que el teléfono se frene solo
+        @JavascriptInterface public int calor() {
+            return Build.VERSION.SDK_INT >= 29 ? getSystemService(PowerManager.class).getCurrentThermalStatus() : 0;
+        }
         // Lo pide la página si se corta la gráfica (aventura/cortes.js) o si no puede abrirse (aventura/carga.html)
         @JavascriptInterface public boolean reabre(String que) { return hasWindowFocus() && reinicia(que); }
         // Por qué se cerró la última vez, si no lo cuenta la propia página. Solo se dice una vez

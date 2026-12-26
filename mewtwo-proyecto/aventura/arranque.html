@@ -17,6 +17,10 @@ if(__MOVIL__){let q='';try{q=JSON.parse(localStorage.getItem('mewtwoGraficos'))?
  const listas=window.IMAGENES_AVENTURA={},respira=()=>new Promise(f=>setTimeout(f,0));
  // Los sonidos vienen escritos en letras dentro de la página: se pasan a archivos de verdad y se sueltan las letras (eran 30 MB ocupados siempre)
  const archivos=window.ARCHIVOS_AVENTURA=new Map(),sonidos=(async()=>{for(const s of document.querySelectorAll('script[id^="archivo-"]'))try{archivos.set(s.id.slice(8),await (await fetch(s.dataset.de||'data:audio/mpeg;base64,'+s.textContent)).blob());s.remove()}catch{}})();
+ // Texturas ya comprimidas, si la gráfica las sabe leer: entonces los dibujos sin comprimir de lo mismo ni se abren
+ const hechas=window.TEXTURAS_AVENTURA=new Map(),deTextura=[...document.querySelectorAll('script[data-textura]')];
+ if(deTextura.length){let sabe=false;try{const l=document.createElement('canvas');l.width=l.height=1;const g=l.getContext('webgl2');sabe=!!g?.getExtension('WEBGL_compressed_texture_astc');g?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
+  await Promise.all(deTextura.map(async s=>{if(sabe)try{hechas.set(s.dataset.textura,new Uint8Array(await (await fetch(s.dataset.de||'data:application/octet-stream;base64,'+s.textContent)).arrayBuffer()));document.querySelector('script[data-imagen="'+s.dataset.textura+'"]')?.remove()}catch(e){hechas.delete(s.dataset.textura);console.warn('No se abre la textura '+s.dataset.textura,e)}s.remove()}))}
  await Promise.all([...document.querySelectorAll('script[data-imagen]')].map(async s=>{
   try{
    const i=new Image();i.src=s.dataset.de||'data:image/webp;base64,'+s.textContent;await i.decode();
@@ -29,7 +33,7 @@ if(__MOVIL__){let q='';try{q=JSON.parse(localStorage.getItem('mewtwoGraficos'))?
  const mapa=localStorage.getItem('aventura-mapa');window.DATOS_AVENTURA=new Map();window.SITIOS_AVENTURA=new Set([...document.querySelectorAll('script[data-datos]')].map(s=>s.dataset.datos));
  for(const s of document.querySelectorAll('script[data-datos]')){if(s.dataset.datos===mapa)try{DATOS_AVENTURA.set(mapa,new Uint8Array(await (await fetch(s.dataset.de||'data:application/octet-stream;base64,'+s.textContent)).arrayBuffer()))}catch(e){console.warn('No se abre el sitio '+mapa,e)}s.remove()}
  for(const s of document.querySelectorAll('script[data-juego]')){await respira();const n=document.createElement('script');if(s.dataset.de){n.src=s.dataset.de;const ya=new Promise((si,no)=>{n.onload=si;n.onerror=()=>no(Error('No se abre '+n.src))});s.remove();document.body.append(n);await ya}else{n.textContent=s.textContent;s.remove();document.body.append(n)}n.remove()}   // «data-de»: en la app, lo mismo en un archivo aparte (herramientas/app.mjs)
- for(const n in listas)delete listas[n];   // ya están en la tarjeta gráfica
+ hechas.clear();for(const n in listas)delete listas[n];   // ya están en la tarjeta gráfica
  window.juegoPuesto=true
 })().catch(e=>window.cargaFalla?.(e?.message||'no se abre'));
 </script>

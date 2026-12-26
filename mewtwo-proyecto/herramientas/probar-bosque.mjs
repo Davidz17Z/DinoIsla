@@ -229,6 +229,13 @@ async function probar(parte) {
     comprueba(!r.errores.length && r.dice[0] === 'Lumo: Hola, Lumo.' && r.dice[1] === '???: Hola. Ven.', 'el guion le pone y le quita el nombre: ' + JSON.stringify(r.dice)); await p.evaluate(() => prota.bautiza('Astreo'));
     await p.evaluate(() => togglePause(true)); await p.waitForTimeout(100); await p.evaluate(() => [...document.querySelectorAll('#menuLista button')].find(b => b.textContent === 'Ajustes').click()); await p.waitForTimeout(450); await p.evaluate(() => { MENU.capitulo('Pruebas'); document.getElementById('verNombre').scrollIntoView({block: 'center'}); }); await p.waitForTimeout(100); await foto('modo-prueba');
     comprueba(await p.evaluate(() => { const a = document.getElementById('verPrueba'), b = document.getElementById('verNombre'), ve = e => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }, r = [ve(a), ve(b), a.value === '1', b.value === 'Astreo']; a.value = '0'; a.onchange({target: a}); r.push(!prota.prueba, !b.checkVisibility()); a.value = '1'; a.onchange({target: a}); r.push(prota.prueba, b.checkVisibility()); togglePause(false); return r.every(Boolean); }), 'el modo prueba se enciende y se apaga en Ajustes');
+    const perfil = await p.evaluate(() => {
+      const era = localStorage.getItem('mewtwoGraficos'), g = {...gfx}, D = {...DETALLE}, b = t => [...document.querySelectorAll('#gfxBox .presets button')].find(x => x.textContent === t), on = () => [...document.querySelectorAll('#gfxBox .presets .on')].map(x => x.textContent).join();
+      togglePause(true); b('Muy baja').click(); const r = [on()]; document.getElementById('gfxApply').click(); const l = JSON.parse(localStorage.getItem('mewtwoGraficos')); r.push(l.perfil, l.preset, DETALLE.hierba === PERFILES.MINIMA.hierba, vegetacion.hierba.matas > 0);
+      b('Automática').click(); r.push(on(), PERFILES.ORDEN.includes(PERFILES.deEntrada())); b('Media').click(); r.push(on(), PERFILES.elegido, document.querySelector('[data-k="hierba"]').value);
+      document.getElementById('gfxApply').click(); r.push(DETALLE.hierba); Object.assign(gfx, g); DETALLE.pon(D); if (era === null) localStorage.removeItem('mewtwoGraficos'); else localStorage.setItem('mewtwoGraficos', era); resize(); RENDIMIENTO.reinicia(); togglePause(false); return r;
+    });
+    comprueba(JSON.stringify(perfil) === JSON.stringify(['Muy baja', 'minima', 'baja', true, true, 'Automática', true, 'Media', '', '1', 1]), 'calidades «Muy baja» y «Automática», y vuelta a una normal: ' + JSON.stringify(perfil));
   };
   if (tramo(2)) {
   await historia();

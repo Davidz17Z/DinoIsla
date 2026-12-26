@@ -106,7 +106,7 @@ const SONIDO_PELEA=(()=>{
  function calla(){for(const q of bucles.values())try{q.s.stop()}catch{}bucles.clear();if(filtro)filtro.frequency.value=19000;tapado=null;musica.animo?.(null)}
  // Fabricarlos lleva un momento: se hace mientras se pasea, a ratos muy cortos, y lo que falte al preparar la pelea; nunca en mitad de un golpe
  const voz=()=>{for(const k in MEW_VOZ)mewVoiceSample(k)};
- function prepara(que){if(!audio||!master)return;for(const n of que||Object.keys(R))dame(n,false,true);for(const n in B)dame(n,true,true);voz();graba??=abreGrabaciones()}
+ function prepara(que,quien){if(!audio||!master)return;for(const n of que||Object.keys(R))dame(n,false,true);for(const n in B)dame(n,true,true);if(!quien||quien.includes('mewtwo'))voz();graba??=abreGrabaciones()}
  (async()=>{
   while(!audio||!master||audio.state!=='running')await espera(1500);await espera(4000);
   for(const [l,q] of [[R,false],[B,true]])for(const n in l){const c=(q?'~':'')+n;if(hechos.has(c))continue;const d=crudos.get(c)||await aRatos(muestras(n,q));if(!hechos.has(c))guarda(c,d);await espera(20)}
