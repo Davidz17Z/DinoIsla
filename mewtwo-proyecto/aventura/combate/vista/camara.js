@@ -2,7 +2,7 @@
 // Pokémon, algo a un lado, y mira entre él y el rival; se aleja si se separan, se acerca y se inclina un instante en los golpes grandes y en los
 // choques, y nunca cambia hacia dónde se mueve el jugador. En Ajustes de la pelea se puede suavizar o quitar del todo.
 const CAMARA_PELEA=(()=>{
- const foco=vec(),mira=vec(),A=vec(),D=vec(),B=vec();let lejos=0,alza=0,entra=0,golpe=0,ladea=0,ladeaA=0,libre=9,nueva=true,tiembla=0,fov=0,guia=1,anda=0;
+ const foco=vec(),mira=vec(),A=vec(),D=vec(),B=vec();let lejos=0,alza=0,mole=0,entra=0,golpe=0,ladea=0,ladeaA=0,libre=9,nueva=true,tiembla=0,fov=0,guia=1,anda=0;
  const guardada=()=>{try{return localStorage.getItem('mewtwo-pelea-camara')||''}catch{return ''}};let modo=['cine','suave','quieta'].includes(guardada())?guardada():matchMedia('(prefers-reduced-motion:reduce)').matches?'suave':'cine';
  const fuerza=()=>modo==='cine'?1:modo==='suave'?.35:0,ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
  function golpea(k,lado=0){golpe=Math.max(golpe,k*.6*fuerza());ladeaA=clamp(lado,-1,1)*.045*k*fuerza()}
@@ -25,7 +25,9 @@ const CAMARA_PELEA=(()=>{
   if(nueva)foco.copy(A);else foco.lerp(A,1-Math.exp(-dt*(ver?9:10+16*Math.min(2,foco.distanceTo(A)))));   // cuanto más se aleja (una embestida, un golpe que lo lanza), más deprisa va detrás
   const s=Math.sin(camYaw),c=Math.cos(camYaw),tapa=otro&&!ver?clamp((alto-otro.alto*.8-Math.max(0,dv-.6))/alto)*clamp(1.5-d*.16):0,hombro=ver?0:(portrait?.14:.44)*Math.sqrt(tam)*Math.max(clamp(d/2.2,.45,1),.45+.95*tapa);   // si el rival es más bajo, el propio cuerpo lo taparía: más a un lado y más desde arriba
   mira.copy(foco);
-  alza=nueva?tapa:lerp(alza,tapa,1-Math.exp(-dt*3));const pi=clamp(camPitch+.09+.12*cerca+.24*alza,-.4,1.1);D.set(s*Math.cos(pi),Math.sin(pi),c*Math.cos(pi));let L=lejos*(1-.1*golpe);
+  // Un rival enorme no cabe mirando al frente: la cámara baja un poco y mira hacia arriba (más mientras baja del cielo)
+  {const q=otro&&!ver?.17*clamp((otro.alto-3.4)/2)+.12*clamp((b.jefe?.llega||0)*1.2):0;mole=nueva?q:lerp(mole,q,1-Math.exp(-dt*2.2))}
+  alza=nueva?tapa:lerp(alza,tapa,1-Math.exp(-dt*3));const pi=clamp(camPitch+.09+.12*cerca*(1-4*mole)+.24*alza-mole,-.4,1.1);mira.y+=mole*3.4;D.set(s*Math.cos(pi),Math.sin(pi),c*Math.cos(pi));let L=lejos*(1-.1*golpe);
   const lado=hombro*(nueva||ver?1:clamp(libre/L,.3,1));mira.x+=c*lado;mira.z-=s*lado;   // si algo obliga a acercar la cámara, también se arrima menos a un lado
   // El jugador no sale de la parte central de la pantalla, pase lo que pase: si se escaparía, la mira va con él
   if(!ver){const l=nueva?L:Math.min(L,libre),q=Math.tan(cam.fov*Math.PI/360)*l,sp=Math.sin(pi),cp=Math.cos(pi),ex=mira.x-x.P.x,ey=mira.y-(x.P.y-base+alto*.55),ez=mira.z-x.P.z,de=ex*c-ez*s,ar=ey*cp-(ex*s+ez*c)*sp,m=q*cam.aspect*(portrait?.42:.34),a=clamp(de,-m,m)-de,h=clamp(ar,-q*.3,q*.42)-ar;mira.x+=c*a-s*sp*h;mira.z+=-s*a-c*sp*h;mira.y+=cp*h}

@@ -41,7 +41,7 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
     `cambiaMapa(id)` guarda y recarga. Cada mapa tiene su partida. No escribas coordenadas de un mapa fuera de su ficha.
   - **Ir de un mapa a otro**: `viajes.js` y `MAPA.puertas`. La cueva (`mapas/cueva.js`) es un mapa con `dentro`: su roca sale de `modelado/cueva/` y sus reglas están en `CAVE_DESIGN_GUIDELINES.md`.
     Dentro, usa `DENTRO`, `MAPA.dPared(x, z)` y `CUEVA_.techo(x, z)`; nada de hierba, sol ni cielo.
-  - **Jefes**: `combate/datos/jefes.json` (fases, vida, curva de la música). `PELEA.o.jefe` es su nombre en ese archivo.
+  - **Jefes**: `combate/datos/jefes.json` (fases, vida, curva de la música). `PELEA.o.jefe` es su nombre en ese archivo. `privado/combate/jefes.json` cambia lo que nombre de cada uno (el rival, las fases). `entrada` (segundos): si vuela, llega bajando del cielo.
   - **Piezas naturales** (`naturaleza.js`): rocas en capas, flores, nenúfares, tocones… y cómo repartirlas (`grupos`). Un mapa las usa en `detalla`, después de `siembra`, sin mover lo que ya había; `forma.talla` da el relieve fino.
     `herramientas/mapa-revisa.mjs` dice si algo flota, estorba o no se alcanza.
   - **El agua puede estar a varias alturas**: usa `terreno.nivel(x, z)` y `terreno.hondo(x, z)` (más de 0 es bajo el agua), nunca «altura menor que 0».
@@ -58,7 +58,7 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
     Los sonidos nuevos se escriben en `HACE`, o en `GRABADO` si son un archivo. `ambiente.volumen` lo baja en las escenas. `musica.js` lleva la música y `vida.js` hojas, luciérnagas y pájaros.
   - **Luz calculada** (`horno.js`): sombras de hojas y claridad del cielo en el suelo, hechas antes con `herramientas/hornea-luz.mjs`. **Si cambias los árboles, rocas o terreno de `mapas/inicial.js`, deja de valer**: el juego lo
     nota (`horno.listo` es falso y la luz se hace como antes) y hay que recalcularla; pasos en `modelado/bosque/LEEME.md`. `MAPA.semilla` hace que todas las calidades tengan los mismos árboles.
-  - **Música**: `SITIOS` en `musica.js` dice qué piezas suenan en cada zona; se leen a la vez que suenan (`flujoDe`). Los golpes grabados están en la tabla `GRABA` de `combate/vista/sonido.js`. La del jefe cambia con la pelea: `musica-viva.js` (trozos y momentos), `modelado/musica/jefe.py` (cómo se hacen) y `combate/vista/jefe.js` (qué toca en cada momento).
+  - **Música**: `SITIOS` en `musica.js` dice qué piezas suenan en cada zona; se leen a la vez que suenan (`flujoDe`). Los golpes grabados están en la tabla `GRABA` de `combate/vista/sonido.js`. La del jefe cambia con la pelea: `musica-viva.js` (trozos, momentos y velocidades; un archivo por trozo y velocidad; **no ponerle sonidos encima**, el autor no los quiere), `modelado/musica/jefe.py` (cómo se hacen) y `combate/vista/jefe.js` (qué toca en cada momento y a qué velocidad).
   - **Archivos de la aventura** (`aventura/recursos/`): texturas, sonidos y música. Cómo entran y cómo se leen: `recursos.js` y `arranque.html`. Apunta el origen y la licencia de lo nuevo en
     `recursos/CREDITOS.md` y en `creditos.js`. Una textura del suelo nueva debe tener la misma claridad media que las demás (ver `modelado/bosque/junta.py`).
   - El terreno del bosque de prueba no debe cambiar: `probar-bosque.mjs` prueba en él todo lo de la aventura, y `probar-mapa.mjs` prueba el bosque inicial.

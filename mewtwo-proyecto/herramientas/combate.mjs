@@ -5,12 +5,15 @@ import vm from 'node:vm';
 
 export const NUCLEO = ['base', 'estadisticas', 'habilidades', 'choques', 'entorno', 'cuerpos', 'estados', 'impactos', 'movimientos', 'ataques', 'capacidades', 'ia', 'jefe', 'batalla'].map(m => `combate/nucleo/${m}.js`);
 
-// Junta aventura/combate/datos/*.json (y las especies de privado/, si hay) y revisa que todo lo que se nombra exista.
+// Junta aventura/combate/datos/*.json (y las especies y los jefes de privado/, si hay) y revisa que todo lo que se nombra exista.
 export function datosCombate(raiz, privado = null) {
   const dir = path.join(raiz, 'aventura/combate/datos'), lee = f => JSON.parse(fs.readFileSync(f, 'utf8')), d = {};
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) { const j = lee(path.join(dir, f)); delete j.nota; d[f.slice(0, -5)] = j; }
   const suyas = privado && path.join(privado, 'combate/especies.json');
   if (suyas && fs.existsSync(suyas)) Object.assign(d.especies, lee(suyas));
+  // y los jefes: privado/combate/jefes.json cambia lo que nombre de cada pelea (el rival, sus fases…), sin tocar los de aquí
+  const jefes = privado && path.join(privado, 'combate/jefes.json');
+  if (jefes && fs.existsSync(jefes)) for (const [id, j] of Object.entries(lee(jefes))) d.jefes[id] = {...d.jefes[id], ...j};
   d.tipos = lee(path.join(raiz, 'datos/combate.json')).tipos.tabla;
   const mal = [], tipo = t => t === 'propio' || d.elementos[t];
   for (const [id, m] of Object.entries(d.movimientos)) {
@@ -43,6 +46,7 @@ export function datosCombate(raiz, privado = null) {
   for (const [id, o] of Object.entries(d.objetos)) if (!d.materiales[o.material]) mal.push(`objeto ${id}: no existe el material «${o.material}»`);
   for (const [mapa, l] of Object.entries(d.escenarios)) for (const e of l) for (const o of e.objetos || []) if (!d.objetos[o]) mal.push(`escenario ${mapa}/${e.id}: no existe el objeto «${o}»`);
   for (const [id, j] of Object.entries(d.jefes || {})) for (const [i, f] of j.fases.entries()) { for (const m of f.movimientos) if (!d.movimientos[m]) mal.push(`jefe ${id}, fase ${i + 1}: no existe el movimiento «${m}»`); if (!d.climas[f.clima]) mal.push(`jefe ${id}, fase ${i + 1}: no existe el tiempo «${f.clima}»`); }
+  for (const [id, j] of Object.entries(d.jefes || {})) for (const q of [j.yo, ...privado ? [j.rival] : []]) if (!d.especies[q]) mal.push(`jefe ${id}: no existe la especie «${q}»`);
   if (mal.length) throw new Error('Datos del combate con errores:\n  · ' + mal.join('\n  · '));
   return d;
 }

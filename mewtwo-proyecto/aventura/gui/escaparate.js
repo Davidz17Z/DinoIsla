@@ -38,7 +38,7 @@ const ESCAPARATE=(()=>{
   const k=clave(id,forma);if(caras.has(k))return copia(caras.get(k));const N=256,o=document.createElement('canvas');o.width=o.height=N;
   try{
    const {s,camara,fondo,suelo,anillos}=monta(),a=actor(id,forma),ven=[...actores.values()].filter(q=>q.sitio.visible),bg=s.background;for(const q of ven)q.sitio.visible=false;a.sitio.visible=true;a.sitio.rotation.y=0;for(let i=0;i<26;i++)vive(a,1/30);   // lo que tarda en acabar el primer parpadeo
-   for(const m of [fondo,suelo,...anillos])m.visible=false;s.background=new T.Color(ESTILO.C.azul);const p=cabeza(a),h=a.ficha.altura,W=canvas.width,H=canvas.height,n=Math.min(N,W,H),lejos=h*(RETRATO_LEJOS[id]||1.75),sombras=renderer.shadowMap.enabled;
+   for(const m of [fondo,suelo,...anillos])m.visible=false;s.background=new T.Color(ESTILO.C.azul);const p=cabeza(a),h=a.ficha.altura,W=canvas.width,H=canvas.height,n=Math.min(N,W,H),lejos=h*(RETRATO_LEJOS[id]||a.ficha.retrato||1.75),sombras=renderer.shadowMap.enabled;
    camara.clearViewOffset();camara.aspect=1;camara.fov=26;camara.updateProjectionMatrix();camara.position.set(p.x+lejos*.42,p.y+h*.1,p.z+lejos*.9);camara.lookAt(p.x,p.y+h*(RETRATO_SUBE[id]||0),p.z);
    renderer.setScissorTest(true);renderer.setViewport(0,0,n,n);renderer.setScissor(0,0,n,n);renderer.shadowMap.needsUpdate=true;dibujaLimpio(s,camara);o.getContext('2d').drawImage(canvas,0,H-n,n,n,0,0,N,N);
    renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);a.sitio.visible=false;for(const q of ven)q.sitio.visible=true;for(const m of [fondo,suelo,...anillos])m.visible=true;s.background=bg;devuelve();caras.set(k,o)

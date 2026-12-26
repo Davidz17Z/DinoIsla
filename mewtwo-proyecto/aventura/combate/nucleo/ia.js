@@ -180,10 +180,11 @@ if(r.d>alcanceCuerpo+.25){q=hacia;corre=r.d>3.2}if(r.d<alcanceCuerpo+(MOVS[b.res
     case 'guardia':o.guardia=true;break;
     case 'busca':case 'cubre':case 'centro':{const d=V.resta(p.meta,l.p),n=Math.hypot(d.x,d.z);if(n>.5){q=V.norm(V.de(d.x,0,d.z));corre=n>3}else if(p.que==='cubre')o.respira=l.rec.energia<70;break}
    }
-   // Quien vuela no se queda encima de la cabeza del rival: desde ahí ni acierta ni se le ve
+   // «remonta» (anatomias.json): de vez en cuando se levanta un rato y pelea desde ahí, a esa altura
+  // Quien vuela no se queda encima de la cabeza del rival: desde ahí ni acierta ni se le ve
    if(l.vuela&&!l.suelo&&!a&&l.p.y-r.pies>r.de.alto*.8&&V.plano(l.p,r.p)<2.6){q=V.norm(V.suma(V.esc(hacia,-1),lado,.7));o.corre=false}
    if(q&&(!M.tDir||b.t>=M.tDir)){M.tDir=b.t+.07;M.sigue=rumbo(q,corre)}if(q){o.mx=M.sigue.x;o.mz=M.sigue.z;o.corre=corre&&l.rec.aguante>25}
-   if(l.vuela){const alto=l.p.y-l.flota-E.suelo(l.p.x,l.p.z);if(l.suelo){if(!a&&r.pies-l.p.y>1.4&&az()<.03)o.salta=true}else{o.sube=r.pies-l.p.y>.6||alto<1&&M.estrategia==='distancia'&&l.rec.aguante>35;o.baja=!o.sube&&(alto>2.2||l.rec.aguante<30)}}
+   if(l.vuela){const alto=l.p.y-l.flota-E.suelo(l.p.x,l.p.z);if(l.suelo){if(!a&&r.pies-l.p.y>1.4&&az()<.03)o.salta=true;else if(A.remonta&&!a&&b.t>(M.vuela||0)+5&&l.rec.aguante>60&&az()<.012){o.salta=true;M.vuela=b.t+2.5+3*az()}}else if(A.remonta&&b.t<M.vuela&&l.rec.aguante>25){o.sube=alto<A.remonta;o.baja=false}else{o.sube=r.pies-l.p.y>.6||alto<1&&M.estrategia==='distancia'&&l.rec.aguante>35;o.baja=!o.sube&&(alto>2.2||l.rec.aguante<30)}}
    else if(!l.suelo&&l.saltos===0&&0)o.salta=false
   }
   function pasa(){

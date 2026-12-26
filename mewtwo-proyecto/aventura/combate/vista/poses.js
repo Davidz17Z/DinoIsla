@@ -144,6 +144,18 @@ const POSES=(()=>{
   for(const n of ['paz-mental','amnesia','danza-espada','agilidad','corpulencia','defensa-ferrea','refugio','pulimento','poder-cosmico'])Q[n]=calma;
   for(const n of ['psiquico','pozo-astral'])Q[n]=mente;Q.terremoto=pisa;Q['ataque-rapido']=Q['velocidad-extrema']=Q.picotazo=corre;for(const n in Q)P[n+C4]=Q[n]
  }
+ // ---- un ave grande y zancuda: las alas las mueve su propia animación; aquí, el cuerpo, el cuello y de dónde sale cada ataque ----
+ {const Z='@zancuda',Q={
+   'ala-1':{pre:{t:[-.05,-.4,.06],p:.3},da:{t:[.16,.5,-.1],c:[.05,-.3,0],b:[0,0,.03]},fin:{t:[.1,.35,0]}},'ala-2':{pre:{t:[-.05,.4,-.06],p:.3},da:{t:[.16,-.5,.1],c:[.05,.3,0],b:[0,0,.03]},fin:{t:[.1,-.35,0]}},
+   'ala-suelo':{pre:{t:[-.32,0,0],c:[-.12,0,0],p:.1,b:[0,.05,0]},da:{t:[.42,0,0],c:[-.2,0,0],p:1},fin:{t:[.3,0,0],p:.8}},'garra-alta':{pre:{t:[-.2,0,0],p:.5},da:{t:[-.42,0,0],c:[.25,0,0],b:[0,.05,.05]},fin:{t:[-.1,0,0],p:.4}},
+   'garra-aire':{pre:{t:[-.2,0,0],c:[.15,0,0]},da:{t:[-.5,0,0],c:[.4,0,0]},fin:{t:[-.1,0,0]}},caida:{pre:{t:[-.2,0,0]},da:{t:[-.4,0,0],c:[.3,0,0]},fin:{p:.6}},
+   'vuelo-rasante':{pre:({u})=>({t:[-.25*u,0,0],p:.9*u,b:[0,0,-.03]}),da:{t:[.62,0,0],c:[-.3,0,0],b:[0,-.02,0]},fin:{t:[-.2,0,0],p:.4}},
+   'plumas-doradas':{sale:'estrella',pre:({u})=>({t:[-.26*E(u),0,0],c:[.05,0,0],b:[0,.02*u,0]}),da:{t:[.34,0,0],c:[-.22,0,0],b:[0,0,.03]},fin:{t:[.12,0,0]}},'fuerza-lunar':{sale:'arriba',pre:({carga})=>({t:[-.2,0,0],c:[-.25,0,0],v:.01*carga}),da:{t:[.3,0,0],c:[-.15,0,0]},fin:{t:[.1,0,0]}},
+   'haz-del-pecho':{sale:'estrella',pre:({u})=>({t:[.18*E(u),0,0],c:[.3*E(u),0,0],p:.5*u,v:.012*u}),da:({t})=>({t:[-.3,0,0],c:[-.05,0,0],p:.4,v:.018,b:[0,0,-.02*Math.min(1,t*2)]}),fin:{t:[.25,0,0],c:[.35,0,0],p:.7}},
+   'gran-vendaval':{sale:'estrella',pre:({u})=>({t:[-.3*E(u),0,0],b:[0,.03*u,0]}),da:({u})=>({t:[.35*s(u*TAU+.6),0,0],c:[-.2,0,0],p:.4}),fin:{t:[.15,0,0]}},
+   proteccion:{sale:'estrella',pre:{t:[.12,0,0],c:[.35,0,0],p:.4},da:({t})=>({t:[.16+.01*s(t*4),0,0],c:[.5,0,0],p:.6}),fin:{t:[-.1,0,0]}},'poder-cosmico':{pre:({u})=>({t:[.15*u,0,0],c:[.35*u,0,0],p:.5*u}),da:{t:[-.2,0,0],c:[-.35,0,0],b:[0,.03,0]},fin:{}},
+   gana:{pre:({t})=>({t:[-.1,0,0],c:[-.12+.03*s(t*1.1),0,0]})}};
+  Q.tornado=Q['gran-vendaval'];for(const n in Q)P[n+Z]=Q[n];for(const n in P)if(!n.includes('@')&&!P[n+Z])P[n+Z]=P[n].sale==='boca'||P[n].sale==='manos'?Q['plumas-doradas']:Q[P[n].base?'garra-alta':'poder-cosmico']}
  // Cómo espera cada uno en guardia, según su cuerpo: listo, no parado como en un paseo
  const ESPERA={
   bipedo:t=>({t:[.1+.025*s(t*2.6),.3,0],c:[-.05,-.22,0],p:.32+.06*s(t*2.6),D:[[.35,-.75,.25],[-.25,.5+.05*s(t*2.6),.75]],I:[[.25,-.6,.6],[-.2,.35+.05*s(t*2.6+.5),.9]]}),
@@ -188,6 +200,7 @@ const POSES=(()=>{
    baja:()=>({g:[-.28,0,0],c:[.25,0,0],...ig([.15,-.85,.55],[0,-.95,.3])}),cae:()=>({t:[.25,0,0],p:1,b:[0,-.04,0]})}
  };SALTO.cuadrupedo={despega:()=>({}),sube:()=>({}),cima:()=>({}),baja:()=>({k:[.05,0,0]}),giro:()=>({k:[.3,0,0],c:[.3,0,0]}),cae:()=>({p:1,k:[.12,0,0]})};   // las patas las pone su propia animación
  SALTO['cuadrupedo-bajo']=SALTO.cuadrupedo;ESPERA['cuadrupedo-bajo']=t=>({c:[-.05,0,0],p:.4+.12*s(t*3)});SALTO.bailarina=SALTO.levita;ESPERA.bailarina=t=>({t:[0,.22,0],c:[-.04,-.18,0],p:.12+.05*s(t*2.2),D:[[.6,-.5,.35],[.1,.25+.06*s(t*2.2),.95]],I:[[.85,-.2,-.1],[.75,.25+.08*s(t*2.2+.8),.35]]});
+ SALTO.zancuda=Object.fromEntries(['despega','sube','cima','baja','giro','cae'].map(k=>[k,()=>k==='cae'?{p:.8}:{}]));ESPERA.zancuda=t=>({t:[.05+.012*s(t*1.7),0,0],c:[.04,0,0],p:.18});   // una zancuda despega y se posa a su manera
  for(const k in SALTO)SALTO[k].giro??=SALTO[k].sube;
  // La de su especie; si no, la de su clase de cuerpo; si no, la de todos (a un cuadrúpedo esa no le vale: usa otra suya)
  return {P,ESPERA,SALTO,de:(m,e,a)=>P[m+'@'+e]||P[m+'@'+a]||(/^cuadrupedo/.test(a)?P[m+C4]||P['casco-1'+C4]:P[m])}

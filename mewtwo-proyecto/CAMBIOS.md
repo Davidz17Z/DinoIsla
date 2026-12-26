@@ -2,6 +2,17 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Un jefe nuevo que vuela, y la música corre al paso de la pelea (v62)
+
+- **Personaje nuevo del autor** (en `privado/`, no va en el repositorio): un ave enorme con sus animaciones y ataques propios. Es el rival de «Combate final (prueba)». `privado/combate/jefes.json` cambia lo que haga falta de cada jefe sin tocar los de aquí.
+- **Anatomía `zancuda`** y sus posturas (`poses.js`): patas largas, a las que se llega desde el suelo. `remonta` (`anatomias.json`): de vez en cuando se levanta un rato y pelea desde el aire.
+- **Movimientos nuevos** (provisionales): `ala-1`, `ala-2`, `ala-suelo`, `garra-alta`, `garra-aire`, `plumas-doradas`, `vuelo-rasante`, `haz-del-pecho`, `gran-vendaval`. Dibujo nuevo `pluma`.
+- **Entrada del jefe**: con `entrada` en sus datos, baja planeando, se posa y abre las alas; mientras, ni pega ni se le pega.
+- **Cámara**: con rivales de más de 3,4 m baja un poco y mira hacia arriba, para que se les vea la cabeza.
+- **Caída propia**: un personaje con `capa.digno` se arrodilla él solo en vez de rodar.
+- **Música del jefe**: fuera los tambores, el redoble, el pulso grave y los latidos. No suena nada encima del tema. Ahora la pieza **cambia de velocidad** con la pelea (72, 78, 84 o 91 pulsos por minuto, mismo tono): sube con los golpes, con cada fase y cuando a alguien le queda poco, y baja si los dos descansan. Cambia al empezar un compás, sin perder el sitio, y aguanta al menos dos. En los cambios de fase el tema se aleja y vuelve de golpe.
+- **Memoria**: la pieza va en un archivo por trozo y velocidad, y solo se abren los que hacen falta.
+
 ## La música del jefe cambia con la pelea, y se oye (v61)
 
 - **Por qué no se oía**: la pieza empezaba con 32 s suaves, casi todo graves que un teléfono no da, y además pasaba por el compresor de los golpes. En la banda que da un teléfono, el ambiente sonaba tan fuerte como ella.

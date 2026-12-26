@@ -3,7 +3,7 @@
 // fuerte. Entre pieza y pieza hay un buen rato de silencio, para que se oiga el bosque. En las escenas se calla. Se quita, o se cambia su volumen, en Ajustes.
 const musica=(()=>{
  const lee=(k,d)=>{try{return localStorage.getItem('aventura-'+k)??d}catch{return d}},guarda=(k,v)=>{try{localStorage.setItem('aventura-'+k,v)}catch{}};
- const VOL={portada:.5,bosque:.38,niebla:.46,altura:.36,pelea:.95,victoria:.85,lugar:.42,claro:.38,sendero:.38,velo:.46,cumbre:.36,agua:.38,hondo:.5,despues:.42,pelea2:.95,coloso:.95,jefe:.95},BUCLE={pelea:[10/3,170/3],pelea2:[40/13,1160/13],coloso:[80/21,2000/21]},CORTAS=new Set(['victoria','lugar']),SITIOS={bosque:['bosque','claro','sendero','portada'],niebla:['niebla','velo'],altura:['altura','cumbre'],cueva:['hondo'],agua:['agua']};   // BUCLE: segundos en que empieza y acaba la vuelta. Un compás es el primer número. jefe: va por trozos (musica-viva.js)
+ const VOL={portada:.5,bosque:.38,niebla:.46,altura:.36,pelea:.95,victoria:.85,lugar:.42,claro:.38,sendero:.38,velo:.46,cumbre:.36,agua:.38,hondo:.5,despues:.42,pelea2:.95,coloso:.95,jefe:.95},BUCLE={pelea:[10/3,170/3],pelea2:[40/13,1160/13],coloso:[80/21,2000/21]},CORTAS=new Set(['victoria','lugar']),SITIOS={bosque:['bosque','claro','sendero','portada'],niebla:['niebla','velo'],altura:['altura','cumbre'],cueva:['hondo'],agua:['agua']};   // BUCLE: segundos en que empieza y acaba la vuelta. Un compás es el primer número. jefe: va por trozos y a varias velocidades (musica-viva.js)
  let si=lee('musica','1')!=='0',fuerte=clamp(+lee('musica-volumen','1')||1,.3,1.8),sale=null,entra=null,baja=null,ahora=null,viene='',vez=0,silencio=5,distinta=0,ultima='',aparta=0,frases=0;
  const abiertas=new Map(),falta=new Set(),flujos=new Map();let sinFlujo=false,sonadas=[],peleas=0,respira=false;
  function abre(){
@@ -20,6 +20,7 @@ const musica=(()=>{
   for(const [m,a,d] of [[1,1,1],[2.002,.34,.55],[3.006,.13,.3],[4.02,.05,.18]]){const o=audio.createOscillator(),e=audio.createGain();o.frequency.value=hz*m;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v*a,t+.012);e.gain.exponentialRampToValueAtTime(1e-4,t+dura*d);o.connect(e);e.connect(g);o.start(t);o.stop(t+dura*d+.05);if(m===1)o.onended=()=>setTimeout(()=>p.disconnect(),100)}
  }
  // Abiertas ocupan mucha memoria: solo se guardan las últimas (y las cortas)
+ const archivo=n=>MUSICA_VIVA[n]?n+'-'+MUSICA_VIVA[n].momentos.lucha[0]+'-0':n,hayMusica=n=>hayArchivo('musica-'+archivo(n)),abreViva=n=>sonidoDe('musica-'+n,{hz:mobile?24000:44100});
  function busca(n){
   const p=abiertas.get(n)||sonidoDe('musica-'+n,{hz:mobile?24000:44100}).catch(e=>{console.warn('No se abre la música '+n,e);return null});abiertas.delete(n);abiertas.set(n,p);
   for(const k of [...abiertas.keys()].filter(k=>!CORTAS.has(k)).slice(0,mobile?-2:-3))abiertas.delete(k);return p
@@ -36,13 +37,13 @@ const musica=(()=>{
  }
  function corta(seg=2){vez++;viene='';if(!ahora)return;const {s,g}=ahora,t=audio.currentTime;ahora=null;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,seg/3);try{s.stop(t+seg*1.6)}catch{}}
  function suelta(b,n,sube,donde){
-  if(MUSICA_VIVA[n]){const g=audio.createGain(),t=audio.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(VOL[n],t+sube);g.connect(donde);const v=musicaViva(MUSICA_VIVA[n],b,g);return {n,g,t,v,s:{stop(f){v.para(f);setTimeout(()=>g.disconnect(),Math.max(0,f-audio.currentTime)*1000+300)}}}}
+  if(MUSICA_VIVA[n]){const g=audio.createGain(),t=audio.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(VOL[n],t+sube);g.connect(donde);const v=musicaViva(n,c=>c===archivo(n)&&b?(q=>{b=null;return Promise.resolve(q)})(b):abreViva(c),g);return {n,g,t,v,s:{stop(f){v.para(f);setTimeout(()=>g.disconnect(),Math.max(0,f-audio.currentTime)*1000+300)}}}}
   const deFlujo=!!b.nodo,s=deFlujo?tocadisco(b):audio.createBufferSource(),g=audio.createGain(),t=audio.currentTime;if(!deFlujo)s.buffer=b;if(BUCLE[n]){s.loop=true;[s.loopStart,s.loopEnd]=BUCLE[n]}
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(VOL[n],t+sube);s.connect(g);g.connect(donde);const va=s.start();s.onended=()=>{g.disconnect();if(ahora?.s===s){ahora=null;silencio=n==='portada'?14:30+Math.random()*35}};
   va?.catch?.(()=>{if(ahora?.s!==s)return;sinFlujo=true;ahora=null;silencio=1});return {n,s,g,t}   // si el navegador no la deja sonar así, se abre entera
  }
  async function pone(n,sube=2.5){
-  if(falta.has(n))return;corta(sube<1?.5:2.5);const yo=++vez;viene=n;const b=await lee1(n)||await busca(n);if(yo!==vez)return;viene='';if(!b){falta.add(n);return}
+  if(falta.has(n))return;corta(sube<1?.5:2.5);const yo=++vez;viene=n;const b=await lee1(n)||await busca(archivo(n));if(yo!==vez)return;viene='';if(!b){falta.add(n);return}
   ultima=n;sonadas=[...sonadas.filter(q=>q!==n),n].slice(-4);distinta=0;frases++;ahora=suelta(b,n,sube,baja)
  }
  // Una frase corta por encima de lo que suene, que mientras tanto se aparta
@@ -56,7 +57,7 @@ const musica=(()=>{
   l=l.map((n,i)=>[n,sonadas.indexOf(n)*10+i]).sort((a,b)=>a[1]-b[1]).map(q=>q[0]);return l[l.length>2&&sonadas.length&&Math.random()<.35?1:0]
  }
  // Contra alguien mucho más fuerte, o de los que se notan al llegar, suena la que pesa; si no, se turnan las otras dos
- const deJefe=()=>{const n=mundo.simula&&typeof PELEA!=='undefined'&&PELEA.b?.jefe?.D.musica;return n&&hayArchivo('musica-'+n)&&!falta.has(n)?n:null};
+ const deJefe=()=>{const n=mundo.simula&&typeof PELEA!=='undefined'&&PELEA.b?.jefe?.D.musica;return n&&hayMusica(n)&&!falta.has(n)?n:null};
  function dePelea(){
   if(deJefe())return deJefe();
   const P=mundo.simula&&typeof PELEA!=='undefined'?PELEA:null,r=P?.rival;let n=peleas++%2?'pelea2':'pelea';if(r&&(r.nivel-P.yo.nivel>=10||P.b?.presencia?.(r)>=.5))n='coloso';
@@ -64,20 +65,13 @@ const musica=(()=>{
  }
  const deLucha=n=>n==='coloso'||n==='pelea'||n==='pelea2'||n==='jefe';
  const enPortada=()=>{const e=document.getElementById('partida');return !!e&&!e.hidden&&e.classList.contains('portada')};
- const P=.25;let animo=null,herido=false,late=0,pum=null;
- // El corazón, cuando a uno le queda poca vida: dos golpes por pulso de la pieza que suene, a su compás. Hecho con números; con armónicos, para que se oiga en un teléfono
- function corazon(){
-  const n=ahora?.n;if(!herido||!(ahora?.v||BUCLE[n])){late=0;return}
-  if(!pum){const q=audio.sampleRate,b=audio.createBuffer(1,q*.7,q),d=b.getChannelData(0);for(const [t0,f0,v] of [[0,58,1],[.27,50,.7]]){let f=0;for(let i=0;i<q*.36;i++){const t=i/q;f+=TAU*f0*(1+.7*Math.exp(-t*26))/q;d[(t0*q|0)+i]+=v*Math.tanh(1.5*(Math.sin(f)+.55*Math.sin(2*f)+.6*Math.sin(3*f)+.45*Math.sin(5*f)+.3*Math.sin(7*f))*Math.exp(-t*13))*Math.min(1,t/.005,(.36-t)/.05)*.8}}pum=b}
-  const u=(ahora.v?ahora.v.compas:BUCLE[n][0])/4,o=ahora.v?ahora.v.origen:ahora.t,t=audio.currentTime;if(late<t)late=o+Math.ceil((t+.05-o)/u)*u;
-  for(;late<t+.5;late+=u){const s=audio.createBufferSource(),g=audio.createGain();s.buffer=pum;g.gain.value=.8;s.connect(g);g.connect(sale);s.onended=()=>g.disconnect();s.start(late)}
- }
+ const P=.25;let animo=null;
  function tic(){
   if(!audio||audio.state!=='running'||document.hidden||!abre())return;const t=audio.currentTime;aparta=Math.max(0,aparta-P);
-  sale.gain.setTargetAtTime(si&&!muted?fuerte:0,t,.3);baja.gain.setTargetAtTime((dialogo.con?.5:1)*(aparta?.15:1)*(ahora?.v&&animo!=null?Math.max(.75,Math.min(1,animo+.1)):animo??1),t,aparta?.12:.8);if(!si||muted)return;ahora?.v?.pasa();corazon();
+  sale.gain.setTargetAtTime(si&&!muted?fuerte:0,t,.3);baja.gain.setTargetAtTime((dialogo.con?.5:1)*(aparta?.15:1)*(ahora?.v&&animo!=null?Math.max(.75,Math.min(1,animo+.1)):animo??1),t,aparta?.12:.8);if(!si||muted)return;ahora?.v?.pasa();
   const n=ahora?.n;
   if(mundo.pelea||mundo.simula){const j=deJefe(),q=viene||n;if(!q&&j&&PELEA.b.luchadores.some(l=>l.ko))return;if(!deLucha(q)||(j?q!==j:q==='jefe'))pone(dePelea(),.15);return}
-  if(deLucha(n)||deLucha(viene)){corta(1.4);if(mobile)abiertas.delete('jefe');silencio=8;respira=true;return}
+  if(deLucha(n)||deLucha(viene)){corta(1.4);abiertas.delete(archivo('jefe'));silencio=8;respira=true;return}
   if(enPortada()){if(!n&&!viene&&(silencio-=P)<=4.5)pone('portada',1);return}
   if(mundo.cine){if(n||viene)corta(2.5);silencio=4;return}
   const z=zona();
@@ -91,11 +85,11 @@ const musica=(()=>{
  function frase(corta){if(!puede()||mundo.pelea)return false;if(corta){if(!hayArchivo('musica-lugar'))return false;remate('lugar')}else pone(elige(zona()));return true}
  document.addEventListener('visibilitychange',()=>{const a=ahora&&flujos.get(ahora.n)?.a;if(a&&!a.ended)document.hidden?a.pause():a.play().catch(()=>{})});
  // Cuánto aprieta la pelea (0 a 1): la música sube con ella. null: como siempre
- return {toca,frase,animo(k){animo=k==null?null:.8+.3*k;if(k==null)herido=false},
-  // herido(true): poca vida, suena el corazón. Con una pieza por trozos: pide({momento,tambores}), sube(segundos) y rompe() en los cambios de fase
-  herido(v){herido=!!v},pide(o){ahora?.v?.pide(o)},sube(seg){ahora?.v?.sube(seg)},rompe(){ahora?.v?.rompe()},get trozo(){return ahora?.v?.trozo||''},calla(seg=2.5){corta(seg)},
+ return {toca,frase,animo(k){animo=k==null?null:.8+.3*k},
+  // Con una pieza por trozos: pide({momento,ritmo}) dice qué toca y a qué velocidad; sube(segundos) y rompe(), los cambios de fase
+  pide(o){ahora?.v?.pide(o)},sube(seg){ahora?.v?.sube(seg)},rompe(){ahora?.v?.rompe()},get velocidad(){return ahora?.v?.velocidad||1},get trozo(){return ahora?.v?.trozo||''},calla(seg=2.5){corta(seg)},
   // La música de un jefe: se abre antes de empezar, arranca desde el principio y se puede preguntar por qué segundo va
-  prepara:n=>hayArchivo('musica-'+n)&&si&&!muted&&abre()?busca(n):Promise.resolve(null),pone(n){aparta=0;herido=false;if(si&&!muted&&abre()&&hayArchivo('musica-'+n))pone(n,.05)},get segundo(){if(!ahora)return -1;if(ahora.v)return ahora.v.segundo;const [a,z]=BUCLE[ahora.n]||[0,1e9],t=audio.currentTime-ahora.t;return t<z?t:a+(t-a)%(z-a)},
+  prepara:n=>hayMusica(n)&&si&&!muted&&abre()?busca(archivo(n)):Promise.resolve(null),pone(n){aparta=0;if(si&&!muted&&abre()&&hayMusica(n))pone(n,.05)},get segundo(){if(!ahora)return -1;if(ahora.v)return ahora.v.segundo;const [a,z]=BUCLE[ahora.n]||[0,1e9],t=audio.currentTime-ahora.t;return t<z?t:a+(t-a)%(z-a)},
   victoria(){if(puede())remate('victoria')},get suena(){return ahora?.n||''},get frases(){return frases},
   get si(){return si},set si(v){si=v;guarda('musica',v?'1':'0');if(v)silencio=Math.min(silencio,2);else if(ahora)corta(.8)},
   get volumen(){return fuerte},set volumen(v){fuerte=clamp(+v||1,.3,1.8);guarda('musica-volumen',fuerte)}}
