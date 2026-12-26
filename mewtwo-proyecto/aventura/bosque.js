@@ -10,8 +10,8 @@ const bosque=(()=>{
  scene.background=ambiente.COL.niebla.clone();scene.fog=new T.FogExp2(ambiente.COL.niebla,ambiente.DENSIDAD);
  cam.near=.07;cam.far=420;cam.updateProjectionMatrix();
  // Luz: sol de la mañana, muy inclinado, y la del cielo
- for(const o of scene.children)if(o.isDirectionalLight&&o!==keyLight)o.visible=false;else if(o.isHemisphereLight){o.color.set(0xcfe4ee);o.groundColor.set(0x6d7a45);o.intensity=2.05}
- keyLight.color.set(0xffe6c2);keyLight.intensity=4.3;
+ for(const o of scene.children)if(o.isDirectionalLight&&o!==keyLight)o.visible=false;else if(o.isHemisphereLight){o.color.set(0xcfe4ee);o.groundColor.set(0x6d7a45);o.intensity=2.05;if(DENTRO){o.color.set(0xffffff);o.groundColor.set(0xd8d8d8);o.intensity=1}}
+ keyLight.color.set(DENTRO?0xffffff:0xffe6c2);keyLight.intensity=DENTRO?3.4:4.3;   // dentro, la luz de cada sitio viene calculada (luz.js)
  const SOL=ambiente.SOL,LEJOS=45;
  if(gfx.shadows>0){
   const s=keyLight.shadow,r=vegetacion.LADO_SOMBRA;s.mapSize.setScalar(mobile?1024:gfx.shadows>2?gfx.preset==='ultra'&&renderer.capabilities.maxTextureSize>=8192?6144:4096:2048);
@@ -59,7 +59,7 @@ const bosque=(()=>{
    p.x+=c.nx*(s.r+radio-c.d);p.z+=c.nz*(s.r+radio-c.d);const golpe=p===pos?-(vel.x*c.nx+vel.z*c.nz):0;quita(-c.nx,-c.nz,vs);
    if(golpe>2.4){vel.x+=c.nx*golpe*.28;vel.z+=c.nz*golpe*.28;sueltos.choque(s.x??p.x,y,s.z??p.z,golpe,!s.a&&c.alto===undefined&&s.bajo===undefined&&s.tope>base+2.5)}   // choca de frente: rebota un poco
   }
-  for(const [nx,nz] of limite(p)||[])quita(nx,nz,vs);
+  for(const [nx,nz] of (DENTRO?limite(p,Math.min(radio,.55)+.12):limite(p))||[])quita(nx,nz,vs);
   if(p===pos)previo.copy(p)
  }
  // El mundo sube o baja d metros respecto al jugador
@@ -68,7 +68,7 @@ const bosque=(()=>{
   if(conJugador)pos.y-=d
  }
  // ---- volar: mantener Espacio sube, Q (o su botón) baja, y dos toques de Espacio (o el botón de levitar) bajan hasta el suelo; por encima de 2,6 m se queda flotando al soltar ----
- const TECHO=MAPA.techo||38;   // metros sobre el agua
+ const TECHO=MAPA.techo||38,cabeza=()=>DENTRO?Math.max(altura(pos.x,pos.z)+.05,CUEVA_.techo(pos.x,pos.z)-fichaJugador().altura-.22):1e9;   // metros sobre el agua · hasta dónde caben los pies bajo el techo de piedra
  let meta=null,sube=0,bajando=false,posando=false,ritmo=1.35;
  mundo.posa=()=>meta!==null&&(posando=true);
  const minimo=()=>clamp(fichaJugador().altura*3.5,.7,2.05);   // a qué altura se queda al empezar a volar: un pájaro pequeño, más bajo
@@ -78,10 +78,10 @@ const bosque=(()=>{
   const fl=floorY();if(meta===null)meta=base+Math.max(m,pos.y);
   if(keys.Space&&pos.y>m+.55&&!levitate){levitate=true;$('levitate')?.classList.add('on')}
   sube=lerp(sube,(keys.Space&&pos.y>(m<2?.12:m*.83)?m<2?5:7.5:0)-(abajo?m<2?5:8:0),1-Math.exp(-dt*(pos.y<m+.55?5:2.8)));   // sube y baja con impulso: no arranca ni para en seco
-  meta=Math.min(TECHO,meta+sube*dt);
+  meta=Math.min(TECHO,cabeza(),meta+sube*dt);
   if(!abajo)meta=Math.max(meta,(m<2?Math.max(base,altura(pos.x+vel.x*.36,pos.z+vel.z*.36)):base)+m*.63);   // el que vuela bajo mira adelante para no rozar las cuestas
   else if(pos.y<fl+Math.min(.45,m*.35)){levitate=posando=false;$('levitate')?.classList.remove('on')}   // llegó al suelo
-  meta=Math.max(meta,base+fl);return meta-base+.13*Math.sin(simTime*1.15)*clamp((pos.y-2.2)/3)   // flotando arriba, el aire lo mece
+  meta=Math.max(meta,base+fl);if(DENTRO)meta=Math.max(base+fl,Math.min(meta,cabeza()-.14));return meta-base+.13*Math.sin(simTime*1.15)*clamp((pos.y-2.2)/3)   // flotando arriba, el aire lo mece
  }
  const baja=v=>{bajando=v&&!paused};
  addEventListener('keydown',e=>{if(e.code==='KeyQ')baja(true)},true);addEventListener('keyup',e=>{if(e.code==='KeyQ')baja(false)},true);addEventListener('blur',()=>baja(false));
@@ -92,6 +92,7 @@ const bosque=(()=>{
   if(salto){mueveMundo(d,false);snapCamera=true}
   else if(d<0)mueveMundo(d,!enPie||-d>(nada>.3?.5:0)+Math.max(.03,vel.length()*dt*1.25+.012));   // borde de una roca: se cae; cuesta abajo: se pisa
   else if(d>0){mueveMundo(d,true);pos.y=Math.max(fl,pos.y)}
+  if(DENTRO){const t=cabeza()-base;if(pos.y>t&&pos.y>fl){pos.y=Math.max(fl,t);if(vy>0)vy=0}}
   const h=altura(pos.x,pos.z),g=gradiente(pos.x,pos.z),m=Math.hypot(g.x,g.z),encima=base>h+.05&&nada<.02&&!(calado()&&base<nivel(pos.x,pos.z)-.02);
   if(nada>.5&&vy>0){const tope=(f.capacidades.velocidadNado?4.3+.35*vel.length():2.1)*Math.sqrt(f.altura)*(sprintMix>.5?1.25:1);if(vy>tope)vy=tope}   // desde el agua no hay de dónde saltar: solo un brinco
   // En una pared casi vertical no se aguanta de pie: resbala
@@ -137,10 +138,10 @@ const bosque=(()=>{
  // Al pie de una pared, o dentro de una cueva, la cámara se acerca en lugar de meterse en la roca o subir por encima
  let brazo=1,relojBrazo=0;const corto={};
  function junto(v){
-  const r=Math.max(v.radio,camZoom*v.tamaño*1.06),cp=Math.cos(camPitch),sp=Math.sin(camPitch),sx=Math.sin(camYaw)*cp,sz=Math.cos(camYaw)*cp,techos=base+look.y<11.6?cerca(look.x,look.z).filter(s=>s.bajo!==undefined):[];let libre=r;
+  const r=Math.max(v.radio,camZoom*v.tamaño*1.06),cp=Math.cos(camPitch),sp=Math.sin(camPitch),sx=Math.sin(camYaw)*cp,sz=Math.cos(camYaw)*cp,techos=DENTRO||base+look.y<11.6?cerca(look.x,look.z).filter(s=>s.bajo!==undefined):[];let libre=r;
   for(let i=1;i<=16;i++){
    const t=i/16*r,x=look.x+sx*t,z=look.z+sz*t,y=look.y+sp*t;
-   if(altura(x,z)-base-look.y>t*.85+.12||techos.some(s=>base+y>s.bajo-.9&&Math.hypot(x-s.x,z-s.z)<s.r+1.6)){libre=Math.max(.62,t-r/16-.12);break}
+   if(DENTRO&&(MAPA.dPared(x,z)<.34||base+y>CUEVA_.techo(x,z)-.32||t>.7&&cerca(x,z).some(s=>s.r>.25&&s.bajo===undefined&&base+y<Math.min(s.tope,(s.alto??1e9)+.3)&&contacto(s,x,z).d<s.r+.2))||altura(x,z)-base-look.y>t*.85+.12||techos.some(s=>base+y>s.bajo-.9&&Math.hypot(x-s.x,z-s.z)<s.r+1.6)){libre=Math.max(.62,t-r/16-.12);break}
   }
   const dt=clamp(simTime-relojBrazo,0,.1);relojBrazo=simTime;const k=libre/r;brazo=snapCamera?k:lerp(brazo,k,1-Math.exp(-dt*(k<brazo?16:2.6)));if(brazo>.995)return v;
   Object.assign(corto,v);for(const c of ['tamaño','radio','radioVertical'])corto[c]=v[c]*brazo;return corto
@@ -160,9 +161,9 @@ const bosque=(()=>{
  // parpadea (se nota mucho a 90 o 120 Hz). Si el equipo no llega, dan sombra menos plantas (vegetacion.js)
  function actualiza(dt){
   renderer.shadowMap.needsUpdate=true;
-  luz.actualiza(dt,base);vegetacion.actualiza();paisaje.actualiza(dt,base);scene.fog.density=ambiente.DENSIDAD*paisaje.densidad*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base);vida.actualiza(dt,base);sueltos.actualiza(dt,base);espacio.actualiza(dt,base)
+  luz.actualiza(dt,base);CUEVA_.actualiza(dt);vegetacion.actualiza();paisaje.actualiza(dt,base);scene.fog.density=ambiente.DENSIDAD*paisaje.densidad*lerp(1,.72,clamp((base+pos.y-4)/26));ambiente.actualiza(dt);agua.actualiza(dt,base);vida.actualiza(dt,base);sueltos.actualiza(dt,base);espacio.actualiza(dt,base)
  }
- look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;vegetacion.refresca(true);renderer.compile(scene,cam);
+ look.y=.6;resetOrbit();updateCamera(1/60);snapCamera=true;CUEVA_.actualiza(0);vegetacion.refresca(true);renderer.compile(scene,cam);
  return {grupo,actualiza,situa:y=>mueveMundo(y-base,false),limita,vistos,recuerda,baja,TECHO,get base(){return base},total:LUGARES.length}
 })();
 // El protagonista de la aventura. El selector (tecla B o tocar el nombre) empieza por él.

@@ -1,0 +1,14 @@
+{
+ "nota": "Peleas contra un jefe: aguanta mucho más, cambia de fase al bajar de «desde» (parte de su vida) y se mueve con su música. vida: cuántas veces la suya. daño: parte del suyo que hace (la pelea es larga). cambio: segundos que dura el paso de una fase a otra (mientras, nada le hace daño). alivio: parte de lo perdido que recuperas en cada cambio. onda: el temblor que suelta al cambiar (se salta). curva: la fuerza de la música, de 0 a 10, cada 4 segundos; cuando afloja, el jefe también. «final» es solo una PRUEBA para ver cómo se siente.",
+ "final": {
+  "nombre": "Combate final (prueba)", "rival": "arceus", "yo": "astraver", "musica": "jefe", "vida": 3.2, "daño": 0.36, "cambio": 2.8, "alivio": 0.45, "nivelYo": 50, "nivelRival": 50,
+  "lugar": "claro", "objetos": ["roca", "penasco", "roca", "penasco", "arbusto"],
+  "onda": {"potencia": 7, "alcance": 10, "velocidad": 7.5, "empuje": 5, "elevacion": 3, "rompe": 30, "interrumpe": 2},
+  "curva": [2, 0, 2, 4, 4, 4, 5, 5, 8, 8, 9, 8, 8, 8, 6, 6, 7, 7, 7, 7, 3, 0, 1, 2, 1, 3, 2, 5, 7, 7, 7, 7, 7, 7, 7, 10, 9, 9, 8, 9],
+  "fases": [
+   {"desde": 1, "clima": "despejado", "movimientos": ["sentencia", "velocidad-extrema", "proteccion"], "caracter": {}},
+   {"desde": 0.66, "clima": "tormenta", "movimientos": ["sentencia", "velocidad-extrema", "terremoto", "hiperrayo"], "caracter": {"ataca": 1.12, "presiona": 1.15}, "di": "Va en serio"},
+   {"desde": 0.33, "clima": "astral", "movimientos": ["sentencia", "velocidad-extrema", "terremoto", "hiperrayo"], "caracter": {"ataca": 1.25, "presiona": 1.3, "riesgo": 1.25, "defiende": 0.8}, "di": "Lo da todo"}
+  ]
+ }
+}

@@ -1,7 +1,7 @@
 // Lo que da carácter a cada parte del mapa: cascadas, bancos de niebla, el mar de nubes y las montañas del fondo, el brillo de los hongos, y la
 // luz y el aire que cambian al subir. Sale de los datos del mapa (MAPA): si no los tiene, aquí no se hace nada.
 const paisaje=(()=>{
- const {altura,LADO,N}=terreno,{SOL,COL,hora,grupo}=ambiente,U={hora,niebla:{value:COL.niebla},sol:{value:SOL},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle},luz:{value:1}};
+ const {altura,LADO,N}=terreno,{SOL,COL,hora,grupo}=ambiente,U={hora,niebla:{value:COL.niebla},sol:{value:SOL},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle},luz:{value:DENTRO?.42:1}};
  const UV=q=>`(((${q}/${LADO.toFixed(1)})+.5)*${N.toFixed(1)}+.5)/${(N+1).toFixed(1)}`,FIN='\n#include <colorspace_fragment>\n';
  const malla=(p,ix,extra={})=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));for(const [k,[a,n]] of Object.entries(extra))g.setAttribute(k,new T.Float32BufferAttribute(a,n));if(ix)g.setIndex(ix);return g};
  const rejilla=(nu,nv,ix=[])=>{for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+nu+1;ix.push(a,b,a+1,a+1,b,b+1)}return ix};
@@ -80,7 +80,7 @@ const paisaje=(()=>{
   if(!MAPA.luces?.length)return null;const p=[],s=[];for(const [x,y,z,e] of MAPA.luces){p.push(x,y,z,x,y-.35*e,z);s.push(.8+e*1.5,1.6+e*3.2)}
   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{hora,alto:{value:500},quien:{value:vec()}},
    vertexShader:'attribute float s;uniform float hora,alto;uniform vec3 quien;varying float a;void main(){vec4 m=modelViewMatrix*vec4(position,1.);float d=-m.z;gl_PointSize=min(420.,alto*s/max(.4,d)*1.1);a=(.8+.2*sin(hora*1.1+(position.x+position.z)*2.3))*smoothstep(.3,1.6,d)*exp(-d*.022);vec3 q=position-quien;a*=1.+1.1*exp(-dot(q,q)*.22);if(d<.1)gl_PointSize=0.;gl_Position=projectionMatrix*m;vec4 c=projectionMatrix*vec4(m.xy,m.z+min(s*.6,d*.5),1.);gl_Position.z=c.z/c.w*gl_Position.w;}',
-   fragmentShader:'varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.10,.46,.58)*a*pow(max(0.,1.-r),2.)*.62,1.);}'});
+   fragmentShader:'varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.10,.46,.58)*a*pow(max(0.,1.-r),2.)*'+(DENTRO?'.30':'.62')+',1.);}'});
   const o=new T.Points(malla(p,null,{s:[s,1]}),m);o.renderOrder=5;grupo.add(o);return o
  })();
 

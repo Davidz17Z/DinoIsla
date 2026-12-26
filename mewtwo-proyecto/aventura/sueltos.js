@@ -20,7 +20,7 @@ const sueltos=(()=>{
  function nace(i,j){
   const x=(i+.1+.8*h(i,j,1))*CELDA,z=(j+.1+.8*h(i,j,2))*CELDA,y=altura(x,z);
   if(limite({x,z})||nivel(x,z)>y-.05||cerca(x,z).some(s=>contacto(s,x,z).d<s.r+.15))return null;
-  const sombra=1-luz.cielo(x,z,y+1),q=h(i,j,3),tipo=terreno.dCamino(x,z)<1.8||q>.8?1:0;if(tipo?q<.45:sombra<.3||q>.72)return null;
+  const sombra=1-luz.cielo(x,z,y+1),q=h(i,j,3),tipo=DENTRO||terreno.dCamino(x,z)<1.8||q>.8?1:0;if(tipo?q<.45:sombra<.3||q>.72)return null;
   const r=tipo?.035+.045*h(i,j,4):.045+.02*h(i,j,4),o={tipo,r,x,y:y+r*.8,z,vx:0,vy:0,vz:0,giro:new T.Quaternion().setFromEuler(new T.Euler(tipo?0:PI/2,h(i,j,5)*TAU,h(i,j,6)*TAU,'YXZ')),quieta:true,moja:false};return o
  }
  function reparte(){

@@ -59,7 +59,7 @@ const agua=(()=>{
  const gg=new T.BufferGeometry(),ga=new T.InterleavedBuffer(gp,4).setUsage(T.DynamicDrawUsage);gg.setAttribute('position',new T.InterleavedBufferAttribute(ga,3,0));gg.setAttribute('talla',new T.InterleavedBufferAttribute(ga,1,3));gg.setDrawRange(0,0);
  const nubeGotas=new T.Points(gg,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{alto:{value:500}},
   vertexShader:'uniform float alto;attribute float talla;varying float nube;void main(){nube=smoothstep(.09,.13,talla);vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(mix(40.,150.,nube),alto*talla/max(.3,-m.z));gl_Position=projectionMatrix*m;}',
-  fragmentShader:'varying float nube;void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;gl_FragColor=vec4(mix(vec3(.62,.78,.78),vec3(1.),smoothstep(.5,-.6,p.y+p.x*.4)),mix((1.-r*r)*.85,(1.-r)*(1.-r)*.34,nube));\n#include <colorspace_fragment>\n}'}));
+  fragmentShader:'varying float nube;const float OSC='+(DENTRO?'.5':'1.')+';void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;gl_FragColor=vec4(OSC*mix(vec3(.62,.78,.78),vec3(1.),smoothstep(.5,-.6,p.y+p.x*.4)),mix((1.-r*r)*.85,(1.-r)*(1.-r)*.34,nube));\n#include <colorspace_fragment>\n}'}));
  nubeGotas.frustumCulled=false;nubeGotas.renderOrder=4;grupo.add(nubeGotas);
  // Salpica: c gotas en corona, a f m/s; (vx,vz) las arrastra
  function salpica(x,z,r,c,f,vx=0,vz=0,tam=1){
@@ -79,11 +79,11 @@ const agua=(()=>{
  }
 
  // ---- dibujo: lejos, un plano; en la rejilla, una malla que sube y baja con las olas. Las dos con el mismo color ----
- const U={hora,lejania:terreno.lejania,sol:{value:SOL},horizonte:{value:COL.horizonte},cenit:{value:COL.cenit},niebla:{value:COL.niebla},bruma:{value:DENSIDAD},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle},copas:terreno.copas,mapaColor:{value:terreno.mapaColor},olas:{value:mapa},rect:{value:new T.Vector4(0,0,L,1/L)},viva:{value:0},base:{value:0},caidas:{value:(MAPA.cascadas||[]).map(c=>new T.Vector4(c.x,c.z+2,c.ancho,c.a))}};
+ const U={hora,lejania:terreno.lejania,sol:{value:DENTRO?vec(0,-1,0):SOL},horizonte:{value:COL.horizonte},cenit:{value:COL.cenit},niebla:{value:COL.niebla},bruma:{value:DENSIDAD},cartaDentro:luz.L.luzCarta,...DENTRO&&{luzOjos:luz.L.luzOjos,luzOjosColor:luz.L.luzOjosColor},alturas:{value:terreno.alturas},detalle:{value:terreno.detalle},copas:terreno.copas,mapaColor:{value:terreno.mapaColor},olas:{value:mapa},rect:{value:new T.Vector4(0,0,L,1/L)},viva:{value:0},base:{value:0},caidas:{value:(MAPA.cascadas||[]).map(c=>new T.Vector4(c.x,c.z+2,c.ancho,c.a))}};
  const tinta=cerca=>LIGERO||mobile?tintaLigera(cerca):new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
   vertexShader:`varying vec3 w;varying vec2 q;varying float niv;uniform float base;uniform sampler2D olas;uniform vec4 rect;
    void main(){vec4 m=modelMatrix*vec4(position,1.);q=m.xz;niv=m.y+base;${cerca?'m.y+=texture2D(olas,(q-rect.xy)*rect.w).r;':''}w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}`,
-  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv;uniform vec3 sol,horizonte,cenit,niebla;${U.caidas.value.length?`uniform vec4 caidas[${U.caidas.value.length}];`:''}uniform float hora,bruma,viva,lejania;uniform sampler2D alturas,detalle,olas,copas,mapaColor;uniform vec4 rect;
+  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv;${DENTRO?'uniform sampler2D cartaDentro;uniform vec4 luzOjos;uniform vec3 luzOjosColor;':''}uniform vec3 sol,horizonte,cenit,niebla;${U.caidas.value.length?`uniform vec4 caidas[${U.caidas.value.length}];`:''}uniform float hora,bruma,viva,lejania;uniform sampler2D alturas,detalle,olas,copas,mapaColor;uniform vec4 rect;
    // Lo que se refleja en la dirección r: se avanza a saltos hasta dar con la orilla, la pared o un árbol (a: cuánto lo tapa)
    vec4 orillas(vec3 r){
     vec4 s=vec4(0.);float t=.8;
@@ -122,7 +122,7 @@ const agua=(()=>{
     float esp=smoothstep(.1,.02,hondo+(orla-.5)*.12)*.5+smoothstep(.72,.86,orla)*smoothstep(.45,.1,hondo)*.35;
     esp=max(esp,smoothstep(.86-blanca*.8,1.2-blanca*.8,fina*.75+orla*.35)*min(1.,blanca*2.4)*.92);
     ${U.caidas.value.length?`for(int i=0;i<${U.caidas.value.length};i++){vec4 k=caidas[i];if(abs(k.w-niv)<.5){float d=length((q-k.xy)/vec2(k.z*.72,k.z*.62));esp=max(esp,smoothstep(1.35,.35,d+(texture2D(detalle,q*.55+vec2(0.,-hora*.16)).a-.5)*1.5)*(.55+.45*fina));}}`:''}
-    c=mix(c,vec3(.93,.97,.93),esp);
+    c=mix(c,vec3(.93,.97,.93),esp);${DENTRO?`{vec3 lz=texture2D(cartaDentro,q/${LADO.toFixed(1)}+.5).rgb;c*=min(lz*lz*4.*${luz.CLARO}+.02+luzOjosColor*luzOjos.w*.11*pow(max(0.,1.-distance(w,luzOjos.xyz)/12.),2.),vec3(1.3));}`:''}
     c=mix(c,niebla,1.-exp(-dist*dist*bruma*bruma));
     gl_FragColor=vec4(c,smoothstep(-.03,.05,hondo)*max(esp,mix(.42,.95,max(smoothstep(0.,1.1,hondo),fres))));
     #include <colorspace_fragment>
@@ -131,7 +131,7 @@ const agua=(()=>{
  function tintaLigera(cerca){const k=U.caidas.value.length;return new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
   vertexShader:`varying vec3 w;varying vec2 q;varying float niv;uniform float base;uniform sampler2D olas;uniform vec4 rect;
    void main(){vec4 m=modelMatrix*vec4(position,1.);q=m.xz;niv=m.y+base;${cerca?'m.y+=texture2D(olas,(q-rect.xy)*rect.w).r;':''}w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}`,
-  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv;uniform vec3 sol,horizonte,cenit,niebla;${k?`uniform vec4 caidas[${k}];`:''}uniform float hora,viva,bruma;uniform sampler2D alturas,detalle,olas,copas;uniform vec4 rect;
+  fragmentShader:`varying vec3 w;varying vec2 q;varying float niv;${DENTRO?'uniform sampler2D cartaDentro;uniform vec4 luzOjos;uniform vec3 luzOjosColor;':''}uniform vec3 sol,horizonte,cenit,niebla;${k?`uniform vec4 caidas[${k}];`:''}uniform float hora,viva,bruma;uniform sampler2D alturas,detalle,olas,copas;uniform vec4 rect;
    void main(){
     vec2 u=(q-rect.xy)*rect.w;${cerca?'':'if(viva>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)discard;'}
     const float A=${(N/(N+1)).toFixed(6)},B=${(.5/(N+1)).toFixed(6)};vec2 fondo=texture2D(alturas,(q/${LADO.toFixed(1)}+.5)*A+B).rg;float hondo=niv-fondo.r;if(abs(fondo.g-niv)>.6||hondo<-.04)discard;
@@ -147,7 +147,7 @@ const agua=(()=>{
     float br=max(dot(r,sol),0.);br*=br;br*=br;br*=br;br*=br;c+=vec3(1.,.86,.6)*(br*.2+br*br*br*br*br*br*br*br*2.);
     float esp=smoothstep(.1,.02,hondo+(t1.a-.5)*.12)*.5;esp=max(esp,smoothstep(.86-blanca*.8,1.2-blanca*.8,t2.a*.75+t1.a*.35)*min(1.,blanca*2.4)*.92);
     ${k?`for(int i=0;i<${k};i++){vec4 k=caidas[i];if(abs(k.w-niv)<.5){float d=length((q-k.xy)/vec2(k.z*.72,k.z*.62));esp=max(esp,smoothstep(1.35,.35,d+(t2.a-.5)*1.5)*.8);}}`:''}
-    c=mix(mix(c,vec3(.93,.97,.93),esp),niebla,nie);
+    c=mix(c,vec3(.93,.97,.93),esp);${DENTRO?`{vec3 lz=texture2D(cartaDentro,q/${LADO.toFixed(1)}+.5).rgb;c*=min(lz*lz*4.*${luz.CLARO}+.02+luzOjosColor*luzOjos.w*.11*pow(max(0.,1.-distance(w,luzOjos.xyz)/12.),2.),vec3(1.3));}`:''}c=mix(c,niebla,nie);
     gl_FragColor=vec4(${LIGERO?'sqrt(max(c,0.))*1.1-c*.1':'c'},smoothstep(-.03,.05,hondo)*max(esp,mix(.42,.95,max(smoothstep(0.,1.1,hondo),fres))));
     ${LIGERO?'':'#include <colorspace_fragment>'}
    }`})}

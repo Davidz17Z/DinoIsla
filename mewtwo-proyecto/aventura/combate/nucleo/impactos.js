@@ -22,9 +22,9 @@
    return {crit:!!de?.stats&&!HAB.sinCriticos(l)&&b.azar()<CRIT.tabla[Math.min(CRIT.tabla.length-1,s)],azar:b.azar.entre(...D.variacion)}
   }
   // Quita vida de verdad. Devuelve true si lo ha vencido
-  function quitaVida(l,n){if(l.inmortal)return false;const antes=l.rec.vida;l.rec.vida-=n;if(l.rec.vida<=0&&HAB.aguanta(l,antes))l.rec.vida=1;return l.rec.vida<=0}
+  function quitaVida(l,n){if(l.inmortal)return false;const antes=l.rec.vida;l.rec.vida=Math.max(l.piso||-1e9,l.rec.vida-n);if(l.rec.vida<=0&&HAB.aguanta(l,antes))l.rec.vida=1;return l.rec.vida<=0}
   // Daño sin golpe: quemadura, veneno, suelo ardiendo. En tanto por ciento de los PS
-  function desgasta(l,n,por,de=null){n*=l.max.vida/100;if(l.ko||b.fase!=='lucha')return;b.apunta(de,l,n,por);if(l.inmortal)return;l.rec.vida-=n;if(l.rec.vida<=0)vence(l,de)}
+  function desgasta(l,n,por,de=null){n*=l.max.vida/100;if(l.ko||b.fase!=='lucha')return;b.apunta(de,l,n,por);if(l.inmortal)return;l.rec.vida=Math.max(l.piso||-1e9,l.rec.vida-n);if(l.rec.vida<=0)vence(l,de)}
   function rompeGuardia(l,de){l.guardia=null;corta(l);l.rec.estabilidad=REGLAS.recursos.estabilidad.rota*.7;l.temple=Q.temple*.6;pose(l,'roto',Q.rota);b.avisos.di('guardiaRota',{l,de})}
   /* h: {de, mov, tipo, potencia, fisico, dir, punto, parte, empuje, elevacion, rompe, interrumpe, estado, continuo, bajo, choque} → {guardia, daño, clase} */
   function hiere(l,h){

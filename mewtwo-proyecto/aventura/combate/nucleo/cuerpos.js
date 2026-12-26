@@ -72,7 +72,7 @@
   if(l.volando&&(!libre&&l.pose!=='pie'||l.agotado||o.baja))l.volando=false;
   let h=piso();
   if(l.volando){
-   const techo=h+A.techo-l.flota,meta=o.sube?techo:Math.min(techo,Math.max(l.metaY??l.p.y,h+.9));if(o.sube)l.metaY=Math.min(techo,l.p.y+.25);cansa(l,dt*R.recursos.aguante.volar);l.v.y+=((meta-l.p.y)*26-l.v.y*8.5)*dt;l.v.y=lim(l.v.y,-7,4.6);l.p.y+=l.v.y*dt;l.suelo=false;l.aire+=dt
+   const techo=Math.min(h+A.techo-l.flota,Math.max(h,(E.sitio.techo?.(l.p.x,l.p.z)??1e9)-l.alto-.25)),meta=o.sube?techo:Math.min(techo,Math.max(l.metaY??l.p.y,h+.9));if(o.sube)l.metaY=Math.min(techo,l.p.y+.25);cansa(l,dt*R.recursos.aguante.volar);l.v.y+=((meta-l.p.y)*26-l.v.y*8.5)*dt;l.v.y=lim(l.v.y,-7,4.6);l.p.y+=l.v.y*dt;l.suelo=false;l.aire+=dt
   }else if(!l.suelo||l.v.y>0){
    // un toque corto es un saltito y mantener, el salto entero. Atacar en el aire lo deja un momento colgado: da tiempo a apuntar
    if(l.v.y<1.5||l.pose!=='pie')l.brinco=false;const corto=l.brinco&&l.control==='jugador'&&!o.sube,cuelga=a&&!l.pica&&a.fase<3&&l.pose==='pie'&&l.v.y<1.6&&l.tAire<R.aire.cuelga;
@@ -89,8 +89,9 @@ l.p.y+=l.v.y*dt-g*dt*dt/2;l.v.y-=g*dt;if(pica)l.v.y=Math.min(l.v.y,-pica);l.aire
     if(van>0){l.v.x+=c.nx*van;l.v.z+=c.nz*van;if(l.pose==='volando'&&van>3)b.contraPared(l,van,c)}
    }
    const dx=l.p.x-E.centro.x,dz=l.p.z-E.centro.z,d=Math.hypot(dx,dz);if(d>E.radio){l.p.x=E.centro.x+dx/d*E.radio;l.p.z=E.centro.z+dz/d*E.radio;const s=(l.v.x*dx+l.v.z*dz)/d;if(s>0){l.v.x-=dx/d*s;l.v.z-=dz/d*s}}
-   E.sitio.limite?.(l.p,l.v)
+   E.sitio.limite?.(l.p,l.v,l.radio*.85+.1)
   }
+  {const t=E.sitio.techo?.(l.p.x,l.p.z);if(t!==undefined&&l.p.y+l.alto>t-.08){l.p.y=t-.08-l.alto;if(l.v.y>0)l.v.y=0}}   // bajo techo de piedra
   h=piso();
   if(l.p.y<=h){const cae=-l.v.y;l.p.y=h;if(!l.suelo||l.v.y<0){l.v.y=0;if(!l.suelo){l.suelo=true;l.saltos=0;l.aire=l.tAire=0;l.brinco=false;l.volando=false;b.toca(l,cae)}}}
   else if(l.suelo){if(l.p.y-h<Math.max(.06,Math.hypot(l.v.x,l.v.z)*dt*1.3+.02)&&l.v.y<=0)l.p.y=h;else{l.suelo=false;l.aire=0}}

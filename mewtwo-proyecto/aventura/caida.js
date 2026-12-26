@@ -67,7 +67,7 @@ const caida=(()=>{
  const az=(a=0,b=1)=>a+(b-a)*Math.random(),dir=(a,r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];
 
  // ---- en el bosque: siempre están los terrones del borde; lo demás solo durante la escena ----
- const F=new T.Group();bosque.grupo.add(F);
+ const F=new T.Group();bosque.grupo.add(F);F.visible=!DENTRO;
  {
   const g=vegetacion.piedra(2,11.3,1,.72,.9);
   const n=mobile?34:60,o=new T.InstancedMesh(g,terreno.viste(new T.MeshLambertMaterial({color:0xffffff}),3,.45),n),P=new T.Object3D(),col=new T.Color();

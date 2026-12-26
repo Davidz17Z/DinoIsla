@@ -66,10 +66,10 @@ jobs:
         id: huella
         run: |
           if [[ "${{ matrix.parte }}" == *bosque* ]]; then LISTA="dist/Aventura-*.html herramientas/probar-bosque.mjs"
-          elif [[ "${{ matrix.parte }}" == mapa ]]; then LISTA="dist/Aventura-*.html herramientas/probar-mapa.mjs herramientas/mapa-revisa.mjs"
+          elif [[ "${{ matrix.parte }}" == mapa ]]; then LISTA="dist/Aventura-*.html herramientas/probar-mapa.mjs herramientas/probar-cueva.mjs herramientas/mapa-revisa.mjs"
           elif [[ "${{ matrix.parte }}" == pelea ]]; then LISTA="dist/Aventura-*.html herramientas/probar-pelea.mjs"
           elif [[ "${{ matrix.parte }}" == mandos ]]; then LISTA="dist/Aventura-*.html herramientas/probar-mandos.mjs"
-          else LISTA="dist/Charmander-*.html dist/Editor-Datos.html $(ls herramientas/* | grep -v 'probar-bosque\|probar-mapa\|mapa-revisa\|probar-pelea\|probar-mandos\|probar-combate')"; fi
+          else LISTA="dist/Charmander-*.html dist/Editor-Datos.html $(ls herramientas/* | grep -v 'probar-bosque\|probar-mapa\|probar-cueva\|mapa-revisa\|probar-pelea\|probar-mandos\|probar-combate')"; fi
           { cat $LISTA ../.github/workflows/juego.yml; google-chrome --version; node --version; } | sha256sum | sed 's/^\(.\{24\}\).*/h=\1/' | tee -a "$GITHUB_OUTPUT"
       - name: ¿Ya se probó esto mismo?
         id: hecha
@@ -88,7 +88,7 @@ jobs:
       # Cómo está construido el mapa: nada flota ni estorba, se llega a todo y los atajos se suben
       - name: Revisar el mapa
         if: matrix.parte == 'mapa' && steps.hecha.outputs.cache-hit != 'true'
-        run: node herramientas/mapa-revisa.mjs pc && node herramientas/mapa-revisa.mjs movil
+        run: node herramientas/mapa-revisa.mjs pc && node herramientas/mapa-revisa.mjs movil && node herramientas/probar-cueva.mjs
         env: { PROBAR_CANAL: chrome }
       - name: Anotar que ha pasado
         run: mkdir -p ../.prueba-hecha && echo '${{ matrix.parte }}' > ../.prueba-hecha/parte

@@ -33,7 +33,7 @@ const MENU=(()=>{
   camara.after(otros.previousElementSibling,otros);$('verSonido').onchange=e=>{if((e.target.value==='0')!==muted){sound();audio?.suspend().catch(()=>{})}};
   // Modo prueba: todos los personajes y lo que en el guion es de prueba. Con él se puede cambiar el nombre a mano
   otros.insertAdjacentHTML('afterend','<h3>Pruebas</h3><div class="rows"><label>Modo prueba (todos los personajes)<select id="verPrueba"><option value="0">No</option><option value="1">Sí</option></select></label><label id="filaNombre">Nombre del protagonista<select id="verNombre"><option value="">Sin nombre</option><option>Lumo</option><option>Astreo</option></select></label><label>Mapa<select id="verMapa"></select></label></div>');
-  for(const m of Object.values(MAPAS).reverse())$('verMapa').add(new Option(m.nombre,m.id,false,m===MAPA));$('verMapa').value=MAPA.id;$('verMapa').onchange=e=>{partida.guarda();cambiaMapa(e.target.value)};
+  for(const m of Object.values(MAPAS).reverse())if(!m.dentro||m===MAPA)$('verMapa').add(new Option(m.nombre,m.id,false,m===MAPA));$('verMapa').value=MAPA.id;$('verMapa').onchange=e=>{if(DENTRO)VIAJES.va(MAPA.dentro,{luego:e.target.value});else{partida.guarda();cambiaMapa(e.target.value)}};
   $('verPrueba').onchange=e=>{prota.ponPrueba(e.target.value==='1');pintaPrueba()};$('verNombre').onchange=e=>prota.bautiza(e.target.value);
   $('diagCopia').className=$('mideEquipo').className='texto';$('diagCopia').before($('gfxGpu'))
  }

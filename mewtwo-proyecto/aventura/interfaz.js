@@ -1,6 +1,6 @@
 // Pantalla del juego de aventura: quita lo del combate y deja lo de explorar. Va después de selector-personaje.js.
 (()=>{
- document.title='Aventura · El bosque';
+ document.title='Aventura · '+(DENTRO?MAPA.nombre:'El bosque');
  const chip=document.querySelector('.id'),info=document.createElement('div');info.className='micro';info.id='lugares';chip.querySelector('h1').after(info);
  mundo.alDescubrir=(n,total)=>{info.textContent='LUGARES '+n+' / '+total};mundo.alDescubrir(bosque.vistos.size,bosque.total);
  // Un lugar nuevo: su nombre en grande, sobre la imagen

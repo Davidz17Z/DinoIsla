@@ -8,5 +8,6 @@
  ],
  "bosque-prueba": [
   {"id": "claro", "nombre": "El claro", "objetos": ["roca", "roca", "tronco", "penasco", "arbusto", "arbusto", "tronco"]}
- ]
+ ],
+ "cueva": [{"id": "columnas", "nombre": "La sala de las columnas", "x": 33.3, "z": 17.3, "objetos": ["roca", "roca", "penasco", "roca"]}, {"id": "hongos", "nombre": "El jardín sin sol", "x": 6.0, "z": -55.8, "objetos": ["roca", "roca", "roca"]}, {"id": "colores", "nombre": "Las paredes de colores", "x": -40.8, "z": -43.2, "objetos": ["roca", "penasco", "roca"]}, {"id": "hondo", "nombre": "Lo más hondo", "x": 43.2, "z": -23.5, "objetos": ["roca", "roca", "penasco"]}]
 }

@@ -39,6 +39,9 @@ sin instalar nada. Antes de escribir, el compilador comprueba la sintaxis.
   - **Mapas** (`aventura/mapas/`): `inicial.js` es el bosque inicial y `prueba.js` el de pruebas. Cada uno es una ficha en `MAPAS` con sus medidas, caminos, lugares,
     forma del terreno (`forma`), lo que crece (`siembra`), las tomas de la caída y la portada. El mapa se elige al cargar (`MAPA`, guardado en `aventura-mapa`), y
     `cambiaMapa(id)` guarda y recarga. Cada mapa tiene su partida. No escribas coordenadas de un mapa fuera de su ficha.
+  - **Ir de un mapa a otro**: `viajes.js` y `MAPA.puertas`. La cueva (`mapas/cueva.js`) es un mapa con `dentro`: su roca sale de `modelado/cueva/` y sus reglas están en `CAVE_DESIGN_GUIDELINES.md`.
+    Dentro, usa `DENTRO`, `MAPA.dPared(x, z)` y `CUEVA_.techo(x, z)`; nada de hierba, sol ni cielo.
+  - **Jefes**: `combate/datos/jefes.json` (fases, vida, curva de la música). `PELEA.o.jefe` es su nombre en ese archivo.
   - **Piezas naturales** (`naturaleza.js`): rocas en capas, flores, nenúfares, tocones… y cómo repartirlas (`grupos`). Un mapa las usa en `detalla`, después de `siembra`, sin mover lo que ya había; `forma.talla` da el relieve fino.
     `herramientas/mapa-revisa.mjs` dice si algo flota, estorba o no se alcanza.
   - **El agua puede estar a varias alturas**: usa `terreno.nivel(x, z)` y `terreno.hondo(x, z)` (más de 0 es bajo el agua), nunca «altura menor que 0».

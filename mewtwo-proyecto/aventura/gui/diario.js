@@ -16,12 +16,12 @@
  const caja=document.createElement('div');caja.id='pgDiario';caja.innerHTML='<svg viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="'+ESTILO.cielo(110,1000,560,23)+'"/></svg><div class="capitulos"></div><div class="papel">'+ADORNO+'<div class="hojas" tabindex="-1"></div></div>';
  const caps=caja.querySelector('.capitulos'),hojas=caja.querySelector('.hojas');let cap='Ahora';
  const nodo=(t,x,c)=>{const o=document.createElement(t);if(x!=null)o.textContent=x;if(c)o.className=c;return o},cuando=s=>{if(s<0)return '';const t=Math.round(s/60);return t<1?'al empezar':t<60?'a los '+t+' min':'a las '+Math.floor(t/60)+' h '+t%60+' min'};
- const lugar=id=>terreno.LUGARES.find(l=>l.id===id)?.nombre||'';
+ const lugar=id=>partida.lugar(id);
  const HECHO={lugar:['marca',x=>'Llegaste a '+lugar(x).replace(/^(El|La|Los|Las) /,(m,a)=>a.toLowerCase()+' ')],habla:['hablar',x=>'Hablaste con '+x],pelea:['combate',x=>'Peleaste con '+x],nombre:['personaje',x=>'Empezaron a llamarte '+x]};
  const HOJAS={
   Ahora(){
    const m=SABER.meta(),faltan=bosque.total-bosque.vistos.size,r=SABER.especies().filter(e=>SABER.dex(e)===2).length,c=nodo('div',null,'cuentas');for(const [n,t] of [[bosque.vistos.size+' de '+bosque.total,'lugares'],[r,r===1?'Pokémon registrado':'Pokémon registrados'],[Math.round(partida.tiempo/60)+' min','de viaje']]){const d=nodo('div');d.append(nodo('b',n),nodo('span',t));c.append(d)}
-   return [nodo('h3',MAPA.nombre),nodo('p',m||(faltan?'Recorre el bosque: '+(faltan===1?'queda un lugar por encontrar.':'quedan '+faltan+' lugares por encontrar.'):'Ya conoces todos los lugares de este bosque.'),'meta'),c]},
+   return [nodo('h3',MAPA.nombre),nodo('p',m||(faltan?(DENTRO?'Recorre la cueva: ':'Recorre el bosque: ')+(faltan===1?'queda un lugar por encontrar.':'quedan '+faltan+' lugares por encontrar.'):'Ya conoces todos los lugares de aquí.'),'meta'),c]},
   Camino(){
    const l=SABER.diario().filter(e=>HECHO[e[0]]&&(e[0]!=='lugar'||lugar(e[1])));if(!l.length)return [nodo('h3','Tu camino'),nodo('p','Todavía no hay nada escrito. Aquí quedarán los lugares que encuentres y con quién hables.')];
    const o=nodo('ol');for(const [q,x,s] of [...l].reverse()){const i=nodo('li');i.innerHTML=TRAZO.icono(HECHO[q][0]);i.append(nodo('span',HECHO[q][1](x)),nodo('small',cuando(s)));o.append(i)}return [nodo('h3','Tu camino'),o]},

@@ -16,7 +16,7 @@
  const archivo=document.createElement('input');archivo.type='file';archivo.accept='.json,.txt,application/json,text/plain';archivo.hidden=true;caja.append(archivo);
  const aviso=t=>$('partidaAviso').textContent=t,dura=s=>s<60?'menos de un minuto':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
  const hace=t=>{const s=(Date.now()-t)/1000;return s<8?'ahora mismo':s<60?'hace '+Math.round(s)+' s':s<3600?'hace '+Math.round(s/60)+' min':s<86400?'hace '+Math.round(s/3600)+' h':'el '+new Date(t).toLocaleDateString('es')};
- const resumen=d=>{const n=prota.llama(d.personaje,d.forma,d.historia),t=dura(d.tiempo)+' de viaje';return (n?n+', '+t:t[0].toUpperCase()+t.slice(1))+'. '+d.lugares.length+' de '+bosque.total+' lugares'};
+ const resumen=d=>{const n=prota.llama(d.personaje,d.forma,d.historia),t=dura(d.tiempo)+' de viaje';return (n?n+', '+t:t[0].toUpperCase()+t.slice(1))+'. '+d.lugares.length+' de '+partida.total+' lugares'+(d.donde?'. En la cueva':'')};
  const ICONO=[[/^(Empezar$|Continuar)/,'poder'],[/^Empezar sin/,'correr'],[/^Salir/,'salir'],[/^Volver|^No,/,'volver'],[/^Guardar ahora/,'partida'],[/^Guardar arch/,'bajar'],[/^Llevar|^Copiar/,'letra'],[/^Nueva|Recuperar|de nuevo/,'repetir'],[/escena/,'camara'],[/Cargar|cargar/,'si'],[/^Abrir/,'mochila']];
  const pon=(donde,lista)=>{$(donde).replaceChildren(...lista.filter(Boolean).map(([t,hace,clase])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(clase==='mal')b.dataset.tono='mal';b.onclick=hace;return ESTILO.viste(b,ICONO.find(q=>q[0].test(t))?.[1])}));ESTILO.orbita($(donde),$(donde).offsetHeight*.11)};
  function pantalla(titulo,texto,botones,botones2=[],codigo=false,portada=false){
@@ -37,13 +37,13 @@
  const inicio=()=>{const d=partida.hayGuardada;pantalla('Aventura',resumen(d)+'. Guardada '+hace(d.guardada)+'.',[['Continuar',continua,'si'],['Nueva partida',()=>nueva(inicio)],...salida()],[],false,true)};
  function nueva(vuelve){
   pantalla('¿Empezar de nuevo?','Volverás al principio, sin lugares descubiertos. La partida de ahora no se pierde: podrás recuperarla desde el menú hasta que empieces otra.',
-   [['Sí, empezar de nuevo',()=>{partida.cambia(null);marcador();escena()},'mal'],['No, volver',vuelve]])
+   [['Sí, empezar de nuevo',()=>{if(DENTRO){VIAJES.deCero();return}partida.cambia(null);marcador();escena()},'mal'],['No, volver',vuelve]])
  }
  // ---- desde la pausa ----
  function menu(){
   const v=partida.anterior;partida.guarda();
   pantalla('Partida',partida.fallo?'Este navegador no deja guardar aquí. Copia el código antes de salir y cárgalo al volver.':resumen(partida.foto())+'. Se guarda sola.',
-   [['Volver',cierra,'si'],['Guardar ahora',()=>aviso(partida.guarda()?'Partida guardada.':'No se ha podido guardar en este navegador.')],['Llevar a otro sitio',llevar],['Nueva partida',()=>nueva(menu)],['Ver la escena del principio',()=>escena({vuelve:true})],v&&['Recuperar la anterior ('+dura(v.tiempo)+')',()=>{partida.cambia(v);marcador();juega()}]])
+   [['Volver',cierra,'si'],['Guardar ahora',()=>aviso(partida.guarda()?'Partida guardada.':'No se ha podido guardar en este navegador.')],['Llevar a otro sitio',llevar],['Nueva partida',()=>nueva(menu)],!DENTRO&&['Ver la escena del principio',()=>escena({vuelve:true})],v&&['Recuperar la anterior ('+dura(v.tiempo)+')',()=>{if(!partida.cambia(v))return;marcador();juega()}]])
  }
  // Cada navegador guarda lo suyo: para pasar la partida del PC al móvil, o a otra versión del juego, va como texto o como archivo
  function llevar(){
@@ -59,7 +59,7 @@
   const d=partida.revisa(texto);
   if(!d){aviso('Eso no es una partida de este juego.');SONIDOS.toca('mal');return}
   if(d.futura){aviso('Es de una versión más nueva del juego: ábrela con esa.');return}
-  pantalla('¿Cargar esta partida?',resumen(d)+'. La de ahora se aparta y podrás recuperarla.',[['Sí, cargar',()=>{partida.cambia(d);marcador();juega()},'si'],['No, volver',llevar]])
+  pantalla('¿Cargar esta partida?',resumen(d)+'. La de ahora se aparta y podrás recuperarla.',[['Sí, cargar',()=>{if(!partida.cambia(d))return;marcador();juega()},'si'],['No, volver',llevar]])
  }
  function baja(){
   const texto=JSON.stringify(partida.foto(),null,1);if(window.APP_AVENTURA?.guarda){window.appAvisa=aviso;window.APP_AVENTURA.guarda('partida-aventura.json',texto);return}
@@ -79,7 +79,7 @@
   if(!nuevo)SONIDOS.toca(ok?'guarda':'mal');chip.innerHTML=ok?TRAZO.icono('poder')+'Guardado':'Aquí no se puede guardar: copia tu partida desde el menú';chip.className=ok?'on':'on mal';clearTimeout(quita);quita=setTimeout(()=>chip.classList.remove('on'),ok?1800:6000)
  };
  const pausa=$('overlay'),mira=new MutationObserver(ESTILO.enMenu);for(const x of [pausa,caja])mira.observe(x,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(!pausa.hidden)partida.guarda()}).observe(pausa,{attributes:true,attributeFilter:['hidden']});
- marcador();const deVuelta=IMAGEN.vuelve();if(!partida.hayGuardada)portada();else if(deVuelta)pantalla('Gráficos aplicados','Sigues justo donde estabas.',[['Seguir',continua,'si']]);else inicio();ESTILO.enMenu();
+ marcador();const deVuelta=IMAGEN.vuelve(),viaje=VIAJES.llega;if(viaje==='escena')escena();else if(viaje==='sigue'&&partida.hayGuardada){partida.continua();juega()}else if(!partida.hayGuardada)portada();else if(deVuelta)pantalla('Gráficos aplicados','Sigues justo donde estabas.',[['Seguir',continua,'si']]);else inicio();ESTILO.enMenu();
  // La pantalla de carga se quita cuando la tarjeta gráfica ha terminado de verdad los primeros cuadros, que son los que más tardan
  {
   const gl=renderer.getContext(),fin=Date.now()+25000;let n=0;

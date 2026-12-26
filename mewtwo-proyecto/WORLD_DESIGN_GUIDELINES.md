@@ -1,5 +1,7 @@
 # Guía de diseño del mundo
 
+Para cuevas, además: `CAVE_DESIGN_GUIDELINES.md`.
+
 Se lee **antes de tocar cualquier mapa, escenario o zona** y se actualiza cuando se toma una decisión nueva. Vale para todas las regiones; lo propio del bosque inicial está al final.
 La historia no se escribe aquí: lo que dependa de ella se apunta como «propuesta» o «por decidir».
 
@@ -143,6 +145,7 @@ Prados lisos y vacíos · árboles iguales o en rejilla · piedras al azar · ca
 |---|---|
 | Nada flota, nada estorba, se llega a todo, los atajos se suben, sitio para pelear, sin zonas vacías | `node herramientas/mapa-revisa.mjs pc` y `movil` |
 | Caminos enteros, cámara, agua, sonido, luz, guardar y volver, fotos | `node herramientas/probar-mapa.mjs` (lo lanza GitHub) |
+| La cueva: pasos, peleas, entrar y salir | `node herramientas/probar-cueva.mjs` (lo lanza GitHub) |
 | Peleas en el mapa | `node herramientas/probar-pelea.mjs` (lo lanza GitHub) |
 | Que se vea bien y se sienta bien | Jugándolo en un PC y en un teléfono de verdad. Esto no lo sustituye ninguna prueba |
 

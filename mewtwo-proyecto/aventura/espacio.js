@@ -57,6 +57,8 @@ const espacio=(()=>{
   aleteo(){const o=lienzo(2.4);for(let b=0;b<4;b++){const r=rnd(9,12.5),t0=rnd(0,.3);for(let i=0;i<20;i++){const t=t0+i/r;if(t<2.2)soplo(o,t,.05,420,2600,.62*exp(-t*1.25),u=>(1-u)*Math.min(1,u*9))}}return pico(o)},
   rana(){const o=lienzo(1.2),f=rnd(620,900),n=1+random()*3|0;for(let c=0;c<n;c++)for(let i=0;i<13;i++){const t=.02+c*.36+i*.0165,a=.34*sin(PI*(i+.7)/14);golpe(o,t,f*(1+i*.012),a,190);golpe(o,t,f*2.35,a*.55,240)}return pico(o)},
   // ---- cosas ----
+  // dos golpes graves y apagados, con algo de cuerpo para que también se oigan en el altavoz de un móvil
+  pulso(){const o=lienzo(1.1);for(const [t,f,v] of [[.01,58,1],[.31,49,.66]]){silbo(o,t,.42,f*1.25,f*.62,.62*v,{arm:.42,sube:.05,curva:.5});silbo(o,t,.2,f*2.6,f*1.5,.16*v,{arm:.2,sube:.06,curva:.5})}return o},
   gota(){const o=lienzo(.5),f=rnd(700,1500);burbuja(o,.01,f,.5,rnd(26,42),.5);burbuja(o,.05,f*1.5,.16,50,.6);grano(o,.005,2000,8000,.2,4);return o},
   plop(){const o=lienzo(.7),f=rnd(260,420);burbuja(o,.01,f,.6,17,.55);for(let i=0;i<7;i++)burbuja(o,rnd(.03,.35),rnd(500,1500),rnd(.05,.16),rnd(30,70),.3);soplo(o,.0,.2,500,3000,.7,u=>(1-u)**3);return pico(o)},
   cruje(){const o=lienzo(1.5);let t=.03,p=rnd(.022,.034);while(t<1.25){const a=.34*sin(PI*t/1.3)*rnd(.5,1);for(const [f,g,c] of [[310,1,70],[640,.5,95],[1150,.22,150]])golpe(o,t,f*rnd(.97,1.03),a*g,c);t+=p;p*=rnd(.94,1.075)}return pico(o)},
@@ -117,6 +119,7 @@ const espacio=(()=>{
  const aqui=vec(),dir=vec(),giro=new T.Quaternion();
  const tapa=(x,y,z,d)=>{   // cuánto suelo hay en medio (0 a 1); y dentro de la cueva, lo de fuera se oye apagado
   let m=0;if(d>4)for(let i=1;i<7;i++){const t=i/7;m=Math.max(m,altura(lerp(aqui.x,x,t),lerp(aqui.z,z,t))-lerp(aqui.y+.4,y+.5,t))}
+  if(DENTRO){let n=0;if(d>3)for(let i=1;i<10;i++)n+=MAPA.dPared(lerp(aqui.x,x,i/10),lerp(aqui.z,z,i/10))<0;return .8*ramp(n,0,5)}   // cuánta roca hay en medio
   const en=(a,b)=>terreno.enCueva?1-ramp(terreno.enCueva(a,b),.7,1.35):0,c=Math.abs(en(aqui.x,aqui.z)*(aqui.y<12?1:0)-en(x,z)*(y<12?1:0));return Math.max(ramp(m,0,3.2)*.85,c*.78)
  };
  function canal(alcance,vol,moja=1){
@@ -199,12 +202,14 @@ const espacio=(()=>{
    if(cerca&&random()<.75){otro=rnd(1.5,5);const n=1+random()*3|0;for(let i=0;i<n;i++)suena('rana',{x:pan.x+rnd(-13,13),y:7.1,z:pan.z+rnd(-7,7),vol:.3,ritmo:rnd(.82,1.2),alcance:42,espera:i*rnd(.4,.9)})}
    else if(dentro<.5){const p=rama(8,24);if(p){if(media>.5&&random()<.4)suena('buho',{x:p[0],y:p[1],z:p[2],vol:.34,ritmo:rnd(.94,1.04),alcance:60});else if(r>.42||random()<.3)suena('cruje',{x:p[0],y:p[1]-2,z:p[2],vol:.2+.2*r,ritmo:rnd(.8,1.15),alcance:32});else suena('brinco',{x:p[0],y:altura(p[0],p[2])+.2,z:p[2],vol:.17,ritmo:rnd(.85,1.2),alcance:24})}}
   }
-  gota-=dt;if(gota<=0){gota=rnd(.5,2.8);if(terreno.enCueva&&Math.hypot(MAPA.CUEVA.x-aqui.x,MAPA.CUEVA.z-aqui.z)<13){const x=MAPA.CUEVA.x+rnd(-3,3),z=MAPA.CUEVA.z+rnd(-4,3);suena('gota',{x,y:altura(x,z)+.1,z,vol:.42,ritmo:rnd(.8,1.3),alcance:18,moja:3})}}
+  gota-=dt;if(gota<=0&&DENTRO){   // gotas aquí y allá, sin compás: muchas donde el agua se filtra, casi ninguna en lo seco
+   const q=[.5,1.9,1.2,.75,.8,.22,.35,1.4,.4][MAPA.zonaDe(aqui.x,aqui.z)];gota=rnd(.25,1)**2*7/q;for(let i=0;i<6;i++){const a=random()*TAU,d=rnd(2.5,15),x=aqui.x+cos(a)*d,z=aqui.z+sin(a)*d;if(MAPA.dPared(x,z)<.2)continue;const y=altura(x,z),agua_=terreno.nivel(x,z)>y;suena(agua_&&random()<.4?'plop':'gota',{x,y:Math.max(y,agua_?terreno.nivel(x,z):y)+.1,z,vol:rnd(.2,.5),ritmo:rnd(.7,1.35),alcance:24,moja:3.4});if(agua_)agua.golpe(x,z,.1,.5);break}
+  }else if(gota<=0){gota=rnd(.5,2.8);if(terreno.enCueva&&Math.hypot(MAPA.CUEVA.x-aqui.x,MAPA.CUEVA.z-aqui.z)<13){const x=MAPA.CUEVA.x+rnd(-3,3),z=MAPA.CUEVA.z+rnd(-4,3);suena('gota',{x,y:altura(x,z)+.1,z,vol:.42,ritmo:rnd(.8,1.3),alcance:18,moja:3})}}
  }
  // ---- lo que hace el jugador ----
  // De qué es el suelo donde pisa
  function piso(){
-  const x=pos.x,z=pos.z,h=altura(x,z);if(bosque.base>h+.05)return 'roca';if(cueva>.5)return 'roca';
+  const x=pos.x,z=pos.z,h=altura(x,z);if(bosque.base>h+.05)return 'roca';if(DENTRO){const [t,r,o]=terreno.piso(x,z);return o>.5||terreno.hondo(x,z)>-.05?'barro':t>.62&&t>r?'tierra':'roca'}if(cueva>.5)return 'roca';
   const [tierra,roca,orilla]=terreno.piso(x,z);if(roca>.5)return 'roca';if(orilla>.35||terreno.hondo(x,z)>-.12)return 'barro';if(tierra>.45)return 'tierra';return luz.cielo(x,z,h)<.5?'hojarasca':'hierba'
  }
  // fuerza v (0 a 1); k, qué pie. Devuelve true si ya ha sonado
@@ -229,12 +234,13 @@ const espacio=(()=>{
   if(cola.length&&lento>(mobile?.25:.07)&&(!mobile||!abriendo)){const q=cola.shift();if(!hechos.has(q)&&!graba(q)&&HACE[q])encarga(q);lento=0;return}   // uno por turno
   aqui.set(pos.x,base+pos.y+fichaJugador().altura*.8,pos.z);giro.copy(cam.quaternion).invert();
   turno+=dt;if(turno<.085)return;const t=turno;turno=0;
-  const c=terreno.enCueva&&aqui.y<12&&!mundo.cine?1-ramp(terreno.enCueva(aqui.x,aqui.z),.55,1.3):0;cueva=lerp(cueva,c,1-exp(-t*5));
+  const c=DENTRO?+!mundo.cine:terreno.enCueva&&aqui.y<12&&!mundo.cine?1-ramp(terreno.enCueva(aqui.x,aqui.z),.55,1.3):0;cueva=lerp(cueva,c,1-exp(-t*5));
+  if(DENTRO)sala_=lerp(sala_,lerp(.32,1.25,ramp(MAPA.techoEn(aqui.x,aqui.z)-altura(aqui.x,aqui.z),2.2,11)),.12);   // el eco, según lo grande que sea la sala
   bus.gain.setTargetAtTime(muted?0:(mobile?.95:.85)*ambiente.volumen*(typeof dialogo!=='undefined'&&dialogo.con?.55:1),audio.currentTime,ambiente.volumen?.25:.05);
-  for(const [k,v] of [['bosque',1-cueva],['cueva',cueva]]){const e=ecos[k],hay=v>.02&&!muted;if(hay!==e.puesto){e.puesto=hay;hay?e.f.connect(e.c):e.f.disconnect()}e.g.gain.setTargetAtTime(hay?e.vol*v*(.35+.65*(1-luz.aqui)):0,audio.currentTime,.2)}
+  for(const [k,v] of [['bosque',1-cueva],['cueva',cueva]]){const e=ecos[k],hay=v>.02&&!muted;if(hay!==e.puesto){e.puesto=hay;hay?e.f.connect(e.c):e.f.disconnect()}e.g.gain.setTargetAtTime(hay?e.vol*v*(DENTRO?sala_:.35+.65*(1-luz.aqui)):0,audio.currentTime,.2)}
   lugar(t);if(!mundo.cine)campanas()
  }
- let turno=0;
+ let turno=0,sala_=.6;
  mundo.pisada=pisada;mundo.caida=caida;
  return {actualiza,suena,asusta,tiembla,piso,cuenta,hechos,get listo(){return !!bus&&!cola.length&&!abriendo&&!encargos.size},get enTaller(){return !!taller},get cueva(){return cueva},get fuentes(){return Object.keys(fuentes)},get fondos(){return Object.fromEntries(Object.entries(fondos).map(([k,o])=>[k,+o.v.toFixed(3)]))},get pisa(){return ultima},HACE,
   get cascos(){return cascos},set cascos(v){cascos=v;guarda('cascos',v?'1':'0');if(bus)for(const k in fuentes){fuentes[k].s.stop();fuentes[k].c.suelta();delete fuentes[k]}},get vibra(){return vibra},set vibra(v){vibra=v;guarda('vibra',v?'1':'0');if(v)tiembla(25)}}

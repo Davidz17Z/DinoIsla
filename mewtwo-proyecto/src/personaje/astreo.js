@@ -50,14 +50,14 @@ function creaAstro(ficha,opc={}){
  patron.nodos.forEach((n,i)=>{for(const j of n.children||[])huesos[i].add(huesos[j])});
  const mide=(b,p)=>{const s=sitio[b.name]=p.clone().add(b.position);for(const x of b.children)mide(x,s)};mide(h.Cadera,vec());
  // ---- piel: ojos, párpados y marcas que brillan ----
- const U={energia:{value:0},cierre:{value:0},mira:{value:new T.Vector2()},pelusa:{value:pelusa()}};
+ const U={noche:{value:0},energia:{value:0},cierre:{value:0},mira:{value:new T.Vector2()},pelusa:{value:pelusa()}};
  const ojo=patron.ojo,co=Math.cos(ojo.g),so=Math.sin(ojo.g),lidos=ojo.contorno.map(([x,y])=>-(x-ojo.x)*so+(y-ojo.y)*co);
  Object.assign(U,{iris:{value:new T.Vector4(ojo.iris[0],ojo.iris[1],ojo.iris[3],ojo.iris[4])},irisGiro:{value:ojo.iris[2]},parpado:{value:new T.Vector4(ojo.x,ojo.y,Math.min(...lidos),Math.max(...lidos))},parpadoGiro:{value:ojo.g}});
  const mat=new T.MeshLambertMaterial({vertexColors:true});
  mat.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,U);
   sh.vertexShader='attribute float zona;varying float zonaA;varying vec3 sitioA,rectaA;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nzonaA=zona;sitioA=position;rectaA=normal;');
-  sh.fragmentShader=`varying float zonaA;varying vec3 sitioA,rectaA;uniform sampler2D pelusa;uniform float energia,cierre,irisGiro,parpadoGiro;uniform vec2 mira;uniform vec4 iris,parpado;
+  sh.fragmentShader=`varying float zonaA;varying vec3 sitioA,rectaA;uniform sampler2D pelusa;uniform float energia,noche,cierre,irisGiro,parpadoGiro;uniform vec2 mira;uniform vec4 iris,parpado;
 `+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    bool ojoA=zonaA>2.5&&zonaA<3.5;vec3 colorOjo=vec3(0.);
    if(zonaA<2.5)diffuseColor.rgb*=zonaA<.5?vec3(1.85,1.72,1.42):vec3(1.95);
@@ -71,13 +71,13 @@ function creaAstro(ficha,opc={}){
     vec2 eA=vec2(dot(dA,vec2(c,s))/iris.z,dot(dA,vec2(-s,c))/iris.w);float r=length(eA),an=atan(eA.y,eA.x),b=fwidth(r)+.01;
     // cuenca: azul noche, con un reflejo suave arriba y el resplandor del iris alrededor
     float cielo=smoothstep(parpado.z,parpado.w,vA);
-    colorOjo=vec3(.0035,.007,.03)+vec3(.012,.026,.075)*cielo*cielo+vec3(.55,.2,.01)*exp(-max(r-1.,0.)*5.5)*(.16+.5*energia);
+    colorOjo=vec3(.0035,.007,.03)+vec3(.012,.026,.075)*cielo*cielo+vec3(.55,.2,.01)*exp(-max(r-1.,0.)*mix(5.5,3.6,noche))*(.16+.5*energia+.75*noche);
     // iris: oro con vetas, más claro en el centro y con el borde oscuro
     vec3 oro=mix(vec3(1.,.69,.02),vec3(.98,.47,.002),smoothstep(.4,1.,r));
     oro*=1.+.13*(sin(an*21.+3.*sin(an*5.))*.6+sin(an*37.+1.7)*.4)*smoothstep(.12,.6,r);
     oro+=vec3(.12,.16,.1)*(1.-smoothstep(0.,.62,r));
     oro+=vec3(.25,.16,.02)*smoothstep(.2,1.,-eA.x*.8)*smoothstep(1.,.55,r);
-    oro*=1.-.62*smoothstep(.8,1.02,r);oro*=1.+.75*energia;
+    oro*=1.-.62*smoothstep(.8,1.02,r);oro*=1.+.75*energia+1.5*noche;
     colorOjo=mix(colorOjo,oro,1.-smoothstep(1.-b,1.+b,r));
     // brillos: uno grande arriba y otro pequeño al lado contrario; no siguen a la mirada del todo, como en un ojo mojado
     vec2 gA=(vec2(sitioA.x,sitioA.y)-vec2(iris.x*ladoA+iris.w*.22,iris.y+iris.z*.32)-mira*.45)/iris.w;
@@ -418,7 +418,8 @@ h.Torso.position.copy(casa.Torso);h.Pecho.position.copy(casa.Pecho);
   U.energia.value=lerp(U.energia.value,Math.max(carga*(.75+.2*Math.sin(t*9)),junta,lanza,abre,.45*pega,.05+.05*Math.sin(t*1.4)),1-Math.exp(-dt*10));
   mirada(c,dt,!!a||c.correr>.8,Math.max(fuerza>.3?.72:0,ko,grande?.0:.0),Math.max(.28*pega,.3*carga,Math.min(.55,.4*cae+.2*larga),.24*lanza,grande?.06:0,gesto*(grande?.25:.5),bosteza*1.2,.55*rasca,.45*bajaMira));
   h.Cabeza.getWorldQuaternion(q1);v1.set(0,0,1).applyQuaternion(q1);
-  for(const o of halos){o.getWorldPosition(v2);v3.copy(cam.position).sub(v2).normalize();o.material.opacity=(.1+.6*U.energia.value)*smoothstepA(v3.dot(v1))*(1-U.cierre.value)}
+  const no=U.noche.value=raiz.userData.noche||0,oj=raiz.userData.ojos||(raiz.userData.ojos={p:vec(),v:vec(),cierre:0});oj.p.set(0,0,0);oj.v.copy(v1);oj.cierre=U.cierre.value;   // de dónde sale su luz en un sitio oscuro (aventura/luz.js)
+  for(const o of halos){o.getWorldPosition(v2);oj.p.addScaledVector(v2,.5);v3.copy(cam.position).sub(v2).normalize();o.scale.setScalar(ojo.iris[3]*(5.4+3.4*no));o.material.opacity=(.1+.6*U.energia.value+.5*no)*smoothstepA(v3.dot(v1)+.25*no)*(1-U.cierre.value)}
   fresco=false
  }
  const smoothstepA=x=>smooth((x-.35)/.5);

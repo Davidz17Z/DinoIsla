@@ -60,7 +60,7 @@
   cascadas:[{x:P(935,325)[0],z:0,ancho:4.6,de:14.5,a:7,linea:1},{x:P(692,790)[0],z:0,ancho:4.2,de:7,a:0,linea:2}],
   forma({ruido,fbm,dCamino}){
    const quiebro=x=>(ruido(x*.23+5,1.3)-.5)*2.6+(ruido(x*.8,9)-.5)*.9,c1=x=>linea1(x)+quiebro(x),c2=x=>linea2(x)+quiebro(x+300),dRio=quebradas(RIOS);
-   CUEVA.z=c1(CUEVA.x)-2.4;for(const c of MAPA.cascadas)c.z=(c.linea===1?c1:c2)(c.x);
+   CUEVA.z=c1(CUEVA.x)-2.4;MAPA.puertas=[{a:'cueva',x:CUEVA.x,z:CUEVA.z-4.4,r:1.25,vale:()=>prota.prueba||partida.recuerda('cueva-abierta'),grieta:{x:CUEVA.x,z:CUEVA.z-4.7}}];for(const c of MAPA.cascadas)c.z=(c.linea===1?c1:c2)(c.x);
    const orilla=(x,z)=>{const d=dRio(x,z)-dRio.punto;return Math.min(d,(elipse(LAGUNA,x,z)-1)*10,(elipse(POZA,x,z)-1)*10,(elipse(PANTANO,x,z)-1)*8)};
    const zona=(x,z)=>z<c1(x)?2:z<c2(x)?1:0;
    const fuera=(x,z)=>Math.hypot(Math.max(Math.abs(x)-88,0),Math.max(z-66,0),Math.max(-z-68,0));

@@ -25,16 +25,18 @@
    const x=i*paso-L/2,z=j*paso-L/2,h=hs[j*(n+1)+i],dx=(hs[j*(n+1)+i+1]-h)/paso,dz=(hs[(j+1)*(n+1)+i]-h)/paso,d=hondo(x,z),cue=Math.hypot(dx,dz),k=(j*n+i)*4,man=(ruido(x/9+50,z/9)-.5)*13+(ruido(x*1.9,z*1.9)-.5)*7;
    let c=P;const ver=clamp(1-Math.abs(cue-.05)*2)*clamp(ruido(x/16,z/16+70)*1.7-.35);c=P.map((v,e)=>lerp(v,V[e],ver*.62));c=c.map((v,e)=>lerp(v,S[e],clamp((cue-.45)*.42)*.74));
    if(d>0){const w=clamp(.45+d*.5);c=P.map((v,e)=>lerp(v,A[e],w))}
+   if(DENTRO){const w=ramp(MAPA.dPared(x,z)+(ruido(x*.9,z*.9)-.5)*.5,.35,-.5);c=c.map((v,e)=>lerp(v,[92,82,84][e],w))}   // la roca, a tinta aguada
    const luz=d>0?0:clamp((-dx*.6-dz*.8)*-.5,-.5,.5)*30;for(let e=0;e<3;e++)im.data[k+e]=c[e]+man+luz;im.data[k+3]=255
   }
   const t=document.createElement('canvas');t.width=t.height=n;t.getContext('2d').putImageData(im,0,0);q.imageSmoothingQuality='high';q.drawImage(t,0,0,N,N);
   const X=x=>(x+L/2)*E,Z=z=>(z+L/2)*E,tinta=(a=1)=>{q.fillStyle=TINTA;q.strokeStyle=TINTA;q.globalAlpha=a};q.lineCap='round';
   // orillas y curvas de nivel, marchando por la cuadrícula
   const nivel=(f,cada,m=230)=>{const pm=L/m,v=[];for(let j=0;j<=m;j++)for(let i=0;i<=m;i++)v.push(f(i*pm-L/2,j*pm-L/2));q.beginPath();for(let j=0;j<m;j++)for(let i=0;i<m;i++){const a=v[j*(m+1)+i],b=v[j*(m+1)+i+1],c=v[(j+1)*(m+1)+i+1],d=v[(j+1)*(m+1)+i];if(Math.min(a,b,c,d)<-50)continue;for(const y of cada){const p=[];const cruza=(u,w,x0,y0,x1,y1)=>{if((u>y)!==(w>y)){const s=(y-u)/(w-u);p.push([(i+x0+(x1-x0)*s)*pm*E,(j+y0+(y1-y0)*s)*pm*E])}};cruza(a,b,0,0,1,0);cruza(b,c,1,0,1,1);cruza(c,d,1,1,0,1);cruza(d,a,0,1,0,0);for(let e=0;e+1<p.length;e+=2){q.moveTo(...p[e]);q.lineTo(...p[e+1])}}}q.stroke()};
-  tinta(.2);q.lineWidth=1.1;nivel((x,z)=>hondo(x,z)>-.1?-99:altura(x,z),[3.5,5,10,11.5,13,17,18.5,20,23]);tinta(.75);q.lineWidth=2.3;nivel((x,z)=>Math.max(-40,hondo(x,z)),[0]);tinta(.3);q.lineWidth=1.2;nivel((x,z)=>Math.max(-40,hondo(x,z)),[.42]);
+  tinta(.2);q.lineWidth=1.1;nivel((x,z)=>hondo(x,z)>-.1||DENTRO&&MAPA.dPared(x,z)<.1?-99:altura(x,z),[3.5,5,10,11.5,13,17,18.5,20,23]);tinta(.75);q.lineWidth=2.3;nivel((x,z)=>Math.max(-40,hondo(x,z)),[0]);tinta(.3);q.lineWidth=1.2;nivel((x,z)=>Math.max(-40,hondo(x,z)),[.42]);
+  if(DENTRO){tinta(.9);q.lineWidth=3;nivel(MAPA.dPared,[0],320)}
   // paredes de roca: rayas cortas cuesta abajo
   tinta(.7);let r=1;const z01=()=>(r=(r*16807)%2147483647)/2147483647;const trazos=new Path2D();
-  for(let i=0;i<9000;i++){const x=(z01()-.5)*L,z=(z01()-.5)*L,p=terreno.gradiente(x,z),m=Math.hypot(p.x,p.z);if(m<1.1||hondo(x,z)>0)continue;const l=(1+z01()*1.5)*E,ux=-p.x/m,uz=-p.z/m;trazos.addPath(new Path2D(TRAZO.pincel([[X(x),Z(z)],[X(x)+ux*l*.5+1,Z(z)+uz*l*.5],[X(x)+ux*l,Z(z)+uz*l]],2.600,'c',2)))}q.fill(trazos);
+  for(let i=0;i<9000;i++){const x=(z01()-.5)*L,z=(z01()-.5)*L,p=terreno.gradiente(x,z),m=Math.hypot(p.x,p.z);if(m<1.1||hondo(x,z)>0||DENTRO&&MAPA.dPared(x,z)<.2)continue;const l=(1+z01()*1.5)*E,ux=-p.x/m,uz=-p.z/m;trazos.addPath(new Path2D(TRAZO.pincel([[X(x),Z(z)],[X(x)+ux*l*.5+1,Z(z)+uz*l*.5],[X(x)+ux*l,Z(z)+uz*l]],2.600,'c',2)))}q.fill(trazos);
   // agua: ondas sueltas
   tinta(.34);const ondas=new Path2D();for(let i=0;i<2600;i++){const x=(z01()-.5)*L,z=(z01()-.5)*L;if(hondo(x,z)<.35||hondo(x+2,z)<.2)continue;const a=X(x),b=Z(z);ondas.addPath(new Path2D(TRAZO.pincel([[a,b],[a+5,b-2.500],[a+11,b]],1.700,'h',3)))}q.fill(ondas);
   // caminos: pasos de tinta
@@ -42,7 +44,7 @@
   // los árboles y las rocas de verdad
   const ya=new Set();for(let x=-L/2;x<L/2;x+=4)for(let z=-L/2;z<L/2;z+=4)for(const s of terreno.cerca(x,z))ya.add(s);
   const arbol=(a,b,e)=>'M'+[a-3.500*e,b].join(' ')+'C'+[a-5*e,b-4*e,a-2.400*e,b-5*e,a,b-11*e].join(' ')+'C'+[a+2.400*e,b-5*e,a+5*e,b-4*e,a+3.500*e,b].join(' ')+'Z';const copas=new Path2D(),luz=new Path2D();
-  for(const s of [...ya].filter(s=>!s.a&&s.r<2.5).sort((a,b)=>a.z-b.z)){const a=X(s.x),b=Z(s.z);if(s.tope){const e=clamp(s.tope/7,.6,1.300)*E/6.500;copas.addPath(new Path2D(arbol(a,b+3,e)));luz.addPath(new Path2D(TRAZO.pincel([[a-1.500*e,b+1],[a-2.200*e,b-3*e],[a-.3*e,b-8*e]],1.700*e,'h',3)))}else if(s.r>.5)copas.addPath(new Path2D(TRAZO.pincel([[a-s.r*E,b+2],[a-s.r*E*.4,b-s.r*E*.9],[a+s.r*E*.5,b-s.r*E*.7],[a+s.r*E,b+2]],2.300,'h',3)))}
+  for(const s of [...ya].filter(s=>!s.a&&s.r<2.5).sort((a,b)=>a.z-b.z)){const a=X(s.x),b=Z(s.z);if(s.tope&&!DENTRO){const e=clamp(s.tope/7,.6,1.300)*E/6.500;copas.addPath(new Path2D(arbol(a,b+3,e)));luz.addPath(new Path2D(TRAZO.pincel([[a-1.500*e,b+1],[a-2.200*e,b-3*e],[a-.3*e,b-8*e]],1.700*e,'h',3)))}else if(s.r>.5)copas.addPath(new Path2D(TRAZO.pincel([[a-s.r*E,b+2],[a-s.r*E*.4,b-s.r*E*.9],[a+s.r*E*.5,b-s.r*E*.7],[a+s.r*E,b+2]],2.300,'h',3)))}
   q.globalAlpha=.8;q.fillStyle='#4b5a49';q.fill(copas);q.globalAlpha=.8;q.fillStyle='#d3cfa4';q.fill(luz);
   q.globalAlpha=1;return o
  }

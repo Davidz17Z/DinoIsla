@@ -17,6 +17,7 @@ html,body{background:#0b1226}
 #cargaTexto small{display:block;margin-top:10px;font:400 clamp(15px,2.6vh,20px)/1.35 Almendra,Georgia,serif;color:#e4d8b9;opacity:0;animation:cargaSale .8s 7s forwards}@keyframes cargaSale{to{opacity:1}}
 #carga #cargaEstrella{position:static;flex:none;width:1.15em;height:1.15em;animation:cargaGira 1.9s ease-in-out infinite}@keyframes cargaGira{0%{transform:scale(.7) rotate(0)}50%{transform:scale(1.15) rotate(90deg)}100%{transform:scale(.7) rotate(180deg)}}
 #carga.cargada{pointer-events:none}#carga.cargada #cargaFondo,#carga.cargada.sola h1{opacity:0}#carga.cargada h1{transition:transform .7s cubic-bezier(.3,.8,.3,1),opacity .5s}#carga.cargada :is(p,small){animation:none;opacity:0;transition:opacity .2s}
+#carga.viaje :is(#cargaVista,h1){display:none}#carga.viaje #cargaFondo{background:radial-gradient(120% 90% at 50% 120%,#2a2f36,#12161d 55%,#080a0f)}#carga.viaje #cargaFondo:after{display:none}
 #carga.mal :is(#cargaCae,#cargaEstrella){display:none}
 @media(orientation:portrait){#cargaTexto h1{font-size:clamp(50px,17vw,92px)}}
 @media(prefers-reduced-motion:reduce){#carga #cargaEstrella,#carga #cargaVista{animation:none}#cargaCae{display:none}}
@@ -28,6 +29,8 @@ html,body{background:#0b1226}
 // El dibujo son dos imágenes de aventura/imagenes: el bosque de noche y la estrella que cae, aparte para poder moverla. La quita interfaz-partida.js con window.cargaLista().
 (()=>{
  const caja=document.getElementById('carga');
+ // Entrar en la cueva o salir de ella también pasa por aquí: el mismo lienzo, sin noche ni estrella, y dice a dónde se va
+ try{const v=sessionStorage.getItem('aventura-viaje'),c=localStorage.getItem('aventura-mapa')==='cueva';if(c)caja.querySelector('span').textContent='Cargando la cueva';if(c||v)caja.classList.add('viaje')}catch{}
  const falla=()=>{if(caja.classList.contains('cargada'))return;caja.classList.add('mal');caja.querySelector('span').textContent='No se ha podido abrir el juego.';const m=caja.querySelector('small');m.textContent='Cierra otras pestañas y vuelve a abrirlo. Si sigue igual, prueba con otro navegador.';m.style.animationDelay='0s'};
  addEventListener('error',falla);
  // El título acaba justo donde lo pone la portada

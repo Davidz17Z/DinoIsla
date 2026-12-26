@@ -345,10 +345,10 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   return k
  }
  const par=hace=>{const cerca=hace();return capa(cerca,hace(cerca.forma),follaje,{arbol:true})};
- const robles=[0,1,2].map(()=>par(roble)),pinos=[0,1].map(()=>par(pino)),abedules=[0,1].map(()=>par(abedulAlto));
- const viejo=capa(arbolViejo(),null,follaje,{corte:1e9}),arbustos=capa(arbusto(),null,follaje,{corte:Math.min(60,CAL.m*1.15)}),helechos=capa(helecho(),null,follaje,{corte:Math.min(40,CAL.c*1.3),sombra:false});
- const troncos=capa(tronco(4.2,.34),null,follaje,{corte:80}),puente=capa(tronco(13,.52),null,follaje,{corte:1e9});
- const rocas=[1,2,3].map(i=>capa(piedra(mobile||preset==='baja'?2:3,i*7.3,1,.8,.9,.6),piedra(1,i*7.3,1,.8,.9,.6),roca,{corte:26})),menhires=[1,2].map(i=>capa(piedra(mobile||preset==='baja'?3:4,i*3.9+20,.52,1.55,.36),null,roca,{corte:1e9}));
+ const robles=DENTRO?[]:[0,1,2].map(()=>par(roble)),pinos=DENTRO?[]:[0,1].map(()=>par(pino)),abedules=DENTRO?[]:[0,1].map(()=>par(abedulAlto));   // en un sitio cerrado no hay árboles: ni se hacen
+ const viejo=DENTRO?null:capa(arbolViejo(),null,follaje,{corte:1e9}),arbustos=capa(arbusto(),null,follaje,{corte:Math.min(60,CAL.m*1.15)}),helechos=capa(helecho(),null,follaje,{corte:Math.min(40,CAL.c*1.3),sombra:false});
+ const troncos=DENTRO?null:capa(tronco(4.2,.34),null,follaje,{corte:80}),puente=DENTRO?null:capa(tronco(13,.52),null,follaje,{corte:1e9});
+ const rocas=(DENTRO?[]:[1,2,3]).map(i=>capa(piedra(mobile||preset==='baja'?2:3,i*7.3,1,.8,.9,.6),piedra(1,i*7.3,1,.8,.9,.6),roca,{corte:26})),menhires=(DENTRO?[]:[1,2]).map(i=>capa(piedra(mobile||preset==='baja'?3:4,i*3.9+20,.52,1.55,.36),null,roca,{corte:1e9}));
 
  // ---- siembra ----
  const sombras=[],hue=(a,b)=>new T.Color().setRGB(entre(a,b),entre(.86,1.08),entre(.75,1.05));
@@ -363,7 +363,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
 
  // ---- árboles lejanos: cada tipo se retrata desde cuatro lados (del revés, valen para los otros cuatro) y de lejos se dibuja como una sola
  // tarjeta que mira a la cámara, con el retrato del lado por el que se le ve: así es el mismo árbol que aparece al acercarse ----
- const tarjetas=(()=>{
+ const tarjetas=DENTRO?null:(()=>{
   const lista=capas.filter(k=>k.arbol),W=mobile?2048:4096,H=W/2,rt=new T.WebGLRenderTarget(W,H,{samples:4,generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter});
   const foto=new T.Scene(),ojo=new T.OrthographicCamera(0,8,4,0,-60,60),tinta=new T.MeshBasicMaterial({map:atlas,vertexColors:true,alphaTest:.42,side:T.DoubleSide});
   lista.forEach((k,i)=>{
@@ -455,6 +455,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
  }
  // ¿Lo tapa entero una loma? Círculo de radio r que llega hasta la altura «tope»
  function tapado(x,z,r,tope){
+  if(DENTRO&&CUEVA_.oculto(x,z))return true;
   const dx=x-V.x,dz=z-V.z,d=raiz2(dx,dz),i=Math.min(TRAMOS,Math.floor((d-r-ANDA)/TRAMO))-1;if(i<1)return false;
   const sube=(tope-V.y+SUBE)/(tope>V.y?d-r-ANDA:d+r),a=Math.atan2(dx,dz),e=Math.asin(Math.min(1,(r+ANDA)/d));
   for(let s=Math.floor((a-e)/TAU*RUMBOS),f=Math.floor((a+e)/TAU*RUMBOS);s<=f;s++)if(horizonte[((s%RUMBOS)+RUMBOS)%RUMBOS*TRAMOS+i]<sube)return false;
@@ -491,7 +492,7 @@ const q=tono(0xc9a274);t.tubo([{...pts[0],r:.01,col:q,corte:1},{...pts[0],col:q,
   // (al dejar de girar, la lista vuelve a quedarse en lo justo)
   if(!fuerza&&V.extra<ultima.dg+.06&&dg+ultima.dg<GIRO&&Math.abs(ancho-V.ancho)<.03&&Math.abs(alto-V.alto)<1&&Math.abs(cy-V.y)<SUBE&&raiz2(cam.position.x-V.x,cam.position.z-V.z)+ultima.da<ANDA)return;
   const a=Math.min(PI,ancho+GIRO+.035+ultima.dg);Object.assign(V,{x:cam.position.x,y:cy,z:cam.position.z,giro,ancho,alto,extra:ultima.dg,dx:Math.sin(giro),dz:Math.cos(giro),cos:Math.cos(a),sin:Math.sin(a)});
-  mideHorizonte();for(const t of terreno.trozos)t.malla.visible=!tapado(t.x,t.z,t.r,t.tope);
+  mideHorizonte();if(!DENTRO)for(const t of terreno.trozos)t.malla.visible=!tapado(t.x,t.z,t.r,t.tope);
   if(conSombra&&!(mobile&&horno.listo)){   // en el móvil, la de las plantas ya viene calculada en el suelo (horno.js): solo se dibujan las de los personajes
    // Dan sombra las plantas cuya sombra cae en el cuadro que se calcula alrededor del jugador y a la vista de la cámara
    const L=U.haciaSol.value,l=raiz2(L.x,L.z),rx=L.z/l,rz=-L.x/l;SX=-L.x/L.y;SZ=-L.z/L.y;

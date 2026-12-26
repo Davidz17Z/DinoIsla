@@ -24,7 +24,7 @@ const PISADAS=(()=>{
  // De qué es el suelo en un punto. y: altura de los pies en el mapa; si está más alta que el terreno, es que pisa una roca
  function suelo(x,y,z){
   if(terreno.nivel(x,z)>y+.015)return 'agua';const h=terreno.altura(x,z);if(y>h+.09)return 'roca';if(terreno.enCueva&&terreno.enCueva(x,z)<1&&y<12)return 'roca';
-  const [tierra,roca,orilla]=terreno.piso(x,z);if(roca>.5)return 'roca';if(orilla>.35||terreno.hondo(x,z)>-.12)return 'barro';return tierra>.45?'tierra':luz.cielo(x,z,h)<.5?'hojarasca':'hierba'
+  const [tierra,roca,orilla]=terreno.piso(x,z);if(DENTRO)return orilla>.5?'barro':tierra>.62&&tierra>roca?'tierra':'roca';if(roca>.5)return 'roca';if(orilla>.35||terreno.hondo(x,z)>-.12)return 'barro';return tierra>.45?'tierra':luz.cielo(x,z,h)<.5?'hojarasca':'hierba'
  }
  const cuantas=n=>{n*=POCO?.6:1;const e=n|0;return e+(az()<n-e?1:0)};
  // k: con cuánta fuerza (0,15 andando, 1 corriendo a tope, más al caer) · vx, vz: hacia dónde se mueve quien pisa (lo que levanta se va un poco con él) · abre: en corro, al caer

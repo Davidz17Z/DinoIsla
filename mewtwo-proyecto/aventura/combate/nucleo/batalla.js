@@ -48,7 +48,7 @@
     if(l.congela>0){l.congela-=dt;continue}
     COMBATE.recursos(b,l,dt);COMBATE.estados.pasa(b,l,dt);COMBATE.stats.pasaEtapas(b,l,dt);COMBATE.habilidades.pasa(b,l,dt);b.pasaPose(l,dt);b.obedece(l,dt);if(l.pose==='pie')b.pasaAccion(l,dt);COMBATE.mueve(b,l,dt);pisa(l,dt);const o=l.orden;o.salta=o.esquiva=o.cancela=false;o.mov=null
    }
-   COMBATE.separa(b,dt);b.avanzaAtaques(dt);const x=b.entorno.avanza(dt);
+   COMBATE.separa(b,dt);b.jefe?.pasa(dt);b.avanzaAtaques(dt);const x=b.entorno.avanza(dt);
    if(x?.rayo){avisos.di('rayoCae',{p:x.rayo});b.entorno.descarga(x.rayo.x,x.rayo.z,10,{equipo:-1,id:'cielo',nivelDaño:1,perfil:{},estados:{},rec:{},max:{},v:V.de(),masa:40,danioHecho:0});for(const l of b.luchadores)if(V.plano(l.p,x.rayo)<1.7+l.radio)b.hiere(l,{de:null,mov:{nombre:'Rayo del cielo',rango:'fuerte'},tipo:'Eléctrico',potencia:12,fisico:.1,dir:V.norm(V.de(l.p.x-x.rayo.x,0,l.p.z-x.rayo.z)),punto:centro(l),empuje:3,elevacion:2.6,rompe:30,interrumpe:3,estado:{id:'paralisis',llena:.7}});for(const o of [...b.entorno.objetos])if(V.plano(o.p,x.rayo)<1.4+o.r)b.entorno.daña(o,22,null,elemento('Eléctrico'),{tipo:'Eléctrico'})}
   }
   // Avanza tiempo real. Todo, también la cámara lenta, va a pasos iguales: da lo mismo a 30 que a 144 cuadros por segundo

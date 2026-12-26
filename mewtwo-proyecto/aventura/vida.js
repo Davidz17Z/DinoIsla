@@ -79,7 +79,9 @@ const vida=(()=>{
      q=vec3(q.x*r.y+q.z*r.x,q.y,-q.x*r.x+q.z*r.y);c=color*(.75+.3*sin(an)*a.y);gl_Position=projectionMatrix*viewMatrix*(w+vec4(d+q,0.));}`,
    fragmentShader:`varying vec3 c;uniform float luzHoja;void main(){gl_FragColor=vec4(c*luzHoja*.85,1.);${FIN}}`}),grupo);m.frustumCulled=false;m.castShadow=false;return m})():null;
 
+ if(DENTRO)hojas.visible=bichos.visible=halo.visible=false;
  function actualiza(dt,b){
+  if(DENTRO)return;
   if(revolotean)revolotean.visible=!mundo.cine&&!mundo.simula&&pos.y<20;
   base.value=b;alto.value=canvas.height;const r=luz.racha,m=dt<1?dt:0;
   viaje.value.x+=m*(.35+4.6*r*r);viaje.value.z+=m*(.12+1.7*r*r);

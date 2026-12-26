@@ -2,6 +2,17 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## La cueva, viajes entre mapas y pelea de prueba contra un jefe (v59)
+
+- **Mapa `cueva`** (`aventura/mapas/cueva.js`, `aventura/cueva.js`, `modelado/cueva/`): diez salas y doce pasos, con techo, puente, agua, hongos, luz calculada y un atajo que se abre desde dentro. Es oscura: alumbran la luna, los hongos y los ojos del protagonista. Guía y ficha en `CAVE_DESIGN_GUIDELINES.md`.
+- **`aventura/viajes.js`** (`VIAJES`): puertas entre mapas (`MAPA.puertas`), fundido, guardado de los dos lados y recarga. A la cueva solo se entra en Modo prueba (o con la nota `cueva-abierta`).
+- **Dentro**: la cámara y quien vuela respetan paredes y techo (`MAPA.dPared`, `CUEVA_.techo`), eco según la sala, gotas y un sonido grave que viene del fondo.
+- **Luz de los ojos** (`luz.js`, `ojos`): sale de `raiz.userData.ojos` del actor. En la arena no cambia nada.
+- **Jefes** (`combate/nucleo/jefe.js`, `combate/vista/jefe.js`, `combate/datos/jefes.json`): más vida, fases que no se pueden saltar, un temblor en cada cambio y una curva que sigue la música: cuando afloja, el jefe deja aire. Hay uno, `final`, y es solo una prueba: Menú → Combate de prueba → «Combate final (prueba)», en Modo prueba y si está ese Pokémon.
+- **`PELEA.alDibujar`**: para pintar efectos propios dentro del cuadro. **`musica.prepara / pone / segundo`**: abrir una pieza antes, ponerla desde el principio y saber por dónde va.
+- **Música** `jefe`: 160 s en bucle. Créditos puestos (lleva notas de trompeta con licencia CC BY 3.0).
+- **Prueba nueva**: `herramientas/probar-cueva.mjs`.
+
 ## Cámara de pelea más cerca, humo ligero, aviso de ataque nuevo y paseo por el puzle (v58)
 
 - **Cámara de la pelea**: más cerca, sigue más deprisa y se corre hacia el rival medio cuerpo como mucho. El jugador no puede salir de la parte central de la pantalla, aunque lo lancen o un árbol obligue a acercar la cámara. La cámara de mirar una pelea sin jugar no cambia.

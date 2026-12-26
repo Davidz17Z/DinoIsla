@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-export const NUCLEO = ['base', 'estadisticas', 'habilidades', 'choques', 'entorno', 'cuerpos', 'estados', 'impactos', 'movimientos', 'ataques', 'capacidades', 'ia', 'batalla'].map(m => `combate/nucleo/${m}.js`);
+export const NUCLEO = ['base', 'estadisticas', 'habilidades', 'choques', 'entorno', 'cuerpos', 'estados', 'impactos', 'movimientos', 'ataques', 'capacidades', 'ia', 'jefe', 'batalla'].map(m => `combate/nucleo/${m}.js`);
 
 // Junta aventura/combate/datos/*.json (y las especies de privado/, si hay) y revisa que todo lo que se nombra exista.
 export function datosCombate(raiz, privado = null) {
@@ -42,6 +42,7 @@ export function datosCombate(raiz, privado = null) {
   for (const [id, m] of Object.entries(d.movimientos)) if (!['fisico', 'especial', 'estado'].includes(m.clase)) mal.push(`movimiento ${id}: «clase» es fisico, especial o estado`);
   for (const [id, o] of Object.entries(d.objetos)) if (!d.materiales[o.material]) mal.push(`objeto ${id}: no existe el material «${o.material}»`);
   for (const [mapa, l] of Object.entries(d.escenarios)) for (const e of l) for (const o of e.objetos || []) if (!d.objetos[o]) mal.push(`escenario ${mapa}/${e.id}: no existe el objeto «${o}»`);
+  for (const [id, j] of Object.entries(d.jefes || {})) for (const [i, f] of j.fases.entries()) { for (const m of f.movimientos) if (!d.movimientos[m]) mal.push(`jefe ${id}, fase ${i + 1}: no existe el movimiento «${m}»`); if (!d.climas[f.clima]) mal.push(`jefe ${id}, fase ${i + 1}: no existe el tiempo «${f.clima}»`); }
   if (mal.length) throw new Error('Datos del combate con errores:\n  · ' + mal.join('\n  · '));
   return d;
 }

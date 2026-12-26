@@ -7,7 +7,7 @@ const luz=(()=>{
  const S=vec(...(MAPA.sol||[-.5,.6,-.64])).normalize(),n=x=>x.toFixed(4),C=T.ShaderChunk;
  renderer.toneMapping=T.CustomToneMapping;renderer.toneMappingExposure=1;
  // Lo que comparten todos los materiales. three copia los valores de cada material; aquí se meten sin copiar, para cambiarlos una vez para todos
- const L={luzCarta:{value:null},luzManchas:{value:terreno.detalle},luzBase:{value:0},luzHora:{value:0},luzNubes:{value:1}},LADO=terreno.LADO.toFixed(1);
+ const L={luzCarta:{value:null},luzManchas:{value:terreno.detalle},luzBase:{value:0},luzHora:{value:0},luzNubes:{value:1},...DENTRO&&{luzOjos:{value:new T.Vector4(0,-99,0,0)},luzOjosHacia:{value:vec(0,0,1)},luzOjosColor:{value:vec(1,.62,.24)}}},LADO=terreno.LADO.toFixed(1);
  {const U=T.UniformsUtils,copia=U.clone,suyos=new Set(['lambert','standard','physical','phong','toon'].map(k=>T.ShaderLib[k].uniforms));U.clone=u=>{const r=copia(u);if(suyos.has(u))Object.assign(r,L);return r}}
  // cuánto sol dejan pasar las nubes en un punto del mapa (xz) a una altura (1, todo). La misma cuenta está en «sol», para el sonido y los rayos
  const NUBES=`float solNube(vec2 q,float y){q-=vec2(${n(S.x/S.y)},${n(S.z/S.y)})*y;q-=vec2(1.9,.7)*luzHora;return 1.-luzNubes*.62*smoothstep(.57,.72,textureLod(luzManchas,q*.0052,0.).a*.72+textureLod(luzManchas,q*.017+.3,0.).a*.28);}`;
@@ -19,6 +19,7 @@ const luz=(()=>{
    vec3 u=c*(q/p),v=mix(c,.55+(c-.55)/(1.+(c-.55)*.85),step(.55,c));      // por brillo (guarda el tono) y por canal (aclara lo muy brillante)
    return clamp(mix(u,v,.45),0.,1.);
   }`;
+ const HACIA_SOL=DENTRO?'vec3(1.)':'mix(vec3(.88,.97,1.06),vec3(1.38,1.14,.82),smoothstep(.0,.95,fs))';   // la niebla, más dorada hacia el sol
  const ULTRA=!mobile&&gfx.preset==='ultra',LEJOS=mobile?'8.,15.':ULTRA?'20.,32.':'14.,24.';   // dónde acaban las sombras dibujadas
  const antes=C.tonemapping_pars_fragment;C.tonemapping_pars_fragment=antes.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{\s*return color;\s*\}/,CURVA);
  if(C.tonemapping_pars_fragment===antes)console.error('luz.js: no encuentra dónde poner el ajuste de color');
@@ -27,19 +28,28 @@ const luz=(()=>{
  if(mobile){const q=C.shadowmap_pars_fragment.replace('if ( frustumTest ) {',`if ( frustumTest ) {
    vec2 su=shadowCoord.xy*shadowMapSize-.5,sf=fract(su),sp=1./shadowMapSize,sb=(floor(su)+.5)*sp;
    return mix(mix(texture2DCompare(shadowMap,sb,shadowCoord.z),texture2DCompare(shadowMap,sb+vec2(sp.x,0.),shadowCoord.z),sf.x),mix(texture2DCompare(shadowMap,sb+vec2(0.,sp.y),shadowCoord.z),texture2DCompare(shadowMap,sb+sp,shadowCoord.z),sf.x),sf.y);`);if(q===C.shadowmap_pars_fragment)console.error('luz.js: no encuentra las sombras');C.shadowmap_pars_fragment=q}
+ // En un sitio cerrado no hay cielo ni sol: vAire es la luz de ese punto (roja, verde y azul), calculada de antemano con todos sus rebotes (modelado/cueva/luz.py)
+ const CLARO='2.5',DE_DENTRO='max(vAire,vec3(.004))*3.14159*'+CLARO;
+ // La luz que sale de los ojos del personaje: un cono suave hacia donde mira y un poco alrededor. Se calcula en el propio material, sin focos ni sombras
+ const OJOS=DENTRO?'uniform vec4 luzOjos;uniform vec3 luzOjosHacia,luzOjosColor;vec3 deOjos(vec3 p,vec3 n){vec3 d=(viewMatrix*vec4(luzOjos.xyz,1.)).xyz-p;float l=length(d);d/=max(l,.001);float c=dot(-d,(viewMatrix*vec4(luzOjosHacia,0.)).xyz),f=max(0.,1.-l/13.);return luzOjosColor*luzOjos.w*max(0.,dot(n,d)*.75+.25)*(smoothstep(.25,.97,c)+.20)*f*f/(1.5+.06*l*l);}\n':'';
  // vAire: cuánto cielo se ve, cuánto sol dejan las nubes y cuánta luz llega de los hongos
- C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogVista;varying float vPiel;\n'+CON_LUZ+'varying vec3 vAire;uniform sampler2D luzCarta,luzManchas;uniform float luzBase,luzHora,luzNubes;\n'+NUBES+'\n#endif\n#endif';
+ C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogVista;varying float vPiel;\n'+CON_LUZ+'varying vec3 vAire;uniform sampler2D luzCarta,luzManchas;uniform float luzBase,luzHora,luzNubes;\n'+NUBES+'\n#if defined(USE_FOG)\n'+OJOS+'\n#endif\n#endif\n#endif';
  C.fog_vertex='#ifdef USE_FOG\nvFogVista=mvPosition.xyz;\n#ifdef USE_SKINNING\nvPiel=1.;\n#else\nvPiel=0.;\n#endif\n'+CON_LUZ+`{vec3 lm=mvPosition.xyz*mat3(viewMatrix)+cameraPosition;float ly=lm.y+luzBase;vec4 lc=textureLod(luzCarta,lm.xz/${LADO}+.5,0.);
-   vAire=vec3(mix(1.,lc.r,smoothstep(-.6,4.2,lc.g*48.-8.-ly)),solNube(lm.xz,ly),lc.b*exp(-max(0.,ly-lc.a*48.+8.)*.42));}\n#endif\n#endif`;
- C.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFogVista;varying float vPiel;\n'+CON_LUZ+'varying vec3 vAire;\n#endif\n#ifdef FOG_EXP2\nuniform float fogDensity;\n#else\nuniform float fogNear;uniform float fogFar;\n#endif\n#endif';
+   ${DENTRO?'vAire=lc.rgb*lc.rgb*4.;}':''}${DENTRO?'//':''}vAire=vec3(mix(1.,lc.r,smoothstep(-.6,4.2,lc.g*48.-8.-ly)),solNube(lm.xz,ly),lc.b*exp(-max(0.,ly-lc.a*48.+8.)*.42));}\n#endif\n#endif`;
+ C.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFogVista;varying float vPiel;\n'+CON_LUZ+'varying vec3 vAire;\n'+OJOS+'#endif\n#ifdef FOG_EXP2\nuniform float fogDensity;\n#else\nuniform float fogNear;uniform float fogFar;\n#endif\n#endif';
  C.fog_fragment='';C.tonemapping_fragment='';
  // El sol: lo tapan las nubes y, donde ya no llegan las sombras dibujadas, también las copas. El cielo: llega menos bajo los árboles, y más verde
  {
   const f=C.lights_fragment_begin,g=f.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );
   #ifdef USE_FOG
+  ${DENTRO?`#ifdef ROCA_CUEVA
+  directLight.color=vec3(0.);   // la piedra ya trae su luz en cada punto
+  #else
+  directLight.color*=dot(vAire,vec3(.3333))*${CLARO};
+  #endif`:''}
   #ifdef HORNO
   directLight.color*=vAire.y*mix(smoothstep(.0,.12,luzHorno.x),luzHorno.x,smoothstep(${LEJOS},length(vFogVista)));   // cero solo en la cueva: ahí no entra el sol
-  #else
+  #elif ${DENTRO?0:1}
   directLight.color*=vAire.y*mix(1.,smoothstep(.18,.8,vAire.x),smoothstep(${LEJOS},length(vFogVista)));
   #endif
   #endif`);if(g===f)console.error('luz.js: no encuentra la luz del sol');
@@ -50,8 +60,14 @@ const luz=(()=>{
   #else
   float cieloAqui=vAire.x;
   #endif
-  irradiance*=mix(vec3(.20,.27,.26),vec3(1.12,1.13,1.17),cieloAqui*(1.6-.6*cieloAqui))*(.84+.16*vAire.y);
-  irradiance+=vec3(.10,.95,1.25)*vAire.z*(1.35-.35*geometryNormal.y);
+  ${DENTRO?`
+  #ifdef ROCA_CUEVA
+  irradiance=vRoca*3.14159*${CLARO};
+  #else
+  irradiance*=${DE_DENTRO}*(vPiel>.5?1.25:1.);if(vPiel>.5)irradiance+=vec3(.10,.125,.165);
+  #endif
+  if(vPiel<.5)irradiance+=deOjos(vFogVista,geometryNormal);`:`irradiance*=mix(vec3(.20,.27,.26),vec3(1.12,1.13,1.17),cieloAqui*(1.6-.6*cieloAqui))*(.84+.16*vAire.y);
+  irradiance+=vec3(.10,.95,1.25)*vAire.z*(1.35-.35*geometryNormal.y);`}
   #endif`
  }
  // La niebla se mezcla con la luz de verdad (lineal) y antes del ajuste de color, igual que en el cielo
@@ -59,14 +75,14 @@ const luz=(()=>{
   #if defined(USE_FOG)&&defined(FOG_EXP2)
   {float fd=length(vFogVista);vec3 fv=vFogVista/fd,fl=(viewMatrix*vec4(${n(S.x)},${n(S.y)},${n(S.z)},0.)).xyz;
    #if defined(LAMBERT)||defined(STANDARD)
-   if(vPiel>.5){float rb=pow(clamp(1.-abs(dot(fv,normal)),0.,1.),3.);gl_FragColor.rgb+=(gl_FragColor.rgb*1.4+.03)*rb*(.2+.8*vAire.x)*(vec3(.30,.40,.50)*(.5+.5*dot(normal,viewMatrix[1].xyz))+vec3(1.5,1.15,.72)*vAire.y*max(dot(normal,fl)+.25,0.));}   // borde de luz de los personajes
+   if(vPiel>.5){float rb=pow(clamp(1.-abs(dot(fv,normal)),0.,1.),3.);gl_FragColor.rgb+=(gl_FragColor.rgb*1.4+.03)*rb*${DENTRO?'(vec3(.16,.20,.26)+min(vAire,vec3(1.)))*(.5+.5*dot(normal,viewMatrix[1].xyz))':'(.2+.8*vAire.x)*(vec3(.30,.40,.50)*(.5+.5*dot(normal,viewMatrix[1].xyz))+vec3(1.5,1.15,.72)*vAire.y*max(dot(normal,fl)+.25,0.))'};}   // borde de luz de los personajes
    #endif
    float fs=max(dot(fv,fl),0.),fy=dot(viewMatrix[1].xyz,vFogVista)+cameraPosition.y;
    vec3 fc=fogColor;
    #ifdef TONE_MAPPING
    fc*=fc*(fc*.3053+.6822)+.0125;   // de sRGB a lineal
    #endif
-   fc*=mix(vec3(.88,.97,1.06),vec3(1.38,1.14,.82),smoothstep(.0,.95,fs));
+   fc*=${HACIA_SOL};
    float fk=fogDensity*fd;fk=1.-exp(-fk*fk*mix(1.25,.55,smoothstep(-2.,14.,fy)));gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,fk);}
   #endif
   #ifdef TONE_MAPPING
@@ -76,11 +92,11 @@ const luz=(()=>{
 
  // ---- en el móvil (y en «Baja»), la niebla se calcula en cada vértice y no en cada punto de la pantalla: cambia tan despacio que no se nota ----
  if(LIGERO||mobile){
-  C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogVista;varying float vPiel;varying vec4 vNie;\n#ifdef FOG_EXP2\nuniform vec3 fogColor;uniform float fogDensity;\n#endif\n'+CON_LUZ+'varying vec3 vAire;uniform sampler2D luzCarta,luzManchas;uniform float luzBase,luzHora,luzNubes;\n'+NUBES+'\n#endif\n#endif';
+  C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogVista;varying float vPiel;varying vec4 vNie;\n#ifdef FOG_EXP2\nuniform vec3 fogColor;uniform float fogDensity;\n#endif\n'+CON_LUZ+'varying vec3 vAire;uniform sampler2D luzCarta,luzManchas;uniform float luzBase,luzHora,luzNubes;\n'+NUBES+'\n'+OJOS+'#endif\n#endif';
   C.fog_vertex=C.fog_vertex.replace('vFogVista=mvPosition.xyz;',`vFogVista=mvPosition.xyz;
    #ifdef FOG_EXP2
    {float fd=length(vFogVista),fs=max(dot(vFogVista/fd,(viewMatrix*vec4(${n(S.x)},${n(S.y)},${n(S.z)},0.)).xyz),0.),fy=dot(viewMatrix[1].xyz,vFogVista)+cameraPosition.y,fk=fogDensity*fd;
-    vNie=vec4(fogColor*(fogColor*(fogColor*.3053+.6822)+.0125)*mix(vec3(.88,.97,1.06),vec3(1.38,1.14,.82),smoothstep(.0,.95,fs)),1.-exp(-fk*fk*mix(1.25,.55,smoothstep(-2.,14.,fy))));}
+    vNie=vec4(fogColor*(fogColor*(fogColor*.3053+.6822)+.0125)*${HACIA_SOL},1.-exp(-fk*fk*mix(1.25,.55,smoothstep(-2.,14.,fy))));}
    #endif`);
   C.fog_pars_fragment=C.fog_pars_fragment.replace('varying float vPiel;','varying float vPiel;varying vec4 vNie;');
  }
@@ -96,12 +112,24 @@ const luz=(()=>{
    for(int i=0;i<NUM_HEMI_LIGHTS;i++)ir+=getHemisphereLightIrradiance(hemisphereLights[i],nL);
    #endif
    #ifdef USE_FOG
-   ir*=mix(vec3(.20,.27,.26),vec3(1.12,1.13,1.17),vAire.x*(1.6-.6*vAire.x))*(.84+.16*vAire.y);ir+=vec3(.10,.95,1.25)*vAire.z*(1.35-.35*nL.y);
+   ${DENTRO?`ir*=${DE_DENTRO};
+   #ifdef ROCA_CUEVA
+   ir=claro.rgb*claro.rgb*4.*3.14159*${CLARO};
+   #elif defined(USE_SKINNING)
+   ir=ir*1.25+vec3(.10,.125,.165);
+   #endif
+   #ifndef USE_SKINNING
+   ir+=deOjos(mvPosition.xyz,nL);
+   #endif`:'ir*=mix(vec3(.20,.27,.26),vec3(1.12,1.13,1.17),vAire.x*(1.6-.6*vAire.x))*(.84+.16*vAire.y);ir+=vec3(.10,.95,1.25)*vAire.z*(1.35-.35*nL.y);'}
    #endif
    #if NUM_DIR_LIGHTS>0
    for(int i=0;i<NUM_DIR_LIGHTS;i++){vec3 di=directionalLights[i].color*max(0.,dot(nL,directionalLights[i].direction));
     #ifdef USE_FOG
-    di*=vAire.y*mix(1.,smoothstep(.18,.8,vAire.x),.8);
+    di*=${DENTRO?`
+    #ifdef ROCA_CUEVA
+    0.*
+    #endif
+    dot(vAire,vec3(.3333))*${CLARO}`:'vAire.y*mix(1.,smoothstep(.18,.8,vAire.x),.8)'};
     #endif
     ir+=di;}
    #endif
@@ -146,6 +174,7 @@ ${['opaque_fragment','tonemapping_fragment','colorspace_fragment'].map(k=>'#incl
  const Q=256,E=Q/terreno.LADO,{altura}=terreno;let carta=null;
  // copas: [{x,z,r,alto}] de los árboles
  function traza(copas){
+  if(DENTRO){const t=new T.DataTexture(carta=MAPA.luzDentro,Q,Q);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;L.luzCarta.value=t;return carta}
   const {N,LADO:G}=terreno,V=N+1,de=T.DataUtils.fromHalfFloat,al=terreno.alturas.image.data,H=new Float32Array(V*V);for(let i=0;i<H.length;i++)H[i]=de(al[i*2]);
   const cielo=new Float32Array(Q*Q).fill(1),tope=new Float32Array(Q*Q),brillo=new Float32Array(Q*Q),suelo=new Float32Array(Q*Q),DIR=[[1,0],[.7,.7],[0,1],[-.7,.7],[-1,0],[-.7,-.7],[0,-1],[.7,-.7]];
   // paredes y lomas de alrededor
@@ -166,12 +195,13 @@ ${['opaque_fragment','tonemapping_fragment','colorspace_fragment'].map(k=>'#incl
  }
  // ---- lo mismo, para preguntarlo desde el juego ----
  const lee=(x,z)=>(clamp(Math.floor((z+terreno.LADO/2)*E),0,Q-1)*Q+clamp(Math.floor((x+terreno.LADO/2)*E),0,Q-1))*4;
- const cielo=(x,z,y)=>{if(!carta)return 1;const k=lee(x,z);return lerp(1,carta[k]/255,ramp(carta[k+1]/255*48-8-y,-.6,4.2))},brillo=(x,z)=>carta?carta[lee(x,z)+2]/255:0;
+ const deDentro=vec(),luzEn=(x,z)=>{const k=lee(x,z);return deDentro.set(carta[k]/255,carta[k+1]/255,carta[k+2]/255).multiply(deDentro).multiplyScalar(4)};
+ const cielo=(x,z,y)=>{if(!carta)return 1;if(DENTRO)return 0;const k=lee(x,z);return lerp(1,carta[k]/255,ramp(carta[k+1]/255*48-8-y,-.6,4.2))},brillo=(x,z)=>carta&&!DENTRO?carta[lee(x,z)+2]/255:0;
  const det=terreno.detalle.image,mancha=(u,v)=>{const w=det.width,x=(u-Math.floor(u))*w-.5,y=(v-Math.floor(v))*w-.5,i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,g=(p,q)=>det.data[(((q%w+w)%w)*w+(p%w+w)%w)*4+3]/255;return lerp(lerp(g(i,j),g(i+1,j),a),lerp(g(i,j+1),g(i+1,j+1),a),b)};
  function sol(x,z,y){const h=L.luzHora.value,a=x-S.x/S.y*y-1.9*h,b=z-S.z/S.y*y-.7*h;return 1-L.luzNubes.value*.62*ramp(mancha(a*.0052,b*.0052)*.72+mancha(a*.017+.3,b*.017+.3)*.28,.57,.72)}
 
  // ---- los personajes con su propia manera de pintarse (todos menos Astreo) no saben nada de las luces del bosque: se les da hecha la del sitio donde están ----
- const vestidos=new WeakMap(),BLANCO=vec(1,1,1);
+ const vestidos=new WeakMap(),UNO={value:vec(1,1,1)},BLANCO=vec(1,1,1);
  // La paleta del juego, igual para todos: blancos crema, negros de tinta, verdes musgo, amarillos ocre y rojos granate, con un grano como de pincel
  // y el color del suelo subiendo por los pies. fuerza: 0 nada, 1 del todo (el protagonista ya nació con esta paleta y lleva menos)
  const PALETA=`uniform vec3 luzActor,medidaActor;uniform float paletaActor;varying vec3 vActor;
@@ -208,6 +238,7 @@ vec3 pintaActor(vec3 c){
    if(!m||m.transparent||m.blending!==T.NormalBlending||m.userData.luzActor)continue;
    m.userData.luzActor=1;
    if(m.isShaderMaterial){pon(m,o.name==='Charmander');m.needsUpdate=true}
+   else if(DENTRO){const antes=m.onBeforeCompile,clave='luzd/'+antes.toString();m.onBeforeCompile=(s,r)=>{antes(s,r);pon(s);s.uniforms.luzActor=UNO};m.customProgramCacheKey=()=>clave;m.needsUpdate=true}   // a estos ya les da la luz del sitio
    else{const antes=m.onBeforeCompile,clave='luz/'+antes.toString();m.onBeforeCompile=(s,r)=>{antes(s,r);pon(s)};m.customProgramCacheKey=()=>clave;m.needsUpdate=true}
   }
   vestidos.set(raiz,u);return u
@@ -216,6 +247,7 @@ vec3 pintaActor(vec3 c){
  const tono=vec();
  function alumbra(raiz,x,y,z,dt){
   const nuevo=!vestidos.has(raiz),u=vestidos.get(raiz)||viste(raiz);if(mundo.cine){u.value.copy(BLANCO);return}
+  if(DENTRO){const q=luzEn(x,z),l=f=>clamp(f,0,1)**.55;raiz.userData.noche=1-ramp(q.y,.05,.45);const o=L.luzOjos.value,d=raiz===actorJugador()?.raiz?0:Math.hypot(o.x-x,o.z-z),e=d?o.w*.08*clamp(1-d/11)**2/(1+.04*d*d):0;tono.set(.17+.72*l(q.x)+e,.20+.72*l(q.y)+e*.7,.26+.7*l(q.z)+e*.4);u.value.lerp(tono,nuevo||snapCamera?1:1-Math.exp(-dt*3));return}
   const c=cielo(x,z,y+.6),d=(horno.listo?lerp(horno.sol(x,z),ramp(c,.35,.85),ramp(y-altura(x,z),1,4)):ramp(c,.35,.85))*ramp(sol(x,z,y),.38,1),b=brillo(x,z)*Math.exp(-Math.max(0,y-altura(x,z))*.42);
   tono.set(lerp(.15,.5,c)+.5*d+.05*b,lerp(.2,.56,c)+.44*d+.3*b,lerp(.23,.62,c)+.37*d+.4*b);if(mundo.simula)tono.lerp(BLANCO,.3);u.value.lerp(tono,nuevo||snapCamera?1:1-Math.exp(-dt*5))
  }
@@ -225,14 +257,21 @@ vec3 pintaActor(vec3 c){
  let racha=.3,ojo=1,aqui=1,suSol=1;
  // se empieza con sol: de entre varios momentos del cielo, el que deja más rato despejado el principio
  let desfase=null;const despeja=()=>{const [x,z]=MAPA.inicio||[0,0],y=altura(x,z);let mejor=-1;for(let k=0;k<40;k++){let s=0;for(let i=0;i<8;i++){L.luzHora.value=k*37+i*14;s+=sol(x,z,y)}if(s>mejor){mejor=s;desfase=k*37}}};
+ // Los de Astreo y Astraver son ámbar y alumbran más; con otro personaje, una claridad tenue para no ir a ciegas. En una pelea alcanza más, para ver al rival
+ const mira=vec();function ojos(dt,base){
+  const a=actorJugador(),u=a?.raiz.userData,d=u?.ojos,o=L.luzOjos.value,k=1-Math.exp(-dt*(snapCamera?1e3:9)),pelea=typeof PELEA!=='undefined'&&PELEA.activa,noche=u?.noche??1,quiere=mundo.cine?0:(d?5.2*(1-.9*(d.cierre||0)):2.8)*(.35+.65*noche)*(pelea?1.6:1);
+  if(d)o.set(d.p.x,d.p.y,d.p.z,lerp(o.w,quiere,k));else o.set(pos.x,pos.y+(fichaJugador()?.altura||1)*.85,pos.z,lerp(o.w,quiere,k));
+  mira.set(d?d.v.x:Math.sin(face),(d?d.v.y:0)-.16,d?d.v.z:Math.cos(face)).normalize();const h=L.luzOjosHacia.value;h.lerp(mira,k);if(h.lengthSq()<.01)h.copy(mira);h.normalize();if(d)L.luzOjosColor.value.set(1,.62,.24);else L.luzOjosColor.value.set(.72,.80,.92)
+ }
  function actualiza(dt,base){
-  if(desfase===null)despeja();const t=simTime;L.luzBase.value=base;L.luzHora.value=(t+desfase)%5400;
+  if(desfase===null)DENTRO?desfase=0:despeja();const t=simTime;L.luzBase.value=base;L.luzHora.value=(t+desfase)%5400;
   racha=.16+.24*golpe(t*.31)+.6*ramp(golpe(t*.085+7),.52,.95)*(.75+.25*golpe(t*.9+3));
   {const a=actorJugador();if(a)alumbra(a.raiz,pos.x,base+pos.y,pos.z,dt)}
   aqui=cielo(pos.x,pos.z,base+pos.y+.4);suSol=sol(pos.x,pos.z,base+pos.y);
+  if(DENTRO){ojo=1;renderer.toneMappingExposure=1;ojos(dt,base);return}
   // el ojo: se abre despacio en lo oscuro y se cierra deprisa al salir a la luz
   const quiere=mundo.cine?1:lerp(1.75,1,ramp(aqui,.02,.42))*lerp(1.1,1,ramp(aqui,.3,.85))*lerp(1.07,1,suSol),k=snapCamera||dt>=1?1:1-Math.exp(-dt*(quiere>ojo?.75:1.5));
   ojo=lerp(ojo,quiere,mundo.cine?1:k);renderer.toneMappingExposure=ojo
  }
- return {LEJOS,cesped,traza,alumbra,cielo,brillo,sol,actualiza,L,NUBES,get racha(){return racha},get aqui(){return aqui},get suSol(){return suSol}}
+ return {CLARO,LEJOS,cesped,traza,luzEn,alumbra,cielo,brillo,sol,actualiza,L,NUBES,get racha(){return racha},get aqui(){return aqui},get suSol(){return suSol}}
 })();

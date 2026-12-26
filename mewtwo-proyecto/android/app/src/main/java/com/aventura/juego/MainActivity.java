@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
     private static final int ABRE = 1, GUARDA = 2;
     private static final Map<String, String> TIPOS = new HashMap<>();
     static {
-        TIPOS.put("html", "text/html"); TIPOS.put("js", "text/javascript"); TIPOS.put("webp", "image/webp"); TIPOS.put("mp3", "audio/mpeg");
+        TIPOS.put("html", "text/html"); TIPOS.put("js", "text/javascript"); TIPOS.put("webp", "image/webp"); TIPOS.put("mp3", "audio/mpeg"); TIPOS.put("bin", "application/octet-stream");
     }
 
     private WebView web;

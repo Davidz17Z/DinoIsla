@@ -1,7 +1,7 @@
 // Cielo, montañas lejanas, rayos de sol y polen. Los sonidos están en espacio.js, y las hojas, luciérnagas y pájaros en vida.js.
 const ambiente=(()=>{
  const {azar,ruido,fbm,altura}=terreno,SOL=vec(...(MAPA.sol||[-.5,.6,-.64])).normalize();
- const COL={horizonte:new T.Color(0xeef2e4),cenit:new T.Color(0x4a9fd6),niebla:new T.Color(0xbdd3c6)},DENSIDAD=.0076;   // paisaje.js cambia estos colores según dónde se esté
+ const COL={horizonte:new T.Color(0xeef2e4),cenit:new T.Color(0x4a9fd6),niebla:new T.Color(0xbdd3c6)},DENSIDAD=DENTRO?.017:.0076;if(DENTRO){COL.horizonte.set(0x18222a);COL.cenit.set(0x070b0f);COL.niebla.set(0x070a0e)}   // paisaje.js cambia estos colores según dónde se esté
  const grupo=new T.Group(),hora={value:0};
  vegetacion.U.haciaSol.value.copy(SOL);
 
@@ -18,10 +18,10 @@ const ambiente=(()=>{
     c=mix(niebla,c,smoothstep(-.03,.09,v.y));
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
-   }`}),grupo);cielo.renderOrder=6;cielo.frustumCulled=false;
+   }`}),grupo);cielo.visible=!DENTRO;cielo.renderOrder=6;cielo.frustumCulled=false;
 
  // ---- montañas: tres cordilleras cada vez más claras ----
- for(const [r,alto,col,s] of [[175,30,0x86aba4,3],[215,46,0xa2c0bd,11],[260,66,0xbdd2d0,23]]){
+ for(const [r,alto,col,s] of DENTRO?[]:[[175,30,0x86aba4,3],[215,46,0xa2c0bd,11],[260,66,0xbdd2d0,23]]){
   const p=[],c=[],ix=[],n=220,cima=new T.Color(col);
   for(let i=0;i<=n;i++){
    const a=i/n*TAU,x=Math.cos(a),z=Math.sin(a),k=fbm(x*3.1+s,z*3.1+s*2,3),pico=1-Math.abs(ruido(x*7+s,z*7-s)*2-1),y=alto*(.28+.75*k+.3*pico*k);
@@ -39,7 +39,7 @@ const ambiente=(()=>{
  }
 
  // ---- rayos de sol: salen donde hay un claro entre las copas; se apagan cuando pasa una nube y se ven más mirando hacia el sol ----
- {
+ if(!DENTRO){
   const p=[],c=[],e=[],ix=[],sitios=(MAPA.rayos||[]).map(q=>[...q]);let sem=11;const az=()=>(sem=(sem*16807)%2147483647)/2147483647;
   const total=sitios.length+(mobile?14:34);for(let i=0;i<4000&&sitios.length<total;i++){
    const x=(az()-.5)*180,z=(az()-.5)*146,y=altura(x,z)+1,k=luz.cielo(x,z,y),a=luz.cielo(x+SOL.x*6,z+SOL.z*6,y+3),b=luz.cielo(x+4,z-3,y);
@@ -60,7 +60,7 @@ const ambiente=(()=>{
   const o=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{hora,alto:{value:500},subida:{value:0}},
    vertexShader:`uniform float hora,alto,subida;varying float a;const vec3 B=vec3(15.,5.,15.);void main(){vec3 o=position*B+vec3(sin(hora*.21+position.y*40.)*.8+hora*.09,sin(hora*.33+position.x*50.)*.5-subida,cos(hora*.17+position.z*40.)*.8);vec3 w=mod(o-cameraPosition+.5*B,B)-.5*B+cameraPosition;vec4 v=viewMatrix*vec4(w,1.);float d=-v.z;a=smoothstep(.5,1.6,d)*smoothstep(7.4,4.5,d)*(.5+.5*sin(hora*1.4+position.x*60.));gl_PointSize=alto*.017/max(d,.3)*(.6+position.z);gl_Position=projectionMatrix*v;}`,
    fragmentShader:`varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.93,.66)*a*.55*pow(max(0.,1.-r),1.6),1.);}`}));
-  o.frustumCulled=false;o.renderOrder=5;scene.add(o);return o
+  o.frustumCulled=false;o.renderOrder=5;o.visible=!DENTRO;scene.add(o);return o
  })();
 
  let volumen=1;   // el del sonido del lugar (espacio.js): lo bajan las escenas

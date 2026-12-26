@@ -8,11 +8,11 @@ const PELEA=(()=>{
  const V=COMBATE.V,cuerpos=new Map(),luces={k:0,p:V.de(),c:new T.Color()},GUARDA='mewtwo-pelea';let b=null,o=null,antes=null,actores=[],base0=0,tension=0,lenta=0,tFin=0,calma=1,cuadro=0,coste=0;
  const solidos=new WeakMap(),frenos=[()=>MANDOS_PELEA.calma];   // quién puede pedir que todo vaya más despacio
  // El escenario tal como lo ve el núcleo: el mismo terreno y los mismos árboles que en el resto del juego
- const sitio={altura:(x,z)=>terreno.altura(x,z),agua:(x,z)=>terreno.nivel(x,z),base(x,z){const [t,r,ag]=terreno.piso(x,z);return r>.5?'roca':ag>.45||terreno.hondo(x,z)>-.05?'arena':t>.45?'tierra':luz.cielo(x,z,terreno.altura(x,z))<.5?'hojarasca':'hierba'},
+ const sitio={altura:DENTRO?(x,z)=>MAPA.dPared(x,z)<-.35?99:terreno.altura(x,z):(x,z)=>terreno.altura(x,z),techo:DENTRO?(x,z)=>CUEVA_.techo(x,z):undefined,agua:(x,z)=>terreno.nivel(x,z),base(x,z){const [t,r,ag]=terreno.piso(x,z);return DENTRO?ag>.5?'arena':t>.62&&t>r?'tierra':'roca':r>.5?'roca':ag>.45||terreno.hondo(x,z)>-.05?'arena':t>.45?'tierra':luz.cielo(x,z,terreno.altura(x,z))<.5?'hojarasca':'hierba'},
   solidos:(x,z)=>terreno.cerca(x,z).filter(s=>!s.gente).map(s=>{let q=solidos.get(s);if(!q)solidos.set(s,q={r:s.r,get tope(){return s.tope??1e9},get bajo(){return s.bajo??-1e9},material:s.r>.9?'una roca':'un árbol',toca:(x,z)=>terreno.contacto(s,x,z)});return q}),
-  limite(p,v){const L=terreno.LADO/2-3;for(const e of ['x','z'])if(Math.abs(p[e])>L){p[e]=Math.sign(p[e])*L;v[e]=0}}};
+  limite(p,v,r=.4){if(DENTRO){for(const [nx,nz] of terreno.limite(p,r)||[]){const c=v.x*nx+v.z*nz;if(c>0){v.x-=nx*c;v.z-=nz*c}}return}const L=terreno.LADO/2-3;for(const e of ['x','z'])if(Math.abs(p[e])>L){p[e]=Math.sign(p[e])*L;v[e]=0}}};
  const lugares=()=>COMBATE.DATOS.escenarios[MAPA.id]||[],especies=()=>Object.keys(COMBATE.DATOS.especies).filter(e=>DATOS.pokemon[e]);
- const libre=(x,z,r)=>terreno.hondo(x,z)<.35&&terreno.cerca(x,z).every(s=>{const c=terreno.contacto(s,x,z);return !c||c.d>r||s.bajo>terreno.altura(x,z)+2.6})&&Math.hypot(terreno.gradiente(x,z).x,terreno.gradiente(x,z).z)<.45;
+ const libre=(x,z,r)=>(!DENTRO||MAPA.dPared(x,z)>r+.35)&&terreno.hondo(x,z)<.35&&terreno.cerca(x,z).every(s=>{const c=terreno.contacto(s,x,z);return !c||c.d>r||s.bajo>terreno.altura(x,z)+2.6})&&Math.hypot(terreno.gradiente(x,z).x,terreno.gradiente(x,z).z)<.45;
  let lista=false;   // con cada cuerpo nuevo se preparan sus materiales antes de empezar, para que no dé un tirón
  // Un sitio sin coordenadas busca el llano más despejado cerca de donde se empieza
  function centroDe(l){if(l.x!==undefined)return l;const [ix,iz]=MAPA.inicio;let m=null,n=1e9;for(let r=0;r<34;r+=3)for(let k=0;k<12;k++){const x=ix+Math.sin(k*.524)*r,z=iz+Math.cos(k*.524)*r;let q=r*.02;for(let i=0;i<16;i++){const a=i*2.4,d=9*Math.sqrt(i/16),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;if(!libre(X,Z,.6))q++;q+=Math.abs(terreno.altura(X,Z)-terreno.altura(x,z))*.25}if(q<n){n=q;m={x,z}}}return m}
@@ -58,7 +58,7 @@ const PELEA=(()=>{
  }
  function pinta(dt){
   const d=b.quieta?0:dt*b.lento*b.velocidad;luces.k*=Math.exp(-dt*11);EFECTOS.empieza(d);
-  for(const a of actores)a.muestra(d,b.alfa);situa();ATAQUES.dibuja(b,d);REACCIONES.pasa(b,d);SUELO.actualiza(b,d);EFECTOS.acaba(d);SONIDO_PELEA.sigue(b,dt);tension=Math.max(b.luchadores.some(l=>l.rec.vida<l.max.vida*.3)?.65:.25,tension-dt*.05);
+  for(const a of actores)a.muestra(d,b.alfa);situa();ATAQUES.dibuja(b,d);REACCIONES.pasa(b,d);SUELO.actualiza(b,d);api.alDibujar?.(b,d);EFECTOS.acaba(d);SONIDO_PELEA.sigue(b,dt);tension=Math.max(b.luchadores.some(l=>l.rec.vida<l.max.vida*.3)?.65:.25,tension-dt*.05);
   flash.position.set(luces.p.x,luces.p.y-base0,luces.p.z);flash.color.copy(luces.c);flash.distance=11;flash.intensity=luces.k*3;api.alPintar?.(dt)
  }
  const api={
@@ -69,7 +69,7 @@ const PELEA=(()=>{
   // Una sola luz de verdad para toda la pelea: la lleva lo más brillante que haya
   luz(p,c,k){if(k>luces.k){luces.k=k;V.pon(luces.p,p);luces.c.copy(EFECTOS.tono(c))}},destello(p,c,k){api.luz(p,c,k*(EFECTOS.CALMA?.4:1))},
   tiembla:(k,p)=>CAMARA_PELEA.sacude(k*clamp(1.6-V.dist(p,api.yo.p)/14)),anima:k=>{tension=Math.min(1,tension+k)},pausa:t=>{lenta=Math.max(lenta,t)},
-  di:q=>api.alDecir?.(q),alDecir:null,alEmpezar:null,alAcabar:null,alSalir:null,alPintar:null,tecla:null,panel:null,
+  di:q=>api.alDecir?.(q),alDecir:null,alEmpezar:null,alAcabar:null,alSalir:null,alPintar:null,alDibujar:null,tecla:null,panel:null,
   lee(){try{return JSON.parse(localStorage.getItem(GUARDA))||{}}catch{return {}}},guarda(q){try{localStorage.setItem(GUARDA,JSON.stringify(q))}catch{}}
  };
  const otro=mundo.plano;mundo.plano=(dt,foco)=>{if(b)CAMARA_PELEA.plano(dt,foco);else otro?.(dt,foco)};

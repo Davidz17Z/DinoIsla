@@ -77,7 +77,7 @@ namespace Aventura
     class Ventana : Form
     {
         const string Casa = "aventura.invalid", Inicio = "https://" + Casa + "/index.html";
-        static readonly Dictionary<string, string> Tipos = new Dictionary<string, string> { { ".html", "text/html; charset=utf-8" }, { ".js", "text/javascript; charset=utf-8" }, { ".webp", "image/webp" }, { ".mp3", "audio/mpeg" } };
+        static readonly Dictionary<string, string> Tipos = new Dictionary<string, string> { { ".html", "text/html; charset=utf-8" }, { ".js", "text/javascript; charset=utf-8" }, { ".webp", "image/webp" }, { ".mp3", "audio/mpeg" }, { ".bin", "application/octet-stream" } };
         readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(11, 18, 38) };
         readonly string recuerda = Path.Combine(Programa.Carpeta, "ventana.txt");
         // El icono, en los dos tamaños que pide Windows: el de la barra de tareas y el pequeño de la ventana
