@@ -18,7 +18,14 @@ const TUTORIAL=(()=>{
   {id:'fuerte',texto:()=>may(directo()&&!tactil()?toca('fuerte'):manten('ligero'))+': un golpe fuerte que lo levanta',botones:'ligero',rival:{},vale:()=>!(directo()&&tactil())},
   {id:'aire',texto:()=>may(toca('salta'))+' y, en el aire, '+toca('ligero'),botones:'ligero salta',rival:{}},
   {fin:2.6,texto:()=>'Ya sabes pelear. ¡A por él!'}
- ],TOPE=26;
+ ],
+ // La primera pelea en la que ya se tiene un ataque: lanzarlo, cargarlo y saber que gasta. PELEA.empieza({…,tutorial:'ataque'})
+ nuevo=()=>COMBATE.DATOS.movimientos[yo().movs[0]],corto=()=>'<b>'+(nuevo().boton||nuevo().nombre)+'</b>',sacar=()=>tactil()?pocos()?'toca <b>Poder</b> y después '+corto():'toca '+corto():'pulsa '+N('mov0'),
+ ATAQUE=[
+  {id:'lanza',texto:()=>'Tienes un ataque nuevo: '+sacar(),botones:'poder mov0 op0',rival:{cerca:2.4,lejos:5}},
+  {id:'carga',texto:()=>'Otra vez, pero <b>sin soltar</b>: se carga y sale más fuerte',botones:'poder mov0 op0',rival:{cerca:2.4,lejos:5},vale:()=>!!nuevo().carga},
+  {fin:3.4,texto:()=>'Gasta energía: lejos y quieto, la recuperas. ¡A por él!'}
+ ],TOPE=26;let L=PASOS;
  document.head.insertAdjacentHTML('beforeend',`<style>
  #peleaGuia{position:absolute;left:50%;top:calc(max(3.6vh,env(safe-area-inset-top)) + clamp(48px,11.5vh,84px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(640px,86vw);box-sizing:border-box;padding:10px 44px 10px 32px;background:var(--hoja-azul);font:500 calc(clamp(18px,3.1vh,24px)*var(--k))/1.2 var(--texto);text-shadow:none;transition:background .2s,color .2s}#peleaGuia[hidden]{display:none}#peleaGuia.entra{animation:peleaGuia .3s cubic-bezier(.2,1.2,.4,1)}@keyframes peleaGuia{from{opacity:0;transform:translate(-50%,-14px)}}
  #peleaGuia b{color:var(--oro)}#peleaGuia.bien{background:var(--hoja-oro);color:var(--noche)}#peleaGuia.bien b{color:inherit}#peleaGuia em{display:flex;gap:6px}#peleaGuia em:empty{display:none}#peleaGuia i{width:18px;height:18px;background:currentColor;-webkit-mask:var(--est1) center/100% 100%;mask:var(--est1) center/100% 100%;opacity:.35;transition:opacity .12s}#peleaGuia i.si{opacity:1}
@@ -26,19 +33,19 @@ const TUTORIAL=(()=>{
  @media(orientation:portrait){.touch #peleaGuia{top:calc(max(70px,env(safe-area-inset-top) + 64px) + 52px);width:max-content}}@media(prefers-reduced-motion:reduce){#peleaGuia.entra,#peleaPad .guia .onda{animation:none}#peleaPad .guia .onda{opacity:1}}
  </style>`);
  $('pelea').insertAdjacentHTML('beforeend','<div id="peleaGuia" role="status" hidden><span></span><em></em></div>');const guia=$('peleaGuia'),letra=guia.firstChild,puntos=guia.lastChild;
- let b=null,i=-1,t=0,bien=0,n=0,tP=0,tUlt=-9,anda=0,intento=null,viejo=null,casi=0;const paso=()=>b&&PASOS[i],yo=()=>PELEA.yo,rival=()=>b.luchadores[1];
+ let b=null,i=-1,t=0,bien=0,n=0,tP=0,tUlt=-9,anda=0,intento=null,viejo=null,casi=0;const paso=()=>b&&L[i],yo=()=>PELEA.yo,rival=()=>b.luchadores[1];
  const listo=()=>{if(bien)return;bien=.75;n=paso().cuenta||0;pinta();guia.classList.add('bien');SONIDOS.toca('elige');ENTRADAS.vibra(14,.3)};
  function pinta(){
   const p=paso(),ve=!!p?.texto;guia.hidden=!ve;document.body.classList.toggle('guiado',ve);if(ve){letra.innerHTML=p.texto();puntos.replaceChildren(...Array.from({length:p.cuenta||0},(_,k)=>{const o=document.createElement('i');o.className=k<n?'si':'';return o}))}
   const q=ve&&!bien?(p.botones||'').split(' '):[];document.querySelectorAll('#peleaPad button').forEach(o=>o.classList.toggle('guia',o.dataset.q!==undefined&&o.dataset.q.split(' ').some(x=>q.includes(x))))
  }
  function va(k){
-  while(PASOS[k]?.vale&&!PASOS[k].vale())k++;if(k>=PASOS.length)return termina();i=k;t=bien=n=anda=casi=0;tP=.9;intento=null;tUlt=-9;const p=paso(),r=rival();
+  while(L[k]?.vale&&!L[k].vale())k++;if(k>=L.length)return termina();i=k;t=bien=n=anda=casi=0;tP=.9;intento=null;tUlt=-9;const p=paso(),r=rival();
   r.sinMente=!!p.rival;if(p.rival)Object.assign(r.orden,COMBATE.ordenNueva());if(p.fin)suelta();pinta();guia.classList.remove('bien','entra');void guia.offsetWidth;guia.classList.add('entra')
  }
  // Se acaban las redes: desde aquí la pelea cuenta entera, y se empieza con fuerzas
  function suelta(){const l=yo();l.rec.vida=Math.max(l.rec.vida,l.max.vida*.85);l.rec.aguante=l.max.aguante;rival().sinMente=false;PELEA.o.tutorial='hecho'}
- function termina(){if(!b)return;if(PELEA.o.tutorial!=='hecho')suelta();b=null;i=-1;guia.hidden=true;document.body.classList.remove('guiado');document.querySelectorAll('#peleaPad .guia').forEach(o=>o.classList.remove('guia'))}
+ function termina(){if(!b)return;if(L===ATAQUE)PELEA.o.alAprender?.();if(PELEA.o.tutorial!=='hecho')suelta();b=null;i=-1;guia.hidden=true;document.body.classList.remove('guiado');document.querySelectorAll('#peleaPad .guia').forEach(o=>o.classList.remove('guia'))}
  // El rival, mientras dura una indicación
  function lleva(p,dt){
   const l=yo(),r=rival(),o=r.orden,q=p.rival,d=V.plano(l.p,r.p)-l.radio-r.radio,u=V.norm(V.de(l.p.x-r.p.x,0,l.p.z-r.p.z));Object.assign(o,{mx:0,mz:0,corre:false,guardia:false});if(!intento?.hecho||p.id!=='esquiva')o.apunta=COMBATE.centro(l);   // si ya se ha apartado, la embestida va a donde estaba
@@ -49,7 +56,7 @@ const TUTORIAL=(()=>{
   const p=paso();if(!p||b.fase!=='lucha'){if(b&&b.fase!=='lucha')termina();return}if(b.quieta)return;const l=yo(),r=rival(),v=dt*b.velocidad;t+=dt;
   if(p.fin){if(t>p.fin)termina();return}
   // nadie cae mientras se aprende: hay un suelo de vida, y el del rival baja según avanza la pelea
-  if(!l.ko){l.rec.vida=Math.max(l.rec.vida,l.max.vida*.5);l.rec.aguante=Math.max(l.rec.aguante,l.max.aguante*.35);l.agotado=false}if(!r.ko)r.rec.vida=Math.max(r.rec.vida,r.max.vida*(1-.5*i/PASOS.length));
+  if(!l.ko){l.rec.vida=Math.max(l.rec.vida,l.max.vida*.5);l.rec.aguante=Math.max(l.rec.aguante,l.max.aguante*.35);l.agotado=false;if(L===ATAQUE){l.rec.energia=Math.max(l.rec.energia,l.max.energia*.5);l.recargas={}}}if(!r.ko)r.rec.vida=Math.max(r.rec.vida,r.max.vida*(1-.5*i/L.length));
   if(p.libre){if(t>p.libre&&!r.accion&&r.pose==='pie')va(i+1);return}
   lleva(p,v);
   if(bien){if((bien-=dt)<=0)va(i+1);return}
@@ -67,17 +74,18 @@ const TUTORIAL=(()=>{
    if(l===yo()){if(intento)intento.daño=true;else if(id==='bloquea'){if(++casi>2)listo();else PELEA.di('Casi. Otra vez')}return}if(de!==yo())return;
    if(id==='golpea')listo();else if(id==='combo'){n=b.t-tUlt<1.6?n+1:1;tUlt=b.t;if(n>=3)listo();else pinta()}else if(id==='fuerte'&&h.mov?.id===yo().perfil.fuerte)listo();else if(id==='aire'&&!yo().suelo)listo()
   });
+  O('lanza',({l,mov},id)=>{if(l!==yo()||mov.id!==yo().movs[0])return;if(id==='lanza'||id==='carga'&&l.accion?.carga>.35)listo();else if(id==='carga')PELEA.di('Mantén pulsado un poco más')});
   for(const q of ['guardia','guardiaPerfecta'])O(q,({l},id)=>{if(l===yo()&&id==='bloquea')listo()});
   O('esquiva',({l})=>{if(l===yo()&&intento&&!intento.hecho){intento.hecho=true;intento.a.persigue=false}})
  }
  // Lo que viene se ve despacio la primera vez, para que dé tiempo a leerlo y a hacerlo
  PELEA.frena(()=>{const p=paso(),a=p?.pide&&!bien&&rival().accion;if(!a)return b&&p?.id==='salta'&&!bien&&b.ataques.some(o=>o.forma==='onda')?.6:1;return a.mov.forma!=='golpe'||a.fase<2?a.fase<2?.42:a.fase===2?.6:1:1});
  const antes=PELEA.alPintar;PELEA.alPintar=dt=>{antes?.(dt);if(b)cuadro(dt)};
- const empieza=PELEA.alEmpezar;PELEA.alEmpezar=q=>{empieza?.(q);if(b)termina0();if(PELEA.o.tutorial===true){b=q;escucha();va(0)}};
+ const empieza=PELEA.alEmpezar;PELEA.alEmpezar=q=>{empieza?.(q);if(b)termina0();if(PELEA.o.tutorial===true||PELEA.o.tutorial==='ataque'){L=PELEA.o.tutorial===true?PASOS:ATAQUE;b=q;escucha();va(0)}};
  const termina0=()=>{b=null;i=-1;guia.hidden=true;document.body.classList.remove('guiado')};
  const sale=PELEA.alSalir;PELEA.alSalir=()=>{sale?.();termina0()};
  ENTRADAS.alCambiar(()=>{if(b)pinta()});TACTIL.alColocar?.(()=>{if(b)pinta()});
  // Uno suelto, para aprender o repasar cuando se quiera
  const suelto=op=>{const e=PELEA.especies(),yo=e.includes('astreo')?'astreo':op.yo,rival=e.find(x=>x==='charmander'&&x!==yo)||op.rival;return {yo,rival,lugar:op.lugar,movs:[],movsRival:['ataque-rapido','terremoto'],nivel:'novato',tutorial:true}};
- return {termina,suelto,get activo(){return !!b},get paso(){return paso()?.id||(paso()?.libre?'libre':paso()?.fin?'fin':'')},get pide(){return !bien&&paso()?.pide||''},PASOS}
+ return {termina,suelto,get activo(){return !!b},get paso(){return paso()?.id||(paso()?.libre?'libre':paso()?.fin?'fin':'')},get pide(){return !bien&&paso()?.pide||''},PASOS,ATAQUE}
 })();

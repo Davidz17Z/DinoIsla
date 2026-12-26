@@ -18,15 +18,17 @@ const CAMARA_PELEA=(()=>{
   if(fin){anda+=dt;camYaw+=dt*.16*f}else anda=0;
   const alto=yo.alto,otro=PELEA.rival,portrait=cam.aspect<1,ancho=clamp(dist/3.93,.62,1.7);
   // Distancia: según el tamaño de los dos y lo separados que estén, sin que el rival se haga diminuto
-  const tam=Math.max(alto,otro?otro.alto*.62:0,.8),quiere=(1.75+1.46*tam+Math.min(3.1,d*.27)+Math.min(3.2,Math.max(0,dv-.5))+(otro?Math.max(0,otro.alto-1.9)*.7:0))*ancho*(portrait?1.45:1)*(ver?1+Math.min(.7,d*.045):1)*(b.concentrado?.92:1)*(b.forcejeos.length?1.12:1)+(ver&&otro?Math.max(0,dv+.5*(yo.alto+otro.alto)-2.2)*1.1:0);
+  const tam=Math.max(alto,otro?otro.alto*.62:0,.8),quiere=(ver?1.75+1.46*tam+Math.min(3.1,d*.27)+Math.min(3.2,Math.max(0,dv-.5))+(otro?Math.max(0,otro.alto-1.9)*.7:0):1.5+1.32*tam+Math.min(1.2,d*.14)+Math.min(1.8,Math.max(0,dv-.5)*.6)+(otro?Math.max(0,otro.alto-1.9)*.5:0))*ancho*(portrait?1.45:1)*(ver?1+Math.min(.7,d*.045):1)*(b.concentrado?.92:1)*(b.forcejeos.length?1.12:1)+(ver&&otro?Math.max(0,dv+.5*(yo.alto+otro.alto)-2.2)*1.1:0);
   lejos=nueva?quiere:lerp(lejos,quiere,1-Math.exp(-dt*2.6));
-  // Punto al que mira: el jugador, corrido hacia el rival lo justo para que quepan los dos
-  const cerca=clamp(1-(d-1)/3),k=ve?ver?.5:Math.min(.42,1.5/Math.max(1,d))*(1-.25*cerca):0;A.set(x.P.x,x.P.y-base+yo.alto*(mobile?.6:.7)+.1,x.P.z);if(ve)B.set(ve.x,ve.y-base,ve.z);if(k){const y=A.y;A.lerp(B,k);A.y=lerp(y,B.y,Math.max(k,Math.min(.48,dv*.2)))}A.y=Math.max(A.y,x.P.y-base+yo.alto*.5);
-  if(nueva)foco.copy(A);else foco.lerp(A,1-Math.exp(-dt*9));
+  // Punto al que mira: el jugador. Se corre hacia el rival solo un poco (como mucho, medio cuerpo): quien pelea no se sale nunca del centro
+  const cerca=clamp(1-(d-1)/3),k=ve?ver?.5:Math.min(.3,(.2+.24*tam)/Math.max(1,d))*(1-.25*cerca):0;A.set(x.P.x,x.P.y-base+yo.alto*(mobile?.6:.7)+.1,x.P.z);if(ve)B.set(ve.x,ve.y-base,ve.z);if(k){const y=A.y;A.lerp(B,k);A.y=ver?lerp(y,B.y,Math.max(k,Math.min(.48,dv*.2))):y+clamp((B.y-y)*Math.max(k,Math.min(.34,dv*.16)),-.2-.2*alto,.25+.3*alto)}A.y=Math.max(A.y,x.P.y-base+yo.alto*.5);
+  if(nueva)foco.copy(A);else foco.lerp(A,1-Math.exp(-dt*(ver?9:10+16*Math.min(2,foco.distanceTo(A)))));   // cuanto más se aleja (una embestida, un golpe que lo lanza), más deprisa va detrás
   const s=Math.sin(camYaw),c=Math.cos(camYaw),tapa=otro&&!ver?clamp((alto-otro.alto*.8-Math.max(0,dv-.6))/alto)*clamp(1.5-d*.16):0,hombro=ver?0:(portrait?.14:.44)*Math.sqrt(tam)*Math.max(clamp(d/2.2,.45,1),.45+.95*tapa);   // si el rival es más bajo, el propio cuerpo lo taparía: más a un lado y más desde arriba
   mira.copy(foco);
   alza=nueva?tapa:lerp(alza,tapa,1-Math.exp(-dt*3));const pi=clamp(camPitch+.09+.12*cerca+.24*alza,-.4,1.1);D.set(s*Math.cos(pi),Math.sin(pi),c*Math.cos(pi));let L=lejos*(1-.1*golpe);
-  mira.x+=c*hombro;mira.z-=s*hombro;
+  const lado=hombro*(nueva||ver?1:clamp(libre/L,.3,1));mira.x+=c*lado;mira.z-=s*lado;   // si algo obliga a acercar la cámara, también se arrima menos a un lado
+  // El jugador no sale de la parte central de la pantalla, pase lo que pase: si se escaparía, la mira va con él
+  if(!ver){const l=nueva?L:Math.min(L,libre),q=Math.tan(cam.fov*Math.PI/360)*l,sp=Math.sin(pi),cp=Math.cos(pi),ex=mira.x-x.P.x,ey=mira.y-(x.P.y-base+alto*.55),ez=mira.z-x.P.z,de=ex*c-ez*s,ar=ey*cp-(ex*s+ez*c)*sp,m=q*cam.aspect*(portrait?.42:.34),a=clamp(de,-m,m)-de,h=clamp(ar,-q*.3,q*.42)-ar;mira.x+=c*a-s*sp*h;mira.z+=-s*a-c*sp*h;mira.y+=cp*h}
   // Nada entre la cámara y el jugador: si hay un tronco o una roca en medio, se acerca
   let L2=L;
   // las rocas del sitio también tapan: la cámara se pone por delante de ellas

@@ -32,6 +32,7 @@ function leeGuion(texto,pokemon=[]){
   radio:v=>{const g=Number(v.replace(',','.').replace(/\s*m(etros)?$/i,''));if(!(g>=1&&g<=30))return mal('«radio» son metros, de 1 a 30');ficha.radio=g},
   comenta:v=>ficha.comenta=destino(v),aprende:v=>ficha.aprende=destino(v),
   salvaje:v=>{const m=/^(\d+(?:[.,]\d+)?)\s*(?:m|metros)?(?:\s+si\s+(.+))?$/i.exec(v),g=m&&Number(m[1].replace(',','.'));if(!m||!(g>=2&&g<=15))return mal('«salvaje» son los metros a los que te ve, de 2 a 15: «salvaje: 5 m» o «salvaje: 5 m si nota»');ficha.salvaje=g;ficha.retaSi=m[2]?condicion(m[2]):null},
+  ensena:v=>{if(!/^(s[ií]|no)$/i.test(v))return mal('«enseña» es sí o no');ficha.ensena=!/^no$/i.test(v)},
   dura:v=>{const g=Number(v.replace(/\s*s(egundos)?$/i,''));if(!(g>=0&&g<=600))return mal('«dura» son segundos, de 0 a 600 (0: no se apaga)');ficha.dura=g},
   aparece:v=>{const m=/^si\s+(.+)$/i.exec(v);if(!m)return mal('escribe «aparece: si nota» o «aparece: si no nota»');ficha.aparece=condicion(m[1])}
  };

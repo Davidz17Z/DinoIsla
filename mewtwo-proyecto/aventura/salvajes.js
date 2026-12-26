@@ -47,12 +47,13 @@ const SALVAJES=(()=>{
  }
  function pelea(v,{nivel=3,gana,pierde}){
   if(!v?.ficha||PELEA.activa||!PELEA.especies().includes(v.d.pokemon))return false;
+  const movs=ENSEÑA.movimientos(),nuevo=movs.length>0&&!partida.recuerda('peleo-con-ataque');   // la primera pelea con un ataque nuevo enseña a usarlo
   const con=COMPAÑIA.quien,quien=idJugador(),yo=PELEA.especies().includes(quien)?quien:'astreo',otra=partida.recuerda(nota(v));if(con&&con!==v){con.publico=true;con.mando=mirona;con.huye=null}
   // Con sitio entre los dos: si estaban hablando pegados, el salvaje da un paso atrás
   const a=Math.atan2(v.x-pos.x,v.z-pos.z);let p={x:v.x,z:v.z};for(const g of [0,.4,-.4,.8,-.8,1.3,-1.3]){const x=pos.x+Math.sin(a+g)*2.8,z=pos.z+Math.cos(a+g)*2.8;if(gente.pisable(v,x,z)){p={x,z};break}}
   v.mando=null;v.acecha=null;v.fuera=true;gente.coloca(v);
   return PELEA.empieza({fuerza:true,yo,rival:v.d.pokemon,lugar:{id:'salvaje-'+v.d.id,nombre:v.nombre,x:(pos.x+p.x)/2,z:(pos.z+p.z)/2,objetos:[]},puestos:[{x:pos.x,z:pos.z},p],nombre:prota.nombre||'Tú',
-   movs:yo==='astreo'?partida.recuerda('sabe-chispa')?['chispa-astral']:[]:null,nivel:nivel<8&&otra!=='gana'?'novato':'normal',nivelRival:nivel,cuenta:true,tutorial:false,
+   movs:yo==='astreo'?movs:null,nivel:nivel<8&&otra!=='gana'?'novato':'normal',nivelRival:nivel,cuenta:true,tutorial:yo==='astreo'&&nuevo?'ataque':false,alAprender(){partida.anota('peleo-con-ataque',true)},
    alAcabar(si,r){
     if(con){con.publico=false;con.mando=null;con.huye=null}Object.assign(v,{fuera:false,x:r.x,z:r.z,cara:Math.atan2(pos.x-r.x,pos.z-r.z),alza:0,vy:0,va:0,salta:false,brinca:null,harto:true,talla:1});gente.coloca(v);
     if(si||otra!=='gana')partida.anota(nota(v),si?'gana':'pierde');tras={v,t:0,gana:si,escena:si?gana:pierde};v.mando=vuelve;partida.guarda()

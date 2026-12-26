@@ -143,7 +143,7 @@ OBJETO piedras
   sitio: 40, -8
 ```
 
-Hay que tener todos los sellos encendidos a la vez. `responde: mano` se toca; `responde: piedra` se enciende de una pedrada, apuntando con la mira; `responde: chispa`, disparando con la mano (solo se puede cuando ya sabe: nota `sabe-chispa`). Con `aprende: una-escena` en el ENIGMA, la primera vez que se toca un sello de mano descubre que sabe hacerlo y luego se cuenta esa escena. `dura` son los segundos que tarda cada uno en apagarse (0: no se apagan) y `alza`, a qué altura está. Al lograrlo empieza la escena de `habla` y queda la nota `luces-del-puente`, que vale para `[si luces-del-puente -> …]`. Con un OBJETO de `aspecto: losa` y el mismo `enigma`, la cámara va a él al encenderse.
+Hay que tener todos los sellos encendidos a la vez. `responde: mano` se toca; `responde: piedra` se enciende de una pedrada, apuntando con la mira; `responde: chispa`, disparando con la mano (solo se puede cuando ya sabe: nota `sabe-chispa`). Con `aprende: una-escena` en el ENIGMA, la primera vez que se toca un sello de mano descubre que sabe hacerlo y luego se cuenta esa escena. `dura` son los segundos que tarda cada uno en apagarse (0: no se apagan) y `alza`, a qué altura está. Al lograrlo empieza la escena de `habla` y queda la nota `luces-del-puente`, que vale para `[si luces-del-puente -> …]`. Con `enseña: sí`, la primera vez que el jugador llega, la cámara recorre las estrellas una por una y acaba en la losa (dura unos segundos y se puede saltar; queda la nota `vio-luces-del-puente`). Con un OBJETO de `aspecto: losa` y el mismo `enigma`, la cámara va a él al encenderse.
 
 ## Conversaciones entre varios
 

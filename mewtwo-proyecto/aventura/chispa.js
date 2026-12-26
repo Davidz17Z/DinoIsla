@@ -69,5 +69,5 @@ const CHISPA=(()=>{
   EFECTOS.grupo.visible=true;EFECTOS.empieza(dt);if(sube)crece(dt);if(carga>0){carga-=dt;mano(p);una('estrella',p.x,p.y,p.z,.34,E_.color,E_.claro,.9,1,0,0,EFECTOS.hora*9)}if(vuelan.length)vuela(dt);estela.mueve(dt);hilo.mueve(dt);EFECTOS.acaba(dt);
   if(fin<=0&&!hay){EFECTOS.limpia();estela.limpia();hilo.limpia();EFECTOS.grupo.visible=false}
  };
- return {blancos,sabe,lanza,apunta,vuelan,get apuntando(){return apuntando},get meta(){return meta},get sube(){return sube}}
+ return {blancos,sabe,mano,lanza,apunta,vuelan,get apuntando(){return apuntando},get meta(){return meta},get sube(){return sube}}
 })();

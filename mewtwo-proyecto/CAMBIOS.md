@@ -2,6 +2,16 @@
 
 Lo más nuevo arriba. Cada IA que trabaje en el proyecto añade aquí su entrada (ver `PARA-IA.md`).
 
+## Cámara de pelea más cerca, humo ligero, aviso de ataque nuevo y paseo por el puzle (v58)
+
+- **Cámara de la pelea**: más cerca, sigue más deprisa y se corre hacia el rival medio cuerpo como mucho. El jugador no puede salir de la parte central de la pantalla, aunque lo lancen o un árbol obligue a acercar la cámara. La cámara de mirar una pelea sin jugar no cambia.
+- **Humo y polvo**: lo que frenaba las peleas. Tras un Terremoto, las nubes llegaban a pintar 12 veces la pantalla entera en un cuadro. Ahora hay un tope por cuadro (`TOPE_MANCHA`, en `efectos.js`): si se pasa, todas las manchas encogen a la vez; y lo que está pegado a la cámara se aclara.
+- **Calidad automática**: peleando se tarda más en volver a subir la nitidez, para no estar cambiándola entre ataque y ataque.
+- **Choques de ataques**: menos resplandor blanco, que tapaba a los dos.
+- **`aventura/ensena.js`** (`ENSEÑA`): cartel «Nuevo ataque» al aprender uno, con cómo se usa según se juegue con dedos, teclado o mando; y el paseo de la cámara por las estrellas de un ENIGMA con `enseña: sí`. Una sola vez por partida: notas `ataque-<movimiento>` y `vio-<enigma>`.
+- **`PELEA.empieza({…, tutorial: 'ataque'})`**: tutorial corto (lanzarlo, cargarlo, la energía) en la primera pelea con un ataque nuevo. `TUTORIAL.ATAQUE`.
+- **Saludo**: en la aventura, el protagonista solo dice el nombre que ya tenga. En la arena sigue igual.
+
 ## El protagonista cobra vida, ataques de estrellas y suelo que responde (v57)
 
 - **`src/personaje/astreo.js`**: gestos propios cuando está tranquilo (ladea la cabeza, bosteza, se mira la mano, se mece, se rasca la oreja), jadea después de correr mucho, se inclina en las cuestas y tiene su propio gesto de lanzar la chispa.

@@ -62,7 +62,7 @@ const RENDIMIENTO=(()=>{
     if(!tope&&fps<alta*.9){bueno=0;if(!busca&&E.paso<LIMITE){busca={paso:E.paso,fps,n:0};pon(LIMITE);quieto=now+500}if(E.paso<=LIMITE||busca)return}
    }
    const sobra=E.grafica&&E.grafica<7&&espera<10;   // va muy sobrado: no hace falta esperar tanto
-   bueno+=T/1000;if(!E.paso||bueno<(sobra?1.5:espera))return;
+   bueno+=T/1000;if(!E.paso||bueno<(E.pelea?Math.max(espera,15):sobra?1.5:espera))return;   // peleando se sube con mucha calma: cada cambio de nitidez se nota, y tras un ataque grande suele venir otro
    // con el tiempo de la tarjeta se sabe si cabe el siguiente; sin él, se prueba, cada vez con más calma si no cabía
    const mas=(escala(E.paso-1)/renderScale)**2*1.12;if(E.grafica&&E.grafica*mas>13){bueno=0;return}
    pon(E.paso-1);subio=now;bueno=0;quieto=now+300

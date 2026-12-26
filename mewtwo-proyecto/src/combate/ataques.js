@@ -38,5 +38,6 @@ function despega(){preparaSalto=0;vy=(fichaJugador().capacidades?.salto??6.4)*(m
 function saluda(){
  const s=actorJugador().saludo,f=fichaJugador();
  if(!s||paused||action||run>.1||pos.y>floorY()+.04||simTime-joyTime<(s.espera||0))return;
- unlock();joyTime=simTime;say(f.saludo||'¡'+f.nombre+'!',s.aviso??.95);s.hace()
+ const suyo=mundo.nombre?.(),dice=suyo===undefined?f.saludo||'¡'+f.nombre+'!':suyo&&'¡'+suyo+'!';   // en la historia, el protagonista solo dice el nombre que ya tenga
+ unlock();joyTime=simTime;if(dice)say(dice,s.aviso??.95);s.hace()
 }
